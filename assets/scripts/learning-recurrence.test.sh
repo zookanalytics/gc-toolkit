@@ -33,11 +33,15 @@ case "${1:-}" in
     cat "${STUB_RIGS:?}" ;;
   bd)
     shift
+    # gc's own handling of the store a call names (gc-bd.stub.sh): one named
+    # by path is refused, a rig is its row's path and the city its folder.
+    "$STUB_GC_BD" refuse "$@" || exit 1
+    printf '%s\n' "$*" >> "${STUB_BD_LOG:-/dev/null}"
     store=""
     while [ $# -gt 0 ]; do
       case "$1" in
-        -C)      shift; store="$1" ;;
-        --rig)   shift; store="$STUB_STORE_DIR/$1.json" ;;
+        --rig=*) store=$(jq -r --arg n "${1#--rig=}" '[.rigs[]? | select(.name == $n and .hq != true) | .path] | .[0] // empty' "$STUB_RIGS") ;;
+        --city=*) store="${1#--city=}" ;;
         list)    : ;;
       esac
       shift || true
@@ -53,12 +57,14 @@ chmod +x "$BIN/gc"
 export PATH="$BIN:$PATH"
 export STUB_STORE_DIR="$TMP/stores"; mkdir -p "$STUB_STORE_DIR"
 export STUB_BROKEN_RIG="__none__"
+export STUB_GC_BD="$HERE/gc-bd.stub.sh" STUB_BD_LOG="$TMP/bd.log"
 
-# `gc rig list --json` returns an OBJECT whose HQ entry is addressable only by
-# path; the stub keeps that shape so the script's own reader is exercised.
+# `gc rig list --json` returns an OBJECT whose HQ entry, which carries hq, gc bd
+# names only by the city's folder; the stub keeps that shape so the script's
+# own reader is exercised. beta stands for the city's own store.
 cat > "$TMP/rigs.json" <<JSON
 {"rigs":[{"name":"alpha","path":"$STUB_STORE_DIR/alpha.json"},
-         {"name":"beta","path":"$STUB_STORE_DIR/beta.json"}]}
+         {"name":"beta","path":"$STUB_STORE_DIR/beta.json","hq":true}]}
 JSON
 export STUB_RIGS="$TMP/rigs.json"
 
@@ -142,6 +148,8 @@ J=$("$SUT" --repo "$REPO" --window-days 30 --json 2>&1)
 eq "$(jq -r '.corpus.observations' <<< "$J")" "10" "every observation across both stores is read"
 eq "$(jq -r '.corpus.events_after_dedup' <<< "$J")" "9" "two captures of one post the distiller has not judged are one event"
 eq "$(jq -r '.corpus.stores' <<< "$J")" "2" "both stores counted"
+has "$(cat "$TMP/bd.log")" "--rig=alpha list" "a rig's store is read by its name"
+has "$(cat "$TMP/bd.log")" "--city=$STUB_STORE_DIR/beta.json list" "the city's own store is read by its folder"
 
 # a2, a3 and a7 carry obs.distilled=tk-pat1 after the adoption date, a1 before it.
 eq "$(jq -r '[.post_adoption.rules[] | select(.pattern=="tk-pat1")] | .[0].since_adoption' <<< "$J")" "3" \

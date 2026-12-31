@@ -3,20 +3,20 @@
 # computed from what it follows (assets/scripts/priority-lib.sh, docs/steering.md),
 # and the bd priority field is where a claim reads it and a pour copies it once.
 # This script writes that field:
-#   settle <bead> [--print] [--db <path>]
+#   settle <bead> [--print] [--rig <name> | --city <dir>]
 #       compute the bead's priority and write it to the bead and to every live
 #       workflow poured for it (the input convoy, the root and each open step).
 #       A writer that routes or slings a bead settles it first and writes no
 #       priority of its own. --print computes the same priority and writes
 #       nothing. It takes no lock, so no writer writes the number it prints.
-#   move <bead> (<P0-P4> | --shift <±n>) [--dry-run] [--db <path>]
+#   move <bead> (<P0-P4> | --shift <±n>) [--dry-run] [--rig <name> | --city <dir>]
 #       the operator's priority move, which the po and a sitting run on the
 #       operator's ruling and gctk bead place runs for a --shift: set the
 #       bead's own input, then
 #       write every bead that follows it, directly or through others (members,
 #       the PR-finishing work of each anchor among them, and the live workflow
 #       of each).
-#   reconcile [--dry-run] [--pool <target>] [--db <path>]
+#   reconcile [--dry-run] [--pool <target>] [--rig <name> | --city <dir>]
 #       one pass of orders/queue-priority.toml: read the beads `bd ready` offers
 #       the rig's polecat pool, ephemeral ones included as the pool's claim
 #       reads them, and settle each one queued at a priority other than its
@@ -40,8 +40,9 @@
 #
 # One lock per store serializes the three writers, so neither a pass nor a
 # settle that read an old priority can write it back over a move. It is a flock
-# on queue-priority.lock in the store's own .beads directory, the one path every
-# caller names the same way whatever its environment. A move and a settle wait
+# on queue-priority.lock in the store's own .beads directory, which the script
+# finds from the store it reads (resolve_db), so every writer of a store takes
+# the one lock whatever its environment. A move and a settle wait
 # for it (QUEUE_PRIORITY_LOCK_WAIT_SECS); a pass that finds it held skips its
 # tick. Only this process holds the descriptor: every gc child runs with fd 9
 # closed, so a process a gc call starts cannot outlive the writer holding it.
@@ -98,6 +99,10 @@ SETTLE_ALLOWANCE_SECS=$((10#$SETTLE_ALLOWANCE_SECS))
 # the store answers in one call.
 WRITE_BATCH=40
 
+# The store, as --rig or --city named it, and once resolved, the flag gc bd
+# names it by and its .beads directory, where the lock lives.
+STORE_OPT=""
+BD_SCOPE=""
 BD_DB=""
 DRY_RUN=0
 
@@ -119,14 +124,14 @@ mktemp_tracked() { REPLY="$(mktemp "${TMPDIR:-/tmp}/gctk-queue-priority.XXXXXX")
 # The pin trails the verb: bd reads a flag
 # wherever it stands, and a stub gc that answers by the verb after `bd` reads
 # the same call.
-bd_() { gc bd "$@" --db "$BD_DB" 9>&-; }
+bd_() { gc bd "$@" "$BD_SCOPE" 9>&-; }
 
 usage() {
     cat <<'EOF'
 Usage:
-  queue-priority.sh settle <bead> [--print] [--db <path>]
-  queue-priority.sh move <bead> (<P0-P4> | --shift <±n>) [--dry-run] [--db <path>]
-  queue-priority.sh reconcile [--dry-run] [--pool <target>] [--db <path>]
+  queue-priority.sh settle <bead> [--print] [--rig <name> | --city <dir>]
+  queue-priority.sh move <bead> (<P0-P4> | --shift <±n>) [--dry-run] [--rig <name> | --city <dir>]
+  queue-priority.sh reconcile [--dry-run] [--pool <target>] [--rig <name> | --city <dir>]
 
 Verbs:
   settle     Compute the bead's priority, write it to the bead and to every live
@@ -147,8 +152,10 @@ Verbs:
              It reads the queue and what each queued bead follows, never the
              whole store. --dry-run takes no lock and writes nothing.
 
-The bead's store is --db, else the rig its id prefix names (gc rig list), else
-$GC_RIG_ROOT/.beads. reconcile reads $GC_RIG_ROOT/.beads unless --db names
+A store is named as gc bd takes one: --rig <name> for a rig's store, --city
+<dir> for the city's own. The bead's store is the one named, else the rig its
+id prefix names (gc rig list), else this session's rig, $GC_RIG at
+$GC_RIG_ROOT. reconcile reads this session's rig unless --rig or --city names
 another, and the queue of --pool, else of the one agent gc agent list places in
 $GC_RIG under the name polecat. That agent's name carries the binding the rig
 imports the pack under, so a pass that finds no such agent, or several, reads
@@ -156,14 +163,33 @@ nothing and exits 2.
 EOF
 }
 
-# resolve_db <bead-id> — pin BD_DB to the store that holds the bead, unless
-# --db already did.
+# store_opt <--rig|--city> <value> — take the store a verb's flag names, once.
+store_opt() {
+    [ -n "${2:-}" ] || { echo "$PROG: $1 needs a value" >&2; return 1; }
+    [ -z "$STORE_OPT" ] || { echo "$PROG: --rig and --city name the store two ways; pass one" >&2; return 1; }
+    STORE_OPT="$1=$2"
+}
+
+# resolve_db [<bead-id>] — pin BD_SCOPE and BD_DB to the store --rig or --city
+# named, else to the rig the bead's id prefix names in the rig map, else to
+# this session's rig, GC_RIG at GC_RIG_ROOT. A rig's row gives its folder, and
+# the city's own row, which carries hq, is named by --city, because gc bd's
+# --rig takes no name for it.
 resolve_db() {
     [ -n "$BD_DB" ] && return 0
-    local prefix="${1%%-*}" path=""
-    path="$("$SCRIPTS_DIR/rig-map.sh" 9>&- | jq -r --arg p "$prefix" 'first(.rigs[]? | objects | select((.prefix // "") == $p) | .path // empty)' 2>/dev/null)"
-    if [ -n "$path" ] && [ -d "$path/.beads" ]; then BD_DB="$path/.beads"; return 0; fi
-    if [ -n "${GC_RIG_ROOT:-}" ] && [ -d "$GC_RIG_ROOT/.beads" ]; then BD_DB="$GC_RIG_ROOT/.beads"; return 0; fi
+    local key=prefix val="${1:-}" row=""
+    val="${val%%-*}"
+    case "$STORE_OPT" in
+        --city=?*) BD_SCOPE="$STORE_OPT"; BD_DB="${STORE_OPT#--city=}/.beads"; return 0 ;;
+        --rig=?*) key=name; val="${STORE_OPT#--rig=}" ;;
+        ?*) return 1 ;;
+    esac
+    if [ -n "$val" ]; then
+        row="$("$SCRIPTS_DIR/rig-map.sh" 9>&- | jq -r --arg k "$key" --arg v "$val" 'first(.rigs[]? | objects | select((.[$k] // "") == $v and (.path // "") != "") | (if .hq == true then "--city=" + .path else "--rig=" + .name end) + "\t" + .path)' 2>/dev/null)"
+        if [ -n "$row" ] && [ -d "${row#*$'\t'}/.beads" ]; then BD_SCOPE="${row%%$'\t'*}"; BD_DB="${row#*$'\t'}/.beads"; return 0; fi
+    fi
+    [ -z "$STORE_OPT" ] && [ -n "${GC_RIG:-}" ] && [ -n "${GC_RIG_ROOT:-}" ] && [ -d "$GC_RIG_ROOT/.beads" ] \
+        && { BD_SCOPE="--rig=$GC_RIG"; BD_DB="$GC_RIG_ROOT/.beads"; return 0; }
     return 1
 }
 
@@ -369,12 +395,12 @@ cmd_settle() {
     while [ $# -gt 0 ]; do
         case "$1" in
             --print) print=1 ;;
-            --db) shift; BD_DB="${1:-}" ;;
+            --rig|--city) store_opt "$@" || return 2; shift ;;
             *) echo "$PROG: settle: unknown flag '$1'" >&2; return 2 ;;
         esac
         shift || true
     done
-    resolve_db "$bead" || { echo "$PROG: settle: cannot tell which store holds $bead; pass --db <path>" >&2; return 1; }
+    resolve_db "$bead" || { echo "$PROG: settle: cannot tell which store holds $bead; pass --rig <name> or --city <dir>" >&2; return 1; }
 
     if [ "$print" = 0 ]; then
         local lock_rc=0
@@ -483,7 +509,7 @@ cmd_move() {
             --shift) shift; shift_n="${1:-}"; [ -n "$shift_n" ] || { echo "$PROG: move: --shift needs a signed whole number, such as -1 or +2" >&2; return 2; } ;;
             --shift=*) shift_n="${1#--shift=}" ;;
             --dry-run) DRY_RUN=1 ;;
-            --db) shift; BD_DB="${1:-}" ;;
+            --rig|--city) store_opt "$@" || return 2; shift ;;
             -h|--help) usage; return 0 ;;
             *)
                 a="$1"
@@ -519,7 +545,7 @@ cmd_move() {
         [ "$shift_json" = "-0" ] && shift_json=0
     fi
 
-    resolve_db "$bead" || { echo "$PROG: move: cannot tell which store holds $bead; pass --db <path>. Nothing was written." >&2; return 1; }
+    resolve_db "$bead" || { echo "$PROG: move: cannot tell which store holds $bead; pass --rig <name> or --city <dir>. Nothing was written." >&2; return 1; }
     if [ "$DRY_RUN" != 1 ]; then
         local lock_rc=0
         take_lock wait move || lock_rc=$?
@@ -672,13 +698,17 @@ cmd_reconcile() {
         case "$1" in
             --dry-run) DRY_RUN=1 ;;
             --pool) shift; pool="${1:-}" ;;
-            --db) shift; BD_DB="${1:-}" ;;
+            --rig|--city) store_opt "$@" || return 2; shift ;;
             *) echo "$PROG: reconcile: unknown flag '$1'" >&2; return 2 ;;
         esac
         shift || true
     done
-    [ -n "$BD_DB" ] || BD_DB="${GC_RIG_ROOT:+$GC_RIG_ROOT/.beads}"
-    [ -n "$BD_DB" ] || { echo "$PROG: reconcile: no store to read: GC_RIG_ROOT is unset and no --db was given" >&2; return 2; }
+    if [ -n "$STORE_OPT" ]; then
+        resolve_db || { echo "$PROG: reconcile: no store to read: the rig map names no store for $STORE_OPT" >&2; return 1; }
+    else
+        [ -n "${GC_RIG:-}" ] && [ -n "${GC_RIG_ROOT:-}" ] || { echo "$PROG: reconcile: no store to read: GC_RIG or GC_RIG_ROOT is unset and no --rig or --city was given" >&2; return 2; }
+        BD_SCOPE="--rig=$GC_RIG"; BD_DB="$GC_RIG_ROOT/.beads"
+    fi
     [ -n "$pool" ] || [ -n "${GC_RIG:-}" ] || { echo "$PROG: reconcile: no pool to read: GC_RIG is unset and no --pool was given" >&2; return 2; }
 
     PASS_T0="$EPOCHSECONDS"

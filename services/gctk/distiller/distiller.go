@@ -236,7 +236,7 @@ func pool(agents []gascity.Agent, rig string) (string, error) {
 func (s *Starter) openRuns(ctx context.Context, rig gascity.Rig) ([]string, error) {
 	read, cancel := context.WithTimeout(ctx, StoreWait)
 	defer cancel()
-	l, err := s.Open(read, rig.Store())
+	l, err := s.Open(read, rig.Store(), ledger.RigScope(rig.Name, rig.Path, rig.HQ))
 	if err != nil {
 		return nil, err
 	}

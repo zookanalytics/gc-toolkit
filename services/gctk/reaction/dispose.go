@@ -451,7 +451,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 				named = append(named, f.ID+" ("+f.Type+")")
 			}
 			return out, fmt.Errorf("%s carries a wait edge into another store (%s), which holds nothing, so it would read as waiting on that bead while nothing holds it. Nothing was written. Remove the edge (gc bd dep remove %s %s%s), wait on a bead in %s's store that names it instead, and re-run this command",
-				d.Bead, strings.Join(named, ", "), d.Bead, holds.Foreign[0].ID, r.dbFlag(), prefixOf(d.Bead))
+				d.Bead, strings.Join(named, ", "), d.Bead, holds.Foreign[0].ID, r.Ledger.ScopeSuffix(), prefixOf(d.Bead))
 		}
 	}
 
@@ -722,7 +722,7 @@ func (r *Reactions) closeExit(d *Dispose, waiting []string, out Disposed, held b
 	if len(waiting) > 0 {
 		for _, h := range waiting {
 			if err := r.Ledger.AddBlocker(d.Bead, h); err != nil {
-				return out, fmt.Errorf("could not hold %s on %s (%v), so the closer is not armed, since the deferred-dispatch order would sling it before %s closes. bd keeps one edge type per pair of beads, so an edge of another type %s already has onto %s refuses this one: remove it with gc bd dep remove %s %s%s. Clear the cause and re-run this command", d.Bead, h, err, h, d.Bead, h, d.Bead, h, r.dbFlag())
+				return out, fmt.Errorf("could not hold %s on %s (%v), so the closer is not armed, since the deferred-dispatch order would sling it before %s closes. bd keeps one edge type per pair of beads, so an edge of another type %s already has onto %s refuses this one: remove it with gc bd dep remove %s %s%s. Clear the cause and re-run this command", d.Bead, h, err, h, d.Bead, h, d.Bead, h, r.Ledger.ScopeSuffix())
 			}
 		}
 		if held {
@@ -731,7 +731,7 @@ func (r *Reactions) closeExit(d *Dispose, waiting []string, out Disposed, held b
 			}
 		}
 		if _, err := r.Arm(arm.Request{ID: d.Bead, Target: d.Route, Formula: Closer, Reason: "first reaction close: " + d.Reason}); err != nil {
-			return out, fmt.Errorf("the close brief, the headline and the holds stand on %s, but the validating closer was not armed (%v). A wait onto a bead another store holds is an edge that holds nothing, and the arm refuses a bead that carries one: remove it (gc bd dep remove %s <that bead>%s) and put %s's close to the operator with --disposition ruling. Otherwise clear the cause and re-run this command", d.Bead, err, d.Bead, r.dbFlag(), d.Bead)
+			return out, fmt.Errorf("the close brief, the headline and the holds stand on %s, but the validating closer was not armed (%v). A wait onto a bead another store holds is an edge that holds nothing, and the arm refuses a bead that carries one: remove it (gc bd dep remove %s <that bead>%s) and put %s's close to the operator with --disposition ruling. Otherwise clear the cause and re-run this command", d.Bead, err, d.Bead, r.Ledger.ScopeSuffix(), d.Bead)
 		}
 		return out, nil
 	}
@@ -774,7 +774,7 @@ func (r *Reactions) handOver(d *Dispose, who, form string) error {
 	nudge := fmt.Sprintf("gc session nudge %s %q", who, d.Bead+" is "+how+" to you and ready")
 	ready, err := r.Ledger.ReadyIDs()
 	if err != nil {
-		return fmt.Errorf("the %s exit on %s did not land. It is %s to %s, but whether bd reports it ready could not be read (%v), so whether the agent is owed a nudge now is unknown. The headline and the %s stand. Once the store answers, nudge the agent if gc bd ready --limit 0%s lists %s: %s", d.Disposition, d.Bead, how, who, err, what, r.dbFlag(), d.Bead, nudge)
+		return fmt.Errorf("the %s exit on %s did not land. It is %s to %s, but whether bd reports it ready could not be read (%v), so whether the agent is owed a nudge now is unknown. The headline and the %s stand. Once the store answers, nudge the agent if gc bd ready --limit 0%s lists %s: %s", d.Disposition, d.Bead, how, who, err, what, r.Ledger.ScopeSuffix(), d.Bead, nudge)
 	}
 	if slices.Contains(ready, d.Bead) {
 		if res := r.Runtime.Nudge(who, d.Bead+" is "+how+" to you and ready"); res.Failure() != "" {
@@ -859,13 +859,4 @@ func (r *Reactions) lift(d *Dispose, to string) error {
 		r.say("lifted hold:mayor from %s for %s", d.Bead, to)
 	}
 	return nil
-}
-
-// dbFlag is the store flag a remedy's command names, empty when the caller
-// named no store.
-func (r *Reactions) dbFlag() string {
-	if r.DB == "" {
-		return ""
-	}
-	return " --db " + r.DB
 }

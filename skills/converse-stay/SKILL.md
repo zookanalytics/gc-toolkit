@@ -165,7 +165,18 @@ Act on what the entry prints:
   stands, and says when the sitting comes back, in the table's terms, to
   discuss the result against what was agreed. Below the hand-back, offer the
   close-out line a framing offers (`converse-hold`), because a sitting that
-  stays ends the same way.
+  stays ends the same way. Record it with `--stay`, which marks it as the
+  hand-back the stay began with. A hand-back recorded after it without
+  `--stay` shows the conversation on the board as waiting for the operator:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+GCTK_SCRIPTS_DIR="$CONV" "$GCTK" conversation handback "$CONVERSATION" --file - --stay <<'HANDBACK'
+<the hand-back as you post it>
+HANDBACK
+```
 
 A stay closes nothing, so it drains nothing: end the turn without
 `gc runtime drain-ack`. While the work is out, the merge of an open PR this
@@ -191,10 +202,12 @@ Nothing needs registering again. Take the case that fits:
   that piece, and its gate is open already, so the stay goes on, and comes back
   once the city has finished with the PR again. For the PR under discussion,
   run the stay's call again in its rework form, which files the ask and keeps
-  the gate. Then tell the operator that the point waits for the return. For
-  another PR, such as new work's, file the ask on its anchor as the `prs`
-  skill's send-back gives, and run nothing else. Work that has no PR yet takes
-  no ask: tell the operator the point waits for the return.
+  the gate. Then act on what the entry prints, as a stay does: its `waiting`
+  hand-back, recorded with `--stay`, tells the operator that the point waits
+  for the return, and the stay begins again from it. For another PR, such as
+  new work's, file the ask on its anchor as the `prs` skill's send-back gives,
+  and run nothing else. Work that has no PR yet takes no ask: tell the operator
+  the point waits for the return.
 - **The operator rules other work.** Send it as `converse-settle` gives (Send
   the work), and promise nothing, because the stay waits for one piece at a
   time and the promise refuses a second. Tell the operator that this work
@@ -291,11 +304,11 @@ Start where the return stands:
    round since the head you last read
    (`"$CONV/converse-pr-conversation.sh" <work-bead-id>`), and with the
    PR's status, read as `converse-hold` reads an open PR's (Post the framing),
-   the work's bead as its anchor. When the two heads differ, read what changed
-   between them. Report on the head the PR has now only once its status shows
-   that the city has finished with the PR at that head (When a stay comes
-   back, above). When the work has closed, `gc bd show <work-bead-id>` gives
-   how it closed and its PR.
+   with the work's bead in place of `$SUBJECT`. When the two heads differ, read
+   what changed between them. Report on the head the PR has now only once its
+   status shows that the city has finished with the PR at that head (When a
+   stay comes back, above). When the work has closed,
+   `gc bd show <work-bead-id>` gives how it closed and its PR.
 3. **Check it against what was agreed, item by item.** The items are the ones
    written in the work's brief or in the send-back's order, with your thread
    and `AGREED` beside them. The subject's notes and the resolve reasons of the

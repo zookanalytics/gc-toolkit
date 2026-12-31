@@ -66,7 +66,7 @@ outcome, one Monitor per bead, acting on `blocked` as on `closed`:
 
 A closed bead with no successor edge is not proof of a false close. Before
 reopening one, read its notes and close reason, and search every rig's store:
-`gc rig list --json | jq -r '.rigs[].path' | while read -r RP; do gc bd --db "$RP/.beads" search "<words>" --status all --json; done`.
+`gc rig list --json | jq -r '.rigs[] | if .hq then "--city=" + .path else "--rig=" + .name end' | while read -r S; do gc bd "$S" search "<words>" --status all --json; done`.
 
 When the operator corrects standing agent behavior, fix the instance, then
 file one observation before the turn ends (the `records` skill). Text the city

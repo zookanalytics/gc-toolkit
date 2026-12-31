@@ -262,10 +262,9 @@ the conversation is open and lets it go once the conversation closes.
   every way a conversation starts goes through `open`, engage's included.
   Engage adds it again whenever it starts a sitting, so a conversation filed
   before its PR opened, or one whose sitting lifted the hold, holds the merge
-  once it is engaged, and the sitting's hold adds it when the PR has opened
-  since the sitting started. bd takes an edge it already holds as a no-op. A
-  read of the anchor that does not answer files nothing, and an edge the store
-  refuses is reported with its repair.
+  once it is engaged. bd takes an edge it already holds as a no-op. A read of
+  the anchor that does not answer files nothing, and an edge the store refuses
+  is reported with its repair.
 - **While the conversation is open, the PR is held.** The landing order's
   evaluator reads the edge as a wait of the bead's own, which holds the merge.
   The PR reads `needs-attention` with `held: blocked`, naming the
@@ -327,11 +326,10 @@ these steps:
    same note, once, so the sitting sees each bead its answer reaches. The note
    stays out of the conversation's ask, because the beads waiting on a gate
    change while the question does not, and a save again finds its conversation
-   by the ask. `accept`, `dismiss` and
-   `handback` refuse such a gate, naming its beads, because a pick there would
-   act on a bead nobody named. With none waiting, engage says nothing waits on
-   the gate, names any closed bead the gate was about, and starts nothing, and
-   the operator clears the gate.
+   by the ask. `accept` and `dismiss` refuse such a gate, naming its beads,
+   because a pick there would act on a bead nobody named. With none waiting,
+   engage says nothing waits on the gate, names any closed bead the gate was
+   about, and starts nothing, and the operator clears the gate.
 2. **It reads the bead's conversations:** the open tasks that track the bead
    in the conversation shape, and then the sessions, read from Gas City's
    store as the list of conversations reads them (*Returning to a
@@ -708,9 +706,8 @@ whose ledger is not there, is named as not listed, and the list exits 4 after
 printing the rest. A conversation's readiness is queued while it waits in the
 operator's queue, starting while its sitting's session has not started,
 preparing until the sitting records its first hand-back after its session was
-created (`gc.handback_at`, which `gc-helm handback` stamps on each framing),
-ready once it has, and ended when its sitting's session has closed while the
-conversation stays open. The list reads the sessions after the conversations,
+created (`gctk conversation handback`), ready once it has, and ended when its
+sitting's session has closed while the conversation stays open. The list reads the sessions after the conversations,
 from Gas City's store (`GC_NO_API=1 gc session list --json`) rather than the
 supervisor's read cache, which can be missing a sitting until its
 next re-scan. The store lists a sitting from the create that
@@ -1553,6 +1550,7 @@ review runs and its validation go on.
 | The operator and the sitting talk | in progress | the operator's move | `needs-attention` |
 | The sitting stays for this PR | open, waiting on its gate | the work's move comes first | `working` |
 | The sitting stays for new work | open, waiting on its gate | nothing yet: the new PR is not held | as any PR's does |
+| The sitting speaks while it stays | open, waiting on its gate, with a hand-back recorded after the one its stay began with | the operator's move: read what the sitting said | `needs-attention` |
 | The city has finished with the PR | its gate resolves, and the sitting wakes | the operator's move: settle with the sitting | `needs-attention` |
 | The operator settles | lifts the hold, or closes | nothing | `needs-review`, or `merging` if approved |
 
@@ -1687,7 +1685,11 @@ under the sitting and waiting on its gate, as no ask: the park rule asks the
 gate's package, so the conversation reads as staying, in the Queued group, and
 it and the PR it holds read as advancing while the work is out. No `held:`
 label on that PR names the conversation, its status is `prstatus.Render`'s,
-and its merge stays held. Once the gate closes, the conversation
+and its merge stays held. A sitting that records a hand-back after the one its
+stay began with has spoken to the operator, so its conversation is an ask
+again, under Waiting on you, and the PR it holds reads `needs-attention`, until
+the work is back or a later stay's hand-back moves the mark (`person.Stays`, in
+`services/gctk/standing/person`). Once the gate closes, the conversation
 and the PR it holds are both asks again. One the sitting has claimed to hold is
 an ask, whatever gates earlier stays left closed on it. A dismiss closes it as
 it closes any conversation, and the stop it asks for leaves an asleep sitting
@@ -1846,10 +1848,9 @@ engage's watch made it. A client attached with
 client on any other session still move on. `gc-helm engage` runs its attach
 as a child, so when the tab's client exits it reads the conversation. A
 closed conversation prints how it closed and the last hand-back the sitting
-recorded on it (`gc-helm handback`, which the sitting runs before each
-framing and its sign-off). A conversation back in the operator's queue, as a
-sitting cut short leaves it, prints the same hand-back and the command that
-takes the conversation up again. A conversation its sitting still holds prints
+recorded on it (`gctk conversation handback`). A conversation back in the
+operator's queue, as a sitting cut short leaves it, prints the same hand-back
+and the command that takes the conversation up again. A conversation its sitting still holds prints
 the command that re-attaches. Claude draws in tmux's alternate screen with no
 history, so nothing of the pane survives to recover, and the record on the
 conversation is what the tab prints.

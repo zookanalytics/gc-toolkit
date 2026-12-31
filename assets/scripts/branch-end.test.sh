@@ -9,8 +9,9 @@
 # from the bare's own pre-receive hook, switched on by a control file, and a
 # branch that moves between the check and the delete comes from a git wrapper
 # that pushes the move just before the delete's lease is sent. The ledger is a
-# fake `gc` that serves `rig list` and the three `gc bd --db` reads from a JSON
-# file, and refuses any store other than the rig's own.
+# fake `gc` that serves `rig list` and the three `gc bd` reads from a JSON file,
+# refuses a store named by path as gc does (gc-bd.stub.sh), and refuses any
+# store other than the rig's own, which a call names by the rig's name.
 #
 # Every case that ends a branch also checks a second branch, which no case
 # names, is still on origin, so "ended everything" cannot pass as "ended the
@@ -42,7 +43,7 @@ BARE="$TMP/origin.git"
 RIG="$TMP/rig"
 CTL="$TMP/ctl"; mkdir -p "$CTL"
 export STUB_RIGS="$TMP/rigs.json" STUB_DB="$RIG/.beads" STUB_LEDGER="$TMP/ledger.json"
-export STUB_STATUSES="$TMP/statuses.json" STUB_GC_LOG="$TMP/gc.log"
+export STUB_STATUSES="$TMP/statuses.json" STUB_GC_LOG="$TMP/gc.log" STUB_GC_BD="$HERE/gc-bd.stub.sh"
 export PATH="$BIN:$PATH"
 
 cat > "$STUB_RIGS" <<JSON
@@ -64,10 +65,12 @@ printf '%s\n' "$*" >> "${STUB_GC_LOG:?}"
 if [ "${1:-}" = rig ] && [ "${2:-}" = list ]; then cat "${STUB_RIGS:?}"; exit 0; fi
 [ "${1:-}" = bd ] || exit 1
 shift
+"${STUB_GC_BD:?}" refuse "$@" || exit 1
 db=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --db) db="$2"; shift 2 ;;
+    --rig=*) db="$(jq -r --arg n "${1#--rig=}" '[.rigs[]? | select(.name == $n) | .path][0] // empty' "${STUB_RIGS:?}")/.beads"; shift ;;
+    --city=*) db="${1#--city=}/.beads"; shift ;;
     --actor) shift 2 ;;
     *) break ;;
   esac
@@ -188,10 +191,10 @@ gone_kept polecat/tk-a polecat/tk-bystander "PR pin"
 eq "$(git -C "$BARE" rev-parse refs/pull/7/head)" "$TIP" "the PR's head ref still holds the tip, so the delete lost nothing"
 eq "$(tags_on_origin)" "" "a PR-pinned tip gets no archive tag"
 has "$(out)" "kept by refs/pull/7/head" "the output names what keeps the tip"
-has "$(cat "$STUB_GC_LOG")" "bd --db $RIG/.beads list" "the owner check reads the rig's own store"
+has "$(cat "$STUB_GC_LOG")" "bd --rig=demo list" "the owner check reads the rig's own store"
 has "$(cat "$STUB_GC_LOG")" "--metadata-field branch=polecat/tk-a" "…asking for the live beads that name the branch in metadata.branch"
 has "$(cat "$STUB_GC_LOG")" "--metadata-field target=polecat/tk-a" "…and for those that name it in metadata.target"
-eq "$(grep '/\.beads list ' "$STUB_GC_LOG" | grep -vc -- '--metadata-field' || true)" 0 "…and never for every live bead"
+eq "$(grep '^bd .*list ' "$STUB_GC_LOG" | grep -vc -- '--metadata-field' || true)" 0 "…and never for every live bead"
 
 # =============================================================================
 # The archive pin: no PR ref holds the tip, so a tag is pushed and read back
@@ -380,7 +383,7 @@ rc=0; STUB_LIST_RC=1 run --rig demo --branch polecat/tk-gone --bead tk-gone || r
 eq "$rc" 0 "a branch already gone from origin is done"
 has "$(out)" "not on origin" "…and says there was nothing to end"
 case "$(cat "$STUB_GC_LOG")" in
-  *"/.beads list"*|*"/.beads statuses"*) bad "…without reading the ledger" ;;
+  bd\ *|*$'\n'bd\ *) bad "…without reading the ledger" ;;
   *) ok "…without reading the ledger" ;;
 esac
 

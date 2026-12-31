@@ -125,11 +125,11 @@ const prWaitPath = "To hold the PR until other work lands, make its bead wait on
 // carries its note. It refuses a closed bead, a bead that owns a pull request,
 // whose arm the start retires (retireCase), one already armed for another
 // target or formula, one already dispatched (in progress, or routed), one at a
-// status other than open, a target that names no formula to pour, and a bead
-// with a wait edge into another store, which nothing in the store holds the
-// bead on. An arm already on the bead for the same target and formula is a
-// success that writes nothing. It returns what it did, and a sentence on what
-// holds the bead now.
+// status other than open, a target that names no formula to pour, a hand-off
+// that would not reach its agent (checkHandOff), and a bead with a wait edge
+// into another store, which nothing in the store holds the bead on. An arm
+// already on the bead for the same target and formula is a success that writes
+// nothing. It returns what it did, and a sentence on what holds the bead now.
 func (a *Arms) Arm(req Request) (string, error) {
 	req, err := armRequest(req)
 	if err != nil {
@@ -295,7 +295,10 @@ func (a *Arms) admit(req Request, r *ledger.Record) (string, waits.Holds, string
 	formula := ""
 	switch {
 	case req.Target != "" && req.HandOff:
-		if _, err := HandOffForm(req.Target); err != nil {
+		if err := a.checkHandOff(req.ID, req.Target); err != nil {
+			if !Refused(err) {
+				err = fmt.Errorf("%v, and nothing was written", err)
+			}
 			return "", h, "", err
 		}
 	case req.Target != "":

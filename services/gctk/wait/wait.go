@@ -432,7 +432,7 @@ func (w *Waits) read(req Request) (state, error) {
 	st.armed = h.Arm != nil
 	if len(h.Foreign) > 0 {
 		f := h.Foreign[0].ID
-		return st, refuse("%s carries a wait edge onto %s, which its store does not hold, so that edge holds nothing and would read as a wait while nothing holds it. Remove it, then run again: gc bd dep remove %s %s%s. Nothing was written", req.Bead, f, req.Bead, f, w.dbFlag())
+		return st, refuse("%s carries a wait edge onto %s, which its store does not hold, so that edge holds nothing and would read as a wait while nothing holds it. Remove it, then run again: gc bd dep remove %s %s%s. Nothing was written", req.Bead, f, req.Bead, f, w.Ledger.ScopeSuffix())
 	}
 	if row.Status() == "pinned" {
 		return st, refuse("%s is pinned, a bead that stays open indefinitely, and bd holds no pinned bead on a wait, so a wait on it would hold nothing. Nothing was written", req.Bead)
@@ -525,7 +525,7 @@ func (w *Waits) blocker(req Request, st state) (blocker, error) {
 			return b, refuse("%s is a member of %s, which already waits on its members, and bd refuses a wait from a parent onto its own descendant. Nothing was written", req.For, req.Bead)
 		}
 		if st.edge != "" && st.edge != ledger.EdgeBlocks && st.edge != ledger.EdgeRelatesTo {
-			return b, refuse("%s already has a %s edge onto %s, and bd keeps one edge per pair of beads. Remove it, then run again: gc bd dep remove %s %s%s. Nothing was written", req.Bead, st.edge, req.For, req.Bead, req.For, w.dbFlag())
+			return b, refuse("%s already has a %s edge onto %s, and bd keeps one edge per pair of beads. Remove it, then run again: gc bd dep remove %s %s%s. Nothing was written", req.Bead, st.edge, req.For, req.Bead, req.For, w.Ledger.ScopeSuffix())
 		}
 		return b, nil
 	}
@@ -824,7 +824,8 @@ func (w *Waits) stamp() string {
 	return now().UTC().Format(time.RFC3339)
 }
 
-// dbFlag is the --db a remedy names, empty when the store is unnamed.
+// dbFlag is gctk's own --db a remedy's gctk command names, empty when the
+// store is unnamed.
 func (w *Waits) dbFlag() string {
 	if w.DB == "" {
 		return ""

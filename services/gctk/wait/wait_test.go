@@ -61,7 +61,7 @@ type world struct {
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
-	x := &world{t: t, store: fake.New(), other: fake.New(), gate: "tk-gate1"}
+	x := &world{t: t, store: scoped(), other: fake.New(), gate: "tk-gate1"}
 	x.store.Put(fake.Bead{ID: "tk-blocker", Title: "the blocker", Status: "open", IssueType: "task"})
 	x.store.Put(fake.Bead{ID: "tk-epic", Title: "the epic", Status: "open", IssueType: "epic"})
 	x.store.Put(fake.Bead{ID: "tk-member", Title: "a member", Status: "open", IssueType: "task",
@@ -72,7 +72,7 @@ func newWorld(t *testing.T) *world {
 		x.add(strings.ToUpper(kind) + " " + id + " " + strings.Join(args, " "))
 	}
 	x.rt = &rtfake.Runtime{
-		Roster: []gascity.Agent{{QualifiedName: pool, Name: "polecat", Dir: "gc-toolkit", Scope: "rig"}},
+		Roster: []gascity.Agent{{QualifiedName: pool, Name: "polecat", Dir: "gc-toolkit", Scope: "rig"}, {QualifiedName: "gc-toolkit.mechanik", Name: "mechanik", Scope: "city"}},
 		RigList: []gascity.Rig{
 			{Name: "gc-toolkit", Prefix: "tk", Path: "/rig"},
 			{Name: "other", Prefix: "ot", Path: "/other"},
@@ -1274,7 +1274,7 @@ func TestRefusals(t *testing.T) {
 		{"its member", nil, Request{Bead: "tk-epic", For: "tk-member", Then: Placement}, "is a member of tk-epic"},
 		{"another edge", func(x *world) {
 			x.put("tk-new", func(b *fake.Bead) { b.Edges = []gcbd.Edge{{Type: "tracks", ID: "tk-blocker"}} })
-		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "gc bd dep remove tk-new tk-blocker --db /rig/.beads"},
+		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "gc bd dep remove tk-new tk-blocker --rig=gc-toolkit"},
 		{"armed for the closer, then placement", func(x *world) { x.put("tk-new", armed("tk-new", pool, "mol-validate-close")) },
 			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "no placement is left for the operator on tk-new, since the arm their placement sets is refused: tk-new is already armed for " + pool + " on mol-validate-close"},
 		{"sent, then placement", func(x *world) {
@@ -1938,13 +1938,15 @@ func TestHandOffArmsTheAgentsHandOffOnceItsWaitLands(t *testing.T) {
 	}
 }
 
-// A hand-off names its agent, which must take a bead handed to it, and the
-// other outcomes take no --to.
+// A hand-off names its agent, which must take a bead handed to it, by the name
+// gc agent list prints, and the other outcomes take no --to.
 func TestHandOffRefusals(t *testing.T) {
 	x := newWorld(t)
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff}, "--then hand-off needs --to <agent>")
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: Start, To: "gc-toolkit.mechanik"}, "--to names the agent a hand-off goes to, and --then start hands nothing over")
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: pool}, pool+" takes no bead handed to it")
+	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: "gc-toolkit/gc-toolkit.mechanik"},
+		"no agent in this city is registered as gc-toolkit/gc-toolkit.mechanik, so a bead handed to it would reach nobody. A hand-off names its agent as gc agent list prints it, and the mechanik whose hook reads tk-new's store is gc-toolkit.mechanik: name that one. Nothing was written")
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: "gc-toolkit.mechanik", Formula: "mol-x"}, "--route and --on say where a start goes")
 }
 
@@ -1966,4 +1968,12 @@ func TestHandOffInTheCitysOwnStore(t *testing.T) {
 	if got := x.row("hq-new").Metadata["gc.dispatch_when_ready"]; got != "gc-toolkit.mechanik" {
 		t.Errorf("hq-new's arm names %q, want the mechanik", got)
 	}
+}
+
+// scoped is an empty store a gc bd command names by the flag the city's store
+// for /rig/.beads takes, the rig's name.
+func scoped() *fake.Store {
+	s := fake.New()
+	s.Scope = "--rig=gc-toolkit"
+	return s
 }

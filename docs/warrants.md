@@ -163,7 +163,7 @@ no warrant.
   `workspace-setup`, `self-review` and `submit-and-exit`, cuts its tree at
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, and at the handoff detaches the tree and deletes its branch.
-- **Verified.** 2026-12-27, at `gastownhall/gascity` main 8b95cd96fbcf, with
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4, with
   #5188, #6442 and #9483 open, and `gastownhall/gascity-packs` main
   d2eca32560b1.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
@@ -293,13 +293,15 @@ no warrant.
   epic's priority (bd's `cmd/bd/swarm.go`). Nothing updates the copy when the
   source's priority changes. Neither one's documentation describes a priority
   that follows another bead's.
-- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e
+- **Verified.** 2026-12-30, at `gastownhall/gascity` main e8bf95e309
   (`readySortPriority` in `internal/beads/query.go`, `BeadPriorityOverride` in
   `internal/sling/sling.go`, `Attach` and `InstantiateFragment` in
   `internal/molecule/molecule.go`, `newFormulaCookCmd` in
-  `cmd/gc/cmd_formula.go`), and at `gastownhall/beads` main 0c9c8e697843 and
-  bd 1.3.4 (`BuildReadyWorkOrder` in `internal/storage/sqlbuild/ready.go`
-  orders the priority policy by the bead's own priority).
+  `cmd/gc/cmd_formula.go`, and `gc ready`'s `--sort` in `cmd/gc/cmd_ready.go`,
+  which takes oldest or newest), and at bd 1.4.2 and 1.5.0-rc.3
+  (`BuildReadyWorkOrder` in `internal/storage/sqlbuild/ready.go` orders the
+  priority policy by the bead's own priority, and `ready`'s `--sort` takes
+  priority, hybrid or oldest).
 - **Retires when.** Gas City or bd ships an inherited or derived claim priority,
   or a work query can order by a parent's priority.
 
@@ -553,9 +555,9 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main 7a0748883a13,
+- **Verified.** 2026-12-30, at `gastownhall/gascity` main a4006e1ab074,
   `gastownhall/gascity-packs` main d2eca32560b1, and `gastownhall/beads` main
-  2a5d6897542d.
+  56f3431507ac.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR
@@ -1138,12 +1140,60 @@ no warrant.
     whose await id names the work and whose blocked bead is the conversation,
     which Gas City reads as ready work once the gate closes. The search is
     [specs/tk-ai367om/gas-city-search.md](../specs/tk-ai367om/gas-city-search.md).
-- **Verified.** 2026-12-20, at `gastownhall/gascity` main ceb401fc4e48 and
-  `gastownhall/beads` v1.4.0 (98652e20e06d), the bd the city runs.
+- **Verified.** 2026-12-30, at `gastownhall/gascity` main a4006e1ab074 and
+  `gastownhall/beads` v1.4.2 (581c4b783230), the bd the city runs.
 - **Retires when.** Gas City's session wait keeps its promise through an
   attach and a fresh restart, and wakes a session that slept at the end of its
   idle window; or bd or Gas City ships a gate that resolves when a PR is left
   with only a person's part. The stay then moves onto that primitive.
+
+## The stay's hand-back
+
+- **Covers.** `services/gctk/handback`, with the `gc.handback`,
+  `gc.handback_at` and `gc.stay_handback` keys it declares, and the verb that
+  records and prints them, `gctk conversation handback`
+  (`services/gctk/internal/cli/conversation.go`).
+- **Stands in for.** Two records Gas City does not keep: which text of a
+  converse sitting's transcript is the hand-back it posted to the operator, and
+  which hand-back a stay began with, so that one recorded after it says the
+  staying sitting has spoken to the operator since.
+- **Evidence.**
+  - Gas City reads a session's transcript after the session ends: `gc session
+    logs` resolves a closed session (`resolveSessionLogContext` in
+    `cmd/gc/session_logs_resolve.go`), and so does the API's transcript
+    (`humaHandleSessionTranscript` in `internal/api`). Nothing on an entry says
+    which text is a hand-back. The structured format marks only the provider's
+    own asks (`SessionStructuredInteraction` in
+    `internal/api/session_structured_types.go`), and a hand-back is prose at the
+    end of a turn. The search is
+    [specs/tk-6sn8yea/gas-city-search.md](../specs/tk-6sn8yea/gas-city-search.md).
+  - Nothing in Gas City or bd records which message a stay began with, or whom
+    a session's last message waits on. The dashboard's needs-you for an agent
+    is a pending interaction, a prompt the provider raises
+    (`AgentNeedsYouReason` in
+    `internal/api/dashboardspa/web/shared/src/agents/needsYou.ts`), which a
+    hand-back does not raise. Its waiting-on-human row for a bead
+    (`waitingHumanRow` and `waitingHoldText` in
+    `internal/api/dashboardspa/web/frontend/src/attention/beadsNeedingAttention.ts`)
+    reads keys that no non-test Go in Gas City writes, and says that a bead
+    waits on a person now, not which message began a stay. bd's `human` label
+    (`HumanLabel` in `internal/beadmeta/hold_labels.go`) marks a bead waiting on
+    a person's decision, and `bd human respond` and `bd human dismiss` close the
+    bead they act on (their help in bd 1.4.2), which on a conversation would
+    close it outside its sitting's sign-off. External messaging's
+    `LastMessageID` (`internal/extmsg/types.go`) is the last message on a
+    binding to an external provider's conversation, and no sitting has one. The
+    search is
+    [specs/tk-tnvts1x/gas-city-search.md](../specs/tk-tnvts1x/gas-city-search.md).
+  - The rest is native: bd's update of the conversation's metadata, which bd
+    names its extension point for an orchestrator's data, and the stay's gate,
+    which [The stay's gate](#the-stays-gate) covers.
+- **Verified.** 2026-12-30, at `gastownhall/gascity` main a4006e1ab074 and
+  `gastownhall/beads` v1.4.2 (581c4b783230), the bd the city runs.
+- **Retires when.** Gas City or bd records a session's message to a person as
+  such, with whom it waits on, so that the message a stay began with and a
+  later one can be told apart from that record. The hand-back's record then
+  moves onto it, and the domain goes.
 
 ## The beacon after a compaction
 
