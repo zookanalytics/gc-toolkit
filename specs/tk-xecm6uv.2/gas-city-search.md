@@ -1,6 +1,6 @@
 ---
 name: The Gas City search behind gctk bead send
-description: The Gas City and bd primitives searched before gctk bead send was built, why none of them sends an existing bead whatever holds it, the record of the gc sling behavior the send accommodates, and the convention its --run flag follows. Read it before changing how a bead is sent to a pool or a named agent, or when the upstream fixes it names land.
+description: The Gas City and bd primitives searched before gctk bead send was built, why none of them sends an existing bead whatever holds it, the record of the gc sling behavior the send accommodates, and how it reads the run its caller is part of. Read it before changing how a bead is sent to a pool or a named agent, or when the upstream fixes it names land.
 ---
 
 # The Gas City search behind gctk bead send
@@ -94,19 +94,21 @@ while nothing holds the bead, which the "Retires when" of the warrant
 records. The send still refuses a held bead then, since a sling that waits for
 the hold to lift would take the bead out of the operator's placement.
 
-## The caller's own run: --run
+## The caller's own run
 
 A formula step that hands its own subject on, as `mol-design-convoy`'s dispatch
 step hands its subject to the refinery, runs inside a live run on that subject,
-which the send reads as an earlier dispatch. `gctk reaction` already takes the
-asking run's root as `--run`, and the send takes the same flag. Gas City
-renders no variable that names a run's root into a formula: the bundled
-`core` formulas use `{{convoy_id}}`, `{{base_branch}}` and inputs of their own,
-and none names the root. `gc hook current --id-only` prints the bead the
-session last claimed (`cmd/gc/cmd_hook_current.go`), whose `gc.root_bead_id`
-names the run, so the dispatch step reads its root from its own claim.
-`gc hook --claim --root` (`cmd/gc/cmd_hook_root.go`) scopes a claim to a root
-and reads none.
+which the send would read as an earlier dispatch. The send reads that run
+itself. `gc hook current --id-only` prints the bead the calling session last
+claimed, which the claim protocol stamps on the session's own bead, and exits 1
+for a call from no session as for a session that has claimed nothing
+(`cmd/gc/cmd_hook_current.go`). That bead's `gc.root_bead_id` names the run it
+was poured under. gctk's runtime adapter makes the call
+(`gascity.Runtime.CurrentClaim`), so the caller passes nothing. Gas City renders
+no variable that names a run's root into a formula: the bundled `core` formulas
+use `{{convoy_id}}`, `{{base_branch}}` and inputs of their own, and none names
+the root. `gc hook --claim --root` (`cmd/gc/cmd_hook_root.go`) scopes a claim to
+a root and reads none.
 
 ## Why gctk
 

@@ -535,21 +535,38 @@ func TestSendWaitsForNoOtherCallOnTheBead(t *testing.T) {
 	w.untouched("a locked send")
 }
 
-// A formula that hands its own subject on from a step of its run names that
-// run, which is none of the subject's earlier dispatch: the send reads past it
-// and arms the hand-off while the subject waits. A send that does not name the
-// run reads it as a send made already.
+// A formula that hands its own subject on from a step of its run sends it from
+// that run, which is none of the subject's earlier dispatch: the send reads past
+// the run its session's current claim was poured under and arms the hand-off
+// while the subject waits. A send from no run, from a step of another run, or
+// with a claim this store does not hold reads the live run as a send made
+// already, with nothing written.
 func TestSendReadsPastTheCallersOwnRun(t *testing.T) {
+	for name, claim := range map[string]string{
+		"no claim":                  "",
+		"a claim of another run":    "tk-other-step",
+		"a claim that is no step":   "tk-blk",
+		"a claim outside the store": "tk-gone",
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t)
+			w.waiting(nil)
+			w.liveRun("tk-b", "tk-conv", "mol-design-convoy", nil)
+			w.put(fake.Bead{ID: "tk-other-step", Metadata: map[string]string{"gc.root_bead_id": "tk-other"}})
+			w.rt.Claim = claim
+			_, err := w.send(send.Request{To: refinery})
+			if !send.Refused(err) || !strings.Contains(err.Error(), "sent already (live run tk-conv)") {
+				t.Fatalf("%v; want the live run read as a send made already", err)
+			}
+			w.untouched(name)
+		})
+	}
+
 	w := newWorld(t)
 	w.waiting(nil)
 	w.liveRun("tk-b", "tk-conv", "mol-design-convoy", nil)
-	_, err := w.send(send.Request{To: refinery})
-	if !send.Refused(err) || !strings.Contains(err.Error(), "sent already (live run tk-conv)") {
-		t.Fatalf("a send that names no run: %v; want the live run read as a send made already", err)
-	}
-	w.untouched("a send that names no run")
-
-	out, err := w.send(send.Request{To: refinery, Run: "tk-conv"})
+	w.rt.Claim = "tk-conv-step"
+	out, err := w.send(send.Request{To: refinery})
 	if err != nil || !strings.HasPrefix(out.How, "tk-b waits, so the arm sets it to be handed over: armed tk-b to be handed to "+refinery) {
 		t.Fatalf("a send from the run's own step: %+v, %v; want the hand-off armed", out, err)
 	}

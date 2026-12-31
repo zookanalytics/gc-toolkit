@@ -506,10 +506,9 @@ child in flight and the subject with nobody, so no child can have landed while
 the subject waited on fewer than all of them.
 
 Then the subject is sent to the rig's refinery (`gctk bead send`), at the
-address the polecat handoff checks against the roster. The send names this run,
-which is none of the subject's earlier dispatch. The subject waits, so the send
-arms its hand-off: the deferred-dispatch order assigns the subject to the
-refinery, and nudges it, once every bead it waits on has closed, so the
+address the polecat handoff checks against the roster. The subject waits, so
+the send arms its hand-off: the deferred-dispatch order assigns the subject to
+the refinery, and nudges it, once every bead it waits on has closed, so the
 refinery is handed no subject it cannot act on yet. Then the
 work is dispatched: the design child is slung, `--merge mr`
 when design-gated; the implementation child is armed, so the design's closure
@@ -536,8 +535,6 @@ DESIGN_ARMED=$(printf '%s' "$SUBJECT_JSON" | jq -r '.[0].metadata["gc.design_arm
 IMPL_ARMED=$(printf '%s' "$SUBJECT_JSON" | jq -r '.[0].metadata["gc.impl_armed"] // empty')
 SUMMARY_ARMED=$(printf '%s' "$SUBJECT_JSON" | jq -r '.[0].metadata["gc.summary_armed"] // empty')
 [ -n "$BRANCH" ] && [ -n "$DESIGN_CHILD" ] && [ -n "$IMPL_CHILD" ] && [ -n "$SUMMARY_TASK" ] || { echo "the branch, a child or the summary task is not recorded; handing nothing over and dispatching nothing" >&2; exit 1; }
-# This run's root, from this step's own claim, which the subject's send names.
-RUN=$(gc bd show "$(gc hook current --id-only </dev/null)" --json 2>/dev/null | tr -d '[:cntrl:]' | jq -r '.[0].metadata["gc.root_bead_id"] // empty' 2>/dev/null)
 # >>> design-gated-resolve
 # Case-insensitive: false, 0, no, or off selects all-in-one; true, 1, yes, or on
 # selects design-gated. Anything else, empty included, falls back to the
@@ -572,7 +569,7 @@ if [ -z "$SUMMARY_ARMED" ]; then
   elif ! grep -qxF "$REFINERY" <<< "$ROSTER"; then
     echo "$REFINERY names no agent, and the refinery reads its queue by exact-match assignee; not handing $SUBJECT over" >&2; exit 1
   fi
-  "$GCTK" bead send "$SUBJECT" --to "$REFINERY" --run "$RUN" --reason "design-convoy: the refinery takes $SUBJECT once the effort's beads and its summary task have landed" || { echo "could not send $SUBJECT to $REFINERY; dispatching nothing" >&2; exit 1; }
+  "$GCTK" bead send "$SUBJECT" --to "$REFINERY" --reason "design-convoy: the refinery takes $SUBJECT once the effort's beads and its summary task have landed" || { echo "could not send $SUBJECT to $REFINERY; dispatching nothing" >&2; exit 1; }
   if [ -z "$DESIGN_ARMED" ]; then
     SLING_ARGS=(--on mol-polecat-work)
     [ "$DESIGN_GATED" = "true" ] && SLING_ARGS+=(--merge mr)

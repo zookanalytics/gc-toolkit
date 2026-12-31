@@ -445,7 +445,7 @@ fixture() {
   export ORIGIN_HEAD=main FETCH_RC=0 PUSH_FAIL="" REFUSE_EDGES="" UPDATE_FAIL="" SHOW_FAIL="" \
     CREATE_FAIL="" NEXT_ID="" NEXT_IDS="" SLING_RC=0 ARM_RC=0 WAIT_RC=0 SEND_RC=0 ROSTER_FAIL="" \
     DESIGN_ARMED="" IMPL_ARMED="" SUMMARY_ARMED=""
-  export DESIGN_CHILD="dz-design" IMPL_CHILD="dz-impl" SUMMARY_TASK="" RUN="dz-run"
+  export DESIGN_CHILD="dz-design" IMPL_CHILD="dz-impl" SUMMARY_TASK=""
 }
 # subject_json: the subject as the step's derive block reads it.
 subject_json() { SUBJECT_JSON="$(PATH="$TMP/bin:$PATH" GC_LOG=/dev/null gc bd show "$SUBJECT" --json)"; export SUBJECT_JSON; }
@@ -768,7 +768,7 @@ for sh in "${SHELLS[@]}"; do
     jq -c 'map(if .id == "dz-sub" then .metadata += {branch: "integration/dz-sub", target: "main", "gc.design_child": "dz-design", "gc.impl_child": "dz-impl", "gc.summary_task": "dz-sum"} else . end)' "$STORE" > "$STORE.new" && mv "$STORE.new" "$STORE"
     subject_json
     run_block setup-dispatch "$sh"
-    [ "$RC" -eq 0 ] && logged "gctk bead send dz-sub --to rig/gc-toolkit.refinery --run dz-run" && logged "sling rig/gc-toolkit.polecat dz-design" \
+    [ "$RC" -eq 0 ] && logged "gctk bead send dz-sub --to rig/gc-toolkit.refinery" && logged "sling rig/gc-toolkit.polecat dz-design" \
       && ok "[$sh] setup (design_gated=$gated): once every wait is filed, the dispatch step sends the subject to the refinery and dispatches" \
       || bad "[$sh] setup (design_gated=$gated): the dispatch step did not complete over the filed setup (rc=$RC)"
   done
@@ -777,9 +777,9 @@ for sh in "${SHELLS[@]}"; do
   wired
   run_block setup-dispatch "$sh"
   eq "$RC" "0" "[$sh] dispatch gated: a filed setup is handed over and dispatched"
-  logged "gctk bead send dz-sub --to rig/gc-toolkit.refinery --run dz-run --reason" \
-    && ok "[$sh] dispatch: the subject is sent to the refinery, naming this run, which is none of its earlier dispatch" \
-    || bad "[$sh] dispatch: the subject was not sent to the refinery under this run ($(grep -F 'bead send dz-sub' "$GC_LOG" || echo 'no send'))"
+  logged "gctk bead send dz-sub --to rig/gc-toolkit.refinery --reason" \
+    && ok "[$sh] dispatch: the subject is sent to the refinery" \
+    || bad "[$sh] dispatch: the subject was not sent to the refinery ($(grep -F 'bead send dz-sub' "$GC_LOG" || echo 'no send'))"
   not_logged "notify" && not_logged "session nudge" \
     && ok "[$sh] dispatch: the step tells the refinery nothing itself" || bad "[$sh] dispatch: the step sent a notice or a nudge of its own"
   logged "sling rig/gc-toolkit.polecat dz-design --on mol-polecat-work --merge mr" \
@@ -857,7 +857,7 @@ for sh in "${SHELLS[@]}"; do
   eq "$RC" "0" "[$sh] dispatch resume: a run that stopped after the design's sling completes"
   not_logged "sling rig/gc-toolkit.polecat dz-design" && ok "[$sh] dispatch resume: the design child is not slung again" \
     || bad "[$sh] dispatch resume: the design child was slung a second time"
-  logged "gctk bead send dz-sub --to rig/gc-toolkit.refinery --run dz-run" \
+  logged "gctk bead send dz-sub --to rig/gc-toolkit.refinery" \
     && ok "[$sh] dispatch resume: the subject goes to the send again, which takes a subject the refinery holds as sent already" \
     || bad "[$sh] dispatch resume: the subject was not named to the send"
   logged "gctk bead arm dz-impl" && logged "gctk bead arm dz-sum" \
