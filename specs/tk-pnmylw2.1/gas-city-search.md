@@ -23,8 +23,14 @@ ships, so the fork is cited only for the behavior this city runs.
   prefix names (`resolveSlingStoreRoot` in `cmd/gc/cmd_sling.go`).
 - **A pour's base branch.** A sling sets a pour's `base_branch` only for a
   formula named `mol-polecat-*` or `mol-scoped-work` (`SlingFormulaUsesBaseBranch`
-  in `internal/sling/sling.go`), and core's `mol-polecat-base` defaults it to
-  `main` (`internal/bootstrap/packs/core/formulas/mol-polecat-base.toml`).
+  in `internal/sling/sling.go`). It takes the bead's `target`, else the default
+  branch of the rig the bead's store or the agent belongs to, else the default
+  branch of the city root's repository (`SlingFormulaTargetBranch` and
+  `SlingFormulaRepoDir` there), and a `--var base_branch` given to the sling
+  wins over it (`BuildSlingFormulaVars` there). Core's `mol-polecat-base`
+  defaults it to `main`, and its `preflight-tests` and `self-review` read
+  `origin/{{base_branch}}`
+  (`internal/bootstrap/packs/core/formulas/mol-polecat-base.toml`).
 - **Core's direct-commit formula.** `mol-polecat-commit` extends
   `mol-polecat-base` and is "Designed for small installations where merge review
   is unnecessary". Its `workspace-setup` cuts a tree with `git worktree add
@@ -93,10 +99,16 @@ branch with no refinery. Core's `mol-polecat-commit` has that shape, and the
 town formula extends `mol-polecat-base` as it does and takes the base's steps
 as core ships them. Two of its steps do not fit a town change:
 
-- Its tree is cut from `origin/{{base_branch}}`, and a sling sets `base_branch`
-  only for the formula names above, so a town pour would get `main` whatever the
-  town repo's default branch is. The town's changes land in the live root, so
-  the town tree is cut at the root's HEAD (below).
+- Its tree is cut from `origin/{{base_branch}}`, and the town's changes land in
+  the live root, so the town tree is cut at the root's HEAD (below). The base's
+  `preflight-tests` and `self-review` read `origin/{{base_branch}}` as well,
+  which in a town tree must be the town repo's default branch. A formula named
+  otherwise would get `main` whatever that branch is, so the town formula takes
+  the `mol-polecat-` prefix, as `mol-polecat-town`, and a sling then gives a
+  city-store bead the town repo's default branch, as above. For a bead in a
+  rig's store the sling takes the rig's default branch, as it must for the rig's
+  own work, so the town tree refuses a pour whose `base_branch` is not the town
+  repo's default branch and names the `--var` that carries it.
 - Its `commit-and-push` pushes to the origin and closes the bead, and nothing in
   Gas City then moves the live root to the pushed commit (No refresh of a
   checkout, above), so the running city would lag its origin. The town formula

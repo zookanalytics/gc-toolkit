@@ -318,15 +318,35 @@ anything that runs bare `bd` there.
 
 ### Its formula
 
-The town formula extends core's `mol-polecat-base`, as core's direct-commit
-formula `mol-polecat-commit` does, and has that formula's shape: no feature
-branch and no refinery, and the worker's own last step lands the change. It
-takes core's `load-context`, `preflight-tests`, `implement` and `self-review`
-steps as core ships them, and has two of its own:
+The town formula, `mol-polecat-town`, extends core's `mol-polecat-base`, as
+core's direct-commit formula `mol-polecat-commit` does, and has that formula's
+shape: no feature branch and no refinery, and the worker's own last step lands
+the change. It takes core's `load-context`, `preflight-tests`, `implement` and
+`self-review` steps as core ships them, and has two of its own:
 
-- its tree step cuts the tree above and records it on the bead;
+- its tree step checks the pour's base (below), cuts the tree above and records
+  it on the bead;
 - its last step lands the change with the town landing (section 4), then
   removes the tree and drains.
+
+Core's `preflight-tests` re-fetches `origin/{{base_branch}}` and resets the tree
+to it before it files a failure, and its `self-review` reads the change as the
+diff and log from `origin/{{base_branch}}` to the tree's HEAD. In a town tree
+that ref must be the town repo's default branch, which follows the live root,
+since every change to it is pushed from the root (section 4). So the formula's
+name takes core's `mol-polecat-` prefix, for which a sling sets `base_branch`
+itself (`SlingFormulaUsesBaseBranch` and `SlingFormulaTargetBranch` in
+`internal/sling/sling.go`). For a city-store bead slung to a city-scoped agent,
+neither of which names a rig, it takes the default branch of the city root's
+repository, the town repo's. For a bead in a rig's store it takes that rig's
+default branch, as it must for the rig's own work, and decision 1 keeps a town
+build already filed there in its store. The tree step therefore refuses a pour
+whose `base_branch` is not the town repo's default branch, and its refusal
+gives the sling that carries that branch,
+`gc sling <town pool> <bead> --var base_branch=<branch>`, since a var given to
+the sling wins over the one it sets (`BuildSlingFormulaVars` there). Here the
+town repo and every rig default to `main`, read on 2026-12-31, so no town build
+in this city meets the refusal.
 
 Core's direct-commit formula pushes the tree's commit to origin and closes the
 bead (`commit-and-push` in `mol-polecat-commit.toml`), which would leave the
@@ -717,9 +737,11 @@ city.
 The units add:
 
 - a city-scoped agent, the town pool, with its prompt;
-- the town formula, a cluster of formula steps over core's `mol-polecat-base`;
-- in gctk, the town tree, which cuts a bead's tree at the live root's HEAD and
-  records it on the bead, and the town landing, `gctk town land`;
+- the town formula, `mol-polecat-town`, a cluster of formula steps over core's
+  `mol-polecat-base`;
+- in gctk, the town tree, which checks the pour's base, cuts a bead's tree at
+  the live root's HEAD and records it on the bead, and the town landing,
+  `gctk town land`;
 - a record on a town bead of the run its change needs, from which the landing
   files the run's gate and arms the bead's validating closer;
 - in gctk, a city-scoped pool's name as a route of the first reaction's exit,
@@ -745,7 +767,7 @@ runs, proved by its tests or by a scratch city.
 | Unit | What it delivers | What proves it | Waits on |
 |---|---|---|---|
 | 1. The town landing | `gctk town land` of section 4 in gctk, with its warrant: the read of the live root, the one signed commit, the config-load check on a copy of the city, the fast-forward, the push and its rollback, and the landing's record and close | tests on a scratch origin and live checkout in which a clean landing ends with the commit in the checkout and on the origin and its bead closed, a commit the checkout took under the landing is landed on, an uncommitted change in the checkout is waited for and then refused with its files named, an origin ahead of the checkout is refused, a config that does not load moves nothing, whether or not the checkout's own config loads, a failed push leaves the checkout where it was, and an unsigned commit and a bead already landed are refused | |
-| 2. The town pool lands a town change | the city-scoped agent with its prompt and the town's gates of section 3, the town formula with its tree step and its landing step, and the town tree in gctk, added to the warrant of the work formula's overrides | a scratch city in which a city-store bead and a rig-store bead, each slung to the pool, end with their commits in the scratch city's root and on a test origin and their beads closed, and a bead write from a town tree that reaches the city store | 1 |
+| 2. The town pool lands a town change | the city-scoped agent with its prompt and the town's gates of section 3, the town formula, `mol-polecat-town`, with its tree step and its landing step, and the town tree in gctk, with its check of the pour's base, added to the warrant of the work formula's overrides | a scratch city in which a city-store bead and a rig-store bead, each slung to the pool, end with their commits in the scratch city's root and on a test origin and their beads closed, and a bead write from a town tree that reaches the city store; and a scratch city whose town repo defaults to a branch other than `main`, in which a city-store bead slung bare pours with `base_branch` at that branch and its self-review reads its change from it, and a rig-store bead whose rig defaults to another branch is refused at its tree with the sling that names the town's branch | 1 |
 | 3. A run a landed change needs is put to the operator | the record of the run on the bead, the gate the landing files from it once the root holds the change, and the validating closer armed behind the gate | tests in which a landing whose bead records a run leaves the bead open behind a gate whose message gives the command, with the closer armed on the town pool, and a landing with no run closes its bead | 1, 2, 4 |
 | 4. Armed city-store work starts | tk-as1yzal: the city-scoped deferred-dispatch pass, and arm and wait verbs that accept a city-store hand-off, on main. tk-pnmylw2.2 files the request that brings the effort's branch current with main once tk-as1yzal lands, by the effort skill's "Bring the effort's branch current" with `--waiting-on tk-as1yzal`, and units 3 and 6 wait on that request | tk-as1yzal's own proof, and the branch holding its change once the request closes | |
 | 5. The mechanik keeps its share and leaves the city's turns alone | the mechanik's prompt and wake text of section 6, with the config check before its commit | a scenario in which the mechanik, on a city turn, is handed a town build and a config edit, and makes the edit and sends the build on | |
