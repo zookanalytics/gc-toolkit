@@ -1922,13 +1922,17 @@ cmd_dismiss() {
             # words. The comment that shows the visit on the subject's PR is then
             # drawn again from the conversation, from the subject's rig checkout
             # when this run resolved it, because the comment's repository is the
-            # origin of the checkout it runs in. Both are best effort and never
-            # fail the dismiss, and a conversation whose sitting never named its
-            # topic has no comment to draw.
+            # origin of the checkout it runs in. The comment reads the visit's
+            # conclusion through gctk, which it finds by GCTK_BIN or
+            # GC_CITY_PATH, and a dismiss typed in the operator's own shell has
+            # neither, so the call passes the gctk this run finds. Both are best
+            # effort and never fail the dismiss, and a conversation whose
+            # sitting never named its topic has no comment to draw.
             gc bd comment "$_c" "Dismissed by the operator." >/dev/null 2>&1 \
                 || echo "$PROG: dismiss: the dismissal was not recorded on $_c, so the visit's comment on the PR will not list it" >&2
             if [ -x "$SITTING_COMMENT_TOOL" ]; then
                 ( if [ -n "${path:-}" ] && [ -d "$path" ]; then cd "$path" || exit 0; fi
+                  _dc_bin=$(helm_gctk 2>/dev/null) && export GCTK_BIN="$_dc_bin"
                   "$SITTING_COMMENT_TOOL" refresh --sitting "$_c" ) || true
             fi
         else
