@@ -449,14 +449,14 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   ([human-engagement.md](human-engagement.md#a-sitting-that-stays-for-the-return)).
   The return passes and fails nothing:
   the work's own checks give the verdicts, and the subject closes as it would
-  after a hand-off, such as through the validating closer the stay armed
+  after a hand-off, such as through the validating closer its wait armed
   (`mol-validate-close`,
   [component-model.md](component-model.md#4-where-each-component-sits)). A
   sitting cut short hands the conversation back to the queue, and the next
   engagement resumes it from the record.
-- **A takeaway records what a sitting concluded**, and its `--waiting-on` edge
-  is what makes the wait machine-answerable
-  ([lifecycle-composition.md](lifecycle-composition.md)).
+- **A takeaway records what a sitting concluded**, and a `blocks` edge onto the
+  work the subject waits for, never the prose, is what makes the wait
+  machine-answerable ([lifecycle-composition.md](lifecycle-composition.md)).
 - **A park decides when work runs.** A park gives a bead a `blocks` edge onto
   a gate of its own, titled with why it is parked and what releases it. bd's
   cascade keeps the routed work under the bead out of every pool's

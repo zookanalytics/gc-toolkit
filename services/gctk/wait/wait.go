@@ -67,8 +67,7 @@ const (
 const liftNote = "hold:mayor lifted at "
 
 // briefHeading is the heading of a close brief held on other work, as this
-// verb and converse-signoff.sh write it: the beads it is held on, comma-joined,
-// then the time.
+// verb writes it: the bead it is held on, then the time.
 var briefHeading = regexp.MustCompile(`^## Close brief \(held on ([^ ]+), [^ ]+\)$`)
 
 // Waits is the verb over one store: its ledger, the Gas City it asks for the
