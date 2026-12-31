@@ -24,7 +24,11 @@ tk-as1yzal took the pass over a refusal at the write.
 
 - `orders/deferred-dispatch-city-store.toml` runs the rig order's verb,
   `gctk bead start-armed`, at `scope = "city"`, with
-  `--db "$GC_STORE_ROOT/.beads"`.
+  `--db "$GC_STORE_ROOT/.beads"`. gctk names that store to gc bd as the city's,
+  because `resolveScope` in `services/gctk/internal/gcbd/gcbd.go` takes
+  `$GC_CITY_PATH/.beads` for the city's store, and Gas City sets
+  `GC_STORE_ROOT` and `GC_CITY_PATH` to the same folder for this order
+  (item 4).
 - No verb, key, bead kind or state is added. The pass, the arm's keys, the
   dispatch lock and the cap on attempts exist already, under the warrant
   "Deferred dispatch residual"
@@ -119,28 +123,27 @@ in the environment Gas City builds for the order.
   names its default formula in its config (`DefaultSlingFormula` in `gc config
   show --json`, read 2026-12-31), so there such an arm is written.
 
-## What the change waits for
+## The check a hand-off there meets
 
 An armed hand-off to a rig's refinery or the keeper takes the assignee form,
 which `deliver` in `services/gctk/arm/handoff.go` writes with no Gas City
-check. Once this change removes PR #1865's refusal, such a hand-off waiting on
-a bead in the city's own store would be assigned, once nothing holds the bead,
-where that agent never looks, and nothing would report it. PR #1913
-(tk-1vta2w8) adds `arm.Arms.checkHandOff`, which refuses a hand-off whose
-agent's hook does not read the bead's store, when the hand-off is made and
-before a pass makes it. So this change lands after it: the review ask
-tk-ds0k6n4 holds tk-as1yzal until tk-1vta2w8 closes, and then brings this
-branch current. No bead in that store names a refinery or the keeper as its
-assignee: 0 of its 7,210 beads, against 8 that name the mechanik, read
-2026-12-31T02:31:02Z with a count over its issues table.
+check. With PR #1865's refusal removed, such a hand-off waiting on a bead in
+the city's own store would be assigned, once nothing holds the bead, where
+that agent never looks, and nothing would report it. `arm.Arms.checkHandOff`,
+which PR #1913 (tk-1vta2w8) put on main, refuses a hand-off whose agent's hook
+does not read the bead's store. This change takes it from main. The check runs
+when a hand-off is made, in the arm's `admit`, and again before a pass makes
+one, in `handOff`, ahead of `deliver`. Tests pin it for a rig's refinery on a
+bead in the city's own store at each of those points:
+`TestAHandOffRefusesANameTheRosterDoesNotGiveIt` and
+`TestStartFailsAHandOffItsAgentWouldNotTake` in `services/gctk/arm`, and
+`TestAHandOffInTheCitysOwnStoreRefusesARigsRefinery` in `services/gctk/wait`.
+No bead in that store names a refinery or the keeper as its assignee: 0 of its
+7,210 beads, against 8 that name the mechanik, read 2026-12-31T02:31:02Z with a
+count over its issues table.
 
 ## What the change leaves in place
 
 - A pour arm on a bead in the city's own store that names a rig's pool is still
   written, and the cap catches it, since the sling's refusal fires at each
   pass. A bead in a rig's store armed for another rig's pool fails the same way.
-- PR #1904 (tk-nhwrno8), open, changes how gctk turns `--db` into gc's store
-  selector. Its `resolveScope` takes `$GC_CITY_PATH/.beads` for the city's
-  store, and Gas City sets `GC_STORE_ROOT` and `GC_CITY_PATH` to the same
-  folder for this order (item 4), so the order's `--db` resolves to the city's
-  store under it. Whichever of the two lands second checks this again.
