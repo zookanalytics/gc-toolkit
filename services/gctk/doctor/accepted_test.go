@@ -99,10 +99,11 @@ func TestThePacksAcceptedFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]struct{ bound, ruling string }{
-		"hold-label-routed-to":  {"", "PR #1537"},
-		"dolt-compact-state":    {"3h", "PR #1537"},
-		"dolt-noms-size":        {"", "PR #1726"},
-		"census-owner-liveness": {"", "tk-jeo36kf"},
+		"hold-label-routed-to":                  {"", "PR #1537"},
+		"dolt-compact-state":                    {"3h", "PR #1537"},
+		"dolt-noms-size":                        {"", "PR #1726"},
+		"census-owner-liveness":                 {"", "tk-jeo36kf"},
+		"scale-check-work-query-correspondence": {"", "tk-keyqvmb"},
 	}
 	if len(es) != len(want) {
 		t.Fatalf("the pack accepts %d checks, and this test names %d", len(es), len(want))
