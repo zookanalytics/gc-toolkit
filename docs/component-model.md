@@ -390,7 +390,7 @@ prerequisite, and the four exclusions above are what such a check encodes.
 | `orders/mail-notify-reconcile.toml` | engagement | Runs `gctk mail notify` every 15 minutes, city-wide, for mail whose event's run failed or never came. |
 | `orders/helm-build.toml` | engagement | Keeps the served board binary current with `services/helm`. |
 | `services/helm` | engagement | The board. Derives every row per render from the ledger, and its city page from doctor's newest run in Gas City's event log. |
-| `assets/scripts/gc-helm.sh` | engagement | The board's write verbs (open, engage, dismiss and handback) and its read-only verb, resolve. open files a conversation, engage holds one in a sitting, and dismiss ends a sitting. |
+| `assets/scripts/gc-helm.sh` | engagement | The board's write verbs (open, engage and dismiss) and its read-only verb, resolve. open files a conversation, engage holds one in a sitting, and dismiss ends a sitting. Its handback verb hands a sitting's hand-back to `gctk conversation handback`. |
 | `assets/scripts/gc-helm-svc.sh` | engagement | The `proxy_process` launcher for the board backend. |
 | `assets/scripts/operator-intake.sh` | engagement | Operator-origin intake in one command: a first reaction on the bead, or a conversation in the operator's queue when no reaction can be slung. |
 | `assets/scripts/city-liveness.sh` | engagement | The one reading of the liveness flags in `gc rig list --json`: whether a rig is suspended, and whether the city controller is running, where the HQ row's `running=false` counts only when `gc status` does not contradict it. `gc-helm.sh`'s engage refuses on them and `operator-intake.sh` notes that a report will wait. |
