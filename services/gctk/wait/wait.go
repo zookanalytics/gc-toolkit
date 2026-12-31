@@ -10,10 +10,9 @@
 // Any other refusal writes nothing.
 //
 // The wait is a blocks edge, written through the ledger, which refuses one that
-// would hold nothing. bd keeps an edge between beads of two id prefixes as one
-// into another store, and such an edge holds nothing, so a bead that waits on a
-// bead in another store waits on a human gate in its own store instead, filed
-// through human-gate.sh, which a person clears once that bead lands. The
+// would hold nothing. A bead that waits on a bead in another store waits on a
+// human gate in its own store instead, which a person clears once that bead
+// lands, held through the record package, the one writer of such a wait. The
 // outcome then applies against the gate as it would against the bead.
 //
 // Wait makes each outcome's writes in one order, each taking its exit, so a run
@@ -30,8 +29,8 @@
 // It asks waits what holds the bead and which live runs are its work, the arm
 // whether it takes an arm and to arm it, reaction whether intake admits the
 // bead, place for the rig's polecat pool, hold for the write that holds a bead
-// for placement, and the runtime for human-gate.sh and the city's rigs. No
-// domain asks it.
+// for placement, and record for a wait on a bead in another store. No domain
+// asks it.
 package wait
 
 import (
@@ -50,7 +49,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	prrecord "github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/reaction"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/wait/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -150,9 +149,6 @@ func Refused(err error) bool {
 	return errors.As(err, &r)
 }
 
-// gateID is the form of the id human-gate.sh prints last.
-var gateID = regexp.MustCompile(`^[A-Za-z0-9]+(-[A-Za-z0-9.]+)+$`)
-
 // Validate refuses a call for what it asks, before anything is read.
 func Validate(req Request) error {
 	switch {
@@ -243,10 +239,11 @@ type plan struct {
 
 // blocker is the bead waited on: its row, nil while the act's own human gate
 // stands in for it, the rig whose store holds it when that is another store,
-// and whether it has landed.
+// with what the record package found of it there, and whether it has landed.
 type blocker struct {
 	row    *ledger.Record
 	rig    string
+	far    record.Far
 	landed bool
 }
 
@@ -374,11 +371,11 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 func (w *Waits) write(req Request, st state, b blocker, again string, wrote *bool) (string, string, error) {
 	switch {
 	case b.rig != "" && b.landed:
-		gate, err := w.filed(req, st)
+		filed, err := w.record().Filed(req.Bead, req.For)
 		if err != nil {
-			return "", "", err
+			return "", "", fmt.Errorf("%v. Nothing was written", err)
 		}
-		if gate != "" {
+		if gate := filed.ID; gate != "" {
 			w.say("%s in rig %s is closed already, and %s still waits on %s, the human gate an earlier run filed for it", req.For, b.rig, req.Bead, gate)
 			return gate, gate, nil
 		}
@@ -494,7 +491,7 @@ func (w *Waits) read(req Request) (state, error) {
 // names, and refuses a wait the two beads' places make impossible.
 func (w *Waits) blocker(req Request, st state) (blocker, error) {
 	var b blocker
-	if prefixOf(req.For) == prefixOf(req.Bead) {
+	if !record.Elsewhere(req.Bead, req.For) {
 		row, err := w.find(req.For)
 		switch {
 		case err != nil:
@@ -529,27 +526,14 @@ func (w *Waits) blocker(req Request, st state) (blocker, error) {
 		}
 		return b, nil
 	}
-	rigs, err := w.Runtime.Rigs()
-	if err != nil {
-		return b, fmt.Errorf("%s is not in %s's store, and the city's rigs did not read (%v), so the store that holds it cannot be named. Nothing was written", req.For, req.Bead, err)
-	}
-	best := ""
-	for _, r := range rigs {
-		if r.Prefix != "" && strings.HasPrefix(req.For, r.Prefix+"-") && len(r.Prefix) > len(best) {
-			best, b.rig = r.Prefix, r.Name
-		}
-	}
-	if b.rig == "" {
-		return b, refuse("%s's prefix names no rig the city has, so no store holds it to wait on. Nothing was written", req.For)
-	}
-	row, err := w.Elsewhere(b.rig, req.For)
+	far, err := w.record().Find(req.Bead, req.For)
 	switch {
+	case record.Refused(err):
+		return b, refuse("%v. Nothing was written", err)
 	case err != nil:
-		return b, fmt.Errorf("could not read %s in rig %s (%v). Nothing was written", req.For, b.rig, err)
-	case row == nil:
-		return b, refuse("rig %s's store holds no bead %s, so there is nothing to wait for. Nothing was written", b.rig, req.For)
+		return b, fmt.Errorf("%v. Nothing was written", err)
 	}
-	b.row, b.landed = row, row.Status() == "closed"
+	b.far, b.row, b.rig, b.landed = far, far.Row, far.Rig, far.Landed()
 	return b, nil
 }
 
@@ -669,53 +653,18 @@ func (w *Waits) gate(req Request, b blocker) (string, error) {
 	case HandOff:
 		what = "is handed to " + req.To
 	}
-	title := "Clear once " + req.For + " closes in " + b.rig + ", so " + req.Bead + " " + what
-	body := req.Bead + " waits for " + req.For + " " + fmt.Sprintf("%q", b.row.Title()) + ", which rig " + b.rig + "'s store holds. " +
-		"bd keeps an edge between two stores as one that holds nothing, so this gate holds " + req.Bead + " instead. " +
-		"Clear it once " + req.For + " closes: gc bd --rig " + b.rig + " show " + req.For + "."
-	res := w.Runtime.Script("human-gate.sh", "--subject", req.Bead, "--key", gateKey(req.For), "--message", title+"\n"+body)
-	if f := res.Failure(); f != "" {
-		return "", fmt.Errorf("%s is in rig %s's store, where a wait from %s holds nothing, and the human gate that stands in for it did not land (human-gate.sh: %s). Nothing else was written. Run again once the cause is fixed: %s", req.For, b.rig, req.Bead, f, w.printed(req.Command()))
+	gate, err := w.record().Hold(req.Bead, b.far, what)
+	if err != nil {
+		return "", fmt.Errorf("%s is in rig %s's store, where a wait from %s holds nothing, and %v. Nothing else was written. Run again once the cause is fixed: %s", req.For, b.rig, req.Bead, err, w.printed(req.Command()))
 	}
-	gate := res.Tail()
-	if !gateID.MatchString(gate) {
-		return "", fmt.Errorf("human-gate.sh exited 0 on %s and named no gate (it printed %q), so whether the gate is filed is unknown. Nothing else was written. Run again, which finds a gate that landed: %s", req.Bead, gate, w.printed(req.Command()))
-	}
-	w.say("%s waits on the human gate %s, which a person clears once %s closes in rig %s", req.Bead, gate, req.For, b.rig)
-	return gate, nil
+	w.say("%s waits on the human gate %s, which a person clears once %s closes in rig %s", req.Bead, gate.ID, req.For, b.rig)
+	return gate.ID, nil
 }
 
-// gateKey is the situation key of the human gate that stands in for a wait on
-// a bead in another store.
-func gateKey(on string) string { return "waits-for-" + on }
-
-// filed is the open human gate an earlier run filed on the bead for a wait on
-// a bead in another store, which holds the bead until a person clears it, or
-// "" when none stands.
-func (w *Waits) filed(req Request, st state) (string, error) {
-	edges, err := st.row.Edges()
-	if err != nil {
-		return "", fmt.Errorf("%s's edges did not decode (%v). Nothing was written", req.Bead, err)
-	}
-	var on []string
-	for _, e := range edges {
-		if e.Type == ledger.EdgeBlocks {
-			on = append(on, e.ID)
-		}
-	}
-	if len(on) == 0 {
-		return "", nil
-	}
-	rows, err := w.Ledger.Find(ledger.ByID(on...).WithClosed())
-	if err != nil {
-		return "", fmt.Errorf("could not read what %s waits on (%v), so whether a human gate filed for %s still holds it cannot be told. Nothing was written", req.Bead, err, req.For)
-	}
-	for _, g := range rows {
-		if person.IsHumanGate(g.IssueType(), g.AwaitType()) && g.Status() != "closed" && g.AwaitID() == gateKey(req.For) {
-			return g.ID, nil
-		}
-	}
-	return "", nil
+// record is the writer of a wait on a bead in another store, over this wait's
+// store, Gas City and its reader of another rig's store.
+func (w *Waits) record() *record.Writer {
+	return &record.Writer{Ledger: w.Ledger, City: w.Runtime, Read: w.Elsewhere}
 }
 
 // pool is the pool a start or a closer goes to: the one named, or the rig's
@@ -1042,13 +991,6 @@ func (out Waited) Line(req Request) string {
 		line += ". Now " + out.Report
 	}
 	return line
-}
-
-// prefixOf is a bead id's prefix, the text before its first dash, by which bd
-// tells whether an edge between two beads stays in one store.
-func prefixOf(id string) string {
-	p, _, _ := strings.Cut(id, "-")
-	return p
 }
 
 func clause(reason string) string {
