@@ -158,8 +158,9 @@ separable.
 
 Post the framing as a hand-back whose decision leads with your recommendation,
 and record it on the conversation first (the prompt's hand-back). When the
-recommendation sends work, the decision names the formula the work goes on,
-chosen as the `work` skill says. The decision also says whether you recommend
+recommendation sends work, the decision says what the work does, with the
+formula it goes on as a reference beside those words, chosen as the `work`
+skill says. The decision also says whether you recommend
 that the sitting end at its hand-off or stay for the work's return, and why
 (the prompt's End or stay). It names the one piece of work a stay would be
 for, and says when the stay would come back, in the operator's terms, that it

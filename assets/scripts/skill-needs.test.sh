@@ -805,20 +805,30 @@ tr -s '[:space:]' ' ' <"$PROMPT" >"$PROMPT_JOINED"
 have "a message that returns a decision, a framing, a sign-off or a return is one brief" \
     'is a hand-back: a brief for the operator.' "$PROMPT_JOINED"
 have "…written once, as one screen, in order" 'Write it once, as one screen, in this order:' "$PROMPT_JOINED"
+have "…which opens on what the message answers or asks, in the operator's words" \
+    'the first sentences say what the message answers or asks, in the operator'"'"'s words, so they could act on it if they read no further.' "$PROMPT_JOINED"
+have "…answering each question the operator asked before any account of how things work" \
+    'When they asked something, answer each question in a sentence or two they could repeat to someone else, before any account of how things work.' "$PROMPT_JOINED"
+have "…and asking a point held in the code's or the city's terms as what it changes that they would see" \
+    'is not yet a question they can answer, so ask it as what it changes that they would see.' "$PROMPT_JOINED"
+have "…while a sign-off and a stay's waiting hand-back open with where the subject stands" \
+    'A sign-off and a stay'"'"'s waiting hand-back ask nothing, so they open on where the subject stands now' "$PROMPT_JOINED"
 have "…whose body is a few plain sentences, with no headings or lists, on what the subject is to the operator, its state and why it needs them now" \
-    'a few plain sentences, with no headings or lists, on what the subject is to the operator, what state it is in, and why it needs them now.' "$PROMPT_JOINED"
-have "…and opens a later hand-back with where the subject stands" \
-    'A later hand-back opens with where the subject stands now.' "$PROMPT_JOINED"
+    'a few plain sentences, with no headings or lists, on what the subject is to the operator, what state it is in, and why it needs them now, as far as the opening leaves it unsaid.' "$PROMPT_JOINED"
 have "the decision gives what you would do as its changes, each once, as what it is today and what it becomes" \
     'what you would do, as the changes it makes, each once: what it is today, then what it becomes.' "$PROMPT_JOINED"
+have "…with what each course does for the operator and what it costs them before how it works" \
+    'Each course says what it does for the operator, then what it costs them or asks of them, before how it works.' "$PROMPT_JOINED"
 have "…and never as a goal, a target or a principle" \
     'A goal, a target or a principle is not a change, so say what each one changes.' "$PROMPT_JOINED"
 have "…takes each point the operator raised, or each open thread, in turn" \
     'When the operator raised several points, or the sitting has several threads open, take each in turn here: the change that answers it, the answer itself, or that it stays open and why.' "$PROMPT_JOINED"
 have "…and says what a yes sets going" \
     'Then say what a yes sets going, as the operator or the people the work serves would see it change.' "$PROMPT_JOINED"
-have "a finding or a reason appears once, so the body does not lay out what the decision says" \
-    'A finding or a reason appears once, where it first helps, so the body does not lay out what the decision says.' "$PROMPT_JOINED"
+have "a finding or a reason appears once, so the body does not lay out what the decision says or the decision answer again" \
+    'A finding or a reason appears once, where it first helps, so the body does not lay out what the decision says, and the decision does not answer again what the opening answered.' "$PROMPT_JOINED"
+have "…and the message holds about 250 words above the close-out line, a figure that wins over the parts" \
+    'The minute the operator gives a hand-back holds about 250 words above the close-out line, and that figure wins when the parts ask for more' "$PROMPT_JOINED"
 have "…and work the course sends or places is said to do something before what it costs or when it lands" \
     'When the course sends or places work, say what the work does before what it costs or when it lands.' "$PROMPT_JOINED"
 lacks "…in place of a closing hand-back the operator acts on from its last lines" \
