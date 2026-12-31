@@ -856,8 +856,7 @@ no warrant.
     bead handed to it already, and hand nothing over. The search is
     [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
 - **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4, with
-  #7163, #8832, PR #9406 and PR #9666 open and unmerged, and both PRs
-  conflicting.
+  #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
   which PR #9406 fixes). The arm then becomes a plain

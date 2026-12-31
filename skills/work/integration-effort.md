@@ -76,10 +76,9 @@ SUMMARY=$(gc bd --rig <rig> create "summary: the PR for <what the effort deliver
 
 # 6. Send the landing bead to the refinery only after every wait above is
 # written. The send arms its hand-off while those waits hold it, and the
-# deferred-dispatch order assigns it to the refinery, and nudges it, once every
-# bead of the effort and the summary task has closed, so it cannot reach the
-# default branch before then and the refinery is handed nothing it cannot act
-# on yet.
+# deferred-dispatch order assigns it to the refinery once every bead of the
+# effort and the summary task has closed, so it cannot reach the default
+# branch before then and the refinery is handed nothing it cannot act on yet.
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin

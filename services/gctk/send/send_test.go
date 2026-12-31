@@ -534,9 +534,9 @@ func TestSendPassesTheArmsRefusalOn(t *testing.T) {
 }
 
 // A send to the mechanik routes it at once when nothing holds it, and to a
-// refinery assigns it, each with a nudge, through the arm's hand-off. While a
-// wait holds the bead, the hand-off is armed, and the line gives what the
-// readers answer.
+// refinery assigns it, through the arm's hand-off, which sends the agent no
+// reminder of its own. While a wait holds the bead, the hand-off is armed, and
+// the line gives what the readers answer.
 func TestSendHandsANamedAgentTheBead(t *testing.T) {
 	w := newWorld(t)
 	w.put(fake.Bead{ID: "tk-b"})
@@ -548,8 +548,8 @@ func TestSendHandsANamedAgentTheBead(t *testing.T) {
 	if want := []gascity.Sling{{Target: mechanik, Bead: "tk-b", NoFormula: true}}; !reflect.DeepEqual(w.rt.Slings(), want) {
 		t.Errorf("slings = %+v, want %+v", w.rt.Slings(), want)
 	}
-	if len(w.rt.Nudges()) != 1 || len(w.rt.Scripts()) != 0 {
-		t.Errorf("nudges %+v, scripts %+v; want one nudge and no settle", w.rt.Nudges(), w.rt.Scripts())
+	if len(w.rt.Nudges()) != 0 || len(w.rt.Scripts()) != 0 {
+		t.Errorf("nudges %+v, scripts %+v; want no nudge and no settle", w.rt.Nudges(), w.rt.Scripts())
 	}
 
 	w = newWorld(t)

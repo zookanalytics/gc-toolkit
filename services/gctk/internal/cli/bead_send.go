@@ -28,11 +28,13 @@ order's pass sends it once nothing does. An arm carries no --merge or --var,
 so a send that names either is refused while a wait holds the bead, and while
 the same arm is on it already.
 
-A named agent takes the bead itself, in the form it takes one, and is nudged:
-the mechanik by Gas City's route, which its hook serves, and a refinery or the
-keeper by the assignee, since each lists the beads assigned to it. The send
-hands the bead over at once while nothing holds it, and otherwise arms the
-hand-off, which the pass makes once nothing does. --to names the agent as gc
+A named agent takes the bead itself, in the form it takes one: the mechanik by
+Gas City's route, which its hook serves, and a refinery or the keeper by the
+assignee, since each lists the beads assigned to it. The send hands the bead
+over at once while nothing holds it, and otherwise arms the hand-off, which the
+pass makes once nothing does. The hand-off sends the agent no reminder of its
+own, because Gas City's nudge-on-route order reminds it of the route or the
+assignee. --to names the agent as gc
 agent list prints it, and the agent's hook must read the bead's store, as Gas
 City reads it: an agent scoped to the city reads every store, and one scoped to
 a rig reads that rig's store alone. Any other name is refused, and the refusal

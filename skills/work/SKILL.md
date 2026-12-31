@@ -294,8 +294,8 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead send <bead> --to <ri
   bead waits.
 - **To a named agent**, name it in `--to` by the qualified name
   `gc agent list` prints, with no `--on`. The agent gets the bead in the form
-  it finds its work by (`docs/deferred-dispatch.md`), with a nudge, once it can
-  act on it, so it is never handed work it cannot act on yet. The refinery
+  it finds its work by (`docs/deferred-dispatch.md`) once it can act on it, so
+  it is never handed work it cannot act on yet. The refinery
   takes an integration effort's landing bead this way, which
   `integration-effort.md` files, and a request to bring a branch current
   (Bring a branch current, below).

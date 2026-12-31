@@ -7,7 +7,7 @@ refinery, keeper) takes its work in the form it finds it by, at the name
 `gc agent list` prints: the mechanik a route, which its hook claims, and the
 refinery and the keeper the assignee, since each lists the beads assigned to
 it. One command sends a bead to a pool or to any of those three, whatever holds
-the bead, and a named agent gets it with a nudge once it can act on it:
+the bead, and a named agent gets it once it can act on it:
 
 ```
 # >>> gctk-bin
