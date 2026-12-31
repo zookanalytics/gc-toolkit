@@ -4,13 +4,13 @@
 #
 # A conversation whose subject is an open PR's anchor, or a bead whose
 # anchor_bead names one, holds the PR's merge through a plain dependency: the
-# anchor depends on the conversation through bd's blocks edge (gc-helm.sh open,
-# engage, and the converse hold step). bd lifts the block once the conversation
-# closes, so no close path writes a release.
+# anchor depends on the conversation through bd's blocks edge (gc-helm.sh open
+# and engage). bd lifts the block once the conversation closes, so no close
+# path writes a release.
 #
 # Runs the REAL gc-helm.sh (as `sh`, as shipped) for open and dismiss, the REAL
 # converse-signoff.sh, the close block of skills/converse-recheck-premise and the
-# hold and lift blocks of skills/converse-hold as the skills write them, and the
+# lift block of skills/converse-hold as the skills write them, and the
 # REAL gctk, built from this checkout, for `gctk pr status` and
 # `gctk bead holds`, over the compiled fake gc of test-harness.sh. No live
 # city, Dolt, network or sessions. Covered:
@@ -39,8 +39,6 @@
 #                  open, so the merge stays held
 #   (LIFT)         a sitting's lift removes the edge and records why on the
 #                  conversation, and the PR reads what it did before
-#   (HOLD-STEP)    a PR that opened after its conversation started is held from
-#                  the hold step's add on
 #   (NOT-PR)       a subject that is no open PR, one whose anchor has merged, a
 #                  pre-open anchor and a review of one each take no edge
 #   (OPEN-UNREAD)  an anchor that does not read files nothing
@@ -201,14 +199,11 @@ skill_block converse-recheck-premise 'closed $CONVERSATION as $KIND' \
           -e 's#ACTION="<[^>]*>"#ACTION="The visit ended: its question was already answered."#' > "$TMP/moot-close.sh"
 [ -s "$TMP/moot-close.sh" ] && ok "the premise re-check's close is found in the skill" \
     || bad "the premise re-check's close is found in the skill"
-# The hold step's add and its lift, the anchor filled in.
-skill_block converse-hold 'gc bd dep add "$ANCHOR" "$CONVERSATION" --type blocks' \
-    | sed -e 's#ANCHOR="<[^>]*>"#ANCHOR="tk-anc"#' > "$TMP/hold-add.sh"
-skill_block converse-hold 'gc bd dep remove "$ANCHOR" "$CONVERSATION"' \
-    | sed -e 's#ANCHOR="<[^>]*>"#ANCHOR="tk-anc"#' \
-          -e 's#WHY="<[^>]*>"#WHY="the operator opened this to get the PR merged"#' > "$TMP/hold-lift.sh"
-[ -s "$TMP/hold-add.sh" ] && [ -s "$TMP/hold-lift.sh" ] && ok "the hold step's add and lift are found in the skill" \
-    || bad "the hold step's add and lift are found in the skill"
+# The hold step's lift of the subject's edge, its reason filled in.
+skill_block converse-hold 'gc bd dep remove "$SUBJECT" "$CONVERSATION"' \
+    | sed -e 's#WHY="<[^>]*>"#WHY="the operator opened this to get the PR merged"#' > "$TMP/hold-lift.sh"
+[ -s "$TMP/hold-lift.sh" ] && ok "the hold step's lift is found in the skill" \
+    || bad "the hold step's lift is found in the skill"
 run_block() { # <file> <conversation> <subject>
     set +e
     OUT="$(cd "$TMP/cwd" && CONV="$P" CONVERSATION="$2" SUBJECT="$3" bash "$1" 2>&1)"; RC=$?
@@ -378,19 +373,6 @@ eq "$(field "$C" status)" "open" "(LIFT) the conversation stays open"
 eq "$(status_of tk-anc)" "$BASE" "(LIFT) the PR reads what it did before the conversation opened"
 run_block "$TMP/hold-lift.sh" "$C" tk-anc
 eq "$RC" 0 "(LIFT) a second lift, with no edge left to remove, still exits 0"
-
-echo "# a PR that opened after its conversation started is held from the hold step on"
-fresh; bead tk-anc task open '{}'
-run_open tk-anc --json; C=$(opened_conv)
-eq "$(deps_of tk-anc blocks)" "" "(HOLD-STEP) a conversation on a pre-open anchor takes no edge, which would stop the work"
-bset tk-anc status=blocked metadata.merge_result=pull_request_pending metadata.pr_number=41
-run_block "$TMP/hold-add.sh" "$C" tk-anc
-eq "$RC" 0 "(HOLD-STEP) the hold step's add exits 0 once the PR has opened"
-has "$OUT" "the merge of tk-anc waits for this conversation" "(HOLD-STEP) …saying the merge waits"
-eq "$(deps_of tk-anc blocks)" "$C" "(HOLD-STEP) the anchor now depends on the conversation"
-run_block "$TMP/hold-add.sh" "$C" tk-anc
-eq "$RC/$(deps_of tk-anc blocks)" "0/$C" "(HOLD-STEP) a second hold adds no second edge"
-eq "$(status_of tk-anc)" "needs-attention [blocked]" "(HOLD-STEP) the PR reads needs-attention, held: blocked"
 
 echo "# a subject that is no open PR takes no edge"
 fresh; bead tk-plain

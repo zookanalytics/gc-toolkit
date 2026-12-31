@@ -857,9 +857,9 @@ HOLD_JOINED="$TMP/hold-squeezed"
 tr -s '[:space:]' ' ' <"$HOLD" >"$HOLD_JOINED"
 have "the hold has a ruling on an open PR say where each open review point lands" \
     'On an open PR, say where each of its open review points lands.' "$HOLD_JOINED"
-have "…reads the PR's conversation from its anchor when the subject is not the anchor" \
-    '`"$CONV/converse-pr-conversation.sh" <the anchor>`' "$HOLD_JOINED"
-have "…and reads what still holds the PR" '"$GCTK" pr status "$ANCHOR" --json' "$HOLD"
+have "…reads the PR's conversation from the subject" \
+    '`"$CONV/converse-pr-conversation.sh" "$SUBJECT"`' "$HOLD_JOINED"
+have "…and reads what still holds the PR in the subject's full read" '"$GCTK" bead read "$SUBJECT" --full' "$HOLD"
 have "…lands a point on the PR's branch before approval when its review asked for it, its change caused it or its purpose covers it" \
     'A point lands on the PR'"'"'s branch, before approval, when the operator'"'"'s review asked for it, when the PR'"'"'s change caused it, or when the PR'"'"'s stated purpose covers it.' "$HOLD_JOINED"
 have "…counts sharing a file, a screen or a record entry as no scope" \

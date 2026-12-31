@@ -56,16 +56,8 @@ Whatever the ruling, you never:
 ## An open PR's branch
 
 A ruling that changes what an open PR's branch must contain is made on that
-branch. `PR` from here on is the bead that owns the PR: the subject when it
-owns one, else the bead its `anchor_bead` names. Read where it stands:
-
-```bash
-gc bd show "$PR" --json | jq -r '.[0].metadata.merge_result // ""'
-```
-
-`pull_request_pending` or `pull_request_head_changed` says the PR is open on
-the pending record, and you edit its branch with the operator, as this section
-says.
+branch. `PR` from here on is the bead that owns the PR the ruling changes: the
+subject, or the bead of the other open PR the ruling names.
 
 The edit is this conversation's change in flight, and the PR's bead carries
 it, so you file no bead and make no subject wait on one. Set `CHANGE` to
@@ -75,10 +67,10 @@ those sections say, and then run the checks, write the summary, push and let
 go as this section ends.
 
 **Hold the PR, before the first edit.** The bead's `blocks` edge onto the
-conversation holds the PR's merge while the conversation is open. Every
-conversation on an open PR carries that edge, and bd takes an edge it holds
-already as a no-op, so add it whatever stands. Then prove that you hold the PR,
-and record the ruling on the bead:
+conversation holds the PR's merge while the conversation is open.
+`gc-helm.sh open` and engage add it on the subject's open PR, and bd takes an
+edge it holds already as a no-op, so add it whatever stands. Then prove that
+you hold the PR, and record the ruling on the bead:
 
 ```bash
 # >>> gctk-bin
@@ -90,8 +82,11 @@ gc bd dep add "$PR" "$CONVERSATION" --type=blocks \
 ```
 
 Exit 3 from the check names each reason it refused, such as a PR that is no
-longer on the pending record. Tell the operator, and edit nothing until the
-check passes.
+longer on the pending record. When one reason is that the bead owns no PR open
+on the pending record, remove the edge, because it would hold that bead's work,
+or its close, until the conversation closes:
+`gc bd dep remove "$PR" "$CONVERSATION"`. Tell the operator, and edit nothing
+until the check passes.
 
 A review run, or another writer such as the operator, can push onto the branch
 while you edit it. Your push never overwrites theirs: it stops, and you merge

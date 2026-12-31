@@ -262,10 +262,9 @@ the conversation is open and lets it go once the conversation closes.
   every way a conversation starts goes through `open`, engage's included.
   Engage adds it again whenever it starts a sitting, so a conversation filed
   before its PR opened, or one whose sitting lifted the hold, holds the merge
-  once it is engaged, and the sitting's hold adds it when the PR has opened
-  since the sitting started. bd takes an edge it already holds as a no-op. A
-  read of the anchor that does not answer files nothing, and an edge the store
-  refuses is reported with its repair.
+  once it is engaged. bd takes an edge it already holds as a no-op. A read of
+  the anchor that does not answer files nothing, and an edge the store refuses
+  is reported with its repair.
 - **While the conversation is open, the PR is held.** The landing order's
   evaluator reads the edge as a wait of the bead's own, which holds the merge.
   The PR reads `needs-attention` with `held: blocked`, naming the

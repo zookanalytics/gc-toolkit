@@ -219,8 +219,9 @@ as the operator's ruling (`--rework`, below). So the line names a brief, or
 states their decision as Record, above, does: what was decided, why, and the
 question or recommendation it answered, and nothing they did not decide. When
 the rework needs more than their decision, write the order in the notes of the
-PR's anchor, the bead that carries its `merge_result`. A scaffold is such an
-order already, because the operator ruled each of its lines
+PR's anchor, the bead the rework is for: the subject, or the bead
+`--pr-anchor` names when the ruling reaches more than one PR (below). A
+scaffold is such an order already, because the operator ruled each of its lines
 (`converse-iterate-document`):
 
 ```bash
@@ -385,10 +386,10 @@ Take the case that fits the ruling:
   open PR is retired instead (below). An epic ruled close is the
   `converse-epic-review` skill's to close.
 
-**A ruling that reaches an open PR** (`merge_result` `pull_request_pending` or
-`pull_request_head_changed`) says what it does to that
-PR. A ruling reaches the subject's PR, the PR whose merge this conversation
-holds, and any PR that a gate the ruling answers releases. Pass one of these:
+**A ruling that reaches an open PR** says what it does to that PR. A ruling
+reaches the subject's PR, the PR whose merge this conversation holds, and any
+PR that a gate the ruling answers releases, and the sign-off finds each one.
+Pass one of these:
 
 - `--rework` when the PR's branch must change and you do not make the change
   yourself (the `prs` skill), with `--check <check>` once for each check the
@@ -419,13 +420,14 @@ To retire the subject's PR:
 "$CONV/converse-signoff.sh" --conversation "$CONVERSATION" --outcome "<headline>" --ruled yes --ruling "<the ruling, one line>" --retire not-needed
 ```
 
-Given none of the three, the sign-off refuses and writes nothing, because a
-rework never filed leaves the stale PR reading ready, and a gate answered
-before the PR closes lets an approved PR merge. When the ruling reaches more
-than one PR, `--pr-anchor <bead>` names the PR the rework or retirement acts
-on, and each other PR stands. The rework or retirement runs first, in that
-PR's own rig. One that does not complete stops the sign-off with nothing
-answered, so the conversation still holds the merge.
+Given none of the three, the sign-off refuses, names each open PR the ruling
+reaches, and writes nothing, because a rework never filed leaves the stale PR
+reading ready, and a gate answered before the PR closes lets an approved PR
+merge. When the ruling reaches more than one PR, `--pr-anchor <bead>` names the
+PR the rework or retirement acts on, one of the beads that refusal names, and
+each other PR stands. The rework or retirement runs first, in that PR's own
+rig. One that does not complete stops the sign-off with nothing answered, so
+the conversation still holds the merge.
 
 A re-run of the same ruling finds the PR an earlier attempt recorded, even one
 closed since, and never files a second rework:

@@ -112,11 +112,12 @@ operator would want to make. Read each line that way:
 - **A fact a decision rests on that you did not check goes under `VERIFY`,**
   with where to read it and where the document states it.
 
-The block goes on the subject. When the PR's anchor is another bead, it goes on
-that anchor instead, because the rework's reviewers read it there, so use that
-bead's id in place of `$SUBJECT` and name that bead in the subject's record,
-because the next sitting primes from the subject. The first lines below are the
-worker's rules, so keep them as they stand:
+The block goes on the bead of the PR the rework is for, because the rework's
+reviewers read it there. That bead is the subject, unless the ruling names
+another PR's bead. Then use that bead's id in place of `$SUBJECT`, and
+name that bead in the subject's record, because the next sitting primes from
+the subject. The first lines below are the worker's rules, so keep them as
+they stand:
 
 ```bash
 # >>> gctk-bin
@@ -167,10 +168,11 @@ and the date the write printed:
   --rework
 ```
 
-The `converse-settle` step carries the rest of that call, such as `--pr-anchor`
-when the ruling reaches more than one PR. Send it only when no rework is running
-on the branch: a running worker may never read a newer block, and two workers on
-one branch collide at the push. `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read <bead>`
+The `converse-settle` step carries the rest of that call, such as
+`--pr-anchor <the bead the block is on>` when the ruling reaches more than one
+PR. Send it only when no rework is running on the branch: a running worker may
+never read a newer block, and two workers on one branch collide at the push.
+`"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read <bead>`
 lists a running rework among the open blockers.
 
 With no PR open, `--rework` has nothing to act on. A subject that is the work
