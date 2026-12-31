@@ -182,7 +182,6 @@ awk '
 # open PR the ruling must answer for.
 fixture() {
   rm -rf "$STORE" "$GCTK_LOG"; mkdir -p "$STORE/b"; printf '[]' > "$STATE"
-  STEP_RC=""
   local a mr="" topic=yes
   for a in "$@"; do
     case "$a" in
@@ -199,8 +198,7 @@ fixture() {
 # title_step [title-fails] [zsh]: the sitting's title step runs, under bash, or
 # under zsh as a Codex sitting's shell runs it; -f keeps a zsh startup file from
 # putting the real gh ahead of the stub. title-fails has gctk exit 1, as it does
-# when it titles nothing. Its exit status is $STEP_RC and its stderr is in
-# $TMPD/title-step.err.
+# when it titles nothing. Its stderr is in $TMPD/title-step.err.
 title_step() {
   local a run=bash rc=0
   for a in "$@"; do
@@ -209,11 +207,11 @@ title_step() {
       zsh) run="zsh -f" ;;
     esac
   done
-  : > "$TMPD/title-step.err"; STEP_RC=0
+  : > "$TMPD/title-step.err"
   # $run is the shell and its flag, two words.
   # shellcheck disable=SC2086
   ( cd "$REPO" && env -u BASH_ENV -u ENV CONV="$SR" CONVERSATION=tk-conv SUBJECT=tk-subj GC_SESSION_ID=s-1 GCTK_RC="$rc" \
-      $run "$TMPD/title-step.sh" ) >/dev/null 2>"$TMPD/title-step.err" || STEP_RC=$?
+      $run "$TMPD/title-step.sh" ) >/dev/null 2>"$TMPD/title-step.err"
 }
 # titled: the arguments the title step passed gctk, each followed by "|".
 titled() { tr '\n' '|' < "$GCTK_LOG" 2>/dev/null; }
