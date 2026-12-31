@@ -59,6 +59,10 @@ type Runtime struct {
 	Named                        []gascity.NamedSession
 	RigList                      []gascity.Rig
 	RosterErr, NamedErr, RigsErr error
+	// Claim is the bead the calling session claimed last, which CurrentClaim
+	// answers, and empty for a call from no session or one that claimed
+	// nothing.
+	Claim string
 
 	mu      sync.Mutex
 	slings  []gascity.Sling
@@ -217,6 +221,9 @@ func (r *Runtime) ClaudeSettings() (string, error) {
 	}
 	return r.Settings, nil
 }
+
+// CurrentClaim answers the claim the test set, Claim.
+func (r *Runtime) CurrentClaim() string { return r.Claim }
 
 // Slings returns every sling the domain made, in order.
 func (r *Runtime) Slings() []gascity.Sling {

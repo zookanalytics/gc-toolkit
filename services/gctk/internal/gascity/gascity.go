@@ -74,6 +74,11 @@ type Runtime interface {
 	// Rigs reads the rigs the city names, its HQ among them. A read that does
 	// not answer is an error.
 	Rigs() ([]Rig, error)
+	// CurrentClaim runs one `gc hook current --id-only`: the bead the calling
+	// session claimed last. It is empty when gc names none, as for a call from
+	// no session or from one that has claimed nothing, and when its answer does
+	// not read.
+	CurrentClaim() string
 	// Within returns the runtime with every command it runs stopped once ctx
 	// ends, for an act a caller bounds.
 	Within(ctx context.Context) Runtime
@@ -584,6 +589,18 @@ func (c *City) providerModel(provider string) (string, error) {
 // gastownhall/gascity 192fa2d394). Its standard input reads nothing.
 func (c *City) Wake(session string) Result {
 	return c.run(c.bin, "session", "wake", session)
+}
+
+// CurrentClaim reads the claim gc stamps on the session GC_SESSION_ID names
+// (cmd/gc/cmd_hook_current.go, at gastownhall/gascity fcd6c055e8f4). gc exits 1
+// for a call with no session as for a session that has claimed nothing, so any
+// exit but 0 names none. Its standard input reads nothing.
+func (c *City) CurrentClaim() string {
+	r := c.run(c.bin, "hook", "current", "--id-only")
+	if f := strings.Fields(r.Output); r.Code == 0 && len(f) > 0 {
+		return f[len(f)-1]
+	}
+	return ""
 }
 
 // Nudge runs the nudge in gctk's own process group, with gc's default
