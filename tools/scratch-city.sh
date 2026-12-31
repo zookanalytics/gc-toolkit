@@ -40,8 +40,9 @@
 #     and its dolt sql-server when nothing ran a stop. The teardown kills every
 #     process of the caller's user whose command line or environment names the
 #     city's directory, by pid and with SIGKILL, because SIGTERM does not end
-#     bd's proxy. It spares itself and the processes it runs under, whose
-#     command lines name the city when a shell runs this script.
+#     bd's proxy. It spares itself, the processes it runs under and the ones it
+#     runs, such as its ps: each names the city when the script runs in a
+#     shell inside it.
 #
 # A city lives in one directory under $SCRATCH_CITY_PARENT (default
 # /tmp/scratch-city-<uid>, resolved to its physical path). The parent's path is
@@ -248,44 +249,61 @@ root_spellings() {
   case $1 in /private/tmp/* | /private/var/*) SPELLINGS+=("${1#/private}") ;; esac
 }
 
-# ancestors prints the pid of the shell it runs in and every pid above it, which
-# covers this script, each of its subshells that waits on the caller, and what
-# runs the script.
-ancestors() {
-  local p=${BASHPID:-$$}
-  while [ -n "$p" ] && [ "$p" -gt 1 ] 2>/dev/null; do
-    printf '%s\n' "$p"
-    p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')
+declare -A PPID_OF=()
+
+# procs reads the process list once. PROCS holds a line "PID PPID UID COMMAND"
+# for each process, where COMMAND carries the process's environment wherever ps
+# shows one, and PPID_OF maps each pid to its parent's. It fails when the list
+# does not hold this script, so a list it could not read never passes for an
+# empty one.
+procs() {
+  local pid ppid
+  PROCS=$(ps axwwe -o pid=,ppid=,uid=,command= 2>/dev/null)
+  PPID_OF=()
+  while read -r pid ppid _; do [ -n "$pid" ] && PPID_OF[$pid]=$ppid; done <<< "$PROCS"
+  [ -n "${PPID_OF[$$]:-}" ]
+}
+
+# own PID reports whether PID, in the list procs read, is this script, runs it
+# or is run by it. Each of those names a city's directory when the script runs
+# in a shell inside the city: the shell by its command line or working
+# directory, and what the script runs, such as the ps that read the list, by
+# the environment it inherits.
+own() {
+  local p=$1 i
+  for ((i = 0; i < 64; i++)); do
+    [ "$p" = "$$" ] && return 0
+    p=${PPID_OF[$p]:-0}
+    [ "$p" -gt 1 ] 2>/dev/null || break
   done
-  return 0
+  p=$$
+  for ((i = 0; i < 64; i++)); do
+    p=${PPID_OF[$p]:-0}
+    [ "$p" -gt 1 ] 2>/dev/null || return 1
+    [ "$p" = "$1" ] && return 0
+  done
+  return 1
 }
 
 # naming DIR prints "PID COMMAND" for each process of this user whose command
-# line or environment names DIR, sparing this script and what runs it. macOS
+# line or environment names DIR, other than this script's own (own). macOS
 # shows no environment for its own binaries, such as /bin/sleep, so it finds
-# those by their command lines alone. It fails
-# when the process list it read does not hold this script, so a list it could
-# not read never passes for an empty one.
+# those by their command lines alone. It fails when procs does.
 naming() {
-  local dir=$1 uid spare line pid puid rest s hit self=""
+  local dir=$1 uid pid puid rest s hit
   uid=$(id -u)
   root_spellings "$dir"
-  spare=" $(ancestors | tr '\n' ' ') "
-  while IFS= read -r line; do
-    line=${line#"${line%%[![:space:]]*}"}
-    pid=${line%% *} line=${line#* }
-    line=${line#"${line%%[![:space:]]*}"}
-    puid=${line%% *} rest=${line#* }
-    [ "$pid" = "$$" ] && self=1
+  procs || return 1
+  while read -r pid _ puid rest; do
     [ "$puid" = "$uid" ] || continue
-    case $spare in *" $pid "*) continue ;; esac
     hit=""
     for s in "${SPELLINGS[@]}"; do
       case "$rest " in *"$s/"* | *"$s "*) hit=1 ;; esac
     done
-    [ -n "$hit" ] && printf '%s %s\n' "$pid" "${rest:0:160}"
-  done < <(ps axwwe -o pid=,uid=,command= 2>/dev/null)
-  [ -n "$self" ]
+    [ -n "$hit" ] || continue
+    own "$pid" && continue
+    printf '%s %s\n' "$pid" "${rest:0:160}"
+  done <<< "$PROCS"
 }
 
 # sweep DIR kills what still names DIR, twice over for anything a kill set
@@ -305,7 +323,7 @@ sweep() {
       sleep 0.4
     done
   done
-  SURVIVORS=$(naming "$dir")
+  SURVIVORS=$(naming "$dir") || SURVIVORS="(the process list could not be read)"
   [ -z "$SURVIVORS" ]
 }
 
@@ -499,9 +517,7 @@ EOF
       printf '\n[[patches.agent]]\ndir = "%s"\nname = "%s"\nstart_command = "%s/bin/stand-in"\n' "$pdir" "$pname" "$ROOT"
       patched=$((patched + 1))
     done < <(printf '%s\n' "$agents")
-    printf '%s\n' "$patched" > "$ROOT/log/patched"
   } >> "$CITY/city.toml"
-  patched=$(cat "$ROOT/log/patched")
 
   step_to "$orders_json" "gc order list" "$CITY" gc --city "$CITY" order list --json \
     || new_failed "listing the city's orders"
@@ -647,25 +663,30 @@ cmd_list() {
 }
 
 # gone_names prints the name of each city directory under the parent that a
-# process of this user names and that no longer exists.
+# process of this user other than this script's own names and that no longer
+# exists.
 gone_names() {
-  local uid line puid rest s n seen=""
+  local uid pid puid rest r s n hit seen=""
   uid=$(id -u)
   root_spellings "$PARENT"
-  while IFS= read -r line; do
-    line=${line#"${line%%[![:space:]]*}"}
-    puid=${line%% *} rest=${line#* }
+  procs || return 0
+  while read -r pid _ puid rest; do
     [ "$puid" = "$uid" ] || continue
+    hit=""
+    for s in "${SPELLINGS[@]}"; do case $rest in *"$s/"*) hit=1 ;; esac; done
+    [ -n "$hit" ] || continue
+    own "$pid" && continue
     for s in "${SPELLINGS[@]}"; do
+      r=$rest
       while :; do
-        case $rest in *"$s/"*) ;; *) break ;; esac
-        rest=${rest#*"$s/"}
-        n=${rest%%[/ ]*}
+        case $r in *"$s/"*) ;; *) break ;; esac
+        r=${r#*"$s/"}
+        n=${r%%[/ ]*}
         valid_name "$n" && [ ! -d "$PARENT/$n" ] || continue
         case " $seen " in *" $n "*) ;; *) seen="$seen $n" ;; esac
       done
     done
-  done < <(ps axwwe -o uid=,command= 2>/dev/null)
+  done <<< "$PROCS"
   [ -z "$seen" ] || printf '%s\n' $seen
 }
 

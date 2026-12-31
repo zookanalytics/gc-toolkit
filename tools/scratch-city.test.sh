@@ -29,7 +29,8 @@
 #     whose directory is gone while a process names it;
 #   - stop and rm run gc stop, gc supervisor stop for a started city and bd
 #     dolt stop in each bd store; kill a process whose command line or
-#     environment names the city; spare the shell they run under; remove a
+#     environment names the city; spare the shell they run under and the ps
+#     they run, which name the city when they run inside it; remove a
 #     launchd unit that names the city and keep one that does not; exit 1 and
 #     keep the directory while a process survives; refuse a directory outside
 #     the parent or one the script did not make;
@@ -167,13 +168,16 @@ exit 0
 EOF
 done
 # ps: the real ps, and with a ghost file, one more process that names a city
-# and that no kill ends.
+# and that no kill ends, since no system assigns its pid. The stand-in runs
+# under this suite's bash, whose environment ps shows on macOS, as Linux shows
+# every process's, so the script's own ps names a city when the script runs
+# in a shell inside it.
 cat > "$STUB/bin/ps" <<EOF
-#!/bin/bash
+#!$BASH
 /bin/ps "\$@"
 rc=\$?
-if [ -f "$STUB/ghost" ] && [ "\$*" = "axwwe -o pid=,uid=,command=" ]; then
-  printf '99999 %s /fake/survivor %s\n' "\$(id -u)" "\$(cat "$STUB/ghost")"
+if [ -f "$STUB/ghost" ] && [ "\$*" = "axwwe -o pid=,ppid=,uid=,command=" ]; then
+  printf '999999999 1 %s /fake/survivor %s\n' "\$(id -u)" "\$(cat "$STUB/ghost")"
 fi
 exit \$rc
 EOF
@@ -363,7 +367,7 @@ eq "$RC" 1 "rm exits 1 while a process that names the city survives"
 has "$OUT" "/fake/survivor" "and names it"
 [ -d "$ROOT" ] && ok "and keeps the directory" || bad "and keeps the directory" "it is gone"
 OUT=$(bash -c "cd '$CITY' && '$SC' rm '$ROOT'; echo \"rc=\$?\"; echo caller-alive" 2>&1)
-has "$OUT" "rc=0" "rm by path exits 0 once nothing survives"
+has "$OUT" "rc=0" "rm by path exits 0 once nothing survives, sparing the ps it runs inside the city"
 has "$OUT" "caller-alive" "and spares the shell it runs under, which names the city"
 [ ! -e "$ROOT" ] && ok "the directory is gone" || bad "the directory is gone" "it exists"
 
