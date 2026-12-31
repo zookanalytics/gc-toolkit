@@ -293,13 +293,15 @@ no warrant.
   epic's priority (bd's `cmd/bd/swarm.go`). Nothing updates the copy when the
   source's priority changes. Neither one's documentation describes a priority
   that follows another bead's.
-- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e
+- **Verified.** 2026-12-30, at `gastownhall/gascity` main e8bf95e309
   (`readySortPriority` in `internal/beads/query.go`, `BeadPriorityOverride` in
   `internal/sling/sling.go`, `Attach` and `InstantiateFragment` in
   `internal/molecule/molecule.go`, `newFormulaCookCmd` in
-  `cmd/gc/cmd_formula.go`), and at `gastownhall/beads` main 0c9c8e697843 and
-  bd 1.3.4 (`BuildReadyWorkOrder` in `internal/storage/sqlbuild/ready.go`
-  orders the priority policy by the bead's own priority).
+  `cmd/gc/cmd_formula.go`, and `gc ready`'s `--sort` in `cmd/gc/cmd_ready.go`,
+  which takes oldest or newest), and at bd 1.4.2 and 1.5.0-rc.3
+  (`BuildReadyWorkOrder` in `internal/storage/sqlbuild/ready.go` orders the
+  priority policy by the bead's own priority, and `ready`'s `--sort` takes
+  priority, hybrid or oldest).
 - **Retires when.** Gas City or bd ships an inherited or derived claim priority,
   or a work query can order by a parent's priority.
 
@@ -851,7 +853,7 @@ no warrant.
     `nudge-on-route` and `cascade-nudge-on-blocker-close` nudge an agent of a
     bead handed to it already, and hand nothing over. The search is
     [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306, with
+- **Verified.** 2026-12-30, at `gastownhall/gascity` main a4006e1ab074, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,

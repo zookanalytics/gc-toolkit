@@ -17,7 +17,7 @@ func TestReadCommentsReadsTheThread(t *testing.T) {
 	if err != nil || !slices.Equal(got, []string{"## Implement\nthe first", "the second"}) {
 		t.Fatalf("ReadComments = %q, %v", got, err)
 	}
-	if got, want := ranArgs(t, log), "bd --db /rig/.beads comments tk-1 --json"; got != want {
+	if got, want := ranArgs(t, log), "bd --rig=gc-toolkit comments tk-1 --json"; got != want {
 		t.Fatalf("the read ran %q, want %q", got, want)
 	}
 	for _, empty := range []string{`[]`, `null`} {

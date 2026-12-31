@@ -35,11 +35,14 @@ store, ask elsewhere" from "no such bead anywhere".
 
 `--rig` narrows that to one rig's store rather than fixing it, and it cannot
 name the city's own store at all: `gc --rig <hq-rig> bd list` exits 1 with
-`rig not found` where `gc bd --db <city>/.beads list` answers. `GC_RIG` set to
+`rig not found` where `gc bd --city <city> list` answers. `GC_RIG` set to
 the city's rig name does no better. `gc bd` warns that it names no bound rig,
 ignores it, and answers from the caller's working directory, so a caller in a
-rig checkout reads and writes that rig's store. Only a `--db` path reaches
-every store, the city's included.
+rig checkout reads and writes that rig's store. `--rig <name>` and
+`--city <dir>` together reach every store, the city's included, and each pins
+its store with no routing by prefix (`resolveBdScopeTarget`). Gas City refuses
+a store named by path, such as `--db` or `-C`, and writes nothing
+(`bdOtherServiceRefusal`).
 
 ## A flag's value can select the store
 
@@ -196,9 +199,9 @@ No cheaper source carries the whole map:
 - `.beads/routes.jsonl` maps each prefix to a relative path, with no names and
   no suspension.
 
-gctk's store adapter needs no rig map. It asks gc which store holds a bead,
-which store a rig keeps, and whether a bead's store is a rig's or the city's
-own (`gcbd.Client.StoreOf`, `gcbd.Client.RigStore`, `gcbd.Client.InRig`). gc
+gctk's store adapter asks gc which store holds a bead, which store a rig keeps,
+and whether a bead's store is a rig's or the city's own
+(`gcbd.Client.StoreOf`, `gcbd.Client.RigStore`, `gcbd.Client.InRig`). gc
 answers each from the city's config, by the routing it gives every by-id
 command, so the answer waits on no supervisor, bead store or tmux, and the
 pack keeps no copy of gc's routing rule. `gc help bd` says what
@@ -208,9 +211,7 @@ pack keeps no copy of gc's routing rule. `gc help bd` says what
 
 `gctk bead read <id>` reads one bead's working context in one call, for an
 agent orienting on it, and `--full` adds what a sitting opens on. Its help says
-what each part holds, and `services/gctk/beadread` holds the reading's rules. A
-bead in the city's own store, which no `--rig` value reaches, is read with
-`--db <path>/.beads`.
+what each part holds, and `services/gctk/beadread` holds the reading's rules.
 
 A bead that tracks a bead, waits on it or sits under it carries that edge
 itself, and bd answers a read up an edge from the bead's own store alone, so

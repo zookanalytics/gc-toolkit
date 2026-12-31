@@ -62,7 +62,8 @@ a convoy or a run's step, prints {"id", "error"}, and so does every bead
 when a read fails.
 
 --db names the store to read, a store's .beads directory, and every read of
-the store names it with bd's own --db flag. Without it the command reads the
+the store names it as gc bd takes a store, by its rig's name, or by the city's
+folder for the city's own store. Without it the command reads the
 store gc routes a read of the first bead to, as gctk bead holds does. Every
 read names that one store, so a bead named in another store is one this
 store does not hold, and a wait into another store holds nothing.

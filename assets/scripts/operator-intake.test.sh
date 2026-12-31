@@ -86,8 +86,11 @@ mkdir -p "$TMP/bin" "$TMP/rigs/gc-toolkit/.beads" "$TMP/rigs/gascity/.beads"
 # --- gc stub -----------------------------------------------------------------
 # Two rigs, so "which ledger" is a real question the test can check. Every
 # mutating call is appended to $FAKE_CALLS so "nothing was created" is asserted
-# against the actual argv, not against exit status alone.
+# against the actual argv, not against exit status alone. A bd call that names
+# a store by path is refused as gc refuses it (gc-bd.stub.sh).
+export STUB_GC_BD="$HERE/gc-bd.stub.sh"
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/gc" <<'GC'
+[ "${1:-}" = bd ] && { "$STUB_GC_BD" refuse "${@:2}" || exit 1; }
 case "$1 ${2:-}" in
   "rig list")
     # The HQ row leads, as gc lists it; its running flag is gc's probe of the city
@@ -360,9 +363,9 @@ unset FAKE_SLING_RC
 
 # --- (RIG) the default rig is fixed; --rig retargets; unknown rigs file nothing
 run no "some cross-cutting topic"
-has "$CALLS" "--db $TMP/rigs/gc-toolkit/.beads" "(RIG) the default rig is gc-toolkit, not inferred from cwd"
+has "$CALLS" "--rig=gc-toolkit" "(RIG) the default rig is gc-toolkit, not inferred from cwd"
 run no "a gascity topic" --rig gascity
-has "$CALLS" "--db $TMP/rigs/gascity/.beads" "(RIG) --rig retargets the ledger"
+has "$CALLS" "--rig=gascity" "(RIG) --rig retargets the ledger"
 run no "a topic" --rig nosuchrig
 eq "$RC" "2" "(RIG) an unknown rig is a usage error"
 eq "$CALLS" "" "(RIG) an unknown rig creates nothing and files nothing"
@@ -378,7 +381,7 @@ has "$ERR" "unknown rig" "(RIG) the error names the problem"
 set +e
 GC_INTAKE_DEFAULT_RIG=gascity sh "$SCRIPT" "a topic" >/dev/null 2>&1
 set -e
-has "$(cat "$FAKE_CALLS")" "--db $TMP/rigs/gascity/.beads" "(RIG) GC_INTAKE_DEFAULT_RIG moves the default"
+has "$(cat "$FAKE_CALLS")" "--rig=gascity" "(RIG) GC_INTAKE_DEFAULT_RIG moves the default"
 
 # --- (LIVENESS) filing into a paused rig is recorded, not refused -------------
 # Suspend means paused processing, not a dead store: gc rig suspend leaves the
@@ -390,7 +393,7 @@ has "$(cat "$FAKE_CALLS")" "--db $TMP/rigs/gascity/.beads" "(RIG) GC_INTAKE_DEFA
 export GASCITY_SUSPENDED=true
 run no "a report for a suspended rig" --rig gascity
 eq "$RC" "0" "(LIVENESS) a suspended target rig files normally"
-has "$CALLS" "--db $TMP/rigs/gascity/.beads" "(LIVENESS) the subject lands in the suspended rig"
+has "$CALLS" "--rig=gascity" "(LIVENESS) the subject lands in the suspended rig"
 has "$ERR" "suspended" "(LIVENESS) and the note names the suspension"
 has "$ERR" "gc rig resume gascity" "(LIVENESS) and names the resume that processes it"
 unset GASCITY_SUSPENDED
@@ -398,7 +401,7 @@ unset GASCITY_SUSPENDED
 export HQ_RUNNING=false STATUS_CONTROLLER=false
 run no "a report while the controller is down" --rig gascity
 eq "$RC" "0" "(LIVENESS) a report filed while the controller is down files normally"
-has "$CALLS" "--db $TMP/rigs/gascity/.beads" "(LIVENESS) the subject lands in the target rig"
+has "$CALLS" "--rig=gascity" "(LIVENESS) the subject lands in the target rig"
 has "$ERR" "city controller did not answer" "(LIVENESS) and the note names the controller"
 has "$ERR" "both report it not running" "(LIVENESS) and the two readings that agree"
 has "$ERR" "gc status" "(LIVENESS) and points at the city's status"
@@ -435,7 +438,7 @@ unset GASCITY_SUSPENDED
 export HQ_RUNNING=true GASCITY_RUNNING=false
 run no "a report for an idle rig" --rig gascity
 eq "$RC" "0" "(LIVENESS) an idle target rig files normally"
-has "$CALLS" "--db $TMP/rigs/gascity/.beads" "(LIVENESS) the subject lands in the idle rig"
+has "$CALLS" "--rig=gascity" "(LIVENESS) the subject lands in the idle rig"
 hasnt "$ERR" "recorded now" "(LIVENESS) and emits no wait-note for an idle rig"
 eq "$STATUS_CALLS" "" "(LIVENESS) and gc status is not asked while the HQ row reads running"
 unset HQ_RUNNING GASCITY_RUNNING
@@ -445,7 +448,7 @@ unset HQ_RUNNING GASCITY_RUNNING
 export HQ_RUNNING=true GASCITY_SUSPENDED=false GASCITY_RUNNING=true
 run no "a report for a live rig" --rig gascity
 eq "$RC" "0" "(LIVENESS) an explicitly live rig files normally"
-has "$CALLS" "--db $TMP/rigs/gascity/.beads" "(LIVENESS) and the subject lands in that rig"
+has "$CALLS" "--rig=gascity" "(LIVENESS) and the subject lands in that rig"
 hasnt "$ERR" "recorded now" "(LIVENESS) and emits no wait-note for a live rig"
 unset HQ_RUNNING GASCITY_SUSPENDED GASCITY_RUNNING
 
@@ -454,7 +457,7 @@ unset HQ_RUNNING GASCITY_SUSPENDED GASCITY_RUNNING
 # note can never harden into a claim about a flag the data plane omits.
 run no "a report when liveness is unknown" --rig gascity
 eq "$RC" "0" "(LIVENESS) an unknown (null) liveness files normally"
-has "$CALLS" "--db $TMP/rigs/gascity/.beads" "(LIVENESS) and files into the chosen rig"
+has "$CALLS" "--rig=gascity" "(LIVENESS) and files into the chosen rig"
 hasnt "$ERR" "recorded now" "(LIVENESS) and emits no wait-note"
 
 # --- (DEADZONE) a target with no reaction agent is refused, not filed ---------
@@ -564,7 +567,7 @@ done
 # owed a conversation back once its routed work lands — without it such a sweep
 # cannot see the subject at all.
 run no "why is dolt wedging under load"
-has "$CALLS" "--metadata {\"gc.origin\":\"operator\"} --db $TMP/rigs/gc-toolkit/.beads" \
+has "$CALLS" "--metadata {\"gc.origin\":\"operator\"} --rig=gc-toolkit" \
   "(ORIGIN) the created subject carries the key the sweep reads on its create, in its own rig's ledger"
 # The create's key reads back, so the minted subject takes no second write.
 export FAKE_ORIGIN=operator
@@ -577,7 +580,7 @@ hasnt "$CALLS" "--set-metadata gc.origin=operator" "(ORIGIN) …and a subject wh
 # existing bead is the path the key would most easily be missed on, since nothing
 # is created there.
 run no tk-abc12
-has "$CALLS" "bd update tk-abc12 --db $TMP/rigs/gc-toolkit/.beads --set-metadata gc.origin=operator" \
+has "$CALLS" "bd update tk-abc12 --rig=gc-toolkit --set-metadata gc.origin=operator" \
   "(ORIGIN) an existing bead is stamped too, in its own rig's ledger"
 
 # NEVER overrule an origin that is already recorded: this establishes one, it

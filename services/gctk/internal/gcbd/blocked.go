@@ -366,6 +366,10 @@ func (c *Client) strictArray(args ...string) (json.RawMessage, error) {
 		if errors.As(err, &ee) {
 			return nil, &ReadError{Reason: fmt.Sprintf("%s exited %d: %s", what, ee.ExitCode(), failure(out, stderr.String()))}
 		}
+		var unnamed *ReadError
+		if errors.As(err, &unnamed) {
+			return nil, unnamed
+		}
 		return nil, &ReadError{Reason: fmt.Sprintf("%s did not run: %v", what, err)}
 	}
 	dec := json.NewDecoder(bytes.NewReader(Scrub(out)))

@@ -34,18 +34,29 @@
 // as a rig's store sits in <path>/.beads, and keeps the same files there as
 // beads.json, deps.txt, kv.txt and comments.json. A rig in the rig list
 // STUB_RIGS names keeps its store in its path's .beads. A call acts in the
-// store gc and bd would take it to (route): the store a --db pin names,
-// wherever in the call it stands, as bd reads that flag; else the rig gc's
-// --rig names; else the rig whose prefix the call's subject carries, the first
-// bead id a by-id verb names, by the longest prefix; else the rig GC_RIG names;
-// else the default store. A pin or a rig whose directory holds no beads.json
-// has no store here and is passed over, so a suite that keeps one store keeps
+// store gc and bd would take it to (route): the city's own store an explicit
+// --city names, its folder's .beads; else the rig an explicit --rig names,
+// each read wherever it stands before --, as gc reads them; else the rig whose
+// prefix the call's subject carries, the first bead id a by-id verb names, by
+// the longest prefix; else the rig GC_RIG names; else the default store. A
+// call made as bd is raw bd's, so the store its --db pin names, wherever it
+// stands, comes first. A pin or a rig whose directory holds no beads.json has
+// no store here and is passed over, so a suite that keeps one store keeps
 // every rig's beads in it. A sling routes by its --rig and its bead, and the
 // harness's readers and writers by the bead's id, else GC_RIG. bd where names
 // the store gc routes the call to (where): a rig's store is its path's .beads
 // whether or not the fake keeps one there, and a --rig that names no rig, or
 // an id whose prefix no listed rig's begins, fails it at exit 1, as gc fails
-// it.
+// it. The default store is the city's own, which where names at the .beads of
+// the folder GC_CITY_PATH names, as gc does, and at the default store's own
+// folder when that is unset.
+//
+// A gc bd call that names a store by path is refused as gc refuses it
+// (storeFlagRefusal): --db, -C or --directory, --database, --scope, --global
+// and -R or --remote, in any spelling before --, and any argument there that
+// opens with one dash and holds a C or an R, a flag's separate value included.
+// It prints gc's words on stderr, exits 1 and writes nothing. A command that
+// declares a flag of that name itself, such as dolt push's --remote, keeps it.
 //
 // Every call appends its arguments to STUB_GC_LOG, one line each, and a
 // session call appends "gc session <args>" to STUB_SESSION_LOG. A call led by
@@ -89,9 +100,8 @@
 //     resolve), comment, comments, set-state, blocked, ready, statuses, the
 //     built-in statuses bd prints for a store with no custom status, and sql,
 //     which answers the one query gctk reads beside blocked: the ids bd's
-//     blocked rule marks. A --db pin and a --rig ahead of the verb pick the
-//     store (route), and an --actor ahead of it is the actor the call writes
-//     as.
+//     blocked rule marks. A --city or a --rig picks the store (route), and an
+//     --actor ahead of the verb is the actor the call writes as.
 //
 // Each keeps bd's rule where the contract test pins one: a listing carries
 // each bead's edges, selects a parent's children by --parent and hides a

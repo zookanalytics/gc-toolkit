@@ -215,17 +215,17 @@ cmd_add() {
 }
 
 # --- reap -------------------------------------------------------------------
-declare -A RIG_DB=()   # bead prefix -> that rig's store
+declare -A RIG_STORE=()   # bead prefix -> that rig's store, as gc bd names it
 
 # The bead an entry is named for, as "<id><TAB><store>": the whole name after
 # gc-review-, when it is one of the city's prefixes followed by a bead hash.
 # Prints nothing for any other name.
 bead_of() { # <entry basename>
     local id="${1#gc-review-}" p
-    for p in "${!RIG_DB[@]}"; do
+    for p in "${!RIG_STORE[@]}"; do
         case "$id" in "$p"-*) ;; *) continue ;; esac
         [[ "${id#"$p"-}" =~ ^[a-z0-9]+(\.[0-9]+)*$ ]] || continue
-        printf '%s\t%s\n' "$id" "${RIG_DB[$p]}"
+        printf '%s\t%s\n' "$id" "${RIG_STORE[$p]}"
         return 0
     done
 }
@@ -235,7 +235,7 @@ bead_of() { # <entry basename>
 # which holds.
 bead_state() { # <id> <store>
     local raw st
-    raw="$(gc bd show "$1" --db "$2" --json </dev/null 2>/dev/null)"
+    raw="$(gc bd show "$1" "$2" --json </dev/null 2>/dev/null)"
     if printf '%s' "$raw" | jq -e 'type == "array" and length > 0' >/dev/null 2>&1; then
         st="$(printf '%s' "$raw" | jq -r '.[0].status // ""' 2>/dev/null)"
         case "$st" in closed) echo closed ;; '') echo unknown ;; *) echo live ;; esac
@@ -274,13 +274,16 @@ newest() {
 gib() { awk -v k="$1" 'BEGIN { printf "%.2f", k / 1048576 }'; }
 
 cmd_reap() {
-    local rigs prefix path d e name hit id st mt age kb seen=" " now dirs=()
+    local rigs prefix store d e name hit id st mt age kb seen=" " now dirs=()
     local took_closed=0 took_idle=0 took_kb=0 failed=0
     local kept_live=0 kept_unread=0 kept_active=0 kept_held=0
     rigs="$("$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/rig-map.sh" \
-        | jq -r '.rigs[]? | select((.prefix // "") != "" and (.path // "") != "") | [.prefix, .path] | @tsv' 2>/dev/null)" || rigs=""
+        | jq -r '.rigs[]? | select((.prefix // "") != "" and (.path // "") != "")
+            | [.prefix, (if .hq == true then "--city=" + .path else "--rig=" + .name end)] | @tsv' 2>/dev/null)" || rigs=""
     [ -n "$rigs" ] || { echo "$PROG: could not read the city's rigs; reaping nothing" >&2; exit 1; }
-    while IFS=$'\t' read -r prefix path; do RIG_DB["$prefix"]="$path/.beads"; done <<< "$rigs"
+    # gc bd names the city's own store, whose row carries hq, by its folder,
+    # since its --rig takes no name for it, and every rig's by its name.
+    while IFS=$'\t' read -r prefix store; do RIG_STORE["$prefix"]="$store"; done <<< "$rigs"
 
     # A reviewer's TMPDIR need not match this process's, so /tmp, where a shell
     # with no TMPDIR puts a workspace, is read as well.

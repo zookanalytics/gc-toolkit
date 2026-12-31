@@ -11,15 +11,16 @@
 #       the script under test runs the build and every read stays on `gc bd`.
 #       The suite's own `gc` stub sends a call made with HOLDS_STUB_READ set to
 #       `answer`, since only gctk's calls carry it. The wrapper also answers the
-#       `gc rig list --json` an unpinned read routes by, with $HOLDS_RIGS when
-#       set and else no store, so such a read stays on the store `where` names,
+#       `gc rig list --json` gctk names a store by, with $HOLDS_RIGS when set and
+#       else one rig, stub, at the store `where` names and with no prefix, so
+#       gctk names that store by --rig=stub and an unpinned read stays on it,
 #       and `gc config show --json`, with $HOLDS_CONFIG when set and else a
 #       config that names no agent; every other call goes to the suite's `gc`.
 #       It names a scratch city beside the build as gctk's city, so the arm's
 #       dispatch locks never land in a live city. Exits 1 with the reason when
 #       there is no Go toolchain or the build fails.
 #
-#   holds-store.stub.sh answer [--db <path>] <verb> [<args>...]
+#   holds-store.stub.sh answer [--rig=<name> | --city=<dir>] <verb> [<args>...]
 #       Answers one `gc bd` read from $HOLDS_STORE, a JSON array of rows, and
 #       the dep rows in $HOLDS_DEPS when that names a file ("A|TYPE|B": A blocks
 #       B for a blocks row, A <TYPE>-edges B for any other). A row's own edges
@@ -27,7 +28,10 @@
 #       shape, its `parent`, and its dep rows. An edge marked "external" stands
 #       for one onto a bead in another store, as does an edge onto an id no row
 #       has. A closed row that names no closed_at carries one, as every bead bd
-#       closes does. The verbs are the store adapter's reads:
+#       closes does. Every read answers from $HOLDS_STORE, whichever store it
+#       names by --rig=<name> or --city=<dir>, and a store flag gc refuses is
+#       refused as gc refuses it (gc-bd.stub.sh). The verbs are the
+#       store adapter's reads:
 #         list   the rows --id, --has-metadata-key, --metadata-field, --parent,
 #                --title-contains and --all select, each edge in the listing
 #                shape, every edge kept; --parent selects the rows whose own
@@ -73,11 +77,12 @@ case "${1:-}" in
     mkdir -p "$dir/shim" || exit 1
     cat > "$dir/shim/gc" <<'SHIM' || exit 1
 #!/bin/sh
-# The stores an unpinned gctk read routes by, from the suite; every other call
-# goes to the suite's own gc, with the PATH gctk started with, so nothing that
-# call runs meets this shim.
+# The stores gctk names and routes by, from the suite; every other call goes to
+# the suite's own gc, with the PATH gctk started with, so nothing that call
+# runs meets this shim.
 if [ "${1:-} ${2:-}" = "rig list" ]; then
-  if [ -n "${HOLDS_RIGS:-}" ]; then printf '%s\n' "$HOLDS_RIGS"; else printf '%s\n' '{"rigs":[]}'; fi
+  if [ -n "${HOLDS_RIGS:-}" ]; then printf '%s\n' "$HOLDS_RIGS"
+  else w="${HOLDS_WHERE:-/stub/.beads}"; printf '{"rigs":[{"name":"stub","path":"%s","prefix":"","hq":false}]}\n' "${w%/.beads}"; fi
   exit 0
 fi
 if [ "${1:-} ${2:-}" = "config show" ]; then
@@ -94,10 +99,11 @@ SHIM
     printf '%s\n' "$dir/gctk"
     exit 0 ;;
   answer) shift ;;
-  *) echo "usage: holds-store.stub.sh build <dir> | answer [--db <path>] <verb> [<args>...]" >&2; exit 2 ;;
+  *) echo "usage: holds-store.stub.sh build <dir> | answer [--rig=<name> | --city=<dir>] <verb> [<args>...]" >&2; exit 2 ;;
 esac
 
-[ "${1:-}" = "--db" ] && shift 2
+"${BASH_SOURCE[0]%/*}/gc-bd.stub.sh" refuse "$@" || exit 1
+case "${1:-}" in --rig=*|--city=*) shift ;; esac
 verb="${1:-}"; shift || true
 case "${HOLDS_FAIL:-}" in
   all|"$verb") echo "gc bd: simulated $verb failure" >&2; exit 1 ;;

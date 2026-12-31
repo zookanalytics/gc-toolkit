@@ -189,8 +189,8 @@ func stubUnweighed(t *testing.T, rows string) string {
 	return log
 }
 
-// --rig reads the store gc names for the rig, with bd's --db on the read, which
-// lists the store's epics, closed ones included.
+// --rig reads the store gc names for the rig, which the read names by the
+// rig's name, and lists the store's epics, closed ones included.
 func TestEpicUnweighedReadsTheStoreOfTheRigNamed(t *testing.T) {
 	log := stubUnweighed(t, `[{"id":"tk-e","status":"closed","issue_type":"epic","closed_at":"2026-11-14T00:00:00Z","close_reason":"held","metadata":{"epic_hypothesis":"h"}}]`)
 	pinUnweighedClock(t, func() time.Time { return readAt })
@@ -204,7 +204,7 @@ func TestEpicUnweighedReadsTheStoreOfTheRigNamed(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := strings.Split(strings.TrimSpace(string(raw)), "\n")
-	if len(calls) != 2 || calls[0] != "bd --rig=gc-toolkit where --json" || !strings.HasPrefix(calls[1], "bd --db /rigs/gc-toolkit/.beads list ") ||
+	if len(calls) != 2 || calls[0] != "bd --rig=gc-toolkit where --json" || !strings.HasPrefix(calls[1], "bd --rig=gc-toolkit list ") ||
 		!strings.Contains(calls[1], " --all") || !strings.Contains(calls[1], " --type epic") {
 		t.Errorf("calls = %q; want gc to name the rig's store, then one list of the rig's epics in it", calls)
 	}

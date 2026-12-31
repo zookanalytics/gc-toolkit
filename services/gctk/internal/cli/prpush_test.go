@@ -58,7 +58,7 @@ func TestPRPushNeedsThePacksPusherBeforeItReadsTheStore(t *testing.T) {
 	log := filepath.Join(t.TempDir(), "calls")
 	t.Setenv("STUB_DB_LOG", log)
 	_, errs, code := landingCmd(t, pushStore, "https://github.com/acme/widgets.git",
-		"pr", "push", "st-1", "--held-by", "st-conv", "--db", t.TempDir())
+		"pr", "push", "st-1", "--held-by", "st-conv", "--db", rigStore)
 	if code != 1 || !strings.Contains(errs, "GCTK_SCRIPTS_DIR names no pack scripts directory") {
 		t.Fatalf("exit %d, stderr %q, want exit 1 naming GCTK_SCRIPTS_DIR", code, errs)
 	}
@@ -72,13 +72,13 @@ func TestPRPushNeedsThePacksPusherBeforeItReadsTheStore(t *testing.T) {
 func TestPRPushCheckProvesTheHoldingFromTheStore(t *testing.T) {
 	asSession(t, "rig/gc-toolkit.st-conv")
 	out, errs, code := landingCmd(t, pushStore, "https://github.com/acme/widgets.git",
-		"pr", "push", "st-1", "--held-by", "st-conv", "--check", "--db", t.TempDir())
+		"pr", "push", "st-1", "--held-by", "st-conv", "--check", "--db", rigStore)
 	if code != 0 || !strings.Contains(out, "conversation st-conv holds the PR's merge, and this session may push onto its branch polecat/st-1") {
 		t.Fatalf("exit %d, stdout %q, stderr %q, want the holding", code, out, errs)
 	}
 	asSession(t, "rig/gc-toolkit.st-other")
 	_, errs, code = landingCmd(t, pushStore, "https://github.com/acme/widgets.git",
-		"pr", "push", "st-1", "--held-by", "st-conv", "--check", "--db", t.TempDir())
+		"pr", "push", "st-1", "--held-by", "st-conv", "--check", "--db", rigStore)
 	if code != 3 || !strings.Contains(errs, "so this session does not hold it") {
 		t.Fatalf("exit %d, stderr %q, want the refusal exit 3", code, errs)
 	}
@@ -131,7 +131,7 @@ func TestPRPushRefusesACheckoutOfAnotherRepository(t *testing.T) {
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Chdir(tr)
 	_, errs, code := landingCmd(t, pushStore, "https://github.com/acme/widgets.git",
-		"pr", "push", "st-1", "--held-by", "st-conv", "--db", t.TempDir())
+		"pr", "push", "st-1", "--held-by", "st-conv", "--db", rigStore)
 	want := "the checkout's origin is not the PR's repository, github.com/acme/widgets: it fetches from and pushes to " + url + ", which names no repository on a host"
 	if code != 3 || !strings.Contains(errs, want) {
 		t.Fatalf("exit %d, stderr %q, want the refusal exit 3 saying %q", code, errs, want)

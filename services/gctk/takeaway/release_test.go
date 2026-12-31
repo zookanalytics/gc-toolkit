@@ -45,11 +45,12 @@ func TestAReleaseParksAnOpenBeadInOneGuardedWrite(t *testing.T) {
 func TestAReleaseEndsTheRunBeneathTheBead(t *testing.T) {
 	w := newWorld(t)
 	w.tk.DB = "/rig/.beads"
+	w.store.Scope = "--rig=gc-toolkit"
 	if code, _, err := w.take(Request{Bead: "tk-a", Text: "stopped", Release: true, NoWait: true}); code != 0 {
 		t.Fatalf("a release exits %d (%v)", code, err)
 	}
 	cancels := w.lines("SCRIPT ")
-	want := "SCRIPT run-cancel.sh --root tk-root --db /rig/.beads --reason takeaway --release on tk-a took its work out of play"
+	want := "SCRIPT run-cancel.sh --root tk-root --rig gc-toolkit --reason takeaway --release on tk-a took its work out of play"
 	if len(cancels) != 1 || cancels[0] != want {
 		t.Fatalf("(CANCEL) the cancels are %q, want the one run beneath the bead, %q", cancels, want)
 	}
