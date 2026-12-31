@@ -117,7 +117,8 @@ func TestBeadReadUsageErrors(t *testing.T) {
 	}
 }
 
-// --db pins every read to the store it names, which the core names.
+// --db pins every read to the store it names, which each read names by its
+// rig's name and the core names by its folder.
 func TestBeadReadReadsTheNamedStore(t *testing.T) {
 	log := filepath.Join(t.TempDir(), "db.log")
 	t.Setenv("STUB_DB_LOG", log)
@@ -127,8 +128,8 @@ func TestBeadReadReadsTheNamedStore(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, db := range strings.Fields(string(raw)) {
-		if db != "/pinned/.beads" {
-			t.Errorf("a read named %s; want every read pinned to /pinned/.beads", db)
+		if db != "--rig=pinned" {
+			t.Errorf("a read named %s; want every read pinned to the rig at /pinned", db)
 		}
 	}
 	if code != 0 || !strings.Contains(out, "  Store       /pinned/.beads\n") {

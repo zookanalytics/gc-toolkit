@@ -257,7 +257,7 @@ func readRows(ctx context.Context, gc GC, rig Rig, ids []string) (map[string]row
 	out := map[string]row{}
 	for batch := range slices.Chunk(ids, 200) {
 		var rows []row
-		if err := gc.JSON(ctx, &rows, "bd", "--db", rig.Store, "list", "--id", strings.Join(batch, ","), "--all",
+		if err := gc.JSON(ctx, &rows, "bd", rig.Scope, "list", "--id", strings.Join(batch, ","), "--all",
 			"--include-gates", "--include-infra", "--include-ephemeral", "--include-templates", "--json", "--limit", "0", "--flat"); err != nil {
 			return nil, err
 		}
@@ -520,7 +520,7 @@ func (p *privacy) learnIDs(t *testing.T, ctx context.Context, gc GC, others []Ri
 	}
 	for _, r := range others {
 		var rows []row
-		if err := gc.JSON(ctx, &rows, "bd", "--db", r.Store, "list", "--id", strings.Join(cands, ","), "--all",
+		if err := gc.JSON(ctx, &rows, "bd", r.Scope, "list", "--id", strings.Join(cands, ","), "--all",
 			"--include-gates", "--include-infra", "--include-ephemeral", "--include-templates", "--json", "--limit", "0", "--flat"); err != nil {
 			t.Fatalf("ask %s which tokens are its beads: %v", r.Name, err)
 		}

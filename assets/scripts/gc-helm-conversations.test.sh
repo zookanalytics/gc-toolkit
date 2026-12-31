@@ -124,6 +124,7 @@ unset GC_CITY_PATH GC_CITY GC_CITY_ROOT GC_RIG BEADS_DIR GC_HELM_FIXTURE GC_NO_A
 export STATE="$TMP/state" CALLS="$TMP/calls"
 mkdir -p "$TMP/bin" "$STATE" "$TMP/.beads" "$TMP/rig/.beads" "$TMP/rig2/.beads" "$TMP/rig3/.beads" "$TMP/agents/converse-claude-opus" "$TMP/agents/converse-claude-fable"
 export GC_HELM_AGENTS_DIR="$TMP/agents"
+export STUB_GC_BD="$HERE/gc-bd.stub.sh"
 
 cat > "$TMP/bin/gc" <<'STUB'
 #!/usr/bin/env bash
@@ -140,17 +141,20 @@ printf '%s\n' "$*" | tr '\n' ' ' >> "$CALLS"; printf '\n' >> "$CALLS"
 if [ -n "${ANSWER_FILE:-}" ] && [ -f "$STATE/subj.title" ] && [ ! -e "$STATE/answer.at-next-call" ]; then
   cp "$ANSWER_FILE" "$STATE/answer.at-next-call"
 fi
-# A read gctk pins to a store, `bd --db <db> <verb>`, is the same read as the
-# verb with --db after it, and `bd where --json <id>` names the store of the
-# id's prefix.
-if [ "${1:-}" = bd ] && [ "${2:-}" = --db ]; then _pin="${3:-}"; shift 3; set -- bd "$@" --db "$_pin"; fi
+# A bd call that names a store by path is refused as gc refuses it, and the
+# store one names by --rig or --city is the path gc picks for it (gc-bd.stub.sh).
+# gctk names the store ahead of the verb, `bd --rig=<name> <verb>`, which is the
+# same read as the verb with the flag after it, and `bd where --json <id>` names
+# the store of the id's prefix. A read that names no store reads the store
+# BEADS_DIR names.
+[ "${1:-}" = bd ] && { "$STUB_GC_BD" refuse "${@:2}" || exit 1; }
+if [ "${1:-}" = bd ]; then case "${2:-}" in --rig=*|--city=*) _pin="$2"; shift 2; set -- bd "$@" "$_pin" ;; esac; fi
 if [ "${1:-} ${2:-}" = "bd where" ]; then
   for a in "$@"; do _wid="$a"; done
   case "${_wid%%-*}" in tk) _wp=rig ;; gc) _wp=rig2 ;; dx) _wp=rig3 ;; *) _wp="" ;; esac
   printf '{"path":"%s","prefix":"%s"}\n' "${STATE%/state}${_wp:+/$_wp}/.beads" "${_wid%%-*}"
   exit 0
 fi
-# A read with no --db reads the store BEADS_DIR names, as bd does.
 db_prefix() { case "${1:-${BEADS_DIR:-}}" in */rig/.beads) echo tk ;; */rig2/.beads) echo gc ;; */rig3/.beads) echo dx ;; *) echo hq ;; esac; }
 arg_after() { _want="$1"; shift; _prev=""; for a in "$@"; do [ "$_prev" = "$_want" ] && { printf '%s' "$a"; return; }; _prev="$a"; done; }
 case "$1 ${2:-}" in
@@ -177,7 +181,7 @@ case "$1 ${2:-}" in
   "status --json") echo '{"controller":{"running":true}}' ;;
   "bd list")
     shift 2
-    db=$(arg_after --db "$@"); p=$(db_prefix "$db")
+    db=$("$STUB_GC_BD" db "$STATE/rigs.json" "$@") || exit 1; p=$(db_prefix "$db")
     [ -f "$STATE/$p.unread" ] && exit 1
     rows="$STATE/$p.json"; [ -f "$rows" ] || { echo '[]'; exit 0; }
     ids=$(arg_after --id "$@"); status=$(arg_after --status "$@"); asg=$(arg_after --assignee "$@")
@@ -208,7 +212,7 @@ case "$1 ${2:-}" in
       echo '{"id":"tk-newconv"}'
     else
       printf '%s' "$title" > "$STATE/subj.title"; printf '%s' "$desc" > "$STATE/subj.description"
-      arg_after --metadata "$@" > "$STATE/subj.metadata"; arg_after --db "$@" > "$STATE/subj.db"
+      arg_after --metadata "$@" > "$STATE/subj.metadata"; "$STUB_GC_BD" db "$STATE/rigs.json" "$@" > "$STATE/subj.db"
       arg_after --assignee "$@" > "$STATE/subj.assignee"
       jq --arg t "$title" --arg a "$(cat "$STATE/subj.assignee")" --argjson md "$(cat "$STATE/subj.metadata")" \
         '. + [{id:"tk-newsubj", issue_type:"task", status:"open", title:$t, assignee:$a, metadata:$md}]' "$STATE/tk.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/tk.json"

@@ -94,16 +94,25 @@ has "$OUT" "no gctk binary to record the hand-back with" "(NOGCTK) …saying why
 has "$OUT" "Nothing was recorded." "(NOGCTK) …and that nothing was recorded"
 
 echo "── through the real gctk ──"
-# gc stub, as the store adapter calls it: `bd where --json <id>` names the store
-# under $TMP/store, `bd --db <db> list` answers the rows in $ROWS that --id
-# names, and `bd --db <db> update` applies each --set-metadata pair to $ROWS and
-# logs its arguments, one a line between markers, to $UPDATES. The rows are in
-# the shape `gc bd list --json` prints: tk-conv a conversation, a task its
-# sitting holds that tracks one bead, and tk-task a task that tracks none.
+# gc stub, as the store adapter calls it: `rig list --json` names one rig,
+# gc-toolkit, whose store is under $TMP/store, and `bd where --json <id>` names
+# that store. `bd --rig=<name> list` answers the rows in $ROWS that --id names,
+# and `bd --rig=<name> update` applies each --set-metadata pair to $ROWS and logs
+# its arguments, the store's flag first, one a line between markers, to
+# $UPDATES. A bd call that names a store by path is refused as gc refuses it
+# (gc-bd.stub.sh). The rows are in the shape `gc bd list --json` prints: tk-conv
+# a conversation, a task its sitting holds that tracks one bead, and tk-task a
+# task that tracks none.
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/gc" <<'GC'
+if [ "${1:-} ${2:-}" = "rig list" ]; then
+  jq -n --arg p "$STORE" '{rigs:[{name:"gc-toolkit", path:$p, prefix:"tk"}]}'
+  exit 0
+fi
 [ "${1:-}" = bd ] || { echo "stub gc: unexpected call: gc $*" >&2; exit 1; }
 shift
-[ "${1:-}" = --db ] && shift 2
+"$STUB_GC_BD" refuse "$@" || exit 1
+scope=""
+case "${1:-}" in --rig=*|--city=*) scope="$1"; shift ;; esac
 case "${1:-}" in
   where) printf '{"path":"%s/.beads","prefix":"tk"}\n' "$STORE" ;;
   list)
@@ -112,7 +121,7 @@ case "${1:-}" in
     jq -c --arg ids "$ids" '[.[] | select(.id as $i | $ids | split(",") | index($i))]' "$ROWS" ;;
   update)
     shift; id="$1"
-    { echo "<<update"; printf '%s\n' "$@"; echo "update>>"; } >> "$UPDATES"
+    { echo "<<update"; printf '%s\n' "$scope" "$@"; echo "update>>"; } >> "$UPDATES"
     while [ $# -gt 0 ]; do
       case "$1" in
         --set-metadata) kv="$2"; shift 2
@@ -125,7 +134,7 @@ case "${1:-}" in
 esac
 GC
 chmod +x "$TMP/bin/gc"
-export STORE="$TMP/store" ROWS="$TMP/rows.json" UPDATES="$TMP/updates"
+export STORE="$TMP/store" ROWS="$TMP/rows.json" UPDATES="$TMP/updates" STUB_GC_BD="$HERE/gc-bd.stub.sh"
 cat > "$ROWS" <<'ROWS'
 [{"id":"tk-conv","title":"talk it over","issue_type":"task","status":"in_progress","assignee":"gc-toolkit/gc-toolkit.tk-conv","created_at":"2026-12-30T09:00:00Z","dependencies":[{"issue_id":"tk-conv","depends_on_id":"tk-subj","type":"tracks","created_at":"2026-12-30T09:00:00Z","created_by":"controller","metadata":"{}"}],"metadata":{}},
  {"id":"tk-task","title":"a bead","issue_type":"task","status":"in_progress","assignee":"gc-toolkit/gc-toolkit.polecat-1","created_at":"2026-12-30T09:00:00Z","metadata":{}}]
@@ -142,6 +151,7 @@ if ( cd "$ROOT/services/gctk" && go build -buildvcs=false -o "$TMP/gctk" ./cmd/g
       *) bad "(REAL) gc.handback_at is a UTC timestamp (got '$(jq -r '.[0].metadata["gc.handback_at"]' "$ROWS")')" ;;
     esac
     eq "$(grep -c '^<<update$' "$UPDATES")" "1" "(REAL) one write lands it"
+    eq "$(sed -n '2p' "$UPDATES")" "--rig=gc-toolkit" "(REAL) …pinned to the conversation's rig store, by the rig's name"
     has "$OUT" "recorded on tk-conv" "(REAL) the verb says where it recorded"
     : > "$UPDATES"
     PATH="$TMP/bin:$PATH" GCTK_BIN="$TMP/gctk" run_handback "$HB" tk-task

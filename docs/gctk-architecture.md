@@ -719,12 +719,11 @@ read does not return is left out, as a show row leaves it out. A wait edge the
 listing has and the record lacks is one into another store once a read of its
 far bead finds the store does not hold it.
 
-Every read `waits` makes names one store with bd's `--db`: the store its caller
-names, or the store gc routes a read of the first bead named to
-(`gcbd.Client.Route`). gc routes a read that names a bead and no store by the
-bead's prefix, and a read that names none to the store it resolves, so unpinned
-reads would mix stores: a read of a far bead in another rig would find it and
-hide the edge.
+Every read `waits` makes names one store: the store its caller names, or the
+store gc routes a read of the first bead named to (`gcbd.Client.Route`). gc
+routes a read that names a bead and no store by the bead's prefix, and a read
+that names none to the store it resolves, so unpinned reads would mix stores: a
+read of a far bead in another rig would find it and hide the edge.
 
 The compensations retire with one repair of bd. Once the bd the city runs
 judges a `waits-for` edge by its gate and returns an error when its read of

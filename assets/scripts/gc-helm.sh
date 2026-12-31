@@ -256,11 +256,11 @@ with_timeout() {
 iso_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
 # row_now <bead> — the bead's own row as the store answers it now, one line of
-# JSON, or empty when it does not resolve. $db is the caller's store pin; the
-# verbs that pin by BEADS_DIR leave it unset.
+# JSON, or empty when it does not resolve. $db is the caller's store pin, the
+# flag gc bd names the store by (STORE_FLAG_JQ); the verbs that pin by
+# BEADS_DIR leave it unset.
 row_now() {
-    # shellcheck disable=SC2086  # ${db:+--db "$db"} expands to 0 or 2 space-free fields
-    gc bd show "$1" ${db:+--db "$db"} --json 2>/dev/null | scrub \
+    gc bd show "$1" ${db:+"$db"} --json 2>/dev/null | scrub \
         | jq -c --arg b "$1" \
             'if type == "array" then ([ .[] | select(type == "object" and (.id // "") == $b) ] | first // empty) else empty end' \
             2>/dev/null || true
@@ -388,10 +388,11 @@ need_disposition_jq() {
 # read" stay apart.
 disposed_to_of() {
     need_disposition_jq
+    enumerate_rigs
     _dt_path=$(rig_path_for_bead "$1")
-    _dt_db=""; [ -n "$_dt_path" ] && [ -d "$_dt_path/.beads" ] && _dt_db="$_dt_path/.beads"
-    # shellcheck disable=SC2086  # ${_dt_db:+--db "$_dt_db"} expands to 0 or 2 space-free fields
-    _dt_raw=$(gc bd list --id "$1" --all --include-gates --include-infra --include-templates ${_dt_db:+--db "$_dt_db"} --json --limit 0 2>/dev/null) || return 1
+    _dt_db=""; [ -n "$_dt_path" ] && [ -d "$_dt_path/.beads" ] \
+        && _dt_db=$(printf '%s' "$RIGS" | jq -r --arg p "$_dt_path" "first(.[] | select(.path == \$p) | $STORE_FLAG_JQ) // empty" 2>/dev/null)
+    _dt_raw=$(gc bd list --id "$1" --all --include-gates --include-infra --include-templates ${_dt_db:+"$_dt_db"} --json --limit 0 2>/dev/null) || return 1
     printf '%s' "$_dt_raw" | grep -av '^gc bd:' | scrub \
         | jq -er --arg b "$1" "$DISPOSITION_JQ"'
             if type != "array" then error("not a listing") else
@@ -578,6 +579,11 @@ enumerate_rigs() {
     fi
 }
 
+# STORE_FLAG_JQ — the flag gc bd names a $RIGS row's store by: --rig=<name>, or
+# --city=<path> for the city's own row, which carries hq and which gc bd's --rig
+# takes no name for.
+STORE_FLAG_JQ='if .hq == true then "--city=" + .path else "--rig=" + .name end'
+
 # rig_path_for_bead <bead-id> — rig repo path owning the bead, by id prefix.
 rig_path_for_bead() {
     enumerate_rigs
@@ -699,8 +705,8 @@ resolve_live_subject() {
 # those states. The number's uniqueness holds only across EVERY live store, so
 # any rig the search cannot fully read refuses the whole resolution (exit 4)
 # naming that ledger, rather than resolve from the stores that answered while a
-# dropped one may also record the number: a rig with no .beads ledger to pin
-# with --db, a list that exits non-zero, and an answer that is not a JSON array.
+# dropped one may also record the number: a rig with no .beads ledger to read,
+# a list that exits non-zero, and an answer that is not a JSON array.
 # pr_reference_anchors is that search: it sets PR_ANCHORS to the live anchors
 # that record the PR, one per line, and exits 4 on the stores it could not read
 # and on a dead anchor. conversations offers several for an explicit choice.
@@ -735,24 +741,23 @@ pr_reference_anchors() {
 '
     for _pr_p in $_pr_paths; do
         _pr_rig=$(printf '%s' "$RIGS" | jq -r --arg p "$_pr_p" '.[] | select(.path == $p) | .name' 2>/dev/null | head -n1)
-        # A listed rig whose ledger cannot be pinned with --db would make the
-        # per-rig read fall back to the session default store: one store read
-        # twice, this rig never read. That is the same incomplete cross-store
-        # proof a non-zero or non-array read leaves below, so refuse it the same
-        # way. Resolving a bare number while a live rig went unread could file on
-        # the wrong repo's anchor.
+        # A listed rig with no ledger to read leaves this rig unread, the same
+        # incomplete cross-store proof a non-zero or non-array read leaves below,
+        # so refuse it the same way. Resolving a bare number while a live rig
+        # went unread could file on the wrong repo's anchor.
         if [ -z "$_pr_p" ] || [ ! -d "$_pr_p/.beads" ]; then
-            echo "$PROG: PR #$_pr_num is unverifiable: the ledger for rig ${_pr_rig:-?} (${_pr_p:-<no path>}) has no readable .beads store to pin with --db, so the search would fall back to the session default store and never read this rig. A bare PR number is unique only across every live store, so resolving it with a rig unread could file a conversation on the wrong repo's anchor. Repair that store (gc doctor / Dolt) or pass the live bead id. Nothing filed." >&2
+            echo "$PROG: PR #$_pr_num is unverifiable: the ledger for rig ${_pr_rig:-?} (${_pr_p:-<no path>}) has no readable .beads store, so the search could not read this rig. A bare PR number is unique only across every live store, so resolving it with a rig unread could file a conversation on the wrong repo's anchor. Repair that store (gc doctor / Dolt) or pass the live bead id. Nothing filed." >&2
             exit 4
         fi
         _pr_db="$_pr_p/.beads"
+        _pr_flag=$(printf '%s' "$RIGS" | jq -r --arg p "$_pr_p" "first(.[] | select(.path == \$p) | $STORE_FLAG_JQ) // empty" 2>/dev/null)
         # Capture bd's OWN exit status — a pipe to scrub would report scrub's. A
         # store that will not read (non-zero exit) or answers with something that
         # is not a JSON array (an error object, a wedged empty answer) leaves the
         # cross-store uniqueness proof incomplete, so refuse rather than resolve
         # from the stores that answered.
         _pr_rc=0
-        _pr_raw=$(gc bd list --db "$_pr_db" --status open,in_progress,blocked,deferred,hooked,pinned --limit 0 --json 2>/dev/null) || _pr_rc=$?
+        _pr_raw=$(gc bd list "$_pr_flag" --status open,in_progress,blocked,deferred,hooked,pinned --limit 0 --json 2>/dev/null) || _pr_rc=$?
         _pr_rows=$(printf '%s' "$_pr_raw" | scrub)
         if [ "$_pr_rc" -ne 0 ] || ! printf '%s' "$_pr_rows" | jq -e 'type == "array"' >/dev/null 2>&1; then
             _pr_led="$_pr_db"
@@ -875,7 +880,7 @@ cmd_resolve() {
 # between verbs.
 #
 # `gc bd show <id>` is deliberately UNPINNED: it resolves across ledgers
-# regardless of BEADS_DIR, so pinning --db by prefix would false-refuse a real
+# regardless of BEADS_DIR, so pinning a store by prefix would false-refuse a real
 # subject. The raw read is captured before scrub so an EMPTY answer stays
 # distinguishable from an error object, and the id is compared for EQUALITY so a
 # row for a different bead is not taken as a resolution.
@@ -2402,7 +2407,7 @@ create_subject() {
 Operator-initiated conversation subject, filed by \`$PROG $_cs_verb --new-subject\`. The text above is the operator's question as typed, and the title is a label derived from its opening."
     _cs_json=$(gc bd create -t task --title "$_cs_title" -d "$_cs_body" \
         --metadata '{"gc.origin":"operator"}' --assignee human \
-        --db "$_cs_path/.beads" --json 2>/dev/null || true)
+        "$(printf '%s' "$RIGS" | jq -r --arg n "$_cs_rig" "first(.[] | select(.name == \$n) | $STORE_FLAG_JQ) // empty" 2>/dev/null)" --json 2>/dev/null || true)
     bead=$(printf '%s' "$_cs_json" | scrub | jq -r 'if type=="array" then (.[0].id // empty) else (.id // empty) end' 2>/dev/null || true)
     if [ -z "$bead" ] || [ "$bead" = "null" ]; then
         _cs_err=$(printf '%s' "$_cs_json" | scrub | jq -r 'if type=="object" then (.error // empty) else empty end' 2>/dev/null || true)
@@ -3594,9 +3599,11 @@ cmd_conversations() {
     fi
 }
 
-# conversations_in_store <rig> <db> — the open conversations in one rig's store,
-# each as {rig, subject_title, handback_at, row}: the rig's name, the title of
-# the conversation's subject, when its latest hand-back was recorded
+# conversations_in_store <rig> <store> <db> — the open conversations in one
+# rig's store, which <store> names as gc bd takes it (STORE_FLAG_JQ) and <db> as
+# gctk takes it, the store's .beads directory, each as
+# {rig, subject_title, handback_at, row}: the rig's name, the title of the
+# conversation's subject, when its latest hand-back was recorded
 # (handback_times), and the conversation's own row, which conversations_all
 # reads as a $READINESS_JQ row once it has read the sessions.
 # Every task in a live status is read in one listing, and the shared rule
@@ -3607,7 +3614,7 @@ cmd_conversations() {
 # read for its assignee, edges, title and metadata, never its description.
 # Returns 1 when a read did not answer.
 conversations_in_store() {
-    _cis_all=$(bd_rows list --db "$2" --status open,in_progress,blocked,deferred,hooked,pinned --type task --brief --limit 0) || return 1
+    _cis_all=$(bd_rows list "$2" --status open,in_progress,blocked,deferred,hooked,pinned --type task --brief --limit 0) || return 1
     _cis_rows=$(printf '%s' "$_cis_all" | jq -c "$CONVERSATION_JQ"'
         [ .[] | objects
             | select(((.status // "open") | tostring | ascii_downcase) != "closed")
@@ -3615,11 +3622,11 @@ conversations_in_store() {
     _cis_subj=$(printf '%s' "$_cis_rows" | jq -r "$CONVERSATION_JQ"'[ .[] | conversation_subjects[0] ] | unique | join(",")' 2>/dev/null) || return 1
     _cis_titles='[]'
     if [ -n "$_cis_subj" ]; then
-        _cis_titles=$(bd_rows list --db "$2" --id "$_cis_subj" --all --limit 0) || _cis_titles='[]'
+        _cis_titles=$(bd_rows list "$2" --id "$_cis_subj" --all --limit 0) || _cis_titles='[]'
     fi
     _cis_ids=$(printf '%s' "$_cis_rows" | jq -r '[ .[] | (.id // "") | tostring | select(. != "") ] | unique | .[]' 2>/dev/null) || return 1
     # shellcheck disable=SC2086  # one conversation id a field
-    _cis_at=$(handback_times "$2" $_cis_ids) || return 1
+    _cis_at=$(handback_times "$3" $_cis_ids) || return 1
     printf '%s' "$_cis_rows" | jq -c --arg rig "$1" --argjson subj "$_cis_titles" --argjson at "$_cis_at" "$CONVERSATION_JQ"'
         ([ $subj[] | objects | {key: ((.id // "") | tostring), value: ((.title // "") | tostring)} ] | from_entries) as $t
         | [ .[] | {rig: $rig, subject_title: ($t[conversation_subjects[0] // ""] // ""),
@@ -3629,8 +3636,8 @@ conversations_in_store() {
 # conversations_all — `conversations` with no reference: every rig's store is
 # read at once, each in a subshell of its own, so the list costs about one
 # store's reads. A rig whose ledger is not there to read is named in unread with
-# the stores that did not answer, since a read pinned to it with --db cannot be
-# made, and a list that left it out would read as complete. For the same reason
+# the stores that did not answer, since a read pinned to it cannot be made, and
+# a list that left it out would read as complete. For the same reason
 # a store counts as read only once its subshell has written its list and then
 # marked it done, and this shell counts the rigs itself: a read that failed, or
 # a list or mark that could not be written, names the store in unread. A rig
@@ -3640,19 +3647,19 @@ conversations_all() {
     enumerate_rigs
     _ca_tmp=$(mktemp -d "${TMPDIR:-/tmp}/gc-helm-conversations.XXXXXX") \
         || { echo "$PROG: conversations: could not make a scratch directory under ${TMPDIR:-/tmp}" >&2; exit 3; }
-    # One rig a line, its name and path apart by the unit separator, which read
-    # never collapses as it does a tab, so an empty name stays empty.
-    if ! printf '%s' "$RIGS" | jq -r '.[] | [((.name // "") | gsub("[[:cntrl:]]"; " ")), (.path // "")] | join("\u001f")' > "$_ca_tmp/rigs" 2>/dev/null; then
+    # One rig a line, its name, path and store flag apart by the unit separator,
+    # which read never collapses as it does a tab, so an empty name stays empty.
+    if ! printf '%s' "$RIGS" | jq -r ".[] | [((.name // \"\") | gsub(\"[[:cntrl:]]\"; \" \")), (.path // \"\"), (($STORE_FLAG_JQ) | gsub(\"[[:cntrl:]]\"; \" \"))] | join(\"\\u001f\")" > "$_ca_tmp/rigs" 2>/dev/null; then
         rm -rf "$_ca_tmp"
         echo "$PROG: conversations: could not write the list of rigs under ${TMPDIR:-/tmp}, so no store was read. Nothing listed." >&2
         exit 3
     fi
     _ca_us=$(printf '\037')
     _ca_i=0
-    while IFS="$_ca_us" read -r _ca_name _ca_path; do
+    while IFS="$_ca_us" read -r _ca_name _ca_path _ca_flag; do
         _ca_i=$((_ca_i + 1))
         [ -n "$_ca_path" ] && [ -d "$_ca_path/.beads" ] || continue
-        ( conversations_in_store "${_ca_name:-$_ca_path}" "$_ca_path/.beads" > "$_ca_tmp/$_ca_i.json" 2>/dev/null \
+        ( conversations_in_store "${_ca_name:-$_ca_path}" "$_ca_flag" "$_ca_path/.beads" > "$_ca_tmp/$_ca_i.json" 2>/dev/null \
             && : > "$_ca_tmp/$_ca_i.done" ) &
     done < "$_ca_tmp/rigs"
     wait
@@ -3661,7 +3668,7 @@ conversations_all() {
     set --
     _ca_unread_names=""
     _ca_i=0
-    while IFS="$_ca_us" read -r _ca_name _ca_path; do
+    while IFS="$_ca_us" read -r _ca_name _ca_path _; do
         _ca_i=$((_ca_i + 1))
         if [ -f "$_ca_tmp/$_ca_i.done" ]; then
             set -- "$@" "$_ca_tmp/$_ca_i.json"
@@ -3758,9 +3765,12 @@ conversations_about() {
         fi
         if [ "$_cb_n" -gt 1 ]; then
             _cb_cands='[]'
+            enumerate_rigs
             for _cb_a in $PR_ANCHORS; do
                 _cb_apath=$(rig_path_for_bead "$_cb_a")
-                _cb_arow=$(bd_rows list ${_cb_apath:+--db "$_cb_apath/.beads"} --id "$_cb_a" --all --limit 0 2>/dev/null || printf '[]')
+                _cb_aflag=""; [ -z "$_cb_apath" ] \
+                    || _cb_aflag=$(printf '%s' "$RIGS" | jq -r --arg p "$_cb_apath" "first(.[] | select(.path == \$p) | $STORE_FLAG_JQ) // empty" 2>/dev/null)
+                _cb_arow=$(bd_rows list ${_cb_aflag:+"$_cb_aflag"} --id "$_cb_a" --all --limit 0 2>/dev/null || printf '[]')
                 _cb_cands=$(printf '%s' "$_cb_cands" | jq -c --arg id "$_cb_a" --arg rig "$(rig_name_for_bead "$_cb_a")" --argjson row "$_cb_arow" '
                     . + [ ([ $row[]? | objects | select((.id // "") == $id) ] | first // {}) as $r
                           | {id: $id, rig: $rig, title: (($r.title // "") | tostring),

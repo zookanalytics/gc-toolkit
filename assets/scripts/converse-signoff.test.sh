@@ -1143,6 +1143,7 @@ run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SE
 eq "$RC" 0 "(CLOSER) the sign-off exits 0"
 has "$(field tk-sub notes)" "## Close brief (held on tk-work, " "(CLOSER) the subject's notes carry a close brief held on the work"
 has "$(field tk-sub notes)" "$BRIEF" "(CLOSER) …with the sitting's brief"
+has "$(grep -e '--append-notes ## Close brief' "$CALLS")" "bd update tk-sub --rig=rig-a " "(CLOSER) …written in its own rig's store, by the rig's name"
 eq "$(meta tk-sub gc.dispatch_when_ready)" "rig-a/gc-toolkit.polecat" "(CLOSER) the subject is armed to its own rig's polecat pool"
 eq "$(meta tk-sub gc.dispatch_when_ready_args)" "$CLOSER_ARGS" "(CLOSER) …to send it the validating closer"
 has "$(grep '^gctk bead arm' "$CALLS")" "--db $RIG_A/.beads" "(CLOSER) …in its own rig's store"
@@ -1264,7 +1265,7 @@ run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SE
 eq "$RC" 0 "(CLOSER-HOLD) the sign-off on a subject held for placement exits 0"
 eq "$(labels tk-sub)" '["learning"]' "(CLOSER-HOLD) …lifting each spelling of hold:mayor and keeping its other labels"
 eq "$(grep -c -e '--remove-label' "$CALLS")" 1 "(CLOSER-HOLD) …in one write"
-has "$(grep -e '--remove-label' "$CALLS")" "--db $RIG_A/.beads" "(CLOSER-HOLD) …in its own rig's store"
+has "$(grep -e '--remove-label' "$CALLS")" "--rig=rig-a" "(CLOSER-HOLD) …in its own rig's store, by the rig's name"
 has "$OUT" "lifted hold:mayor from tk-sub" "(CLOSER-HOLD) …saying so"
 case "$(calls)" in
   *"gctk bead arm tk-sub"*"--remove-label hold:mayor --remove-label Hold:Mayor"*"gate resolve tk-g"*"bd close tk-conv"*) ok "(CLOSER-HOLD) …after the arm and before any gate is answered" ;;
@@ -1274,7 +1275,7 @@ closer_case; labelled tk-sub Hold:Mayor
 STUB_UPDATE_FAIL_ON='--remove-label' run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
 eq "$RC" 1 "(CLOSER-HOLD-REFUSED) a lift the store refuses stops the sign-off"
 has "$OUT" "NOT SIGNED OFF" "(CLOSER-HOLD-REFUSED) …saying not to post the sign-off"
-has "$OUT" "gc bd update tk-sub --db $(printf '%q' "$RIG_A/.beads") --remove-label Hold:Mayor" "(CLOSER-HOLD-REFUSED) …and naming the lift by hand"
+has "$OUT" "gc bd update tk-sub --rig=rig-a --remove-label Hold:Mayor" "(CLOSER-HOLD-REFUSED) …and naming the lift by hand"
 eq "$(meta tk-sub gc.dispatch_when_ready_args)/$(labels tk-sub)" "$CLOSER_ARGS/[\"Hold:Mayor\"]" "(CLOSER-HOLD-REFUSED) …once the arm has landed, with the hold still on"
 eq "$(field tk-g status)/$(field tk-conv status)" "open/in_progress" "(CLOSER-HOLD-REFUSED) …before any gate is answered"
 hasnt "$(acts tk-conv)" "Arranged the check" "(CLOSER-HOLD-REFUSED) …and before the arrangement is recorded"

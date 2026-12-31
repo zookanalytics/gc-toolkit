@@ -142,8 +142,8 @@ eq "$rc/$out" "1/" "…returns 1 for a bead the store does not hold"
 out=$(STUB_LIST_FAIL=1 bd_disposed_to tk-d); rc=$?
 eq "$rc/$out" "1/" "…and for a read that fails, so 'none' and 'unread' stay apart"
 : > "$STUB_GC_LOG"
-bd_disposed_to tk-d "$TMP/other/.beads" >/dev/null
-has "$(cat "$STUB_GC_LOG")" "--db $TMP/other/.beads" "…and reads another store when named one"
+bd_disposed_to tk-d --rig=other >/dev/null
+has "$(cat "$STUB_GC_LOG")" "bd list --id tk-d --all --include-gates --include-infra --include-templates --rig=other" "…and reads another store when named one, as gc bd takes it"
 
 # --- bd_same_store: the prefix up to an id's first hyphen names its store ------
 : > "$STUB_GC_LOG"

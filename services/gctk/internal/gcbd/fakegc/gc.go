@@ -180,12 +180,12 @@ func run(c *Call) error {
 		if len(args) > 1 {
 			sid = args[1]
 		}
-		st := c.route(c.defaultStore(s, d), "", "", sid)
+		st := c.route(c.defaultStore(s, d), "", "", "", sid)
 		c.use(st)
 		return c.workflow(st.beads, args)
 	case "sling":
 		rigName, bead := slingTarget(args)
-		st := c.route(c.defaultStore(s, d), "", rigName, bead)
+		st := c.route(c.defaultStore(s, d), "", "", rigName, bead)
 		c.use(st)
 		return c.sling(st.beads, args)
 	case "bd":

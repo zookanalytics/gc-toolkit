@@ -70,13 +70,15 @@ chmod +x "$SR/converse-rework.sh" "$SR/bead-store.sh"
 # stdout ahead of the bead, as a store can. @TAB@ and @LF@ in a bead's notes
 # are shown as the raw bytes a note can reach the store's JSON with. gctk's
 # store adapter routes a read by `bd where`, which names this store, and pins it
-# as `bd --db <db> <verb>`, which is answered as the same verb unpinned.
+# by the name `rig list` gives the store, as `bd --rig=<name> <verb>`, which is
+# answered as the same verb unpinned.
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$BIN/gc" <<'GC'
 B="$STORE/b"
 row() { cat "$B/$1.json" 2>/dev/null; }
 put() { cat > "$B/$1.json.tmp" && mv "$B/$1.json.tmp" "$B/$1.json"; }
 if [ "$1 ${2:-}" = "bd where" ]; then printf '{"path":"%s/.beads","prefix":"tk"}\n' "$STORE"; exit 0; fi
-if [ "$1 ${2:-}" = "bd --db" ]; then shift 3; set -- bd "$@"; fi
+if [ "$1 ${2:-}" = "rig list" ]; then printf '{"rigs":[{"name":"gc-toolkit","path":"%s","prefix":"tk","hq":false}]}\n' "$STORE"; exit 0; fi
+if [ "$1" = bd ]; then case "${2:-}" in --rig=*|--city=*) shift 2; set -- bd "$@" ;; esac; fi
 case "$1 ${2:-}" in
   "session rename") ;;
   "bd show")

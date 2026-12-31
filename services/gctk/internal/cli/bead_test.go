@@ -18,13 +18,17 @@ import (
 // blocked. `bd ready` answers, in its brief shape, each open row $STUB_MARKS does
 // not mark, of a type ready work keeps (ReadyWorkExcludeTypes in bd's
 // internal/storage/sqlbuild/ready.go). $STUB_BLOCKED_RC fails the listing. `bd where` names /stub/.beads at prefix "st",
-// and refuses an id, as gc refuses one whose prefix no store owns. Each call logs the
-// store it names with bd's --db, "-" for none, to $STUB_DB_LOG.
+// and refuses an id, as gc refuses one whose prefix no store owns. `gc rig list
+// --json` answers $STUB_RIGS, or else stubRigs. Each bd call logs the store it
+// names with gc's --rig or --city, "-" for none, to $STUB_DB_LOG, and a call
+// that names a store any other way has no answer.
 const storeStub = `#!/bin/sh
+rigs='` + stubRigs + `'
 db=-
-if [ "$1" = bd ] && [ "$2" = --db ]; then db="$3"; shift 3; set -- bd "$@"; fi
-[ -z "$STUB_DB_LOG" ] || printf '%s\n' "$db" >> "$STUB_DB_LOG"
+case "$1 $2" in "bd --rig="*|"bd --city="*) db="$2"; shift 2; set -- bd "$@" ;; esac
+[ "$1" != bd ] || [ -z "$STUB_DB_LOG" ] || printf '%s\n' "$db" >> "$STUB_DB_LOG"
 case "$1 $2" in
+"rig list") printf '%s\n' "${STUB_RIGS:-$rigs}" ;;
 "bd show")
   shift 2
   ids=""
@@ -75,6 +79,16 @@ case "$1 $2" in
 *) echo "stub gc: no answer for $*" >&2; exit 2 ;;
 esac
 `
+
+// stubRigs is the rig list storeStub answers when $STUB_RIGS names none: `gc rig
+// list --json` in gc 1.4.3's shape (rigListReply in the gcbd package's tests),
+// with a rig at each folder whose store a test of the stub names, /stub, /rig
+// and /pinned, and the city at /city.
+const stubRigs = `{"_cache_age_s":0,"city_name":"city","city_path":"/city","ok":true,"rigs":[` +
+	`{"name":"city","path":"/city","prefix":"hq","hq":true,"suspended":false,"running":true,"beads":"initialized"},` +
+	`{"name":"stub","path":"/stub","prefix":"st","hq":false,"suspended":false,"running":true,"beads":"initialized"},` +
+	`{"name":"rig","path":"/rig","prefix":"rg","hq":false,"suspended":false,"running":true,"beads":"initialized"},` +
+	`{"name":"pinned","path":"/pinned","prefix":"pn","hq":false,"suspended":false,"running":true,"beads":"initialized"}]}`
 
 // The store the command reads: an epic its gate parks, a member under it, a
 // bead blocked on its own open blocker with an edge into another store and an
@@ -203,9 +217,10 @@ func TestBeadHoldsUsageErrors(t *testing.T) {
 	}
 }
 
-// --db names the store every read of the command makes, and without it every
-// read names the store gc routes the bead to, which gc bd where names: here gc
-// routes it to none, so the store gc resolves, which a second read names.
+// --db names the store every read of the command makes, which each read names
+// by its rig's name, and without it every read names the store gc routes the
+// bead to, which gc bd where names: here gc routes it to none, so the store gc
+// resolves, which a second read names.
 func TestBeadHoldsReadsTheNamedStore(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
@@ -213,9 +228,9 @@ func TestBeadHoldsReadsTheNamedStore(t *testing.T) {
 		store string
 		first string
 	}{
-		{"named", []string{"--db", "/rig/.beads", "own"}, "/rig/.beads", "/rig/.beads"},
+		{"named", []string{"--db", "/rig/.beads", "own"}, "--rig=rig", "--rig=rig"},
 		// gc routes "own" to no store, then names the store it resolves.
-		{"resolved", []string{"own"}, "/stub/.beads", "-"},
+		{"resolved", []string{"own"}, "--rig=stub", "-"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			log := filepath.Join(t.TempDir(), "db")

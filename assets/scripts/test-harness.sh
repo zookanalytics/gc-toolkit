@@ -149,12 +149,12 @@ harness_init() {
   # The priority writer a script under test reaches through
   # GC_QUEUE_PRIORITY_TOOL: this tree's queue-priority.sh over the stub store.
   # The writer finds a bead's store in the rig list, which the fake does not
-  # serve, so the wrapper names a store directory of the harness's own, where
-  # the writer keeps its lock.
+  # serve, so the wrapper names a folder of the harness's own by --city, where
+  # the writer keeps its lock and the fake serves its one store.
   local here
   here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
   mkdir -p "$TMP/qp-rig/.beads"
-  { _stub_shebang; printf 'exec %q "$@" --db %q\n' "$here/queue-priority.sh" "$TMP/qp-rig/.beads"; } > "$BIN/queue-priority"
+  { _stub_shebang; printf 'exec %q "$@" --city %q\n' "$here/queue-priority.sh" "$TMP/qp-rig"; } > "$BIN/queue-priority"
   chmod +x "$BIN/queue-priority"
   export GC_QUEUE_PRIORITY_TOOL="$BIN/queue-priority"
   # run-lib.sh's verbs, answered from this store. A script under test sources

@@ -11,19 +11,24 @@ import (
 	"testing"
 )
 
-// handbackStub answers gc as the store adapter calls it: `gc bd where --json
-// <id>` names the store under $STUB_DIR, `gc bd --db <db> list` answers from
-// the rows in $STUB_DIR/rows.json for the ids --id names, and each
-// `gc bd --db <db> update` appends its arguments to $STUB_DIR/updates, each
+// handbackStub answers gc as the store adapter calls it: `gc rig list --json`
+// names one rig, gc-toolkit, at $STUB_DIR, in gc's shape (stubRigs), and
+// `gc bd where --json <id>` names its store. `gc bd --rig=<name> list` answers
+// from the rows in $STUB_DIR/rows.json for the ids --id names, and each
+// `gc bd --rig=<name> update` appends its arguments to $STUB_DIR/updates, each
 // ended by a NUL, an update ended by a blank one, and applies its
-// --set-metadata pairs to the rows.
-// $STUB_LIST_FAIL fails every list and $STUB_UPDATE_FAIL every update. Each call
-// is logged to $STUB_DIR/log.
+// --set-metadata pairs to the rows. A call that names a store any other way has
+// no answer. $STUB_LIST_FAIL fails every list and $STUB_UPDATE_FAIL every
+// update. Each call is logged to $STUB_DIR/log.
 const handbackStub = `#!/bin/sh
 echo "$*" >> "$STUB_DIR/log"
+if [ "$1 $2" = "rig list" ]; then
+  printf '{"_cache_age_s":0,"city_name":"city","city_path":"/city","ok":true,"rigs":[{"name":"gc-toolkit","path":"%s","prefix":"tk","hq":false,"suspended":false,"running":true,"beads":"initialized"}]}\n' "$STUB_DIR"
+  exit 0
+fi
 [ "$1" = bd ] || { echo "unexpected call: gc $*" >&2; exit 1; }
 shift
-[ "$1" = --db ] && shift 2
+case "$1" in --rig=*|--city=*) shift ;; esac
 case "$1" in
   where) printf '{"path":"%s/.beads","prefix":"tk"}' "$STUB_DIR" ;;
   list)
