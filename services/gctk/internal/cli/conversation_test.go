@@ -98,7 +98,7 @@ func runHandback(t *testing.T, stdin string, args ...string) (string, string, in
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	old := os.Stdin
 	os.Stdin = f
 	defer func() { os.Stdin = old }()
