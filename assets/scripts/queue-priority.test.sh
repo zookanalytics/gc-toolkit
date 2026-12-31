@@ -22,8 +22,9 @@
 #               is refused naming the shift that lands it there; a shift on a
 #               bead that follows nothing, either form on a workflow's convoy,
 #               root or step, a closed bead and malformed input are refused with
-#               nothing written. With no --db, the move finds the bead's store by
-#               its id prefix, and a bead in no rig's store exits 1.
+#               nothing written. With no --rig or --city, the move finds the
+#               bead's store by its id prefix, and a bead in no rig's store
+#               exits 1. Every call names that one store as gc bd takes it.
 #   (CLASSES)   settle, the move and the pass read gates, infra beads,
 #               templates and ephemeral beads, which bd hides from a listing
 #               that does not ask for them, and agree on the priority of each.
@@ -104,14 +105,17 @@ if [ -z "$FLOOR" ] || [ ! -x "$FLOOR/gc" ]; then
   exit 2
 fi
 
-mkdir -p "$TMP/bin" "$TMP/rig-tk/.beads"
+mkdir -p "$TMP/bin" "$TMP/rig-tk/.beads" "$TMP/town/.beads"
 
 # --- gc stub ------------------------------------------------------------------
 # The store is a JSON array of rows in the shape `bd list --json` prints: {id,
 # status, issue_type, priority, assignee, metadata, dependencies: [{issue_id,
-# depends_on_id, type}]}. Every call's argv, less its --db pin, is logged to
-# $STUB_CALLS.
-#   rig list           one rig, tk, at $STUB_RIG_TK, with a .beads store.
+# depends_on_id, type}]}. A bd call that names a store by path is refused as gc
+# refuses it (gc-bd.stub.sh). Every call's argv, less the --rig or --city that
+# names its store, is logged to $STUB_CALLS, and that flag, or - for none, to
+# $STUB_PINS.
+#   rig list           the city's own row, hq, and one rig, tk, at
+#                      $STUB_RIG_TK, with a .beads store.
 #   agent list         the roster in $STUB_AGENTS, in the shape
 #                      `gc agent list --json` prints. STUB_AGENTS_FAIL fails it.
 #   bd list            --id (comma list), --all, --status, --metadata-field
@@ -151,7 +155,7 @@ sub="${1:-}"; shift || true
 case "$sub" in
   rig)
     printf 'rig %s\n' "$*" >> "${STUB_CALLS:?}"
-    jq -n --arg tk "$STUB_RIG_TK" '{rigs:[{name:"gc-toolkit", path:$tk, prefix:"tk"}]}'
+    jq -n --arg tk "$STUB_RIG_TK" --arg hq "$STUB_CITY" '{rigs:[{name:"town", path:$hq, prefix:"hq", hq:true}, {name:"gc-toolkit", path:$tk, prefix:"tk", hq:false}]}'
     exit 0 ;;
   agent)
     printf 'agent %s\n' "$*" >> "${STUB_CALLS:?}"
@@ -162,15 +166,16 @@ case "$sub" in
   bd) : ;;
   *) echo "gc stub: unsupported '$sub'" >&2; exit 2 ;;
 esac
-rest=()
+"${STUB_GC_BD:?}" refuse "$@" || exit 1
+rest=(); pin="-"
 while [ $# -gt 0 ]; do
   case "$1" in
-    --db) shift ;;
-    --db=*) : ;;
+    --rig=*|--city=*) pin="$1" ;;
     *) rest+=("$1") ;;
   esac
   shift || true
 done
+printf '%s\n' "$pin" >> "${STUB_PINS:?}"
 set -- ${rest[@]+"${rest[@]}"}
 printf 'bd %s\n' "$*" >> "${STUB_CALLS:?}"
 verb="${1:-}"; shift || true
@@ -304,7 +309,8 @@ chmod +x "$TMP/bin/gc"
 unset "${!GC_@}" "${!BEADS_@}" "${!QUEUE_PRIORITY_@}" 2>/dev/null || true
 export PATH="$TMP/bin:$FLOOR:$PATH"
 export TMPDIR="$TMP"
-export STUB_STORE="$TMP/store.json" STUB_CALLS="$TMP/calls" STUB_RIG_TK="$TMP/rig-tk"
+export STUB_STORE="$TMP/store.json" STUB_CALLS="$TMP/calls" STUB_PINS="$TMP/pins" STUB_RIG_TK="$TMP/rig-tk" STUB_CITY="$TMP/town"
+export STUB_GC_BD="$HERE/gc-bd.stub.sh"
 # run-lib.sh's verbs answer from the store as it stands at each call: its roots
 # and convoys, judged by run-lib.sh's own run_rows.
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; printf '. %q || exit 1\n' "$HERE/run-lib.sh"; cat; } > "$TMP/bin/qp-runs" <<'RUNS'
@@ -328,10 +334,11 @@ roster gc-toolkit/gc-toolkit.polecat gc-toolkit/gc-toolkit.polecat-codex gc-tool
   rig-a/gc-toolkit.polecat gc-toolkit.mechanik > "$STUB_AGENTS"
 
 # run <cmd...> -> RC, OUT, ERR; CALLS is the stub's argv log for the run.
+# PINS is each store flag the run's bd calls named, once.
 run() {
-  : > "$STUB_CALLS"
+  : > "$STUB_CALLS"; : > "$STUB_PINS"
   "$@" > "$TMP/out" 2> "$TMP/err"; RC=$?
-  OUT="$(cat "$TMP/out")"; ERR="$(cat "$TMP/err")"; CALLS="$(cat "$STUB_CALLS")"
+  OUT="$(cat "$TMP/out")"; ERR="$(cat "$TMP/err")"; CALLS="$(cat "$STUB_CALLS")"; PINS="$(sort -u "$STUB_PINS")"
 }
 qp() { run "$QP" "$@"; }
 # held_record <cmd...> -> RC, OUT, ERR as run gives them, and HELD, the lock's
@@ -782,7 +789,7 @@ reset_store
 # The settled state, then a raw priority edit on the epic no writer sees.
 qp settle tk-w1; qp settle tk-w2; qp settle tk-solo
 set_prio tk-e1 0
-qp reconcile --db "$DB" --pool "$POOL"
+qp reconcile --rig gc-toolkit --pool "$POOL"
 eq "$RC" 0 "(PASS) a pass exits 0"
 for b in tk-w1 tk-cv1 tk-r1 tk-s1a tk-s1b; do
   eq "$(prio "$b")" 0 "(PASS) a raw edit on the epic reaches $b in one pass"
@@ -795,13 +802,13 @@ eq "$store_wide" "" "(PASS) the pass reads only the queue and what it follows, n
 has "$OUT" "settled tk-w1 at P0: parent tk-e1 P0, shift 0 (queued tk-s1a was P1)" "(PASS) the pass names what it settled and why"
 hasnt "$CALLS" "agent list" "(PASS) a pass given --pool reads no roster"
 
-qp reconcile --db "$DB" --pool "$POOL"
+qp reconcile --rig gc-toolkit --pool "$POOL"
 eq "$(updates)" 0 "(PASS) a queue at its priorities writes nothing"
 has "$OUT" "0 at a stale priority" "(PASS) and says so"
 
 # The queued PR-finishing step and the step of a bead that follows nothing.
 reset_store
-qp reconcile --db "$DB" --pool "$POOL"
+qp reconcile --rig gc-toolkit --pool "$POOL"
 eq "$(prio tk-srw)" 0 "(PASS) a queued step of PR-finishing work follows its anchor, shift and all"
 eq "$(prio tk-ss)" 3 "(PASS) a queued step of a bead that follows nothing takes that bead's priority"
 eq "$(prio tk-solo)" 3 "(PASS) and that bead keeps its own"
@@ -810,11 +817,11 @@ eq "$(prio tk-solo)" 3 "(PASS) and that bead keeps its own"
 # the pass settles the root's own steps.
 reset_store
 jq -c 'map(if .id == "tk-cvs" then .status = "closed" elif .id == "tk-rs" then .priority = 1 else . end)' "$STUB_STORE" > "$STUB_STORE.tmp" && mv "$STUB_STORE.tmp" "$STUB_STORE"
-qp reconcile --db "$DB" --pool "$POOL"
+qp reconcile --rig gc-toolkit --pool "$POOL"
 eq "$RC" 0 "(PASS) a pass over a step whose root lost its input convoy exits 0"
 eq "$(prio tk-ss)" 1 "(PASS) the queued step takes its root's priority"
 eq "$(prio tk-rs)" 1 "(PASS) and the root keeps its own"
-qp reconcile --db "$DB" --pool "$POOL"
+qp reconcile --rig gc-toolkit --pool "$POOL"
 has "$OUT" "0 at a stale priority" "(PASS) so the next pass finds nothing stale"
 
 # The review run's repair step queued at a stale priority: the pass
@@ -822,7 +829,7 @@ has "$OUT" "0 at a stale priority" "(PASS) so the next pass finds nothing stale"
 # run's triage step queued for the codex pool with it.
 reset_store
 add_beads "$REVIEW_RUN"
-qp reconcile --db "$DB" --pool "$POOL"
+qp reconcile --rig gc-toolkit --pool "$POOL"
 eq "$RC" 0 "(PASS) a pass over a queued step of a review run exits 0"
 has "$OUT" "settled tk-rpr at P1: anchor tk-pr P2, shift -1" "(PASS) it settles the step with the run's root, one level sooner than the bead that owns the PR"
 for b in tk-rpr tk-tpr tk-qpr; do eq "$(prio "$b")" 1 "(PASS) $b of the review run is written P1"; done
@@ -876,35 +883,57 @@ eq "$RC" 1 "(PASS) a roster that lists no agents is an unreadable one"
 eq "$(prio tk-s1a)" 2 "(PASS) and the queue keeps its old priorities"
 
 reset_store
-qp reconcile --db "$DB" --pool "$POOL" --dry-run
+qp reconcile --rig gc-toolkit --pool "$POOL" --dry-run
 eq "$RC" 0 "(PASS) --dry-run exits 0"
 has "$OUT" "DRY-RUN would settle tk-w1 at P1" "(PASS) --dry-run names what it would settle"
 eq "$(updates)" 0 "(PASS) --dry-run writes nothing"
 
 reset_store
 QUEUE_PRIORITY_PASS_BUDGET_SECS=1 QUEUE_PRIORITY_SETTLE_ALLOWANCE_SECS=5 GC_ORDER_OUTCOME_FILE="$TMP/outcome.json" \
-  qp reconcile --db "$DB" --pool "$POOL"
+  qp reconcile --rig gc-toolkit --pool "$POOL"
 eq "$RC" 0 "(PASS) a pass whose budget covers no settle exits 0"
 eq "$(updates)" 0 "(PASS) and writes nothing"
 has "$OUT" "left 3 bead(s) for the next pass" "(PASS) naming what it left"
 eq "$(jq -r '.outcome' "$TMP/outcome.json" 2>/dev/null)" "partial" "(PASS) and declares the pass partial"
 
 reset_store
-STUB_READY_FAIL=1 qp reconcile --db "$DB" --pool "$POOL"
+STUB_READY_FAIL=1 qp reconcile --rig gc-toolkit --pool "$POOL"
 eq "$RC" 1 "(PASS) an unreadable queue fails the pass"
 has "$ERR" "NOT treating it as empty" "(PASS) and is never read as an empty one"
 
 reset_store
 jq -c 'map(if .id == "tk-rw" then .metadata.priority_shift = "soon" else . end)' "$STUB_STORE" > "$STUB_STORE.tmp" && mv "$STUB_STORE.tmp" "$STUB_STORE"
-qp reconcile --db "$DB" --pool "$POOL"
+qp reconcile --rig gc-toolkit --pool "$POOL"
 eq "$RC" 1 "(PASS) a queued bead whose priority cannot be computed fails the pass"
 has "$ERR" "the priority of queued tk-srw cannot be computed" "(PASS) naming it"
 eq "$(prio tk-s1a)" 1 "(PASS) and the rest of the queue still settles"
 
-qp reconcile --db "$DB"
+qp reconcile --rig gc-toolkit
 eq "$RC" 2 "(PASS) a pass with no pool is refused"
 qp reconcile --pool "$POOL"
 eq "$RC" 2 "(PASS) a pass with no store is refused"
+
+# The store a writer names, as gc bd takes one: a rig's by --rig <name>, the
+# city's own by --city <dir>, whose rig map row carries hq. Every call names it.
+reset_store
+qp settle tk-w1
+eq "$PINS" "--rig=gc-toolkit" "(STORE) a settle names the store its bead's prefix routes to, by the rig's name, on every call"
+qp settle hq-x1 --print
+eq "$PINS" "--city=$TMP/town" "(STORE) a bead in the city's own store is read there, by the city's folder"
+qp reconcile --rig gc-toolkit --pool "$POOL"
+eq "$PINS" "--rig=gc-toolkit" "(STORE) a pass --rig names reads that rig's store"
+qp reconcile --city "$TMP/town" --pool "$POOL" --dry-run
+eq "$PINS" "--city=$TMP/town" "(STORE) a pass --city names reads the city's own store"
+GC_RIG=gc-toolkit GC_RIG_ROOT="$TMP/rig-tk" qp reconcile --pool "$POOL"
+eq "$PINS" "--rig=gc-toolkit" "(STORE) a pass with no flag reads this session's rig, GC_RIG"
+qp settle tk-w1 --rig gc-toolkit --city "$TMP/town"
+eq "$RC" 2 "(STORE) a store named two ways is refused"
+qp settle tk-w1 --rig nosuch
+eq "$RC" 1 "(STORE) a rig the rig map does not hold names no store"
+has "$ERR" "cannot tell which store holds tk-w1" "(STORE) and says so"
+eq "$CALLS" "rig list --json" "(STORE) and nothing but the rig map is read"
+qp settle tk-w1 --db "$DB"
+eq "$RC" 2 "(STORE) --db is no flag: gc bd takes no store by path"
 
 # The lock held by another writer: the pass skips its tick and writes nothing.
 reset_store
@@ -913,13 +942,13 @@ reset_store
 HOLDERS+=("$!")
 n=0; until ! flock -n "$DB/queue-priority.lock" true 2>/dev/null || [ "$n" -ge 50 ]; do sleep 0.1; n=$((n + 1)); done
 printf '%s %s move\n' "${HOLDERS[-1]}" "$(date -u +%s)" > "$DB/queue-priority.holder"
-GC_ORDER_OUTCOME_FILE="$TMP/outcome.json" qp reconcile --db "$DB" --pool "$POOL"
+GC_ORDER_OUTCOME_FILE="$TMP/outcome.json" qp reconcile --rig gc-toolkit --pool "$POOL"
 eq "$RC" 0 "(PASS) a pass that finds the lock held exits 0"
 has "$OUT" "skipping this tick" "(PASS) and skips its tick"
 eq "$(printf '%s\n' "$CALLS" | grep -c '^bd ' || true)" 0 "(PASS) reading nothing"
 eq "$(jq -r '.outcome' "$TMP/outcome.json" 2>/dev/null)" "skipped" "(PASS) and declares the tick skipped"
 printf '%s %s move\n' "${HOLDERS[-1]}" "$(( $(date -u +%s) - 1000 ))" > "$DB/queue-priority.holder"
-qp reconcile --db "$DB" --pool "$POOL"
+qp reconcile --rig gc-toolkit --pool "$POOL"
 eq "$RC" 1 "(PASS) a lock held past the stall bound fails the pass"
 has "$ERR" "held past 900s" "(PASS) naming the wedge"
 # A writer records itself only after its flock succeeds, so a pass can read the
@@ -928,7 +957,7 @@ has "$ERR" "held past 900s" "(PASS) naming the wedge"
 # wedged.
 ( exit 0 ) & gone=$!; wait "$gone" 2>/dev/null
 printf '%s %s settle\n' "$gone" "$(( $(date -u +%s) - 1000 ))" > "$DB/queue-priority.holder"
-GC_ORDER_OUTCOME_FILE="$TMP/outcome.json" qp reconcile --db "$DB" --pool "$POOL"
+GC_ORDER_OUTCOME_FILE="$TMP/outcome.json" qp reconcile --rig gc-toolkit --pool "$POOL"
 eq "$RC" 0 "(PASS) a lock whose holder record names a writer that has exited is held, not wedged"
 has "$OUT" "skipping this tick" "(PASS) so the pass skips its tick"
 hasnt "$ERR" "wedged" "(PASS) and reports no wedge"
@@ -974,7 +1003,7 @@ eq "$OUT" "0" "(CLASSES) settle computes P0 for a member whose more urgent paren
 eq "$(prio tk-tm)" "$OUT" "(CLASSES) and the move wrote that member the same priority"
 
 reset_store; add_beads "$CLASS_BEADS"
-qp reconcile --db "$DB" --pool "$POOL"
+qp reconcile --rig gc-toolkit --pool "$POOL"
 eq "$RC" 0 "(CLASSES) a pass over a queue holding ephemeral beads exits 0"
 eq "$(prio tk-s1e)" 1 "(CLASSES) the pass reads a queued ephemeral step, as the pool's claim does, and settles it"
 eq "$(prio tk-we)" 1 "(CLASSES) and a queued ephemeral member"
@@ -1013,19 +1042,19 @@ add_beads '[
  {"id":"tk-rn","status":"in_progress","issue_type":"task","priority":3,"metadata":{"gc.kind":"workflow","gc.input_convoy_id":"tk-cvn"},"dependencies":[]},
  {"id":"tk-sn","status":"open","issue_type":"task","priority":3,"metadata":{"gc.root_bead_id":"tk-rn","gc.routed_to":"gc-toolkit/gc-toolkit.polecat"},"dependencies":[]}
 ]'
-qp reconcile --db "$DB" --pool "$POOL"
+qp reconcile --rig gc-toolkit --pool "$POOL"
 eq "$RC" 0 "(PASS) a pass over a step of a workflow poured for a step of another exits 0"
 for b in tk-sn tk-rn tk-cvn; do eq "$(prio "$b")" 1 "(PASS) the pass writes $b, between the queued step and the bead its workflows were poured for"; done
 eq "$(prio tk-s1c)" 2 "(PASS) the claimed step between them is left as it is"
 has "$OUT" "tk-sn was P3" "(PASS) the pass names the queued step it settled"
-qp reconcile --db "$DB" --pool "$POOL"
+qp reconcile --rig gc-toolkit --pool "$POOL"
 has "$OUT" "0 at a stale priority" "(PASS) so the next pass finds nothing stale"
 
 # The pass takes only the ids from bd ready and reads each queued bead again
 # through the reader settle and the move use, so the rows it computes from do
 # not depend on the shape bd ready prints.
 reset_store
-STUB_READY_BARE=1 qp reconcile --db "$DB" --pool "$POOL"
+STUB_READY_BARE=1 qp reconcile --rig gc-toolkit --pool "$POOL"
 eq "$RC" 0 "(PASS) a pass whose queue rows carry no edges, parent or metadata exits 0"
 eq "$(prio tk-s1a)" 1 "(PASS) and settles the queued step from the rows it reads itself"
 eq "$(prio tk-srw)" 0 "(PASS) and the queued step of PR-finishing work"
@@ -1039,7 +1068,7 @@ echo "# a pass that crosses a move"
 reset_store
 export STUB_GATE_FILE="$TMP/gate"
 : > "$STUB_GATE_FILE"; rm -f "$STUB_GATE_FILE.reached"
-STUB_GATE="$STUB_GATE_FILE" "$QP" reconcile --db "$DB" --pool "$POOL" > "$TMP/pass.out" 2>&1 &
+STUB_GATE="$STUB_GATE_FILE" "$QP" reconcile --rig gc-toolkit --pool "$POOL" > "$TMP/pass.out" 2>&1 &
 pass_pid=$!
 n=0; until [ -e "$STUB_GATE_FILE.reached" ] || [ "$n" -ge 100 ]; do sleep 0.1; n=$((n + 1)); done
 [ -e "$STUB_GATE_FILE.reached" ] && ok "(CROSSING) the pass reaches its first write" || bad "(CROSSING) the pass reaches its first write"

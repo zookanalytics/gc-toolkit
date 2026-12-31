@@ -85,10 +85,14 @@ func newReactionUnmarkedCmd(stdout, stderr io.Writer) *cobra.Command {
 				}
 				db = path
 			}
-			l, err := ledger.Open(db)
-			if err != nil {
-				fmt.Fprintf(stderr, "%s: the store did not resolve (%v), so what is unmarked is unknown: run it again\n", prog, err)
-				return exit(unmarkedExitNoStore)
+			// RigStore names no store for the city's own name, so rig is not the city's row.
+			l := ledger.OpenScope(db, ledger.RigScope(rig, "", false))
+			if rig == "" {
+				var err error
+				if l, err = ledger.Open(""); err != nil {
+					fmt.Fprintf(stderr, "%s: the store did not resolve (%v), so what is unmarked is unknown: run it again\n", prog, err)
+					return exit(unmarkedExitNoStore)
+				}
 			}
 			r := &reaction.Reactions{Ledger: l, Runtime: gascity.New(), Rig: rig, DB: db, Now: time.Now,
 				Log: func(line string) { fmt.Fprintf(stderr, "%s: %s\n", prog, line) }}

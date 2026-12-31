@@ -73,8 +73,10 @@ harness_build_gctk
 harness_init
 GCTK="$GCTK_BIN"
 mkdir -p "$TMP/rig" "$TMP/cwd" "$TMP/pack/assets/scripts"
+# The rig list carries the city's own row, as gc's always does, at the folder of
+# the fake's one store, the store gc resolves for a bead no rig's prefix claims.
 STUB_RIGS="$TMP/rigs.json"
-printf '{"rigs":[{"name":"gc-toolkit","prefix":"tk","path":"%s","hq":false}]}\n' "$TMP/rig" > "$STUB_RIGS"
+printf '{"rigs":[{"name":"town","prefix":"hq","path":"%s","hq":true},{"name":"gc-toolkit","prefix":"tk","path":"%s","hq":false}]}\n' "$TMP" "$TMP/rig" > "$STUB_RIGS"
 export STUB_RIGS
 
 # gh answers nothing, so no call reaches a network.

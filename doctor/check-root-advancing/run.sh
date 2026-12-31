@@ -124,7 +124,7 @@ scrub() { tr -d '\000-\037'; }
     exit 1
 }
 # The reader run-lib.sh reads the store of the rig being scanned through.
-rig_bd() { run_bounded gc bd "$@" --db "$db"; }
+rig_bd() { run_bounded gc bd "$@" "$scope"; }
 
 # One held note per store, not per molecule: a parked cohort is one decision,
 # and a line each would bury the findings that have to be read.
@@ -173,8 +173,12 @@ done < <(printf '%s' "$sessions" | jq -r '.[] | select(((.state // "") | tostrin
 # does not, so one capture holds whichever came back.
 RIG_MAP="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/assets/scripts/rig-map.sh"
 rigs_raw=$(run_bounded "$RIG_MAP" 2>&1); rigs_rc=$?
+# Each row ends with the flag a gc bd call names its store by: gc bd takes a
+# rig's store by the rig's name and the city's own by the city's folder, never
+# by path.
 scopes=$(printf '%s' "$rigs_raw" | jq -r '.rigs[]? | select((.path // "") != "")
-    | [((.name // "") | gsub("[[:cntrl:]]"; " ")), .path, ((.suspended // false) | tostring)]
+    | [((.name // "") | gsub("[[:cntrl:]]"; " ")), .path, ((.suspended // false) | tostring),
+       (if .hq == true then "--city=" + .path else "--rig=" + ((.name // "") | gsub("[[:cntrl:]]"; " ")) end)]
     | join("\u001f")' 2>/dev/null)
 if [ "$rigs_rc" -ne 0 ] || [ -z "$scopes" ]; then
     echo "cannot determine whether started workflow roots are advancing (I13)"
@@ -185,7 +189,7 @@ fi
 
 NOW=$(budget_now)
 
-while IFS="$SEP" read -r rig_name rig_path suspended; do
+while IFS="$SEP" read -r rig_name rig_path suspended scope; do
     [ -n "$rig_path" ] || continue
     label="${rig_name:-<city>}"
     db="$rig_path/.beads"
@@ -194,7 +198,7 @@ while IFS="$SEP" read -r rig_name rig_path suspended; do
         continue
     fi
 
-    roots_raw=$(run_bounded gc bd list --db "$db" --status open,in_progress --metadata-field gc.kind=workflow --json --limit 0 2>/dev/null); rc=$?
+    roots_raw=$(run_bounded gc bd list "$scope" --status open,in_progress --metadata-field gc.kind=workflow --json --limit 0 2>/dev/null); rc=$?
     if [ "$rc" -ne 0 ] || [ -z "$roots_raw" ]; then
         warnings+=("$label: could not list workflow roots in $db (rc=$rc) — this store was NOT checked")
         continue
@@ -214,7 +218,7 @@ while IFS="$SEP" read -r rig_name rig_path suspended; do
     fi
     [ -n "$root_rows" ] || continue
 
-    steps_raw=$(run_bounded gc bd list --db "$db" --status open,in_progress,blocked --has-metadata-key gc.root_bead_id --json --limit 0 2>/dev/null); rc=$?
+    steps_raw=$(run_bounded gc bd list "$scope" --status open,in_progress,blocked --has-metadata-key gc.root_bead_id --json --limit 0 2>/dev/null); rc=$?
     if [ "$rc" -ne 0 ] || [ -z "$steps_raw" ]; then
         warnings+=("$label: could not list step beads in $db (rc=$rc) — this store's workflow roots were NOT checked")
         continue
@@ -241,7 +245,7 @@ while IFS="$SEP" read -r rig_name rig_path suspended; do
         continue
     fi
 
-    ready_raw=$(run_bounded gc bd ready --db "$db" --json --limit 0 2>/dev/null); ready_rc=$?
+    ready_raw=$(run_bounded gc bd ready "$scope" --json --limit 0 2>/dev/null); ready_rc=$?
     if [ "$ready_rc" -ne 0 ] || [ -z "$ready_raw" ]; then
         warnings+=("$label: could not read \`bd ready\` in $db (rc=$ready_rc) — this store's workflow roots were NOT checked")
         continue
@@ -338,7 +342,7 @@ while IFS="$SEP" read -r rig_name rig_path suspended; do
         done
         bead_ok=1
         if [ -n "$bids" ]; then
-            bead_raw=$(run_bounded gc bd list --db "$db" --id "${bids%,}" --all --json --limit 0 2>/dev/null)
+            bead_raw=$(run_bounded gc bd list "$scope" --id "${bids%,}" --all --json --limit 0 2>/dev/null)
             if [ $? -ne 0 ] || [ -z "$bead_raw" ]; then
                 bead_ok=0
             else
@@ -364,7 +368,7 @@ while IFS="$SEP" read -r rig_name rig_path suspended; do
             [ "${BSTATUS[$bead]}" = "closed" ] && continue   # work landed
 
             # STARTED and SILENT (full): the closed members, read per survivor.
-            closed_raw=$(run_bounded gc bd list --db "$db" --metadata-field gc.root_bead_id="$root" --status closed --json --limit 0 2>/dev/null)
+            closed_raw=$(run_bounded gc bd list "$scope" --metadata-field gc.root_bead_id="$root" --status closed --json --limit 0 2>/dev/null)
             if [ $? -ne 0 ] || [ -z "$closed_raw" ]; then
                 warnings+=("$label root $root: its closed steps could not be read, so 'started' and full silence are unproven — NOT judged")
                 continue

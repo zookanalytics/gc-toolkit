@@ -234,10 +234,20 @@ GH
 #
 # bead note appends the note as the note verb does, in one append, and exits 1
 # with nothing written when the store refuses it.
+#
+# conversation handback <conversation> prints the hand-back the store holds on
+# the conversation as the verb's read prints it, one JSON line with its text
+# and when it was recorded, and HANDBACK_DOWN fails it as a store that does not
+# answer.
 { _stub_shebang; cat; } > "$BIN/gctk" <<'GCTK'
 printf 'writes=%s %s\n' "$(grep -c -E "$WRITES" "$CALLS" 2>/dev/null)" "$*" >> "$GCTK_CALLS"
 [ -n "${GCTK_DOWN:-}" ] && [ "${1:-} ${2:-}" = "pr status" ] && { echo "gctk: could not read the store" >&2; exit 2; }
 case "${1:-} ${2:-}" in
+  "conversation handback")
+    [ -z "${HANDBACK_DOWN:-}" ] || { echo "gctk conversation handback: $3 did not read" >&2; exit 4; }
+    _t=$(gc --harness-read meta "$3" gc.handback); [ "$_t" != "<absent>" ] || _t=""
+    _a=$(gc --harness-read meta "$3" gc.handback_at); [ "$_a" != "<absent>" ] || _a=""
+    jq -nc --arg c "$3" --arg t "$_t" --arg a "$_a" '{conversation: $c, text: $t, at: $a}' ;;
   "bead takeaway")
     printf 'gctk %s\n' "$*" >> "$CALLS"
     [ -n "${TAKEAWAY_FAIL:-}" ] && { echo "takeaway refused" >&2; exit 2; }
@@ -2042,6 +2052,10 @@ report_case; promised tk-promise tk-work closed 2026-11-20T10:00:00Z "tk-work cl
 run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
 eq "$RC/$(writes)" "2/0" "(STAY-BACK-HANDED) …and so does one whose gate closed before the last hand-back"
 hasnt "$OUT" "is back: carry out its return" "(STAY-BACK-HANDED) …saying no work is back"
+report_case; promised tk-promise tk-work closed 2026-11-20T10:00:00Z "tk-work closed"
+HANDBACK_DOWN=1 run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
+eq "$RC/$(writes)" "1/0" "(STAY-BACK-UNREAD) a stay whose last hand-back does not read stops, writing nothing"
+has "$OUT" "the hand-back recorded on conversation tk-conv could not be read" "(STAY-BACK-UNREAD) …saying which read did not answer"
 
 # A ruling that sends the PR under discussion back: the stay files its gate on
 # the PR's bead, after the ask and after the headline and the gate answers,

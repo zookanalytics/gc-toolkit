@@ -132,6 +132,7 @@ doc defines what holds a bead or whose move it is.
 | `gctk bead recommend <bead> --gate <question> --sentence <text> --act <act> [<the act's flags>]` | agent | record the one course recommended on a question a bead puts to the operator: what a yes does, and the act it makes | bd's metadata write takes any value under any key and checks nothing, and no bd field or Gas City route holds a question's recommended course ([the search](../specs/tk-3d1d6p0.3/gas-city-search.md#2-recording-one-recommendation-on-a-bead)). So the verb checks the question, the act and the bead's dispatch before its one write. A cobra flag group is set by which flags a call gives, never by another flag's value, so each act's definition checks the flags `--act` names it with, and the help prints the acts from those definitions ([the search](../specs/tk-3d1d6p0.14/gas-city-search.md#4-naming-the-act-and-printing-the-acts)). A first reaction's recommend exit records through it. |
 | `gctk bead accept <bead> [--var <key>=<value>]... [--dry-run [--answering <question>]...]` | agent | answer a question with the operator's yes to its bead's recommendation, and make the recommendation's act, once | `gc sling` refuses a second launch of a formula at a bead only while the first root is live, and no flag of it checks an earlier root by a caller's key ([the search](../specs/tk-1tfzr71.226/gas-city-search.md#accept-gc-slings-launch-lock)). So the acceptance runs under its own lock ([warrants.md](warrants.md#accepts-lock)), titles its root with its token, which a later run searches before it slings, and records the acceptance, its token and the act as accepted, on the question, so whoever finishes an acceptance an earlier run left makes what was accepted. bd's gate resolve exits 0 on a gate already closed, so the verb reads which answer the question took, and the first answer stands. `gc sling` also starts a formula on a bead that still waits ([the record](../specs/tk-3d1d6p0.3/gas-city-search.md#the-fault-accepts-read-works-around)), so the verb starts one only once nothing but its question holds the bead. Its dry run gives a sitting's sign-off the recommendation, what a yes does, whether the yes carries the bead on and whether Accept takes it, without spelling the record's key. |
 | `gctk gate create --type <type> --await-id <work-bead-id> --blocks <conversation-bead-id>` | agent | file a gate the city closes itself on a piece of work, blocking a conversation, or find the open one the conversation already waits on for that work | bd stores a gate of any type unchecked, and neither bd's gate check nor Gas City's sweep closes a type of the pack's own, so a stay's promise is a bd gate of the pack's type `gctk:needs-review`, defined once in `services/gctk/gate`, which the landing order alone resolves ([warrants.md](warrants.md#the-stays-gate), [the search](../specs/tk-ai367om/gas-city-search.md#filing-it-gctk-gate-create)). The verb is bd's `gate create`, with bd's own flags, and the pack's checks in front, which `gate.(*Promises).Create` makes. |
+| `gctk conversation handback <conversation>... [--file -\|<path> [--stay]] [--db <path>]` | agent, hook | record the hand-back a converse sitting posts on its conversation, marking the one its stay begins with, or print the hand-back each conversation records | A hand-back is prose at the end of a sitting's turn. Gas City reads a session's transcript after it ends, and nothing in a transcript marks which text is a hand-back ([the hand-back's search](../specs/tk-6sn8yea/gas-city-search.md)), and neither Gas City nor bd records which message a stay began with ([the stay's mark](../specs/tk-tnvts1x/gas-city-search.md)). The verb composes bd's metadata update with the pack's checks, which `handback.(*Recorder).Record` makes. Only the sitting knows which hand-back its stay begins with, so `--stay` carries it ([warrants.md](warrants.md#the-stays-hand-back)). The shell's readers ask the verb for the record. The verb sits under `conversation`, the noun of the bead it records on. |
 | `gctk priority shift <bead> <±n>` | agent | raise or lower a bead against what it follows, and re-rank the queue, in one act | The native surface writes only an absolute priority, which carries no intent term, so the next settle reads it as drift and overwrites it. The stored shift is that term ([steering.md](steering.md#the-rule)). Its callers are sittings and the po. |
 | `gctk priority settle <bead>` | hook | give a bead the priority of what it follows before anything claims or pours it | A pour copies a bead's priority once, so the bead carries its derived priority before the pour. The pack's own writers run it before they make a bead claimable: filing follow-up work, a sling, a release, and a placement. |
 | `gctk priority reconcile` | order | re-settle the queued beads after raw writes no writer saw | The backstop of the shape the pack ships, ported and never replaced: the settle in the pack's writers, a rig-scoped pass every fifteen minutes that reads the queue and never the whole store, one lock per store, and the stored shift ([steering.md](steering.md#the-pass)). |
@@ -291,6 +292,13 @@ What each noun owns:
   The detach keeps nothing of its own: the acknowledgement it reads is Gas City's
   session metadata, the conversation is the converse agent's bead, and its one
   act is a tmux detach that writes nothing.
+- **`conversation`:** a converse sitting's hand-back on its conversation, the
+  text and when it was recorded, and the mark that names the hand-back a stay
+  began with and the stay's gate, which the `handback` package declares.
+  Whether a staying sitting has spoken since its stay began is
+  `handback.SinceStay`'s rule, which `person.Stays` reads. The
+  conversation is the converse agent's bead, the stay's gate is `gate`'s, and
+  the comment the conclusion draws is `pr-sitting-comment.sh`'s.
 - **`branch`:** a request to the rig's refinery to bring a branch current,
   which names the bead whose branch it is in `bring_current`. The branch, its
   target and its merge strategy are `pr/record`'s keys, and the ask it files
@@ -711,12 +719,11 @@ read does not return is left out, as a show row leaves it out. A wait edge the
 listing has and the record lacks is one into another store once a read of its
 far bead finds the store does not hold it.
 
-Every read `waits` makes names one store with bd's `--db`: the store its caller
-names, or the store gc routes a read of the first bead named to
-(`gcbd.Client.Route`). gc routes a read that names a bead and no store by the
-bead's prefix, and a read that names none to the store it resolves, so unpinned
-reads would mix stores: a read of a far bead in another rig would find it and
-hide the edge.
+Every read `waits` makes names one store: the store its caller names, or the
+store gc routes a read of the first bead named to (`gcbd.Client.Route`). gc
+routes a read that names a bead and no store by the bead's prefix, and a read
+that names none to the store it resolves, so unpinned reads would mix stores: a
+read of a far bead in another rig would find it and hide the edge.
 
 The compensations retire with one repair of bd. Once the bd the city runs
 judges a `waits-for` edge by its gate and returns an error when its read of
@@ -850,8 +857,9 @@ with what the person can do.
   2. `ask`: the bead is itself what a person owes, and the answer names the
      ask. It is a `question` when it is an open human gate, or an open decision
      that does not wait on work of its own first. It is a `conversation` when
-     it is an open conversation its sitting does not stay in, which answers no
-     open human gate and tracks no decision that asks. It is a `pull-request`
+     it is an open conversation its sitting does not stay in, or one whose
+     sitting has recorded a hand-back since the one its stay began with, which
+     answers no open human gate and tracks no decision that asks. It is a `pull-request`
      when its pull request reads needs-review or needs-attention, a `ruling`
      when it is an epic with members and none of them open, or a landed
      Delivery, `human-needed` when it is any other open bead that carries
@@ -876,7 +884,9 @@ with what the person can do.
   5. `status`: its status is one no pool offers, such as deferred.
   6. `staying`: it is a conversation its sitting stays in, or a decision a
      ruling left waiting on the work it sent. It is a person's move again once
-     that work closes.
+     that work closes, and a conversation is one as soon as its sitting
+     records a hand-back after the one its stay began with
+     (`person.Stays`).
   7. `answers`, `members` or `gate`: it has no move of its own, as above.
   8. `not-scheduled`, `outside` or `for-product-owner`, by the work's place
      in the order `queue` gives: `not-scheduled` when it is ready work that
@@ -895,7 +905,8 @@ with what the person can do.
   A read that cannot answer the part a rule needs answers `unread` at that
   rule, and says why.
 - **The beads the rule names.** Its waits, the gate or the bead a person owes,
-  or the question a conversation answers.
+  the question a conversation answers, or, for a conversation its sitting has
+  spoken in since its stay began, the waits of its stay.
 - **How far the city carries it.** A bead advances when it is queued and every
   bead it waits on advances, and an epic or a Delivery the `members` rule
   places, one with open members that no earlier rule answers, advances when

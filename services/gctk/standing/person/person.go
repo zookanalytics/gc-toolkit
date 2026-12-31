@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/conversation"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/handback"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 )
@@ -25,7 +26,9 @@ import (
 // store's read gave it, nil when the read gave none, for a reader that reads the
 // bead's keys through their declarations: a merge anchor's facts about its own
 // pull request, and the vars a review run was poured with. A blocker with no
-// record holds none of its keys.
+// record holds none of its keys. Handback is what a conversation records of its
+// sitting's hand-backs ([handback.Of]), which a store decodes from the bead's
+// keys, zero on a bead that records none.
 type Blocker struct {
 	ID        string
 	Title     string
@@ -37,6 +40,7 @@ type Blocker struct {
 	Labels    []string
 	ClosedAt  string
 	Record    *ledger.Record
+	Handback  handback.Handback
 }
 
 // Open reports whether the bead still blocks: any status but closed, a bead
@@ -77,11 +81,14 @@ func Clears(b Blocker) bool {
 // of its own first, by its own `blocks` edges (own), so no person owes a move on
 // it while that work is out. One is a conversation its sitting stays in
 // ([conversation.Staying]), whose open edges are the stay's, one onto each bead
-// of the work it sent. The other is an open decision with an open edge onto
-// work, a bead that is no gate: a ruling that sends work leaves its decision
-// open with an edge onto that work, which the decision's validating closer
-// checks once the work lands (gctk bead wait --then close). A decision whose
-// open edges are only onto gates is a person's to clear.
+// of the work it sent, while its sitting has recorded no hand-back since the one
+// its stay began with. A later hand-back is the operator's to answer
+// ([HandedBackSince]), so the conversation is a person's move from then on. The
+// other is an open decision with an open edge onto work, a bead that is no
+// gate: a ruling that sends work leaves its decision open with an edge onto
+// that work, which the decision's validating closer checks once the work lands
+// (gctk bead wait --then close). A decision whose open edges are only onto
+// gates is a person's to clear.
 func Stays(b Blocker, own []Blocker) bool {
 	if !b.Open() {
 		return false
@@ -89,8 +96,33 @@ func Stays(b Blocker, own []Blocker) bool {
 	if strings.EqualFold(b.IssueType, "decision") {
 		return slices.ContainsFunc(own, isWork)
 	}
-	return conversation.IsCandidate(strings.ToLower(b.IssueType), b.Assignee, b.ID) &&
-		conversation.Staying(b.Status, b.Assignee, slices.ContainsFunc(own, Blocker.Open))
+	open, ok := stayedIn(b, own)
+	return ok && !b.Handback.SinceStay(open)
+}
+
+// HandedBackSince reports whether a conversation its sitting stays in has
+// recorded a hand-back since the one its stay began with
+// ([handback.Handback.SinceStay]), by its own `blocks` edges (own): the stay
+// still waits on the work it sent, and the operator owes the conversation a
+// move.
+func HandedBackSince(b Blocker, own []Blocker) bool {
+	open, ok := stayedIn(b, own)
+	return ok && b.Handback.SinceStay(open)
+}
+
+// stayedIn is the open beads a conversation waits on through its own edges,
+// and whether it is a conversation its sitting stays in.
+func stayedIn(b Blocker, own []Blocker) ([]string, bool) {
+	if !b.Open() || !conversation.IsCandidate(strings.ToLower(b.IssueType), b.Assignee, b.ID) {
+		return nil, false
+	}
+	var open []string
+	for _, o := range own {
+		if o.Open() {
+			open = append(open, o.ID)
+		}
+	}
+	return open, conversation.Staying(b.Status, b.Assignee, len(open) > 0)
 }
 
 // isWork reports whether a bead is work: an open bead that is no gate.

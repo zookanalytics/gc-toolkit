@@ -8,11 +8,14 @@
 # the subject's notes, or gc's notice line ahead of its JSON, still gives the
 # PR. converse-signoff.sh records
 # the ruling and each act it takes on the conversation, then draws the comment
-# in its ended shape once the conversation reads closed. The real
-# pr-sitting-comment.sh and pr-post.sh run against stubs of gc and gh, so what
-# the callers write meets the real view. The dismiss and hand-back call sites
-# are covered by gc-helm-dismiss.test.sh and gc-helm-handback.test.sh, which own
-# those harnesses, and gc-helm-engage.test.sh proves engage posts nothing.
+# in its ended shape once the conversation reads closed, with the hand-back
+# gctk conversation handback recorded as its conclusion. The real
+# pr-sitting-comment.sh and pr-post.sh, and gctk's record and read of the
+# hand-back, run against stubs of gc and gh, so what the callers write meets
+# the real view. The dismiss call site is covered by gc-helm-dismiss.test.sh,
+# which owns that harness, the redraw a hand-back recorded after the close
+# makes by the tests of services/gctk/handback, and gc-helm-engage.test.sh
+# proves engage posts nothing.
 #
 # Hermetic: the sign-off runs from a pack directory that links the real scripts
 # it composes and stubs the headline writer and the rework's writers. No city,
@@ -65,11 +68,17 @@ chmod +x "$SR/converse-rework.sh" "$SR/bead-store.sh"
 # that does not answer does; garbled and none exit 0 having printed JSON cut
 # off part way, or no bead; and notice prints gc's rig-store notice line on
 # stdout ahead of the bead, as a store can. @TAB@ and @LF@ in a bead's notes
-# are shown as the raw bytes a note can reach the store's JSON with.
+# are shown as the raw bytes a note can reach the store's JSON with. gctk's
+# store adapter routes a read by `bd where`, which names this store, and pins it
+# by the name `rig list` gives the store, as `bd --rig=<name> <verb>`, which is
+# answered as the same verb unpinned.
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$BIN/gc" <<'GC'
 B="$STORE/b"
 row() { cat "$B/$1.json" 2>/dev/null; }
 put() { cat > "$B/$1.json.tmp" && mv "$B/$1.json.tmp" "$B/$1.json"; }
+if [ "$1 ${2:-}" = "bd where" ]; then printf '{"path":"%s/.beads","prefix":"tk"}\n' "$STORE"; exit 0; fi
+if [ "$1 ${2:-}" = "rig list" ]; then printf '{"rigs":[{"name":"gc-toolkit","path":"%s","prefix":"tk","hq":false}]}\n' "$STORE"; exit 0; fi
+if [ "$1" = bd ]; then case "${2:-}" in --rig=*|--city=*) shift 2; set -- bd "$@" ;; esac; fi
 case "$1 ${2:-}" in
   "session rename") ;;
   "bd show")
@@ -149,10 +158,15 @@ GH
 chmod +x "$BIN/gh"
 
 # gctk stub: the title step finds gctk through $GCTK_BIN, and this one writes
-# its arguments to $GCTK_LOG, one per line.
-cat > "$BIN/gctk" <<'K'
+# its arguments to $GCTK_LOG, one per line. A hand-back is recorded and read by
+# gctk itself, built from this checkout, over the gc stub above, so the
+# conclusion the comment shows is what the verb reads from the store.
+( cd "$ROOT/services/gctk" && go build -buildvcs=false -o "$TMPD/gctk-real" ./cmd/gctk ) >"$TMPD/gctk-build.log" 2>&1 \
+  || bad "gctk builds, so a hand-back is recorded and read as gctk does it" "$(tail -3 "$TMPD/gctk-build.log" | tr '\n' ' ')"
+cat > "$BIN/gctk" <<K
 #!/usr/bin/env bash
-printf '%s\n' "$@" > "$GCTK_LOG"
+[ "\${1:-} \${2:-}" != "conversation handback" ] || exec "$TMPD/gctk-real" "\$@"
+printf '%s\n' "\$@" > "\$GCTK_LOG"
 K
 chmod +x "$BIN/gctk"
 
@@ -293,6 +307,14 @@ hasnt "…and the headline, which is the subject's, does not reach it" "$(body)"
 echo "── a re-run of the sign-off records no second action ──"
 signoff --outcome "ruled — we fix the retry first" --ruled yes --ruling "fix the retry first"
 [ "$(actions)" = "Ruled: fix the retry first" ] && ok "the ruling is recorded once" || bad "the ruling is recorded once" "$(actions)"
+
+echo "── the hand-back the sitting recorded is the ended comment's conclusion ──"
+fixture
+printf 'The retry gets a cap of five tries.\n' | "$BIN/gctk" conversation handback tk-conv --file - >/dev/null 2>"$TMPD/handback.err" \
+  && ok "the sitting's hand-back is recorded on its conversation" || bad "the sitting's hand-back is recorded on its conversation" "$(cat "$TMPD/handback.err")"
+signoff --outcome "ruled — we fix the retry first" --ruled yes --ruling "fix the retry first"
+has "the ended comment's conclusion is that hand-back" "$(body)" \
+  "$OPEN_LINES$nl${nl}Conclusion:$nl> The retry gets a cap of five tries.$nl${nl}Actions:$nl- Ruled: fix the retry first"
 
 echo "── a rework sign-off records the PR it sent back and the ruling the gate carries ──"
 fixture "" open-pr

@@ -52,7 +52,7 @@ type world struct {
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
-	w := &world{t: t, store: fake.New()}
+	w := &world{t: t, store: scoped()}
 	w.store.Put(fake.Bead{ID: "tk-epic", Title: "the epic", Status: "open", IssueType: "epic", Priority: 1})
 	w.store.Put(fake.Bead{ID: "tk-new", Title: "new work", Status: "open", IssueType: "task", Priority: 2, Labels: []string{"hold:mayor"}})
 	w.store.OnWrite = func(kind, id string, args []string) {
@@ -158,7 +158,7 @@ func TestPlaceUnderAnEpic(t *testing.T) {
 	if !strings.Contains(w.lines()[sling], "--rig gc-toolkit") {
 		t.Errorf("sling %q runs under no rig", w.lines()[sling])
 	}
-	if !strings.Contains(w.lines()[settle], "--db /rig/.beads") {
+	if !strings.Contains(w.lines()[settle], "--rig gc-toolkit") {
 		t.Errorf("settle %q names no store", w.lines()[settle])
 	}
 	// The lift and its note ride one write.
@@ -193,7 +193,7 @@ func TestPlaceWithAShiftARouteAndAFormula(t *testing.T) {
 	if _, err := w.p.Place(req); err != nil {
 		t.Fatalf("Place: %v", err)
 	}
-	move, settle := w.index("SCRIPT queue-priority.sh move tk-new --shift +1 --db /rig/.beads"), w.index("SCRIPT queue-priority.sh settle")
+	move, settle := w.index("SCRIPT queue-priority.sh move tk-new --shift +1 --rig gc-toolkit"), w.index("SCRIPT queue-priority.sh settle")
 	if move < 0 || settle < move {
 		t.Errorf("order %v, want the shift moved before the settle", w.lines())
 	}
@@ -332,7 +332,7 @@ func TestPlaceRefusesWhatItDoesNotPlace(t *testing.T) {
 			s.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"},
 				Metadata: map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.other", "gc.dispatch_when_ready_armed_at": "t",
 					"gc.dispatch_when_ready_args": `["--on","mol-validate-close"]`}})
-		}, "Lift its hold and keep the arm: gc bd update tk-new --remove-label 'hold:mayor' --db /rig/.beads"},
+		}, "Lift its hold and keep the arm: gc bd update tk-new --remove-label 'hold:mayor' --rig=gc-toolkit"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
@@ -491,7 +491,7 @@ func TestPlaceStoppedAtTheLiftNamesTheLiftByHand(t *testing.T) {
 		return nil
 	}
 	_, err := w.p.Place(Request{Bead: "tk-new", Standalone: true})
-	if err == nil || !strings.Contains(err.Error(), "gc bd update tk-new --remove-label 'hold:mayor' --append-notes 'Placed at") || !strings.Contains(err.Error(), "--db /rig/.beads") {
+	if err == nil || !strings.Contains(err.Error(), "gc bd update tk-new --remove-label 'hold:mayor' --append-notes 'Placed at") || !strings.Contains(err.Error(), "--append-notes 'Placed at 2026-11-20T06:00:00Z with no parent at P2: slung to gc-toolkit/gc-toolkit.polecat. hold:mayor lifted.' --rig=gc-toolkit") {
 		t.Fatalf("Place = %v, want the lift by hand named", err)
 	}
 	if len(w.rt.Slings()) != 1 {
@@ -896,4 +896,12 @@ func runInAFreshShell(t *testing.T, command string) [][]string {
 		got = append(got, strings.Split(strings.TrimSuffix(line, "\x00"), "\x00"))
 	}
 	return got
+}
+
+// scoped is an empty store a gc bd command names by the flag the city's store
+// for /rig/.beads takes, the rig's name.
+func scoped() *fake.Store {
+	s := fake.New()
+	s.Scope = "--rig=gc-toolkit"
+	return s
 }

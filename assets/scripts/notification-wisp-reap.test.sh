@@ -19,7 +19,7 @@
 #              them, is untouched
 #   (COUNTS)   the summary counts the copies closed and the headlines kept
 #   (DRYRUN)   --dry-run names the plan and closes nothing
-#   (RIGLIST)  with no --db, the city store resolves from `gc rig list`
+#   (RIGLIST)  with no --city, the city store resolves from `gc rig list`
 #   (UNREADABLE-LIST) a store listing that is not an array aborts (exit 1), closes 0
 #   (CLOSEFAIL) a copy that will not close is reported and left for next pass
 #   (HUMANGUARD) the close is forced past the store's human-assignee guard
@@ -45,10 +45,14 @@ mkdir -p "$TMP/bin" "$TMP/city/.beads"
 export CALLS="$TMP/calls"
 export WISPS_FILE="$TMP/wisps.json"
 export NOTIFICATION_WISP_REAP_GC="$TMP/bin/gc"
-CITY_DB="$TMP/city/.beads"
+export STUB_GC_BD="${SUT%/*}/gc-bd.stub.sh"
+CITY_DIR="$TMP/city"
 
 # --- gc stub ------------------------------------------------------------------
+# A bd call that names a store by path is refused as gc refuses it
+# (gc-bd.stub.sh).
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/gc" <<'GC'
+[ "${1:-}" = bd ] && { "$STUB_GC_BD" refuse "${@:2}" || exit 1; }
 case "$1 ${2:-}" in
   "rig list")
     jq -n --arg c "${RIG_CITY_PATH:-}" '{city_path:$c, rigs:[]}' ;;
@@ -87,7 +91,7 @@ cat > "$WISPS_FILE" <<'JSON'
 ]
 JSON
 
-run() { : > "$CALLS"; env "$@" bash "$SUT" --db "$CITY_DB" 2>"$TMP/err"; }
+run() { : > "$CALLS"; env "$@" bash "$SUT" --city "$CITY_DIR" 2>"$TMP/err"; }
 
 # --- MAIN pass ----------------------------------------------------------------
 OUT="$(run)"; RC=$?
@@ -108,16 +112,17 @@ hasnt "$CALLED" "bd close hq-n-gate" "SCOPE: a gate notice is untouched"
 # --force was passed, but assert it at the close site so a dropped --force is
 # caught here.
 has "$(grep '^bd close hq-esc-1 ' "$CALLS")" " --force" "HUMANGUARD: the duplicate-escalation close is forced past the human-assignee guard"
+has "$(grep '^bd close hq-esc-1 ' "$CALLS")" " --city=$CITY_DIR " "STORE: the close names the city's own store by its folder, as gc bd takes it"
 
 # --- DRY RUN ------------------------------------------------------------------
 : > "$CALLS"
-OUT="$(bash "$SUT" --db "$CITY_DB" --dry-run 2>/dev/null)"; RC=$?
+OUT="$(bash "$SUT" --city "$CITY_DIR" --dry-run 2>/dev/null)"; RC=$?
 CALLED="$(cat "$CALLS")"
 eq "$RC" "0" "DRYRUN: exits 0"
 has "$OUT" "would close 2 duplicate escalation notices" "DRYRUN: names the escalation plan"
 eq "$CALLED" "" "DRYRUN: closes nothing"
 
-# --- RIG LIST resolution (no --db) --------------------------------------------
+# --- RIG LIST resolution (no --city) ------------------------------------------
 : > "$CALLS"
 OUT="$(RIG_CITY_PATH="$TMP/city" PATH="$TMP/bin:$PATH" bash "$SUT" 2>/dev/null)"; RC=$?
 eq "$RC" "0" "RIGLIST: resolves the city store from gc rig list and runs"
@@ -125,14 +130,14 @@ has "$OUT" "closed 2 duplicate escalation notices" "RIGLIST: same classification
 
 # --- UNREADABLE LIST (fail closed) --------------------------------------------
 : > "$CALLS"
-OUT="$(LIST_BROKEN=1 bash "$SUT" --db "$CITY_DB" 2>"$TMP/err")"; RC=$?
+OUT="$(LIST_BROKEN=1 bash "$SUT" --city "$CITY_DIR" 2>"$TMP/err")"; RC=$?
 eq "$RC" "1" "UNREADABLE-LIST: aborts with exit 1"
 eq "$(cat "$CALLS")" "" "UNREADABLE-LIST: closes nothing"
 has "$(cat "$TMP/err")" "could not read the city store" "UNREADABLE-LIST: says why"
 
 # --- CLOSE FAIL ---------------------------------------------------------------
 : > "$CALLS"
-OUT="$(CLOSE_FAILS="hq-esc-1" bash "$SUT" --db "$CITY_DB" 2>"$TMP/err")"; RC=$?
+OUT="$(CLOSE_FAILS="hq-esc-1" bash "$SUT" --city "$CITY_DIR" 2>"$TMP/err")"; RC=$?
 CALLED="$(cat "$CALLS")"
 eq "$RC" "0" "CLOSEFAIL: the pass exits 0"
 has "$(cat "$TMP/err")" "could not close duplicate escalation notice hq-esc-1" "CLOSEFAIL: the failure is reported"

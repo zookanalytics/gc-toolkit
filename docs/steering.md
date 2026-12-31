@@ -750,10 +750,9 @@ the rig, or finds several, fails and reads no queue.
 ### The lock
 
 The move, settle and the pass take one lock per store, a `flock` on
-`queue-priority.lock` in the store's `.beads` directory, the path every caller
-names the same way. A pass or a settle that read an old priority therefore
-cannot write it back after a move. The move and settle wait for the lock, and a
-pass that finds it held skips its tick.
+`queue-priority.lock` in the store's `.beads` directory. A pass or a settle that
+read an old priority therefore cannot write it back after a move. The move and
+settle wait for the lock, and a pass that finds it held skips its tick.
 
 The writer that holds the lock records its pid and the time it took the lock in
 `queue-priority.holder` beside it, and clears the record when it exits, while it

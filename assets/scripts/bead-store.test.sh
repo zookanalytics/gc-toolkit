@@ -27,7 +27,7 @@ has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esa
 
 # --- fake city --------------------------------------------------------------
 # alpha and beta are ordinary rigs; hq is the city's own store, which no --rig
-# value names and only a --db path reaches. `void` carries a prefix and no
+# value names and gc bd reaches by --city. `void` carries a prefix and no
 # path at all, which is a store that cannot be addressed.
 mkdir -p "$TMP/bin" "$TMP/rigs/alpha/.beads" "$TMP/rigs/beta/.beads" "$TMP/hq/.beads"
 cat > "$TMP/rigs.json" <<JSON
@@ -43,17 +43,28 @@ export FAKE_GC_LOG="$TMP/gc.log"; : > "$FAKE_GC_LOG"
 export FAKE_BD_LOG="$TMP/bd.log"; : > "$FAKE_BD_LOG"
 mkbead() { : > "$1/.beads/$2"; }
 
+export STUB_GC_BD="$HERE/gc-bd.stub.sh"
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/gc" <<'GC'
 # Only the surface bead-store.sh touches. Every call is logged so the test can
-# prove which store was asked, not merely what came back.
+# prove which store was asked, not merely what came back. gc's own handling of
+# the store a bd call names (gc-bd.stub.sh) refuses one named by path and hands
+# bd-store the store's .beads for one named by rig or city.
 set -u
 printf '%s\n' "$*" >> "$FAKE_GC_LOG"
 case "$1 $2" in
   "rig list")
     [ -n "${FAKE_RIGS_FAIL:-}" ] && { echo "gc: rig list unavailable" >&2; exit 1; }
     cat "$FAKE_RIGS" ;;
-  "bd --db")
-    DB="$3"; shift 3
+  "bd "*) shift; exec "${STUB_GC_BD:?}" run "$FAKE_RIGS" "$(dirname "$0")/bd-store" "$@" ;;
+  *) exit 1 ;;
+esac
+GC
+
+{ printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/bd-store" <<'GC'
+set -u
+case "$1" in
+  --db)
+    DB="$2"; shift 2
     [ "${1:-}" = "show" ] || exit 1
     ID="${2:-}"
     # A store that cannot be opened prints NOTHING and exits 1 — the same exit
@@ -94,14 +105,14 @@ esac
 GC
 
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/bd" <<'BD'
-# The guard reaches every store through `gc bd --db`; a direct `bd` is the
+# The guard reaches every store through `gc bd`; a direct `bd` is the
 # regression this stub exists to fail on. It records the call rather than only
 # failing it, so the assertion reads a log of the whole run.
 printf '%s\n' "$*" >> "$FAKE_BD_LOG"
 echo "stub bd: called directly instead of through gc bd" >&2
 exit 127
 BD
-chmod +x "$TMP/bin/gc" "$TMP/bin/bd"
+chmod +x "$TMP/bin/gc" "$TMP/bin/bd-store" "$TMP/bin/bd"
 export PATH="$TMP/bin:$PATH"
 unset FAKE_RIGS_FAIL 2>/dev/null || true
 
@@ -135,8 +146,13 @@ run --absent bt-lives
 eq "$RC" 1 "a bead living in ANOTHER store is not absent, whatever the ambient rig says"
 eq "$OUT" "" "  ... and a verdict prints nothing on stdout"
 has "$ERR" "EXISTS in beta" "  ... naming the store that actually holds it"
-has "$(cat "$FAKE_GC_LOG")" "bd --db $TMP/rigs/beta/.beads show bt-lives" \
-  "  ... because beta's store was the one asked"
+has "$(cat "$FAKE_GC_LOG")" "bd --rig=beta show bt-lives" \
+  "  ... because beta's store was the one asked, by its rig's name"
+: > "$FAKE_GC_LOG"
+run --present hq-lives
+eq "$RC" 0 "a bead in the HQ store is proven present there"
+has "$(cat "$FAKE_GC_LOG")" "bd --city=$TMP/hq show hq-lives" \
+  "  ... asked by the city's folder, since no --rig value names that store"
 
 run --present bt-lives
 eq "$RC" 0 "--present proves the same bead present from the same wrong ambient rig"
@@ -194,7 +210,7 @@ run vd-anything
 eq "$OUT" void "  ... while the rig NAME still resolves, which needs no store"
 
 # A store that answers nothing at all is the case the exit code cannot tell
-# from a miss: real `gc bd --db` exits 1 both ways and prints only on the miss.
+# from a miss: real `gc bd` exits 1 both ways and prints only on the miss.
 rm -rf "$TMP/rigs/beta/.beads"
 run --absent bt-lives
 eq "$RC" 3 "a store that cannot be read is unproven — an empty payload is not absence"
@@ -265,7 +281,7 @@ eq "$(wc -l < "$FAKE_BD_LOG" | tr -d ' ')" "0" \
 # An id whose store never resolved must never have been asked about anywhere:
 # the refusal has to come BEFORE a probe, or some store answered for it.
 for id in zz-nope nodashes vd-anything dp-lives; do
-  eq "$(grep -c "bd --db .* show $id\$" "$FAKE_GC_LOG" || true)" "0" \
+  eq "$(grep -c "^bd .*show $id\$" "$FAKE_GC_LOG" || true)" "0" \
     "  ... and no store was probed about $id, whose store never resolved"
 done
 
