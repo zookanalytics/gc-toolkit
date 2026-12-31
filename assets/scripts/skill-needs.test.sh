@@ -529,7 +529,7 @@ have "…which waits on the design's bead and starts once that bead closes" \
 FILING_JOINED="$TMP/filing-squeezed"
 tr -s '[:space:]' ' ' <"$SKILLS/filing-documentation/SKILL.md" >"$FILING_JOINED"
 have "the filing skill sends a design that names units to that section" \
-    'the run that writes it also files a bead that files those units once the approval lands, with the calls the work skill gives in "File a Delivery".' "$FILING_JOINED"
+    'the work skill'"'"'s "File a Delivery" says whether the run that writes it also files a bead that files those units once the approval lands, and gives the calls.' "$FILING_JOINED"
 have "the settle step says the same of the subject's parent" \
     "It is the subject's own parent, or the nearest open" "$SETTLE"
 have "the settle step gives the wait it names, as work the operator routed" '"$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed' "$SETTLE"
@@ -889,7 +889,7 @@ awk '/^\[/ { exit }
      /^description = """/ { f = 1; sub(/^description = """/, ""); if ($0 != "") print; next }
      f && /^"""/ { exit }
      f { print }' "$DESIGN_FORMULA" >"$TMP/design-description"
-have "the design-convoy formula's own description says which work it fits" 'high-blast-radius' "$TMP/design-description"
+have "the design-convoy formula's own description says which work it fits" 'It is for a design that names work to build' "$TMP/design-description"
 lacks "the design-convoy doc carries no formula choice for an agent" 'When to reach for it' "$DESIGN_DOC" \
     "which work a formula fits is its own description, which the choose-formula skill reads"
 # The effort recipe pushes the effort's branch, and converse sittings, which

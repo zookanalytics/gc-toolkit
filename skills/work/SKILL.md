@@ -170,14 +170,14 @@ Done when: <what lands>" --json
 ```
 
 The merge that carries a design's approval starts only the work that waits on
-the design's bead. So when a design names units of work to build once it is
-approved, the run that writes it files one bead that files them, in the pass
-that names them. That bead goes under the design's own parent, if the design
-has one, and waits on the design's bead. The design names it where it names its
-units. A design whose brief says another bead builds it, as a design convoy's
-design brief does, files none. Neither does a design that already has a filing
-bead, which the beads waiting on its own bead show:
-`gc bd dep list <design bead> --direction=up --type blocks`.
+the design's bead. So when a design that goes into the default branch by itself
+names units of work to build once it is approved, the run that writes it files
+one bead that files them, in the pass that names them. That bead goes under the
+design's own parent, if the design has one, and waits on the design's bead. The
+design names it where it names its units. A design whose brief says another
+bead builds it, as a design convoy's design brief does, files none. Neither
+does a design that already has a filing bead, which the beads waiting on its
+own bead show: `gc bd dep list <design bead> --direction=up --type blocks`.
 
 ```bash
 gc bd create "File the work the design <design bead> names, once it is approved" -t task --parent <the parent of the design> -d "Need: the design <design bead> names units of work to build once the operator approves it in its PR. Nothing else files them.
@@ -197,6 +197,11 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <the filing bead> --for <design bead> --then start --on mol-polecat-report --reason "files the units of <design bead> once its PR merges"
 ```
+
+A design can move onto an integration branch after its filing bead is written.
+The filing bead then joins the effort, and so does each unit it files, both by
+`integration-effort.md`'s "Add a bead to an existing effort". Until the filing
+bead has joined, the effort's PR can open with the design alone.
 
 An epic is filed with its contract (`docs/epics.md`, "The contract an epic
 carries"), each field in its own key, through the writer below. The one field
@@ -359,7 +364,10 @@ Sign off by the case that fits (the converse-settle step):
 ## Stand up an integration effort
 
 Stand one up when several beads must reach the default branch as one PR the
-operator reviews. A lone bead needs none: slung to a pool, it opens its own PR.
+operator reviews. A design that names work to build and that work are such
+beads, unless the design goes into the default branch by itself (the
+`choose-formula` skill, "Where a design lands"). A lone bead needs none: slung
+to a pool, it opens its own PR.
 
 The procedure is the recipe in `integration-effort.md`, beside this file, which
 the mechanik runs. It also covers adding a bead to an existing effort. The
