@@ -121,11 +121,11 @@ func (c claim) CurrentClaim() string { return string(c) }
 // read of the claim that fails is an error.
 func TestCallersRunIsTheRootItsClaimWasPouredUnder(t *testing.T) {
 	s := fake.New()
-	s.Put(fake.Bead{ID: "tk-step", Status: "in_progress", IssueType: "task", Assignee: "lx-wisp-s",
+	s.Put(fake.Bead{ID: "tk-step", Status: "in_progress", IssueType: "task", Assignee: "tk-wisp-s",
 		Title: "React once to the subject and dispose it", Metadata: map[string]string{
 			"first_reaction": "true", "gc.claimed_at": "2026-12-31T09:36:16Z", "gc.native_step_dependencies.v1": "[]",
 			"gc.root_bead_id": "tk-root", "gc.root_store_ref": "rig:gc-toolkit", "gc.routed_to": "gc-toolkit/gc-toolkit.proactive",
-			"gc.session_id": "lx-wisp-s", "gc.session_name": "gc-toolkit__proactive-lx-wisp-s",
+			"gc.session_id": "tk-wisp-s", "gc.session_name": "gc-toolkit__proactive-tk-wisp-s",
 			"gc.step_defined_emitted": "2026-12-31T09:35:59Z", "gc.step_id": "mol-first-reaction.react",
 			"gc.step_ref": "mol-first-reaction.react"}})
 	s.Put(fake.Bead{ID: "tk-closed-step", Status: "closed", IssueType: "task",

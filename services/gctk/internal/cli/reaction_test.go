@@ -211,10 +211,10 @@ func stubCity(t *testing.T, blocked []byte) (log, store string) {
 	// A live run's react step as bd lists it once claimed, with its ids and
 	// times changed.
 	step := `[{"id":"tk-st01","title":"React once to the subject and dispose it","status":"in_progress","priority":2,"issue_type":"task",` +
-		`"assignee":"lx-wisp-react","created_at":"2026-11-16T11:49:59Z","created_by":"gascity","updated_at":"2026-11-16T11:50:17Z",` +
+		`"assignee":"tk-wisp-react","created_at":"2026-11-16T11:49:59Z","created_by":"gascity","updated_at":"2026-11-16T11:50:17Z",` +
 		`"started_at":"2026-11-16T11:50:17Z","metadata":{"first_reaction":"true","gc.claimed_at":"2026-11-16T11:50:16Z",` +
 		`"gc.native_step_dependencies.v1":"[]","gc.root_bead_id":"tk-root","gc.root_store_ref":"rig:gc-toolkit",` +
-		`"gc.routed_to":"gc-toolkit/gc-toolkit.proactive","gc.session_id":"lx-wisp-react","gc.session_name":"gc-toolkit__proactive-lx-wisp-react",` +
+		`"gc.routed_to":"gc-toolkit/gc-toolkit.proactive","gc.session_id":"tk-wisp-react","gc.session_name":"gc-toolkit__proactive-tk-wisp-react",` +
 		`"gc.step_defined_emitted":"2026-11-16T11:49:59Z","gc.step_id":"mol-first-reaction.react","gc.step_ref":"mol-first-reaction.react"},` +
 		`"dependencies":[{"issue_id":"tk-st01","depends_on_id":"tk-root","type":"tracks","created_at":"2026-11-16T11:49:59Z","created_by":"gascity","metadata":"{}"}],` +
 		`"dependency_count":0,"dependent_count":1,"comment_count":0}]`

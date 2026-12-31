@@ -581,10 +581,10 @@ func (w *world) stepOf(root string) string {
 // the formula gives the step.
 func (w *world) reactStep(root, formula, status string) fake.Bead {
 	return fake.Bead{ID: w.stepOf(root), Title: "React once to the subject and dispose it", Status: status, IssueType: "task",
-		Assignee: "lx-wisp-react", Edges: []gcbd.Edge{{Type: "tracks", ID: root}}, Metadata: map[string]string{
+		Assignee: "tk-wisp-react", Edges: []gcbd.Edge{{Type: "tracks", ID: root}}, Metadata: map[string]string{
 			"first_reaction": "true", "gc.claimed_at": "2026-11-16T11:50:16Z", "gc.native_step_dependencies.v1": "[]",
 			"gc.root_bead_id": root, "gc.root_store_ref": "rig:gc-toolkit", "gc.routed_to": "gc-toolkit/gc-toolkit.proactive",
-			"gc.session_id": "lx-wisp-react", "gc.session_name": "gc-toolkit__proactive-lx-wisp-react",
+			"gc.session_id": "tk-wisp-react", "gc.session_name": "gc-toolkit__proactive-tk-wisp-react",
 			"gc.step_defined_emitted": "2026-11-16T11:49:59Z", "gc.step_id": formula + ".react", "gc.step_ref": formula + ".react"}}
 }
 
