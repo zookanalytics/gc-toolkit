@@ -15,11 +15,12 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
-// The start's time. The order that runs it kills it at its timeout
-// (orders/deferred-dispatch.toml, 600s), and a sling killed part way has
-// minted its input convoy and spent an attempt, so the start begins no sling
-// once less than one sling's allowance is left before its deadline, which sits
-// below that timeout. The arms it leaves stay armed for the next pass.
+// The start's time. Each order that runs it kills it at its timeout, and a
+// sling killed part way has minted its input convoy and spent an attempt, so
+// the start begins no sling once less than one sling's allowance is left
+// before its deadline, which sits below that timeout
+// (TestTheDeadlineSitsBelowTheOrdersTimeout reads each order). The arms it
+// leaves stay armed for the next pass.
 const (
 	passDeadline   = 7 * time.Minute
 	slingAllowance = 90 * time.Second

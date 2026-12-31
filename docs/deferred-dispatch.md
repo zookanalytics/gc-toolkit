@@ -110,11 +110,11 @@ the same of the arm's record in gctk, so an arm keeps a first reaction off its
 bead, and no reaction races the dispatch the arm decided (`rowRefusal` in
 `services/gctk/reaction/refusal.go`).
 
-To see what is owed in a rig's store, and to take an arm back:
+To see what is owed in a rig's store or the city's own, and to take an arm back:
 
 ```bash
-"$GCTK" bead start-armed --dry-run --db <rig root>/.beads  # each armed bead and what the next pass would do with it
-"$GCTK" bead holds <bead>                                  # one bead's arm, and what holds it
+"$GCTK" bead start-armed --dry-run --db <rig or city root>/.beads  # each armed bead and what the next pass would do with it
+"$GCTK" bead holds <bead>                                          # one bead's arm, and what holds it
 "$GCTK" bead disarm <bead> --reason "superseded by <x>"
 ```
 
