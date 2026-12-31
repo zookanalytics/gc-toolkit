@@ -11,9 +11,14 @@ wake_mode = "fresh"
 work_dir = ".gc/worktrees/{{.Rig}}/refinery/{{.AgentBase}}"
 nudge = "Take the one item waiting for you: the steps of mol-refinery-patrol, from validate-identity to end-session."
 pre_start = ["{{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} {{.WorkDir}} {{.AgentBase}} --sync"]
-# The search a session's gc hook --claim takes its item through, which leaves
-# nothing Gas City counts as the refinery's demand that it would not take
-# (gctk refinery next --help).
+# The search a session's gc hook --claim takes its item through. It lists only
+# the beads assigned to the refinery (gctk refinery next --help), and Gas City
+# wakes the refinery for an assigned bead on its own. Gas City also counts the
+# beads routed to the refinery as its demand, so a route wakes sessions that
+# each end with nothing taken. The one remedy Gas City offers, a scale_check,
+# makes a cap-1 agent a pool, which gc lint refuses beside the named session
+# pack.toml declares, so doctor/accepted.toml accepts the doctor's warning about
+# this work_query.
 work_query = "\"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}\" refinery next"
 # A session ends itself once its item's last write is made, so this stops only
 # a session that stopped answering.
