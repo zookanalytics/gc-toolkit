@@ -72,6 +72,10 @@
 #   (MISSING)  bd show's `{"error": …}` OBJECT answer -> exit 4, NOTHING filed
 #   (MISMATCH) bd show answering a DIFFERENT bead -> exit 4, nothing filed
 #   (NORIG)    an id prefix matching no rig -> exit 4 naming the prefix
+#   (NOCONVERSE) a city-store bead, whose rig carries no converse template,
+#              files nothing and joins no conversation waiting on it, exit 4,
+#              saying where the question goes instead; a city-store gate about
+#              one is refused the same way, in the first line open prints
 #   (DOWN)     an empty answer (wedged data plane) -> exit 4, message says
 #              "could not verify", NOT "bead not found" — different operator move
 #   (CTRLCHR)  control chars in the payload (invalid --json) never read as
@@ -94,11 +98,13 @@ eq()  { [ "$1" = "$2" ] && ok "$3" || bad "$3 (got '$1' want '$2')"; }
 mkdir -p "$TMP/bin"
 
 # --- gc stub ------------------------------------------------------------------
-# One rig (prefix tk). `bd show` answers from $FAKE_SHOW_MODE so each case can
+# One rig (prefix tk), which carries converse, and the city store (prefix hq),
+# which carries none. `bd show` answers from $FAKE_SHOW_MODE so each case can
 # pick the exact payload shape the real `bd show` emits for that reading; the
-# gate ids tk-gate* read as human gates. Every MUTATING call (create, update,
-# close, dep add) is appended to $FAKE_CALLS so "nothing was filed" is asserted
-# against the actual argv, not against exit status alone; reads are not.
+# gate ids tk-gate* and hq-gate* read as human gates. Every MUTATING call
+# (create, update, close, dep add) is appended to $FAKE_CALLS so "nothing was
+# filed" is asserted against the actual argv, not against exit status alone;
+# reads are not.
 #   bd dep list <bead> --direction=up --type tracks — the tasks that track the
 #     bead: one row for $FAKE_CONV when set, with assignee $FAKE_CONV_ASSIGNEE
 #     (default human) and status $FAKE_CONV_STATUS (default open), and one for
@@ -146,8 +152,16 @@ case "$1 ${2:-}" in
     # This stub's opens are all bead ids, which pass through the resolver with no
     # PR search; the existence gate and conversation lookups run unscoped (the
     # stub ignores --db), so the path needs no .beads dir and only the prefix
-    # mapping matters here.
-    jq -n '{rigs:[{name:"gc-toolkit", path:"/nonexistent-rig", prefix:"tk"}]}' ;;
+    # mapping matters here. The HQ row, the city store, leads, as gc lists it.
+    jq -n '{rigs:[{name:"mycity", path:"/nonexistent-city", prefix:"hq", hq:true},
+                  {name:"gc-toolkit", path:"/nonexistent-rig", prefix:"tk", hq:false}]}' ;;
+  "agent list")
+    # The import-resolved roster rig_carries_converse reads, in the shape
+    # `gc agent list --json` gives it: gc-toolkit registers a converse sitting
+    # template, and the city's own agents carry no dir, so the city store
+    # carries none.
+    jq -n '{agents:[{qualified_name:"gc-toolkit.mayor", name:"mayor", scope:"city"},
+                    {qualified_name:"gc-toolkit/gc-toolkit.converse-claude-opus", name:"converse-claude-opus", dir:"gc-toolkit", scope:"rig"}]}' ;;
   "bd show")
     if [ -n "${FAKE_CONV:-}" ] && [ "$3" = "$FAKE_CONV" ]; then
       [ -z "${FAKE_CONV_UNREADABLE:-}" ] || exit 1
@@ -161,7 +175,7 @@ case "$1 ${2:-}" in
       exit 0
     fi
     case "$3" in
-      tk-gate*)
+      tk-gate*|hq-gate*)
         jq -n --arg i "$3" '[{id:$i, title:"Approve the rollout", description:"Gate on the waiting bead. Approve it or say why not.", status:"open", issue_type:"gate", await_type:"human", await_id:"rollout"}]'
         exit 0 ;;
     esac
@@ -931,6 +945,46 @@ if grep -q 'bd create' <<< "$CALLS"; then
 else
   ok "(CLOSED) nothing is filed on a closed subject"
 fi
+
+# --- (NOCONVERSE) a bead whose rig carries no converse takes no conversation --
+# A conversation is filed in its subject's store, and only a converse sitting in
+# the subject's rig can take it up. The city store's rig carries no converse
+# template in the roster, so a conversation on a city-store bead would wait in
+# the operator's queue for good. open refuses it before any write, as engage
+# refuses the bead (gc-helm-engage.test.sh, NOCONVERSE), and says where the
+# question goes instead. The positive control is (EXISTS), whose rig carries
+# converse in the same roster.
+run_open found hq-subj
+eq "$RC" "4" "(NOCONVERSE) a city-store bead exits 4"
+[ -z "$CALLS" ] && ok "(NOCONVERSE) …writing nothing" || bad "(NOCONVERSE) wrote something (calls: $CALLS)"
+grep -q "its rig 'mycity' (/nonexistent-city) carries no converse template" <<< "$ERR" \
+  && ok "(NOCONVERSE) …saying why" || bad "(NOCONVERSE) names the rig with no converse template (err: $ERR)"
+grep -q 'No conversation filed' <<< "$ERR" \
+  && ok "(NOCONVERSE) …and that nothing was filed" || bad "(NOCONVERSE) says nothing was filed (err: $ERR)"
+grep -q 'human-gate.sh" --subject hq-subj' <<< "$ERR" && grep -q "mayor's sitting: gc-helm mayor" <<< "$ERR" \
+  && ok "(NOCONVERSE) …and where the question goes instead: a human gate the operator answers on the board, or the mayor's sitting" \
+  || bad "(NOCONVERSE) names a human gate and the mayor's sitting (err: $ERR)"
+# A conversation already waiting on the bead takes no concern either.
+export FAKE_CONV=hq-conv0
+run_open found hq-subj --reason "the cost question"
+eq "$RC" "4" "(NOCONVERSE) a city-store bead with a conversation waiting on it exits 4"
+[ -z "$CALLS" ] && ok "(NOCONVERSE) …joining nothing to that conversation" || bad "(NOCONVERSE) joined the waiting conversation (calls: $CALLS)"
+unset FAKE_CONV
+# A city-store gate is about a city-store bead, so it is refused on that bead.
+# The refusal is the first line open prints, ahead of the line naming the gate's
+# bead, because the board shows a refused open by its first line (refusalLine in
+# services/helm/internal/server/actuate.go).
+export FAKE_WAITERS='[{"id":"hq-subj","status":"open","dependency_type":"blocks"}]'
+run_open found hq-gate1
+eq "$RC" "4" "(NOCONVERSE) a city-store gate about a city-store bead exits 4"
+[ -z "$CALLS" ] && ok "(NOCONVERSE) …writing nothing" || bad "(NOCONVERSE) wrote something for the gate (calls: $CALLS)"
+grep -q "no converse sitting can hold a conversation on hq-subj: its rig 'mycity' (/nonexistent-city) carries no converse template" <<< "$(printf '%s\n' "$ERR" | head -n 1)" \
+  && ok "(NOCONVERSE) …its first line saying why, about the bead the gate holds" \
+  || bad "(NOCONVERSE) the refusal is the first line (err: $ERR)"
+grep -q "Gate hq-gate1 waits on the board, on hq-subj's row, where the operator answers it. They can also answer it in the mayor's sitting: gc-helm mayor" <<< "$ERR" \
+  && ok "(NOCONVERSE) …and that the operator answers the gate on the board, or in the mayor's sitting" \
+  || bad "(NOCONVERSE) names the gate on the board and the mayor's sitting (err: $ERR)"
+unset FAKE_WAITERS
 
 # --- (ORDER static) the existence gate precedes the create ---------------------
 # Placement is the invariant, not just presence: a check that ran after the

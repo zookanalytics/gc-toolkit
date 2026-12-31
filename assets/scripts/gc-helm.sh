@@ -1456,6 +1456,26 @@ cmd_open() {
     # in a note on the conversation open files or lands on.
     take_bead open "No conversation filed." "${open_from:-$OPEN_GATE_FROM}"
     open_others=$(gate_others_line)
+    # A conversation is filed in the store of the bead it is about, and only a
+    # converse sitting in that bead's rig can take it up. On a bead whose rig
+    # carries no converse template, such as an HQ / city-store bead, it would wait
+    # in the operator's queue for good, so open refuses it as engage does
+    # (sitting_refusal). A suspended rig or a stopped controller is no refusal
+    # here: the conversation waits in the queue until a sitting can start. The
+    # refusal comes ahead of the line naming a gate's bead, because the board
+    # shows a refused open by its first line (refusalLine in
+    # services/helm/internal/server/actuate.go).
+    open_conv_rig=$(rig_name_for_bead "$TAKE_BEAD")
+    if ! rig_carries_converse "$open_conv_rig"; then
+        open_conv_path=$(rig_path_for_bead "$TAKE_BEAD")
+        if [ -n "$TAKE_GATE" ]; then
+            open_instead="Gate $TAKE_GATE waits on the board, on $TAKE_BEAD's row, where the operator answers it. They can also answer it in the mayor's sitting: $PROG mayor"
+        else
+            open_instead="To put a question about $TAKE_BEAD to the operator, file a human gate on it, which they answer on the board: \"\$(gc gc-toolkit scripts-dir)/human-gate.sh\" --subject $TAKE_BEAD --key <situation-key> --message \"<the question>\". They can also take it up in the mayor's sitting: $PROG mayor"
+        fi
+        echo "$PROG: open: no converse sitting can hold a conversation on $TAKE_BEAD: its rig '${open_conv_rig:-?}'${open_conv_path:+ ($open_conv_path)} carries no converse template. HQ/city-store beads are not converse-engageable. No conversation filed. $open_instead." >&2
+        exit 4
+    fi
     if [ "$TAKE_BEAD" != "$bead" ]; then
         open_what=gate; [ -n "$TAKE_CONV" ] && open_what=conversation
         if [ -n "$TAKE_PICKED" ]; then
