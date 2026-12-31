@@ -105,6 +105,23 @@ func TestACallActsInTheStoreGcPicks(t *testing.T) {
 	}
 }
 
+// An update of several ids writes each id in the one store the call acts in,
+// here alpha's, which --rig names, though bt-1's own prefix names beta's.
+func TestAnUpdateOfSeveralIdsWritesEachInTheStoreTheCallActsIn(t *testing.T) {
+	f := rigFixture(t)
+	if r := f.gc("bd", "--rig=alpha", "update", "al-1", "bt-1", "--set-metadata", "via=batch"); r.status != 0 || r.out != "updated al-1\nupdated bt-1\n" {
+		t.Errorf("an update of two ids: %+v", r)
+	}
+	if r := f.gc("bd", "--rig=alpha", "update", "al-x-1", "al-gone", "br-1", "--set-metadata", "via=gap"); r.status != 1 || !strings.Contains(r.err, "al-gone") {
+		t.Errorf("an update naming an id the store does not hold: %+v", r)
+	}
+	for id, tag := range map[string]string{"al-1": "batch", "bt-1": "batch", "al-x-1": "gap", "br-1": "gap"} {
+		if got := f.wroteTo(id, tag); got != "alpha" {
+			t.Errorf("%s's write of via=%s landed in %q, want alpha", id, tag, got)
+		}
+	}
+}
+
 // gc bd refuses each store flag before --, in every spelling, before or after
 // the verb, with gc's own words on stderr at exit 1, and writes nothing. A
 // command that declares a flag of that name keeps it, a value that opens with
