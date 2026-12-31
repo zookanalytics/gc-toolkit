@@ -241,7 +241,8 @@ func (d Disposed) String() string {
 // subject that is not open (NotOpen). The reaction's run is the one its
 // session's current claim names (waits.CallersRun): its sling recorded how the
 // subject arrived, and a gate the exit files names it. A caller with no claim,
-// or whose claim is no step of a run, disposes from no run. A call that asks
+// or whose claim is no step of a run, disposes from no run, and a claim that
+// does not read stops the exit with nothing written. A call that asks
 // for what cannot land, such as a hand-off to an agent whose hook would not
 // offer the bead, is a *UsageError, with nothing written. Any other error, a
 // route gc sling refuses among them, stops the exit part way, and its message
@@ -277,7 +278,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	}
 	run, err := waits.CallersRun(r.Ledger, r.Runtime)
 	if err != nil {
-		return out, fmt.Errorf("could not read the claim this session holds (%v), so which run reacted to %s, and how %s arrived from it, cannot be told. Nothing was written; re-run this command once the store answers", err, d.Bead, d.Bead)
+		return out, fmt.Errorf("could not read the claim this session holds (%v), so which run reacted to %s, and how %s arrived from it, cannot be told. Nothing was written; re-run this command once gc and the store answer", err, d.Bead, d.Bead)
 	}
 	// A subject that arrived held came into the placement queue held by its
 	// filer, and its placement is the po's and the operator's. The reaction's

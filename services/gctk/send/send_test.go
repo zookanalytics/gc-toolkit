@@ -668,7 +668,9 @@ func TestSendWaitsForNoOtherCallOnTheBead(t *testing.T) {
 // the run its session's current claim was poured under and arms the hand-off
 // while the subject waits. A send from no run, from a step of another run, or
 // with a claim this store does not hold reads the live run as a send made
-// already, with nothing written.
+// already, with nothing written. A claim gc does not read stops the send, with
+// nothing written, since whether the live run is the caller's own cannot be
+// told.
 func TestSendReadsPastTheCallersOwnRun(t *testing.T) {
 	for name, claim := range map[string]string{
 		"no claim":                  "",
@@ -689,6 +691,17 @@ func TestSendReadsPastTheCallersOwnRun(t *testing.T) {
 			w.untouched(name)
 		})
 	}
+	t.Run("a claim gc does not read", func(t *testing.T) {
+		w := newWorld(t)
+		w.waiting(nil)
+		w.liveRun("tk-b", "tk-conv", "mol-design-convoy", nil)
+		w.rt.ClaimErr = errors.New(`gc hook current did not read the claim (exit 1: gc hook current: loading session "tk-wisp-s": bead "tk-wisp-s": bead not found: not found: issue tk-wisp-s)`)
+		_, err := w.send(send.Request{To: refinery})
+		if err == nil || send.Refused(err) || !strings.Contains(err.Error(), "could not read the claim this send's session holds") {
+			t.Fatalf("%v; want an error that names the claim's read, not a refusal", err)
+		}
+		w.untouched("a claim gc does not read")
+	})
 
 	w := newWorld(t)
 	w.waiting(nil)

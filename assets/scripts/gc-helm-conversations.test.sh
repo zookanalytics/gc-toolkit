@@ -159,6 +159,11 @@ db_prefix() { case "${1:-${BEADS_DIR:-}}" in */rig/.beads) echo tk ;; */rig2/.be
 arg_after() { _want="$1"; shift; _prev=""; for a in "$@"; do [ "$_prev" = "$_want" ] && { printf '%s' "$a"; return; }; _prev="$a"; done; }
 case "$1 ${2:-}" in
   "rig list") cat "$STATE/rigs.json" ;;
+  "hook current")
+    # gc's answer for a call with no session identity and for a session that
+    # has claimed nothing, so a reaction's check asks from no run.
+    [ -n "${GC_SESSION_ID:-}" ] || { echo 'gc hook current: no session identity (set $GC_SESSION_ID); only a session that claimed work has a current bead' >&2; exit 1; }
+    echo "gc hook current: session $GC_SESSION_ID has no current claim (nothing claimed through gc hook --claim)" >&2; exit 1 ;;
   "session list")
     # A read with GC_NO_API=1 is the store's: $STATE/sessions.json. Any other
     # read is the supervisor's, which answers from its read cache:

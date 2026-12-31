@@ -133,7 +133,8 @@ func TestAnArrivalStaysHeldForPlacement(t *testing.T) {
 // of a run, one whose claim the store does not hold, and one whose claim is a
 // step of a run the store does not hold dispose from a run that records no
 // arrival, so a held member is new work, which intake admits to the pool. A
-// claim whose row does not read stops the exit with nothing written.
+// claim gc does not read and a claim whose row does not read stop the exit
+// with nothing written, so a held member stays held for placement.
 func TestAnExitReadsItsArrivalFromItsSessionsClaim(t *testing.T) {
 	for name, claim := range map[string]func(*world){
 		"no claim":                    func(w *world) { w.rt.Claim = "" },
@@ -142,18 +143,24 @@ func TestAnExitReadsItsArrivalFromItsSessionsClaim(t *testing.T) {
 		"a step of another run":       func(w *world) { w.claims("tk-root-other") },
 		"the step of its own run":     func(*world) {},
 		"a claim whose row is unread": nil,
+		"a claim gc does not read":    nil,
 	} {
 		w := newWorld(t)
 		holdSubject(w)
 		if claim == nil {
-			w.failFind(func(q gcbd.Query) bool { return slices.Contains(q.IDs, w.stepOf(root)) })
+			if name == "a claim gc does not read" {
+				w.rt.ClaimErr = errors.New(`gc hook current did not read the claim (exit 1: gc hook current: loading session "tk-wisp-react": bead "tk-wisp-react": bead not found: not found: issue tk-wisp-react)`)
+			} else {
+				w.failFind(func(q gcbd.Query) bool { return slices.Contains(q.IDs, w.stepOf(root)) })
+			}
 			code, _, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--route", "gc-toolkit/gc-toolkit.polecat")
 			wantCode(t, code, 4, err, "(CLAIMREAD) "+name)
-			errHas(t, err, "could not read the claim this session holds", "(CLAIMREAD) naming the read")
-			errHas(t, err, "Nothing was written", "(CLAIMREAD) and that nothing was written")
+			errHas(t, err, "could not read the claim this session holds", "(CLAIMREAD) "+name+": naming the read")
+			errHas(t, err, "Nothing was written", "(CLAIMREAD) "+name+": and that nothing was written")
 			if ws := w.writes(); len(ws) != 0 {
-				t.Errorf("(CLAIMREAD) wrote %q; want nothing", ws)
+				t.Errorf("(CLAIMREAD) %s: wrote %q; want nothing", name, ws)
 			}
+			stillHeld(w, "(CLAIMREAD) "+name)
 			continue
 		}
 		claim(w)

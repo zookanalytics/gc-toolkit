@@ -20,11 +20,16 @@ import (
 // $STUB_RIGS, the store gc resolves here with $STUB_WHERE, and `bd where` for
 // an id as gc does: the store of the rig in $STUB_RIGS whose prefix is the
 // longest that begins the id, or, when none does, a refusal at exit 1 with
-// nothing on stdout. It answers every other call with nothing, at exit 0.
+// nothing on stdout. It answers `gc hook current` as gc does for a session
+// that has claimed nothing, or for a call with no session identity, and every
+// other call with nothing, at exit 0.
 const loggingGCStub = `#!/bin/sh
 echo "$*" >> "$STUB_LOG"
 case "$*" in
 "bd where --json") printf '%s' "$STUB_WHERE"; exit 0 ;;
+"hook current"*)
+  [ -n "$GC_SESSION_ID" ] || { echo 'gc hook current: no session identity (set $GC_SESSION_ID); only a session that claimed work has a current bead' >&2; exit 1; }
+  echo "gc hook current: session $GC_SESSION_ID has no current claim (nothing claimed through gc hook --claim)" >&2; exit 1 ;;
 "bd where --json "*)
   store=$(printf '%s' "$STUB_RIGS" | jq -c --arg id "$4" \
     '[.rigs[] | select(.prefix as $p | $p != "" and ($id | startswith($p + "-")))] | max_by(.prefix | length) // empty | {path: (.path + "/.beads"), prefix}')

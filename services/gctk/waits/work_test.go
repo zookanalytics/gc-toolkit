@@ -1,6 +1,7 @@
 package waits
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"testing"
@@ -111,14 +112,23 @@ func TestWorkOfLeavesOutTheAskersOwnRun(t *testing.T) {
 // prints it, empty for a session that names none.
 type claim string
 
-func (c claim) CurrentClaim() string { return string(c) }
+func (c claim) CurrentClaim() (string, error) { return string(c), nil }
+
+// unread is a claim the city could not read, as for a session whose bead gc
+// cannot load.
+type unread struct{}
+
+func (unread) CurrentClaim() (string, error) {
+	return "", errors.New(`gc hook current did not read the claim (exit 1: gc hook current: loading session "tk-wisp-s": bead "tk-wisp-s": bead not found: not found: issue tk-wisp-s)`)
+}
 
 // The caller's run is the root its session's current claim was poured under,
 // whether the step is claimed or closed. The react step here carries the keys
 // Gas City pours on one and a proactive session's claim stamps, read from a
 // live run's react step with its ids changed. A caller with no claim, whose
 // claim is no step, or whose claim the store does not hold is in no run, and a
-// read of the claim that fails is an error.
+// claim the city does not read and a read of the claim's row that fails are
+// errors.
 func TestCallersRunIsTheRootItsClaimWasPouredUnder(t *testing.T) {
 	s := fake.New()
 	s.Put(fake.Bead{ID: "tk-step", Status: "in_progress", IssueType: "task", Assignee: "tk-wisp-s",
@@ -142,6 +152,9 @@ func TestCallersRunIsTheRootItsClaimWasPouredUnder(t *testing.T) {
 	}
 	if got, err := CallersRun(ledger.New(s), claim("")); err != nil || got != "" {
 		t.Errorf("no claim over a store that fails: CallersRun = %q, %v; want no run and no read", got, err)
+	}
+	if got, err := CallersRun(ledger.New(fake.New()), unread{}); err == nil || got != "" {
+		t.Errorf("a claim the city does not read: CallersRun = %q, %v; want an error, not a caller in no run", got, err)
 	}
 }
 

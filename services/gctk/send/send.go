@@ -284,10 +284,8 @@ func (s *Sends) placementHold(req Request, row *ledger.Record) error {
 // earlier dispatch (place.Dispatched), leaving out the run the caller is part
 // of (waits.CallersRun), which is none of the bead's earlier dispatch, as for a
 // formula's step that hands its run's own subject on, with its status in
-// progress beside it. The runtime names no claim where gc's answer does not
-// read either (gascity.Runtime.CurrentClaim), which leaves the caller's own run
-// counted among the bead's dispatch, so such a send refuses rather than sends
-// the bead twice.
+// progress beside it. A claim that does not read stops the send with nothing
+// written.
 // The same send made already is its sentence, with nothing more to do. A run
 // of the formula whose pour Gas City stamped as failed is not that send, and
 // when it is the formula's only run, the send is refused with its cleanup. An
@@ -297,7 +295,7 @@ func (s *Sends) placementHold(req Request, row *ledger.Record) error {
 func (s *Sends) sentAlready(req Request, row *ledger.Record, formula, again string) (string, error) {
 	own, err := waits.CallersRun(s.Ledger, s.Runtime)
 	if err != nil {
-		return "", fmt.Errorf("could not read the claim this send's session holds (%v), so whether the run it is part of is one that works %s cannot be told. Nothing was written. Run again once the store answers: %s", err, req.Bead, again)
+		return "", fmt.Errorf("could not read the claim this send's session holds (%v), so whether the run it is part of is one that works %s cannot be told. Nothing was written. Run again once gc and the store answer: %s", err, req.Bead, again)
 	}
 	d, err := place.Dispatched(s.Ledger, row, own)
 	if err != nil {

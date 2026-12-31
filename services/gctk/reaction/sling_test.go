@@ -382,7 +382,8 @@ func TestASlingInNoRigFailsClosed(t *testing.T) {
 // sling with 5. Its own run is the root its session's current claim was poured
 // under, which it names. A session with no claim, one whose claim is no step of
 // a run and one whose claim the store does not hold ask from no run, so the
-// check passes over none, and a claim whose row does not read decides nothing.
+// check passes over none. A claim gc does not read and a claim whose row does
+// not read decide nothing, so the check never refuses a reaction by its own run.
 func TestTheCheckPassesOverItsOwnRun(t *testing.T) {
 	w := newWorld(t)
 	w.put(input("tk-reacting", nil), input("tk-both", nil), input("tk-done", func(b *fake.Bead) { b.Status = "closed" }))
@@ -416,6 +417,14 @@ func TestTheCheckPassesOverItsOwnRun(t *testing.T) {
 		}
 	}
 	w.claims("tk-root-reacting")
+	w.rt.ClaimErr = errors.New(`gc hook current did not read the claim (exit 1: gc hook current: loading session "tk-wisp-react": bead "tk-wisp-react": bead not found: not found: issue tk-wisp-react)`)
+	run, refusal, err := w.r.Check("tk-reacting")
+	code, said = outcome(refusal, err)
+	w.wantSling(1, "could not read the claim this session holds", code, said, "(CHECK-CLAIMREAD) a claim gc does not read")
+	if run != "" {
+		t.Errorf("(CHECK-CLAIMREAD) the check from a claim gc does not read names the run %q, want none", run)
+	}
+	w.rt.ClaimErr = nil
 	w.failFind(func(q gcbd.Query) bool { return slices.Contains(q.IDs, w.stepOf("tk-root-reacting")) })
 	code, said = w.check("tk-reacting", "tk-root-reacting")
 	w.wantSling(1, "could not read the claim this session holds", code, said, "(CHECK-CLAIMREAD) a claim whose row does not read")
