@@ -49,10 +49,13 @@
 #     report line names the run, a part's included, with each serial re-run's
 #     log beside it; a file in the repository is kept under its path from the
 #     root, and one named by a path with a .. in it under its physical path,
-#     never outside DIR; an empty DIR that exists is used; a DIR that holds a
+#     never outside DIR; an empty DIR that exists is used; while a runner runs,
+#     DIR holds its lock, which names its pid and goes when it ends; a DIR
+#     another runner's lock holds, before any log is in it, a DIR that holds a
 #     file, one that cannot be made, one that cannot be listed, whose log is
 #     left as it was, a missing DIR and an option in its place are usage
-#     errors, and nothing runs;
+#     errors, and nothing runs; a runner refused leaves no lock of its own and
+#     the other runner's as it was;
 #   - every file commits and tags with signing off, under a git config that
 #     signs both with a signer that always fails, and a git config entry the
 #     caller exported still reaches it;
@@ -636,6 +639,8 @@ run --logs "$LOGS" "$FIX/pass.test.sh"
 eq "$RC" 2 "a DIR that already holds files is a usage error"
 has "$OUT" "the --logs directory '$LOGS' already holds files" "…named"
 hasnt "$OUT" "1 passed" "…and nothing runs"
+[ ! -e "$LOGS/.run-tests.lock" ] && ok "…and the refused runner leaves no lock in it" \
+  || bad "…and the refused runner leaves no lock in it" "$LOGS/.run-tests.lock is there"
 mkdir -p "$TMP/logs/empty"
 run --logs "$TMP/logs/empty" "$FIX/pass.test.sh"
 eq "$RC" 0 "an empty DIR that exists is used"
@@ -661,6 +666,8 @@ else
   has "$OUT" "cannot list the --logs directory '$UNLISTED'" "…named"
   hasnt "$OUT" "1 passed" "…and nothing runs"
   eq "$(cat "$UNLISTED$FIX/pass.test.sh.log" 2>&1)" "an earlier log" "…so the log it holds is left as it was"
+  [ ! -e "$UNLISTED/.run-tests.lock" ] && ok "…and the refused runner leaves no lock in it" \
+    || bad "…and the refused runner leaves no lock in it" "$UNLISTED/.run-tests.lock is there"
 fi
 chmod 700 "$UNLISTED"
 run "$FIX/pass.test.sh" --logs
@@ -668,6 +675,35 @@ eq "$RC" 2 "--logs with no DIR is a usage error"
 run --logs -q "$FIX/pass.test.sh"
 eq "$RC" 2 "an option where the DIR belongs is a usage error"
 has "$OUT" "not the option '-q'" "…named"
+
+# Marks that it runs, then waits until it is let go, so a second runner can be
+# started while the first runner's DIR holds no log yet.
+cat > "$FIX/held.test.sh" <<'F'
+#!/usr/bin/env bash
+echo "held run started"
+: > "$RUNTESTS_FIXTURE_STATE/held.started"
+for _ in $(seq 1 300); do [ -e "$RUNTESTS_FIXTURE_STATE/held.go" ] && break; sleep 0.1; done
+echo "held run done"
+F
+
+echo "── logs: a DIR another runner holds is refused ──"
+reset_state
+HELD="$TMP/logs/held"
+RUNTESTS_FIXTURE_STATE="$STATE" "$RUNNER_COPY" -j 1 -t 30 --logs "$HELD" "$FIX/held.test.sh" >"$TMP/held.out" 2>&1 &
+held_runner=$!
+for _ in $(seq 1 120); do [ -e "$STATE/held.started" ] && break; sleep 0.25; done
+eq "$(cat "$HELD/.run-tests.lock" 2>&1)" "$held_runner" "a runner's lock in DIR names its pid while it runs"
+run --logs "$HELD" "$FIX/pass.test.sh"
+eq "$RC" 2 "a DIR another runner holds is a usage error, though no log is in it yet"
+has "$OUT" "another runner holds the --logs directory '$HELD'" "…named"
+hasnt "$OUT" "1 passed" "…and nothing runs"
+eq "$(cat "$HELD/.run-tests.lock" 2>&1)" "$held_runner" "…and the other runner's lock is left as it was"
+: > "$STATE/held.go"
+wait "$held_runner"; held_rc=$?
+eq "$held_rc" 0 "the runner that holds the DIR passes"
+eq "$(cat "$HELD$FIX/held.test.sh.log" 2>&1)" "held run started
+held run done" "…and keeps its log"
+eq "$(find "$HELD" -type f)" "$HELD$FIX/held.test.sh.log" "…and its lock goes when it ends, so only the log is left"
 
 echo "── logs: a file in the repository is kept under its path from the root, and none outside DIR ──"
 mkdir -p "$REPO/sub"

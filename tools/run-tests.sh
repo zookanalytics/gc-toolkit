@@ -133,9 +133,14 @@
 # that cannot be written is a usage error.
 #
 # --logs DIR keeps each run's whole log, passing or failing, for a reader once
-# the run is over. DIR is made when it does not exist, and a DIR that already
-# holds anything, or that cannot be made, listed or written, is a usage error,
-# so the logs of two runs never mix. Each run's log is copied there as the run
+# the run is over. DIR is made when it does not exist. The runner then takes DIR
+# with its lock, DIR/.run-tests.lock, which holds the runner's pid and goes when
+# the runner ends. The lock is made in one step that fails when a file of its
+# name is already there, so of two runners that name the same DIR only one
+# takes it. Another runner's lock in DIR, any other file there, or a DIR that
+# cannot be made, listed or written is a usage error, so the logs of two runners
+# never mix. A runner ended by KILL leaves its lock behind, and a later runner
+# that names its DIR is refused. Each run's log is copied there as the run
 # ends, to DIR/<run>.log, where <run> is the run's name on its report line. A
 # file outside the repository is named there by its path from /. When the name
 # has a .. in it, the file's physical path stands in its place, so no log lands
@@ -325,7 +330,11 @@ if [ "$SECONDS_SET" -eq 1 ]; then
   { : >"$SECONDS_FILE"; } 2>/dev/null || { echo "run-tests: cannot write the --seconds file '$SECONDS_FILE'" >&2; exit 2; }
 fi
 # The directory --logs keeps each run's log in (see the header), held by its
-# absolute path from here on.
+# absolute path from here on, and the lock that takes it. The shell makes the
+# lock under noclobber, which opens it with O_EXCL, so two runners cannot both
+# make it. The lock is taken before DIR is listed, so a runner that finds DIR
+# empty holds it until it ends.
+LOGS_LOCK=""
 if [ "$LOGS_SET" -eq 1 ]; then
   case "$LOGS_DIR" in
     '') echo "run-tests: --logs needs a directory to keep the logs in" >&2; exit 2 ;;
@@ -333,9 +342,16 @@ if [ "$LOGS_SET" -eq 1 ]; then
   esac
   logs_abs="$( { mkdir -p -- "$LOGS_DIR" && [ -w "$LOGS_DIR" ] && cd -- "$LOGS_DIR" && pwd; } 2>/dev/null )" || {
     echo "run-tests: cannot make or write the --logs directory '$LOGS_DIR'" >&2; exit 2; }
+  ( set -C; printf '%s\n' "$$" >"$logs_abs/.run-tests.lock" ) 2>/dev/null || {
+    [ -e "$logs_abs/.run-tests.lock" ] || {
+      echo "run-tests: cannot make or write the --logs directory '$LOGS_DIR'" >&2; exit 2; }
+    echo "run-tests: another runner holds the --logs directory '$LOGS_DIR' (its .run-tests.lock names the runner's pid), and each runner's logs go in a directory of their own" >&2
+    exit 2; }
+  LOGS_LOCK="$logs_abs/.run-tests.lock"
+  trap 'rm -f -- "$LOGS_LOCK"' EXIT
   held="$(ls -A -- "$logs_abs" 2>/dev/null)" || {
     echo "run-tests: cannot list the --logs directory '$LOGS_DIR', so whether it already holds files cannot be told" >&2; exit 2; }
-  [ -z "$held" ] || {
+  [ "$held" = .run-tests.lock ] || {
     echo "run-tests: the --logs directory '$LOGS_DIR' already holds files, and the logs go in an empty one" >&2; exit 2; }
   LOGS_DIR="$logs_abs"
 fi
@@ -842,7 +858,7 @@ fi
 unset "${!GC_@}" "${!BEADS_@}"
 
 LOGDIR="$(mktemp -d "${TMPDIR:-/tmp}/run-tests.XXXXXX")" || { echo "run-tests: mktemp failed" >&2; exit 2; }
-trap 'rm -rf "$LOGDIR"' EXIT
+trap 'rm -rf "$LOGDIR"; [ -z "$LOGS_LOCK" ] || rm -f -- "$LOGS_LOCK"' EXIT
 
 # The empty ZDOTDIR every file runs with (see the header).
 mkdir "$LOGDIR/zdotdir" || { echo "run-tests: cannot make an empty ZDOTDIR in $LOGDIR" >&2; exit 2; }
