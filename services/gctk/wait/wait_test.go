@@ -1145,6 +1145,29 @@ func TestABlockerInAnotherStoreWaitsByBdsCrossRepositoryDependency(t *testing.T)
 	}
 }
 
+// A member held through its blocked epic waits on a bead in another rig's store
+// as any bead does. bd's listing names the epic, then the dependency, which is
+// the member's own wait, so the start's arm lands and gctk bead holds reads the
+// member blocked by the dependency.
+func TestAMemberHeldThroughItsEpicWaitsOnAnotherStoreAndArms(t *testing.T) {
+	x := newWorld(t)
+	x.put("tk-epic", func(b *fake.Bead) { b.Edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-blocker"}} })
+	x.store.List("tk-epic", "tk-blocker")
+	x.store.List("tk-member", "tk-epic")
+	x.store.Mark("tk-epic", "tk-member")
+	req := Request{Bead: "tk-member", For: "ot-far", Then: Start}
+	out, err := x.wait(req)
+	if err != nil {
+		t.Fatalf("Wait: %v; writes %v", err, x.lines())
+	}
+	if got := x.row("tk-member").Metadata["gc.dispatch_when_ready"]; got != pool {
+		t.Errorf("tk-member is armed for %q, want %s; writes %v", got, pool, x.lines())
+	}
+	if line := out.Line(req); !strings.Contains(line, "gctk bead holds reads it blocked by external:other:ot-far (blocks, open)") {
+		t.Errorf("line %q, want gctk bead holds to read the member blocked by the dependency", line)
+	}
+}
+
 // A close waiting on a bead in another rig's store holds its brief on that
 // bead, which the validating closer reads.
 func TestCloseOnABlockerInAnotherStoreHoldsTheBriefOnThatBead(t *testing.T) {

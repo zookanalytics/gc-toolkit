@@ -364,3 +364,40 @@ func TestStoreAcceptanceACrossRepositoryDependency(t *testing.T) {
 		t.Errorf("ReadyIDs() = %v, %v; want %s held out", ready, err, waiter)
 	}
 }
+
+// A member held through its blocked epic that carries a cross-repository
+// dependency: bd's blocked listing names the epic, then the dependency, and the
+// store's answer holds the member on the dependency, its own wait.
+func TestStoreAcceptanceAMemberHeldThroughItsEpicIsHeldOnItsDependency(t *testing.T) {
+	if !gcbdtest.Asked() {
+		t.Skip("the store acceptance test runs the city's bd on a scratch store; GCTK_STORE_ACCEPTANCE=1 runs it")
+	}
+	s, o := gcbdtest.New(t, "pf"), gcbdtest.New(t, "pg")
+	far := o.Create("far")
+	blocker, epic := s.Create("blocker"), s.Create("epic", "--type", "epic")
+	member := s.Create("member", "--parent", epic)
+	s.Edge(epic, blocker, EdgeBlocks, "")
+	s.Enter(t, "")
+	c := &Client{bin: "gc"}
+	if out, err := c.SetConfig("external_projects.pg", o.Dir); err != nil {
+		t.Fatalf("SetConfig: %v: %s", err, out)
+	}
+	x := External{Project: "pg", Capability: far}
+	if out, err := c.AddEdge(member, x.Ref(), EdgeBlocks); err != nil {
+		t.Fatalf("AddEdge(%s): %v: %s", x.Ref(), err, out)
+	}
+	listed, err := c.Find(Query{IDs: []string{member}})
+	if err != nil || len(listed) != 1 {
+		t.Fatalf("Find(%s) = %v, %v", member, listed, err)
+	}
+	set, err := c.Blocked()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !set.Lists(member, epic) || !set.Lists(member, x.Ref()) {
+		t.Errorf("the blocked set = %+v; want %s listed as held by %s and by %s", set, member, epic, x.Ref())
+	}
+	if b, err := set.Answer(&listed[0]); err != nil || !b.Blocked || !slices.Equal(b.On, []string{x.Ref()}) || b.Through != "" {
+		t.Errorf("the answer for %s = %+v, %v; want blocked on %s alone", member, b, err, x.Ref())
+	}
+}

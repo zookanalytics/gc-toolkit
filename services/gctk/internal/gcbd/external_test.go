@@ -10,10 +10,13 @@ import (
 	"testing"
 )
 
-// The fixtures under testdata/external are bd 1.4.2's answers on two stores in
-// server mode, the city's: wa-i04 in the store wa carries the dependency
-// external:pb:pb-bcs, recorded while pb-bcs was open in the store pb and again
-// once it had closed carrying provides:pb-bcs.
+// The fixtures under testdata/external are bd 1.4.2's answers. Most are on two
+// stores in server mode, the city's: wa-i04 in the store wa carries the
+// dependency external:pb:pb-bcs, recorded while pb-bcs was open in the store pb
+// and again once it had closed carrying provides:pb-bcs. The parent- fixtures
+// are on a store in proxied-server mode, from which bd opens no other store, so
+// the dependency stays unmet: wa-86m.1, a member of the epic wa-86m, which waits
+// on wa-7v0, carries the dependency external:pb:pb-sqg.
 func fixture(t *testing.T, name string) string {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join("testdata", "external", name))
@@ -92,6 +95,35 @@ func TestTheBlockedListingNamesAnUnmetExternalDependency(t *testing.T) {
 	}
 	if b, err := set.Answer(&rows[0]); err != nil || b.Blocked {
 		t.Errorf("the answer once met = %+v, %v; want clear", b, err)
+	}
+}
+
+// bd's blocked listing names a member held through its blocked epic by the
+// epic, then the member's unmet dependency, and the store marks the member for
+// the epic alone. The dependency is the member's own wait, so the answer holds
+// the member on it. The answer still checks the parent, so a listing whose
+// parent the store marks none of is a read error.
+func TestAMemberHeldThroughItsEpicIsHeldOnItsOwnExternalDependency(t *testing.T) {
+	const member, epic, ref = "wa-86m.1", "wa-86m", "external:pb:pb-sqg"
+	var rows []Bead
+	if err := json.Unmarshal([]byte(fixture(t, "parent-list.json")), &rows); err != nil || len(rows) != 1 {
+		t.Fatalf("the list fixture = %v, %v", rows, err)
+	}
+	blockedStub(t, "[]", fixture(t, "parent-blocked.json"), fixture(t, "parent-marks.json"))
+	set, err := (&Client{bin: "gc"}).Blocked()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(set.listed[member], []string{epic, ref}) || !set.marked[member] {
+		t.Fatalf("the set = %+v; want %s listed as held by %s, then %s, and marked", set, member, epic, ref)
+	}
+	if b, err := set.Answer(&rows[0]); err != nil || !b.Blocked || !slices.Equal(b.On, []string{ref}) || b.Through != "" {
+		t.Errorf("the answer for the member = %+v, %v; want blocked on %s alone", b, err, ref)
+	}
+	stale := NewBlockedSet(map[string][]string{member: {epic, ref}}, []string{member})
+	var re *ReadError
+	if b, err := stale.Answer(&rows[0]); !errors.As(err, &re) || re.ID != member {
+		t.Errorf("the answer once the store marks none of its parents = %+v, %v; want a *ReadError naming %s", b, err, member)
 	}
 }
 
