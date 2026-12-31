@@ -26,9 +26,10 @@ func Asked() bool { return os.Getenv("GCTK_STORE_ACCEPTANCE") == "1" }
 
 // Store is a bd store in its own directory, on its own server.
 type Store struct {
-	t   testing.TB
-	Dir string
-	env []string
+	t      testing.TB
+	Dir    string
+	env    []string
+	prefix string
 }
 
 // New makes a scratch store whose beads carry prefix, and ends every process
@@ -51,7 +52,7 @@ func New(t testing.TB, prefix string) *Store {
 			env = append(env, kv)
 		}
 	}
-	s := &Store{t: t, Dir: dir, env: env}
+	s := &Store{t: t, Dir: dir, env: env, prefix: prefix}
 	// The store's server and bd's proxy outlive the test and shrug off a
 	// SIGTERM, so each process whose command line names the scratch directory
 	// is killed, by its pid from the process table.
@@ -178,14 +179,32 @@ func (s *Store) Ready() []string {
 }
 
 // Enter points this test process at the store, through the same gc bd seam
-// the city's reads take: a gc on PATH that hands `gc bd` to bd and answers
-// any other call by the shell case arms more holds, each a `<pattern>) ... ;;`
-// on gc's first argument, with every GC_ and BEADS_ variable cleared, BEADS_DIR
-// naming the store, and the store's directory the working directory.
+// the city's reads take, as the one rig of a city, named by the store's
+// prefix. A gc on PATH hands `gc bd` to bd with gc's --rig for that rig taken
+// off, since bd refuses it. It answers `gc rig list --json` with that rig's
+// row, in the shape gc prints one, and no row for a city's own store, so a
+// client pinned to the store by path can name it ([gcbd.Client.ScopeFlag]).
+// Any other call is answered by the shell case arms more holds, each a
+// `<pattern>) ... ;;` on gc's first argument, ahead of the rig list's. Every
+// GC_ and BEADS_ variable is cleared, BEADS_DIR names the store, and the
+// store's directory is the working directory.
 func (s *Store) Enter(t *testing.T, more string) {
 	t.Helper()
 	shim := t.TempDir()
-	script := "#!/bin/sh\ncase \"$1\" in\nbd) shift; exec bd \"$@\" ;;\n" + more + "\nesac\necho \"gc shim: no answer for $*\" >&2\nexit 2\n"
+	rigs, err := json.Marshal(map[string]any{"schema_version": "1", "ok": true, "rigs": []map[string]any{{
+		"name": s.prefix, "path": s.Dir, "prefix": s.prefix, "hq": false, "suspended": false, "running": true, "beads": "initialized",
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(shim, "rigs.json"), append(rigs, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	script := "#!/bin/sh\n" +
+		"[ \"$1 $2\" = \"bd --rig=" + s.prefix + "\" ] && { shift 2; set -- bd \"$@\"; }\n" +
+		"case \"$1\" in\nbd) shift; exec bd \"$@\" ;;\n" + more + "\n" +
+		"rig) [ \"$*\" = \"rig list --json\" ] && exec cat \"$(dirname \"$0\")/rigs.json\" ;;\n" +
+		"esac\necho \"gc shim: no answer for $*\" >&2\nexit 2\n"
 	if err := os.WriteFile(filepath.Join(shim, "gc"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
