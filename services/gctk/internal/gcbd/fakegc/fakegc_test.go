@@ -609,11 +609,12 @@ func TestCreateReadsItsFlagsInAnyOrder(t *testing.T) {
 }
 
 func TestACloseRecordsWhenAndWhy(t *testing.T) {
-	f := newFixture(t, `[{"id":"a","status":"open"},{"id":"b","status":"open"},{"id":"c","status":"closed","closed_at":"2025-05-05T00:00:00Z"}]`, "")
+	f := newFixture(t, `[{"id":"a","status":"open"},{"id":"b","status":"open"},{"id":"c","status":"closed","closed_at":"2025-05-05T00:00:00Z"},{"id":"d","status":"open"}]`, "")
 	f.gc("bd", "close", "a", "--reason", "done")
 	f.gc("bd", "update", "b", "--status=closed")
 	f.gc("bd", "close", "c", "-r", "again")
-	want := `[{"id":"a","status":"closed","closed_at":"2026-01-01T00:00:00Z","close_reason":"done"},{"id":"b","status":"closed","closed_at":"2026-01-01T00:00:00Z"},{"id":"c","status":"closed","closed_at":"2025-05-05T00:00:00Z","close_reason":"again"}]` + "\n"
+	f.gc("bd", "close", "d")
+	want := `[{"id":"a","status":"closed","closed_at":"2026-01-01T00:00:00Z","close_reason":"done"},{"id":"b","status":"closed","closed_at":"2026-01-01T00:00:00Z"},{"id":"c","status":"closed","closed_at":"2025-05-05T00:00:00Z"},{"id":"d","status":"closed","closed_at":"2026-01-01T00:00:00Z","close_reason":"Closed"}]` + "\n"
 	if got := f.file("beads.json"); got != want {
 		t.Errorf("store %s\nwant  %s", got, want)
 	}
@@ -636,6 +637,27 @@ func TestAGuardThatNoLongerHoldsWritesNothingAndExits13(t *testing.T) {
 	}
 	if r := f.gc(readFlag, "assignee", "a"); r.out != "dan\n" {
 		t.Errorf("assignee %q, want only the update whose guards held", r.out)
+	}
+}
+
+func TestAnUpdateOfSeveralIdsWritesEachItCanAndExits13OnlyWhenEveryRefusalIsAStaleGuard(t *testing.T) {
+	f := newFixture(t, `[{"id":"a","status":"open"},{"id":"b","status":"in_progress"}]`, "")
+	for _, c := range []struct {
+		args   []string
+		status int
+	}{
+		{[]string{"a", "b", "--set-metadata", "both=1"}, 0},
+		{[]string{"a", "b", "--if-status=closed", "--set-metadata", "none=1"}, 13},
+		{[]string{"a", "b", "--if-status=open", "--set-metadata", "a-only=1"}, 13},
+		{[]string{"nope", "b", "--if-status=in_progress", "--set-metadata", "b-only=1"}, 1},
+	} {
+		if r := f.gc(append([]string{"bd", "update"}, c.args...)...); r.status != c.status {
+			t.Errorf("update %v: %+v, want exit %d", c.args, r, c.status)
+		}
+	}
+	want := `[{"id":"a","status":"open","metadata":{"both":1,"a-only":1}},{"id":"b","status":"in_progress","metadata":{"both":1,"b-only":1}}]` + "\n"
+	if got := f.file("beads.json"); got != want {
+		t.Errorf("store %s\nwant  %s", got, want)
 	}
 }
 

@@ -109,8 +109,10 @@ Then read or run what the epic has of these:
   capability is deleted to move a measure;
 - each landed Delivery's `Aim:` line, against what its landing showed;
 - the epic's other open work: each open Delivery, each member under the epic
-  itself, and each PR in flight under either, a member at `merge_result`
-  `pull_request_pending` or `pull_request_head_changed`.
+  itself, and each PR in flight under either. A member's full read prints a
+  Pull request section, with where the PR stands, only while the member owns
+  an open PR, so read each open member with
+  `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read <member> --full`.
 
 A checkpoint reads every Delivery landed by now and closes them all under its
 one ruling.
@@ -152,10 +154,11 @@ close, ask what becomes of each piece of open work.
 ## A PR in flight under the epic
 
 When the ruling could retire a PR in flight under the epic, or move one into
-another rig's store, its merge waits for the ruling too. At the hold, gate that
-PR's anchor the same way, with a message that names what the ruling decides
-about it. The sign-off's writer reaches a PR only through the subject or a gate
-it answers, so the ruling reaches the PR only through that gate.
+another rig's store, its merge waits for the ruling too. At the hold, gate the
+member that owns that PR, its anchor, the same way, with a message that names
+what the ruling decides about it. The sign-off's writer reaches a PR only
+through the subject or a gate it answers, so the ruling reaches the PR only
+through that gate.
 
 Each gate on a PR's anchor is answered on a call of its own, under that PR's
 own ruling: the review's ruling and what it does to that PR, naming the PR. The

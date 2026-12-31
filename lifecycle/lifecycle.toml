@@ -173,7 +173,8 @@ keys = [
 #   ([holds] settled_keys). Freeform.
 # work_dir — the polecat's per-bead git worktree, an absolute path, written by
 #   workspace-setup so a later session can find the work in flight. Absent
-#   means no worktree is recorded yet. Never cleared. Absolute path.
+#   means no worktree is recorded. The hand-off clears it once it removes the
+#   tree. Absolute path.
 # branch_ready / halt_reason / auto_push — the auto_push=false halt. auto_push is
 #   a caller input the submit step reads; when it is false the polecat records
 #   branch_ready=true and halt_reason=auto_push_false and stops without pushing or
@@ -627,9 +628,13 @@ keys = [
 #   keys on a work bead: the worker's checkout, the commit that satisfied the
 #   bead, and the branch that commit is on. The gascity binary writes gc.work_dir
 #   and gc.work_branch at claim time (hookClaimIdentityPatch), from the claiming
-#   worker's checkout. mol-polecat-work's workspace-setup rewrites gc.work_branch
-#   with the branch the work is cut on, since the claim stamps the pool
-#   worktree's base checkout. The lifecycle writer's transition into `merged`
+#   worker's checkout. mol-polecat-work's workspace-setup writes gc.work_dir to
+#   the tree it records under work_dir, as the runtime's own worktree creator
+#   writes both keys, because the runtime reports a bead whose two keys name
+#   different trees as stale residue. It rewrites gc.work_branch with the branch
+#   the work is cut on, since the claim stamps the pool worktree's base checkout.
+#   Its hand-off clears gc.work_dir with work_dir once it removes the tree.
+#   The lifecycle writer's transition into `merged`
 #   writes gc.work_commit (merged_sha) and gc.work_branch (merged_target) from
 #   the landing it records, when that landing names both. The landing order
 #   (`gctk pr reconcile`) writes them from a verified merge, the merge commit and

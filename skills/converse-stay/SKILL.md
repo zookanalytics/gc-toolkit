@@ -304,11 +304,11 @@ Start where the return stands:
    round since the head you last read
    (`"$CONV/converse-pr-conversation.sh" <work-bead-id>`), and with the
    PR's status, read as `converse-hold` reads an open PR's (Post the framing),
-   the work's bead as its anchor. When the two heads differ, read what changed
-   between them. Report on the head the PR has now only once its status shows
-   that the city has finished with the PR at that head (When a stay comes
-   back, above). When the work has closed, `gc bd show <work-bead-id>` gives
-   how it closed and its PR.
+   with the work's bead in place of `$SUBJECT`. When the two heads differ, read
+   what changed between them. Report on the head the PR has now only once its
+   status shows that the city has finished with the PR at that head (When a
+   stay comes back, above). When the work has closed,
+   `gc bd show <work-bead-id>` gives how it closed and its PR.
 3. **Check it against what was agreed, item by item.** The items are the ones
    written in the work's brief or in the send-back's order, with your thread
    and `AGREED` beside them. The subject's notes and the resolve reasons of the
