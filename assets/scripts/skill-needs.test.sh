@@ -462,7 +462,7 @@ have "the action table points asking for work at the skills" '`work`, `waits`, `
 have "the record step gives the note it writes" '"$GCTK" bead note "$SUBJECT" "The operator ruled in conversation $CONVERSATION: <what was decided>. <why>. It answered <the question or the recommendation>.' "$SETTLE"
 have "…and the comment that carries the sitting's account" 'gc bd comment "$SUBJECT" --file' "$SETTLE"
 have "…and the note of a current-state block" '"$GCTK" bead note "$SUBJECT" "## Current state' "$SETTLE"
-have "the settle step gives the create and the sling for routed work" 'gc sling <rig>/<pool> "$WORK" --on <formula>' "$SETTLE"
+have "the settle step gives the create and the send for routed work" '"$GCTK" bead send "$WORK" --to <rig>/<pool> --on <formula>' "$SETTLE"
 have "the settle step gives the subject's parent lookup" 'converse-parent.sh" "$SUBJECT"' "$SETTLE"
 # Where new work is filed has two cases (docs/component-model.md, I1). A
 # dependency sits beside the bead that waits on it, because bd refuses a blocks
@@ -937,9 +937,9 @@ DISPATCH="$REPO/template-fragments/watch-dispatched-work.template.md"
 WATCH_CALL='"$(gc <binding> scripts-dir)/gc-bd-watch.sh"'
 KEEPER_RENDER="$REPO/generated/seed-audit/agents/keeper.render.md"
 MECHANIK_RENDER="$REPO/generated/seed-audit/agents/mechanik.render.md"
-HANDOFF='"$GCTK" bead arm <bead> --target <qualified-name> --hand-off'
-have "the dispatch fragment gives the work skill's hand-off to a named agent" "$HANDOFF" "$DISPATCH"
-have "…the hand-off the work skill gives" "$HANDOFF" "$WORK_SKILL"
+SEND='GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead send <bead> --to <rig>/<pool> --on <formula> --reason "<why it goes there>"'
+have "the dispatch fragment gives the work skill's send to a pool or a named agent" "$SEND" "$DISPATCH"
+have "…the send the work skill gives" "$SEND" "$WORK_SKILL"
 have "…and runs its watch through the pack command" "command: '$WATCH_CALL <bead>'" "$DISPATCH"
 # named_only_via <render> <script> [<binding>] — prose names a script by its bare
 # name in backticks. Every other mention is a call, and goes through the pack
@@ -1148,20 +1148,22 @@ while IFS='|' read -r label file marker; do
 done <<SPECS
 work: closing a bead that needs no work|$WORK_SKILL|gc.work_outcome=no-op
 converse-settle: disposing of a no-work subject|$SETTLE|gc.work_outcome=no-op
-converse-settle: filing and sending routed work|$SETTLE|gc sling <rig>/<pool> "\$WORK"
+converse-settle: filing and sending routed work|$SETTLE|bead send "\$WORK" --to <rig>/<pool>
 converse-epic-review: closing a bead the ruling closes|$EPIC_REVIEW|finalize-gate.sh" check <bead>
 converse-epic-review: retiring a bead that served only this hypothesis|$EPIC_REVIEW|gc.work_outcome=no-op
 SPECS
-echo "── each example of gctk bead wait hands gctk the pack's scripts, with none exported ──"
+echo "── each example of gctk bead wait or gctk bead send hands gctk the pack's scripts, with none exported ──"
 # The wait files a human gate through the pack's human-gate.sh when the bead it
-# waits on is in another rig, and gctk finds that script only where
-# GCTK_SCRIPTS_DIR points. So each example hands it the directory: the waits
+# waits on is in another rig, the send settles a bead's priority through the
+# pack's queue-priority.sh before it slings it, and gctk finds those scripts
+# only where GCTK_SCRIPTS_DIR points. So each example hands it the directory: the waits
 # skill's through gc <binding> scripts-dir, a sitting's as the CONV its entry
 # sets. Each runs as written, its placeholders filled, in a fresh shell that
-# exports no GCTK_SCRIPTS_DIR, under a gctk that records the directory it got.
+# exports no GCTK_SCRIPTS_DIR, under a gctk that records the directory each of
+# its calls got, so a block that calls gctk twice passes only when both did.
 cat >"$CH/bin/gctk-scripts" <<'STUB'
 #!/usr/bin/env bash
-printf '%s\n' "${GCTK_SCRIPTS_DIR:-<none>}" >"$CHAIN_DIR/scripts-handed"
+printf '%s\n' "${GCTK_SCRIPTS_DIR:-<none>}" >>"$CHAIN_DIR/scripts-handed"
 STUB
 chmod +x "$CH/bin/gctk-scripts"
 while IFS='|' read -r label file marker; do
@@ -1176,7 +1178,7 @@ while IFS='|' read -r label file marker; do
         rm -f "$CH/scripts-handed"
         (cd "$TMP/away" && env -u GCTK_SCRIPTS_DIR -u BASH_ENV -u ENV CHAIN_DIR="$CH" GCTK_BIN="$CH/bin/gctk-scripts" \
             CONV="$CH/pack/assets/scripts" SUBJECT=tk-x CHANGE=tk-c PATH="$CH/bin:$PATH" $run "$CH/block" </dev/null >/dev/null 2>&1)
-        got=$(cat "$CH/scripts-handed" 2>/dev/null)
+        got=$(sort -u "$CH/scripts-handed" 2>/dev/null)
         [ "$got" = "$CH/pack/assets/scripts" ] && ok "($sh_) $label: hands gctk the pack's scripts" \
             || bad "($sh_) $label: hands gctk the pack's scripts" "gctk got '${got:-nothing, since it did not run}'"
     done
@@ -1186,6 +1188,9 @@ waits: a bead checked and closed once other work lands|$SKILLS/waits/SKILL.md|--
 converse-settle: a follow-up that waits on another bead|$SETTLE|bead wait <follow-up>
 converse-edit: the subject that waits on the change|$REPO/skills/converse-edit/SKILL.md|bead wait "\$SUBJECT"
 converse-settle: the subject that waits on the work it sent|$SETTLE|bead wait "\$SUBJECT" --for "\$WORK"
+work: a bead sent to a pool or a named agent|$WORK_SKILL|bead send <bead> --to <rig>/<pool> --on <formula>
+backlog-refinement: the request sent on|$SKILLS/backlog-refinement/SKILL.md|bead send <bead> --to <rig>/<binding>.polecat
+converse-settle: the work a sitting files and sends|$SETTLE|bead send "\$WORK" --to <rig>/<pool>
 WAITSPECS
 echo "── the stay example, and each call the skills derive from it, passes the sign-off's parser ──"
 # The stay skill gives one stay call and says how its rework and accept forms,
@@ -1507,7 +1512,7 @@ have "a rework's ruling line names a brief or states the operator's decision as 
     'which the sign-off hands the rework as the operator'"'"'s ruling (`--rework`, below). So the line names a brief, or states their decision as Record, above, does: what was decided, why, and the question or recommendation it answered, and nothing they did not decide.' "$TMP/settle-order"
 have "…and names the brief written on the PR's anchor" \
     '--ruling "Rework PR #<number> to the brief in the notes of <anchor>, the block headed ## Rework brief (<the time the write printed>)"' "$SETTLE"
-fenced_block "$SETTLE" 'gc sling <rig>/<pool> "$WORK"' | fill_block >"$CH/order-block"
+fenced_block "$SETTLE" 'bead send "$WORK" --to <rig>/<pool>' | fill_block >"$CH/order-block"
 fenced_block "$SETTLE" 'bead note --notify <anchor> "$BRIEF"' | fill_block >"$CH/brief-block"
 for sh_ in $shells; do
     run=$sh_
@@ -1521,20 +1526,20 @@ for sh_ in $shells; do
     sed 's/^x$/"the `echo ran` and $HOME stay as written"/' "$CH/order-block" >"$CH/literal-order"
     rc=$(run_chain "$run" "$CH/literal-order")
     if [ "$rc" -eq 0 ] && grep -qxF -- 'gc bd create x -t task -d "the `echo ran` and $HOME stay as written" --json' "$CH/log" \
-        && grep -qxF -- 'gc sling x/x tk-new --on x' "$CH/log"; then
+        && grep -qxF -- 'writer gctk bead send tk-new --to x/x --on x --reason x' "$CH/log"; then
         ok "($sh_) converse-settle: what the task's description quotes stays as written, and the task is sent"
     else
         bad "($sh_) converse-settle: what the task's description quotes stays as written, and the task is sent" "exit $rc, calls: $(tr '\n' ';' <"$CH/log")"
     fi
-    # Nothing works a bead until a sling sends it, so a wait made before the
-    # sling stands before the work can land. When a ruling sends several pieces,
-    # the closer the first wait arms then cannot start before the last wait.
+    # Nothing works a bead until it is sent, so a wait made before the send
+    # stands before the work can land. When a ruling sends several pieces, the
+    # closer the first wait arms then cannot start before the last wait.
     wait_at=$(grep -nxF -- 'writer gctk bead wait tk-x --for tk-new --then close --brief x' "$CH/log" | head -1 | cut -d: -f1)
-    sling_at=$(grep -nxF -- 'gc sling x/x tk-new --on x' "$CH/log" | head -1 | cut -d: -f1)
-    if [ -n "$wait_at" ] && [ -n "$sling_at" ] && [ "$wait_at" -lt "$sling_at" ]; then
-        ok "($sh_) converse-settle: the subject waits on the task before the sling sends it"
+    send_at=$(grep -nxF -- 'writer gctk bead send tk-new --to x/x --on x --reason x' "$CH/log" | head -1 | cut -d: -f1)
+    if [ -n "$wait_at" ] && [ -n "$send_at" ] && [ "$wait_at" -lt "$send_at" ]; then
+        ok "($sh_) converse-settle: the subject waits on the task before it is sent"
     else
-        bad "($sh_) converse-settle: the subject waits on the task before the sling sends it" "calls: $(tr '\n' ';' <"$CH/log")"
+        bad "($sh_) converse-settle: the subject waits on the task before it is sent" "calls: $(tr '\n' ';' <"$CH/log")"
     fi
     rc=$(run_chain "$run" "$CH/brief-block")
     if [ "$rc" -eq 0 ] && head -n 1 "$CH/notes" | grep -qE '^## Rework brief \([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\)$' \

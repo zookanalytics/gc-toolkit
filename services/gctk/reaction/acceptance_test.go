@@ -34,7 +34,7 @@ func TestStoreAcceptanceIntakeKeepsAnotherWritersHold(t *testing.T) {
 
 	r := &Reactions{
 		Ledger:   ledger.New(&anotherWriter{Client: gcbd.New().In(s.DB()), s: s, bead: subject}),
-		Runtime:  &rtfake.Runtime{},
+		Runtime:  &rtfake.Runtime{Root: t.TempDir()},
 		Rig:      "scratch",
 		Takeaway: func(takeaway.Request) (string, error) { return "", nil },
 		Now:      func() time.Time { return time.Date(2026, 11, 25, 7, 0, 0, 0, time.UTC) },

@@ -271,58 +271,78 @@ contradicts the contract, open a conversation on the epic whose body quotes the
 change and its evidence (the `waits` skill, "Ask the operator for a
 conversation").
 
-## Send a bead to a pool on a formula
+## Send a bead to a pool or a named agent
 
-Choose the formula with the `choose-formula` skill, then sling the bead to the
-pool on it:
+You know where a bead goes: to a pool, which does the work on a formula, or to
+a named agent, which takes the bead itself. The mechanik, a refinery and the
+keeper are the named agents that take a bead. Send it with one command,
+whatever holds the bead now:
 
 ```bash
-gc sling <rig>/<pool> <bead> --on <formula>
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead send <bead> --to <rig>/<pool> --on <formula> --reason "<why it goes there>"
 ```
 
-- **A held bead is placed, never slung.** A bead carrying `hold:mayor` waits
-  for the operator's placement, and a sling reads no hold, so it would start
-  the work with the label left on and the bead still in the queue. Carry out
-  the operator's placement with `gctk bead place`. It sets the parent, settles
-  the priority, slings the bead to its rig's polecat pool, or arms it while a
-  park or a blocker holds it, and then lifts the hold. A placement under a
-  parent names it with `--under`. The parent is the epic, or the epic's open
-  Delivery whose aim covers the bead. A placement on its own takes
-  `--standalone`, which sets no parent. It is for an emergency that cannot wait
-  for an epic. It is also for work the operator names to run on its own.
-  `--route <rig>/<pool>` and `--on <formula>` send it elsewhere, and
-  `--shift <±n>` ranks it against its parent. Running it again after a failure
-  finishes the placement without a second run:
+- **To a pool**, choose the formula with the `choose-formula` skill, or leave
+  out `--on` for the pool's default. While nothing holds the bead, the send
+  starts the run at once. While a wait holds it, the send sets it to start by
+  itself once the wait lands, so never release a wait only to send a bead. A
+  run started at once takes `--merge <strategy>` and `--var <key>=<value>`, and
+  a start set for later carries neither, so the send refuses them while the
+  bead waits.
+- **To a named agent**, name it in `--to` by the qualified name
+  `gc agent list` prints, with no `--on`. The agent gets the bead in the form
+  it finds its work by (`docs/deferred-dispatch.md`) once it can act on it, so
+  it is never handed work it cannot act on yet. The refinery
+  takes an integration effort's landing bead this way, which
+  `integration-effort.md` files, and a request to bring a branch current
+  (Bring a branch current, below).
+- **The witness takes no bead.** Send what it must act on as mail, with
+  `--notify`:
+```bash
+gc mail send <qualified-name> --notify -s "<what it must do>" -m "<the bead, and what to do about it>"
+```
+
+The send prints what it did, and once it sets the bead to start by itself, what
+holds the bead. The same send made again writes nothing. When the send refuses,
+it writes nothing and names the command that sends the bead instead:
+
+- **A held bead is placed, never sent.** A bead carrying `hold:mayor` waits
+  for the operator's placement, so the send refuses it. Carry out the
+  operator's placement with `gctk bead place`. It sets the parent, settles the
+  priority, slings the bead to its rig's polecat pool, or arms it while a park
+  or a blocker holds it, and then lifts the hold. A placement under a parent
+  names it with `--under`. The parent is the epic, or the epic's open Delivery
+  whose aim covers the bead. A placement on its own takes `--standalone`, which
+  sets no parent. It is for an emergency that cannot wait for an epic. It is
+  also for work the operator names to run on its own. `--route <rig>/<pool>`
+  and `--on <formula>` send it elsewhere, and `--shift <±n>` ranks it against
+  its parent. Running it again after a failure finishes the placement without a
+  second run:
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --under <parent>
 ```
-- **One dispatch, never two.** A sling starts a workflow on the bead and sets
-  `gc.execution_routed_to` on it. A pool takes work only that way. Never send a
-  pool the bead itself, with `--no-formula` or a `gc.routed_to` written by
-  hand. A bare route is how a named agent takes its work, as Send a bead to a
-  named agent says. A bead set to start by itself once its wait lands (the
-  waits skill) is sent then. Send it one way, and stop a bead set to start by
-  itself (`gctk bead disarm`, the waits skill) before you send it another. Any
-  two start two workers on one branch.
-- **Release its wait first.** On `mol-polecat-work` and
-  `mol-polecat-research-first`, a worker's first step starts nothing that still
-  waits. It re-arms a bead with an open blocker to be sent again when the
-  blocker closes, and it ends the run on a bead that carries a `merge_result` as
-  finished. Release the wait (the waits skill), then send. `mol-design-convoy`'s
-  first step does not check, so never sling it onto a subject that still waits:
-  have the subject start by itself on it instead, with
-  `--then start --on mol-design-convoy` (the waits skill). That start carries
-  no var, so the run it starts takes the formula's defaults.
+- **One dispatch, never two.** The send refuses a bead sent already another
+  way, by a live run, a route, an assignee or a start set for another pool or
+  formula, since two sends start two workers on one branch. To send it
+  elsewhere, release it first (Stop or redirect work already sent, below), then
+  send it. A bead that owns a pull request gets more work as an ask on that
+  pull request, through the prs skill. Never send a pool the bead itself, with
+  `--no-formula` or a `gc.routed_to` written by hand: a pool takes work only as
+  a formula's run.
 
 ### In a sitting, decide which bead is the work
 
 The converse-settle step sends the work and signs off by the case that fits:
 
-- **The subject is the work.** The subject itself is sent on its formula. When
-  the formula is the one the subject recommends, the sign-off takes the
+- **The subject is the work.** The subject itself is sent on its formula:
+  `GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead send <subject> --to <rig>/<pool> --on <formula> --reason "<the ruling>"`.
+  When the formula is the one the subject recommends, the sign-off takes the
   recommendation, and you send nothing yourself (Take a recommendation, below).
 - **A new bead is the work, and the subject waits for it.** File the work and
   send it. The subject waits on it, to be checked and closed once it lands
@@ -333,34 +353,6 @@ The converse-settle step sends the work and signs off by the case that fits:
   parent to its own descendant. When the sitting also sent a dependency, the
   epic waits on that one by a park:
   `"$GCTK" bead park <subject> --waiting-on <the dependency>`.
-
-## Send a bead to a named agent
-
-The mechanik, witness, refinery and keeper are named agents. Address
-one by the qualified name `gc agent list` prints. Hand the mechanik, a refinery
-or the keeper a bead with one command, whatever holds the bead:
-
-```bash
-# >>> gctk-bin
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-# <<< gctk-bin
-"$GCTK" bead arm <bead> --target <qualified-name> --hand-off --reason "<why it goes to the agent>"
-```
-
-The agent gets the bead in the form it finds its work by
-(`docs/deferred-dispatch.md`), with a nudge, once it can act on it, so it is
-never handed work it cannot act on yet. To make the bead wait on another bead
-as well, set the wait and the hand-off in one command:
-`GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <the bead it waits on> --then hand-off --to <qualified-name> --reason "<why it waits>"`.
-The refinery takes an integration effort's landing bead this way, which
-`integration-effort.md` files, and a request to bring a branch current
-(Bring a branch current, below).
-
-The witness takes no bead. Send what it must act on as mail, with `--notify`:
-
-```bash
-gc mail send <qualified-name> --notify -s "<what it must do>" -m "<the bead, and what to do about it>"
-```
 
 ## Stand up an integration effort
 
@@ -379,7 +371,7 @@ sitting does not run it. A sitting sends the effort this way instead:
 - Any other effort goes to the mechanik. File a bead in the effort's rig on the
   template in File new work, above, with the effort's beads under its Evidence:
   `gc bd --rig <rig> create "<title>" -t task -d "<description>" --json`. Then
-  send it to the mechanik (Send a bead to a named agent, above).
+  send it to the mechanik (Send a bead to a pool or a named agent, above).
 
 ## Bring a branch current
 
@@ -485,14 +477,12 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead takeaway <bead> "<wh
   `"$(gc <binding> scripts-dir)/human-gate.sh" --subject <bead> --key <situation-key> --message "<what must happen before it goes on>"`,
   which prints the gate's id, and pass `--waiting-on <gate>` in place of
   `--no-wait`.
-- **Send it elsewhere.** Name where it goes in the same call: add
-  `--route <rig>/<pool>` to the release, and make its sentence where the bead
-  goes now, and why. The route starts a run of the pool's default formula on
-  the bead, as a plain sling does. For the refinery or the keeper, pass
-  `--assign <named-agent>` in place of `--route <rig>/<pool>`, which writes the
-  assignee in the release, then nudge it once the bead is ready, as Send a bead
-  to a named agent says. For the mechanik or the witness, release
-  the bead with neither and send it as that section says.
+- **Send it elsewhere.** To a pool on its default formula, name where it goes
+  in the same call: add `--route <rig>/<pool>` to the release, and make its
+  sentence where the bead goes now, and why. The route starts a run of the
+  pool's default formula on the bead, as a plain sling does. To a named agent,
+  or to a pool on another formula, run the release as it stands, then send the
+  bead (Send a bead to a pool or a named agent, above).
 
 When the work already has an open pull request, retire the pull request instead
 of stopping the bead, and send more work on its branch as an ask on the pull

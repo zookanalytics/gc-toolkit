@@ -810,15 +810,17 @@ no warrant.
   armed bead and the title token `arm:<bead>@<armed at>` its start pours under,
   `services/gctk/wait`, whose `gctk bead wait` arms the bead whose wait it
   writes for a start, a validating closer or a hand-off, and makes its whole
-  wait under that bead's dispatch lock, the `gc.dispatch_when_ready` keys, and
-  [deferred-dispatch.md](deferred-dispatch.md).
+  wait under that bead's dispatch lock, `services/gctk/send`, whose
+  `gctk bead send` arms a bead it sends while a wait holds it, and makes its
+  whole send under that bead's dispatch lock, the `gc.dispatch_when_ready`
+  keys, and [deferred-dispatch.md](deferred-dispatch.md).
 - **Stands in for.** A dispatch that waits for its bead's blockers, pouring the
   bead's formula once nothing holds it, exactly once. It also stands in for a
   dispatch that outlives a sling that fails, made again on a later pass until
   a cap asks a person: `gctk failure file` arms each failure tracker it files in
   the create, so its send is never a separate act that can fail unseen.
   And it stands in for a hand-off that waits for its bead's blockers: a bead
-  armed with `gctk bead arm --hand-off`, or by `gctk bead wait --then
+  armed by `gctk bead send` to a named agent, or by `gctk bead wait --then
   hand-off`, is routed or assigned to the named agent it names once nothing
   holds it, so no agent is handed a bead it cannot act on yet.
 - **Evidence.** In `gastownhall/gascity`, nothing pours a formula on a bead once
@@ -859,7 +861,10 @@ no warrant.
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
   which PR #9406 fixes). The arm then becomes a plain
   `gc sling <pool> <bead> --on <formula>` at arm time, and the order, the
-  dispatch lock, the title token and the cap retire. `gctk bead wait` then
+  dispatch lock, the title token and the cap retire. `gctk bead send` then
+  slings a bead for a pool whatever holds it, as it does now while nothing
+  holds the bead, and its refusal of `--merge` and `--var` on a bead that
+  waits goes with the arm. `gctk bead wait` then
   slings in place of its arm, takes the wait alone on a bead any live run
   sends, since the wait then holds that run, and its outcomes stay as its
   callers name them. A failure tracker's arm stays until Gas City also makes a
@@ -1187,7 +1192,7 @@ no warrant.
   - The rest is native: bd's update of the conversation's metadata, which bd
     names its extension point for an orchestrator's data, and the stay's gate,
     which [The stay's gate](#the-stays-gate) covers.
-- **Verified.** 2026-12-30, at `gastownhall/gascity` main a4006e1ab074 and
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4 and
   `gastownhall/beads` v1.4.2 (581c4b783230), the bd the city runs.
 - **Retires when.** Gas City or bd records a session's message to a person as
   such, with whom it waits on, so that the message a stay began with and a
@@ -1251,7 +1256,46 @@ no warrant.
     `cmd/gc/reconcile_session_fence.go`, pinned as GUAR-006).
   - The search is
     [specs/tk-v37wefz/gas-city-search.md](../specs/tk-v37wefz/gas-city-search.md).
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4.
 - **Retires when.** Gas City's attach leaves a session once the session has
   acknowledged its stop, or `gc session` detaches one client. Engage then runs
-  that form, and the watch, its verb and the tmux adapter retire.
+  that form, and the watch, its verb and the tmux adapter's client listing and
+  detach retire.
+
+## Who a sitting waits on
+
+- **Covers.** `services/gctk/session/waiting.go`,
+  `services/gctk/internal/cli/session_waiting.go`, `services/gctk/internal/tmux`,
+  the `@waiting_on` name, and the Stop hook the Claude converse sittings'
+  overlay registers, which carries the `session waiting-on` name.
+- **Stands in for.** Gas City publishing who a session waits on, where a reader
+  on the terminal's side, such as a tab's title or status tool, reads it.
+- **Evidence.** In `gastownhall/gascity`:
+  - Program status carries a program's own report, whose root states are idle,
+    working, done, blocked and error, with block kinds permission, question and
+    auth (`ProgramState` and `ProgramBlockKind` in
+    `internal/runtime/program_status.go`). It has no state for a session that
+    waits on work, and the pack cannot add one, since the state is the
+    program's claim. The city switch, `[session] program_status`, is off by
+    default (`docs/reference/config.md`), and this city leaves it off.
+  - Session metadata reaches the session's tmux environment through
+    `Provider.SetMeta` (`internal/runtime/tmux/adapter.go`), and the commands
+    that write it are `gc runtime`'s, which write only lifecycle keys
+    (`docs/reference/cli.md`, "gc runtime"). No command writes a key a pack
+    names.
+  - A registered wait, from `gc session wait --on-beads` or listed by
+    `gc wait list`, is kept in the store and published to nothing in tmux
+    (`docs/reference/cli.md`).
+  - What the mark publishes is the pack's own reading of the pack's
+    conversation, its hand-backs, the mark of the one its stay began with and
+    the stay's gate, which the board reads by the same rule
+    ([The stay's hand-back](#the-stays-hand-back)) and no Gas City noun
+    carries, so the hook that writes it copies no Gas City field and is no
+    converter.
+  - The search is
+    [specs/tk-tpjra28/gas-city-search.md](../specs/tk-tpjra28/gas-city-search.md).
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4.
+- **Retires when.** Gas City's program status, or a session key a pack may
+  write, carries who a session waits on. The verb, the overlay's Stop hook and
+  the tmux adapter's calls on a pane's own session then retire, and the
+  converse templates' title line reads Gas City's value.

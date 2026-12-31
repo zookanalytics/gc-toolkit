@@ -144,7 +144,7 @@ The order is the description of a task you file, in this rig's store or
 another's, or the brief of a rework the sign-off files (below). In the block
 below, the description goes through a quoted heredoc, so what it quotes stays
 as written. Once the create has returned the bead's id, the subject waits on
-the work, before the sling sends it. The wait's brief says what the work's
+the work, and only then is the work sent. The wait's brief says what the work's
 landing settles on the subject, and what to check once it has, and the
 subject's validating closer checks the brief then. Last, the comment records
 the dispatch as one of the visit's actions, which the comment on the subject's
@@ -160,24 +160,24 @@ BLOCK
 ) \
   && WORK=$(gc bd create "<title>" -t task -d "$DESC" --json | jq -er '.id') \
   && GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead wait "$SUBJECT" --for "$WORK" --then close --brief "<what that work's landing settles here, and what to check once it has>" \
-  && gc sling <rig>/<pool> "$WORK" --on <formula> \
+  && GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead send "$WORK" --to <rig>/<pool> --on <formula> --reason "<the ruling it carries out>" \
   && gc bd comment "$CONVERSATION" "Sent work: <what it will do, in plain words>"
 ```
 
 The wait prints one line that says what it set up. When the line says the
 subject keeps another course, the wait stands alone and no closer checks the
-subject: say so in the hand-back. When the wait, the sling or the comment stops
+subject: say so in the hand-back. When the wait, the send or the comment stops
 or refuses, the work is filed already. Fix what its message names, then run
 again by itself each of them that did not land, in the block's order. A wait
 run again finishes what an earlier run started.
 
 When the ruling sends several pieces, file each piece and make the subject wait
 on it before you send any, in one run of the block: a create and a wait for
-each piece, then a sling for each, then the comment. Nothing works a piece until
-its sling sends it, so every wait stands before any piece can land. The first
-wait arms the closer, which starts once nothing holds the subject, so it cannot
-start before the last wait. Every wait takes the same brief, which covers them
-all, since the closer checks the newest brief alone.
+each piece, then a send for each, then the comment. Nothing works a piece until
+it is sent, so every wait stands before any piece can land. The first wait arms
+the closer, which starts once nothing holds the subject, so it cannot start
+before the last wait. Every wait takes the same brief, which covers them all,
+since the closer checks the newest brief alone.
 
 Record any other act on the subject's universe the same way once the act
 lands, in one plain sentence that names no other rig or its beads.
@@ -322,10 +322,12 @@ fi
 Take the case that fits the ruling:
 
 - **The subject is the work.** Sign off with `--ruled yes`, then send the
-  subject: `gc sling <rig>/<pool> "$SUBJECT" --on <formula>`. Never send a
-  formula the subject recommends this way: the next case takes it. A sitting
-  that stays for the subject sends it first, then promises it, then makes this
-  sign-off its stay (`converse-stay`).
+  subject:
+  `GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead send "$SUBJECT" --to <rig>/<pool> --on <formula> --reason "<the ruling>"`.
+  A subject held for placement is refused, with the placement that carries the
+  ruling out. Never send a formula the subject recommends this way: the next
+  case takes it. A sitting that stays for the subject sends it first, then
+  promises it, then makes this sign-off its stay (`converse-stay`).
 - **The subject takes its recommendation.** Reply to the recommendation's
   question, the human gate the subject's recommendation names, under whatever
   key its asker filed it, and sign off with `--ruled yes --accept`.
