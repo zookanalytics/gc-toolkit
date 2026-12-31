@@ -537,7 +537,7 @@ IMPL_ARMED=$(printf '%s' "$SUBJECT_JSON" | jq -r '.[0].metadata["gc.impl_armed"]
 SUMMARY_ARMED=$(printf '%s' "$SUBJECT_JSON" | jq -r '.[0].metadata["gc.summary_armed"] // empty')
 [ -n "$BRANCH" ] && [ -n "$DESIGN_CHILD" ] && [ -n "$IMPL_CHILD" ] && [ -n "$SUMMARY_TASK" ] || { echo "the branch, a child or the summary task is not recorded; handing nothing over and dispatching nothing" >&2; exit 1; }
 # This run's root, from this step's own claim, which the subject's send names.
-ROOT=$(gc bd show "$(gc hook current --id-only </dev/null)" --json 2>/dev/null | tr -d '[:cntrl:]' | jq -r '.[0].metadata["gc.root_bead_id"] // empty' 2>/dev/null)
+RUN=$(gc bd show "$(gc hook current --id-only </dev/null)" --json 2>/dev/null | tr -d '[:cntrl:]' | jq -r '.[0].metadata["gc.root_bead_id"] // empty' 2>/dev/null)
 # >>> design-gated-resolve
 # Case-insensitive: false, 0, no, or off selects all-in-one; true, 1, yes, or on
 # selects design-gated. Anything else, empty included, falls back to the
@@ -556,8 +556,9 @@ case "$POOL" in */*) ;; *) echo "cannot rig-qualify the pool and the refinery; s
 ```
 
 **Send the subject to the refinery, then dispatch.** A refinery address the
-roster lacks, a subject someone else holds, or a root this step's claim does
-not name, stops the step before anything is dispatched:
+roster lacks stops the step before anything is dispatched, and so does a send
+of the subject that is refused, such as one someone else holds. A subject the
+refinery holds already is sent already, and the send writes nothing:
 ```bash
 # >>> setup-dispatch
 # >>> gctk-bin
@@ -571,13 +572,7 @@ if [ -z "$SUMMARY_ARMED" ]; then
   elif ! grep -qxF "$REFINERY" <<< "$ROSTER"; then
     echo "$REFINERY names no agent, and the refinery reads its queue by exact-match assignee; not handing $SUBJECT over" >&2; exit 1
   fi
-  OWNER=$(gc bd show "$SUBJECT" --json 2>/dev/null | tr -d '[:cntrl:]' | jq -r '.[0].assignee // empty' 2>/dev/null)
-  case "$OWNER" in
-    "$REFINERY") ;;
-    "") [ -n "$ROOT" ] || { echo "this step's claim names no root, so the send of $SUBJECT would read this run as an earlier dispatch; handing nothing over and dispatching nothing" >&2; exit 1; }
-        "$GCTK" bead send "$SUBJECT" --to "$REFINERY" --run "$ROOT" --reason "design-convoy: the refinery takes $SUBJECT once the effort's beads and its summary task have landed" || { echo "could not send $SUBJECT to $REFINERY; dispatching nothing" >&2; exit 1; } ;;
-    *) echo "$SUBJECT is assigned to $OWNER, so it is not this run's to hand to $REFINERY; dispatching nothing" >&2; exit 1 ;;
-  esac
+  "$GCTK" bead send "$SUBJECT" --to "$REFINERY" --run "$RUN" --reason "design-convoy: the refinery takes $SUBJECT once the effort's beads and its summary task have landed" || { echo "could not send $SUBJECT to $REFINERY; dispatching nothing" >&2; exit 1; }
   if [ -z "$DESIGN_ARMED" ]; then
     SLING_ARGS=(--on mol-polecat-work)
     [ "$DESIGN_GATED" = "true" ] && SLING_ARGS+=(--merge mr)

@@ -445,7 +445,7 @@ fixture() {
   export ORIGIN_HEAD=main FETCH_RC=0 PUSH_FAIL="" REFUSE_EDGES="" UPDATE_FAIL="" SHOW_FAIL="" \
     CREATE_FAIL="" NEXT_ID="" NEXT_IDS="" SLING_RC=0 ARM_RC=0 WAIT_RC=0 SEND_RC=0 ROSTER_FAIL="" \
     DESIGN_ARMED="" IMPL_ARMED="" SUMMARY_ARMED=""
-  export DESIGN_CHILD="dz-design" IMPL_CHILD="dz-impl" SUMMARY_TASK="" ROOT="dz-run"
+  export DESIGN_CHILD="dz-design" IMPL_CHILD="dz-impl" SUMMARY_TASK="" RUN="dz-run"
 }
 # subject_json: the subject as the step's derive block reads it.
 subject_json() { SUBJECT_JSON="$(PATH="$TMP/bin:$PATH" GC_LOG=/dev/null gc bd show "$SUBJECT" --json)"; export SUBJECT_JSON; }
@@ -825,23 +825,13 @@ for sh in "${SHELLS[@]}"; do
     && ok "[$sh] dispatch: an unreadable roster sends the subject unchecked" || bad "[$sh] dispatch: an unreadable roster stopped the send (rc=$RC)"
   reported "roster unreadable" && ok "[$sh] dispatch: …and says so" || bad "[$sh] dispatch: the unchecked hand-over passed silently"
 
-  wired '.[1].assignee = "someone-else"'
+  # The send refuses a subject someone else holds, and its own Go tests hold
+  # that refusal; the step stops on any refusal of the send.
+  wired '.[1].assignee = "someone-else"'; export SEND_RC=2
   run_block setup-dispatch "$sh"
-  stopped && not_logged "sling" && not_logged "bead arm" && not_logged "bead send" && [ "$(field dz-sub assignee)" = "someone-else" ] \
-    && ok "[$sh] dispatch: a subject assigned elsewhere keeps its assignee and nothing is dispatched" \
-    || bad "[$sh] dispatch: a subject assigned elsewhere was handed over (rc=$RC)"
-
-  wired; export SEND_RC=2
-  run_block setup-dispatch "$sh"
-  stopped && not_logged "sling" && not_logged "bead arm dz-impl" \
-    && ok "[$sh] dispatch: a send of the subject that is refused dispatches nothing" \
+  stopped && not_logged "sling" && not_logged "bead arm dz-impl" && [ "$(field dz-sub assignee)" = "someone-else" ] \
+    && ok "[$sh] dispatch: a send of the subject that is refused dispatches nothing, and the subject keeps its assignee" \
     || bad "[$sh] dispatch: went ahead after a refused send of the subject (rc=$RC)"
-
-  wired; export ROOT=""
-  run_block setup-dispatch "$sh"
-  stopped && ! released && reported "names no root" \
-    && ok "[$sh] dispatch: a claim that names no root sends nothing and dispatches nothing" \
-    || bad "[$sh] dispatch: went ahead with no root to name (rc=$RC)"
 
   wired; export SLING_RC=1
   run_block setup-dispatch "$sh"
@@ -867,8 +857,9 @@ for sh in "${SHELLS[@]}"; do
   eq "$RC" "0" "[$sh] dispatch resume: a run that stopped after the design's sling completes"
   not_logged "sling rig/gc-toolkit.polecat dz-design" && ok "[$sh] dispatch resume: the design child is not slung again" \
     || bad "[$sh] dispatch resume: the design child was slung a second time"
-  not_logged "gctk bead send dz-sub" && ok "[$sh] dispatch resume: a subject already with the refinery is not sent again" \
-    || bad "[$sh] dispatch resume: the subject was sent again"
+  logged "gctk bead send dz-sub --to rig/gc-toolkit.refinery --run dz-run" \
+    && ok "[$sh] dispatch resume: the subject goes to the send again, which takes a subject the refinery holds as sent already" \
+    || bad "[$sh] dispatch resume: the subject was not named to the send"
   logged "gctk bead arm dz-impl" && logged "gctk bead arm dz-sum" \
     && ok "[$sh] dispatch resume: the implementation and the summary task are armed" || bad "[$sh] dispatch resume: an arm is missing"
   eq "$(open_blockers dz-sub)" "dz-impl dz-sum" "[$sh] dispatch resume: the subject is still held by the implementation and the summary task"
