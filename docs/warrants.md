@@ -193,7 +193,8 @@ no warrant.
       - Gas City settles which run owns the work's branch
         (gastownhall/gascity#5188).
 
-      Both issues are contributors' proposals that no maintainer has answered.
+      Issues #5188 and #6442 are contributors' proposals that no maintainer has
+      answered.
   - `preflight-tests` and `self-review` retire once Gas City ships a record of a
     check per commit. Upstream has no item for it.
   - `submit-and-exit` retires once the merge and work nouns it holds retire,
@@ -878,13 +879,13 @@ no warrant.
     `internal/sling/sling_core.go`, and its exit 3 in `cmd/gc/cmd_sling.go`), and
     nothing reports a run that has finished, so the start titles each pour with
     its token and searches it after an earlier attempt.
-  - Upstream tracks the gap as three open P1 bugs, which contributors filed
+  - Upstream tracks the gap as open P1 bugs, which contributors filed
     and no maintainer has answered. In #7163, a formula slung onto a blocked
     bead runs before its blockers close, and the open PR #9406 fixes it. In
     #8832, native execution admission loses current input readiness, and the
     open PR #9666 fixes it. In #9535, a graph.v2 `--on` workflow's entry step
     is ready while its input's gate is open, and the open PR #9618 fixes it.
-    Upstream's factory opened the three PRs, and each waits on a maintainer's
+    Upstream's factory opened those PRs, and each waits on a maintainer's
     approval. A maintainer's review of #5679 says that a default formula's new
     workflow "starts even if the bead is blocked", and that #9406 "would make
     it wait" (2026-12-23).
