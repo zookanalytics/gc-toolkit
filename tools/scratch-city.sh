@@ -104,9 +104,9 @@ provider finds its login. The providers are the city template's: set command
 and option_defaults under [providers.NAME] in the city's city.toml before
 start, such as a launcher the live city uses or a cheaper model. Claude Code
 can ask whether to trust the agent's new folder before its first turn, with
-"No, exit" preselected, and the session waits on that dialog until it is
-answered: run NAME -- tmux -L scratch-NAME send-keys -t SESSION Down Enter
-answers yes.
+"No, exit" preselected. A gc that does not recognize the dialog leaves it
+unanswered, and the session waits on it: run NAME -- tmux -L scratch-NAME
+send-keys -t SESSION Down Enter answers yes.
 
 stop and rm run Gas City's own stops, then kill each process that still names
 the city's directory and say what each was, remove each launchd unit that

@@ -150,3 +150,26 @@ The script sets `session_reconciler = "legacy"`, where the live city runs
    SQLite and not on bd as the live city's do. The script's header states the
    choice, and the hand-built city that measured the named singletons' cap ran
    `legacy` too.
+
+## The accommodation: Claude Code's trust dialog, answered by hand
+
+The script's help tells a check with `--model` how to answer Claude Code's
+folder-trust dialog when gc leaves it unanswered.
+
+1. **Gas City's reason.** Gas City gives none, because it means to answer the
+   dialog itself: `acceptWorkspaceTrustDialog` moves the cursor off "No, exit"
+   onto the trust row before it confirms (`internal/runtime/dialog.go` at
+   `b144e85f40`). Measured in the build's one real Claude turn, the proof run
+   on tk-ysli0jq on 2026-12-31, with Claude Code 2.1.358 and gc `b144e85f40`:
+   the mechanik's pane showed the dialog with "No, exit" preselected and stayed
+   on it for 120 seconds, and Down, then Enter, answered it.
+2. **A fault, fixed at the source.** Claude Code 2.1.358 heads the dialog
+   "Trust this folder?" where it showed "Quick safety check", and the installed
+   build's scan, anchored on the trust row, misses the cursor row above it, so
+   it sends no key (by the fix's own summary). Upstream fixed it in
+   `workspaceTrustConfirmKeys` alone, in `cbae7e8b40` (gastownhall/gascity
+   #10441, merged 2026-12-30). Neither the installed build nor the fork's main
+   at `bfa3e9c20c` holds it, so it reaches this city with the fork's next
+   upstream sync, and nothing is owed upstream. The help's sentence names the
+   case where gc leaves the dialog, so it stays true once the fix lands and
+   needs no removal.
