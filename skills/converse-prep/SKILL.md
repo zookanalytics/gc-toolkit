@@ -29,12 +29,11 @@ gc bd update "$CONVERSATION" --title "$TOPIC" \
   && "$CONV/pr-sitting-comment.sh" post --sitting "$CONVERSATION"
 ```
 
-When the subject does not read, the session keeps the title it had and the
-command says why: run the block again. Otherwise, run it again with a new topic
-only when your focus moves to a different topic. A re-run also shows a PR
-opened since. The comment is best effort and posts nothing when the subject has
-no PR. When the visit ends, the comment adds the conclusion and the actions
-recorded on the conversation.
+When gctk says the subject did not read, run the block again. Otherwise, run
+it again with a new topic only when your focus moves to a different topic. A
+re-run also shows a PR opened since. The comment is best effort and posts
+nothing when the subject has no PR. When the visit ends, the comment adds the
+conclusion and the actions recorded on the conversation.
 
 ## Prime
 
