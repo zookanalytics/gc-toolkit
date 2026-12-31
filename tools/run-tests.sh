@@ -165,6 +165,18 @@
 # from, a script under test included, so a file that runs a missing command on
 # purpose keeps that command's output out of its log.
 #
+# A run that exits 0 also fails when the compiled fake gc refused a call it
+# does not answer. Each run names a file of its own in RUN_TESTS_UNSUPPORTED,
+# and the fake adds each such call to it (services/gctk/internal/gcbd/fakegc).
+# A case that reads only a failed call passes on such a refusal whatever the
+# script under test does, and a script that throws away a call's stderr leaves
+# the refusal out of the log, so the runner reads the file and not the log.
+# Such a run is reported FAIL[2], the status the fake gives the call, re-runs
+# serially like any other failure, and its report lists the calls. A file that
+# makes such a call on purpose makes it with RUN_TESTS_UNSUPPORTED unset. The
+# runner is the only source of RUN_TESTS_UNSUPPORTED, so a file run directly
+# has none.
+#
 # Every file runs with commit and tag signing off, added after any
 # GIT_CONFIG_COUNT entries the caller already exported. A test that commits
 # does so in a throwaway repo, and on a host whose git config signs every
@@ -895,9 +907,12 @@ guard() { # <run-pid> <log> <mark>
 # starts through, such as LOW_PRIORITY.
 spawn() { # <run-index> [<command>...]
   local t="${RUN_FILE[$1]}" part="${RUN_PART[$1]}" log="$LOGDIR/$1.log"
+  local unsupported="$LOGDIR/$1.unsupported"
   shift
+  rm -f "$unsupported"
   (
     cd "$ROOT" || exit 2
+    export RUN_TESTS_UNSUPPORTED="$unsupported"
     if [ -n "$part" ]; then
       export RUN_TESTS_PART="$part" RUN_TESTS_PARTS="${DECLARED[$t]}"
     else
@@ -928,12 +943,19 @@ called_missing_command() { # <run-index>
   grep -qE -- "$MISSING_COMMAND" "$LOGDIR/$1.log" 2>/dev/null
 }
 
+# Whether the fake gc refused a call of a run as one it does not answer (the
+# header says why such a run fails).
+refused_unsupported() { # <run-index>
+  [ -s "$LOGDIR/$1.unsupported" ]
+}
+
 finish() {
   local pid="$1" rc="$2" idx dur rel status
   idx="${PID_IDX[$pid]}"
   kill -- -"$pid" 2>/dev/null   # reap anything the file left running in its group
   [ ! -e "$LOGDIR/$pid.hung" ] || rc=124
   [ "$rc" -ne 0 ] || ! called_missing_command "$idx" || rc=127
+  [ "$rc" -ne 0 ] || ! refused_unsupported "$idx" || rc=2
   dur=$(( SECONDS - PID_START[$pid] ))
   rel="$(label "$idx")"
   if [ "$rc" -eq 0 ]; then
@@ -960,6 +982,7 @@ rerun_serial() {
   kill -- -"$pid" 2>/dev/null   # reap anything the file left in its group
   [ ! -e "$LOGDIR/$pid.hung" ] || rc=124
   [ "$rc" -ne 0 ] || ! called_missing_command "$idx" || rc=127
+  [ "$rc" -ne 0 ] || ! refused_unsupported "$idx" || rc=2
   return "$rc"
 }
 
@@ -1030,6 +1053,10 @@ if [ "$FAIL" -gt 0 ]; then
       tail -n 25 "$log"
     else
       cat "$log"
+    fi
+    if refused_unsupported "$idx"; then
+      printf '  --- calls the fake gc refused, as ones it does not answer ---\n'
+      sed 's/^/  /' "$LOGDIR/$idx.unsupported"
     fi
   done
 fi
