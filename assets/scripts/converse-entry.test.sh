@@ -72,9 +72,16 @@ esac
 STUB
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$BIN/gctk" <<'STUB'
 printf 'gctk %s\n' "$*" >>"$FIXDIR/calls"
-[ "${1:-} ${2:-}" = "bead holds" ] || { echo "stub gctk: refused: $*" >&2; exit 9; }
-[ -r "$FIXDIR/holds-$3.json" ] || { echo "gctk: store did not answer" >&2; exit 1; }
-cat "$FIXDIR/holds-$3.json"
+case "${1:-} ${2:-}" in
+  "bead holds")
+    [ -r "$FIXDIR/holds-$3.json" ] || { echo "gctk: store did not answer" >&2; exit 1; }
+    cat "$FIXDIR/holds-$3.json" ;;
+  "conversation handback")
+    [ ! -e "$FIXDIR/handback.down" ] || { echo "gctk: store did not answer" >&2; exit 4; }
+    if [ -r "$FIXDIR/handback-$3.json" ]; then cat "$FIXDIR/handback-$3.json"
+    else jq -nc --arg c "$3" '{conversation: $c, text: "", at: ""}'; fi ;;
+  *) echo "stub gctk: refused: $*" >&2; exit 9 ;;
+esac
 STUB
 chmod +x "$BIN/gc" "$BIN/gctk"
 
@@ -106,10 +113,10 @@ conv() {
   jq -nc --arg id "$id" --arg s "$status" --arg n "$notes" --arg a "$ALIAS" --argjson d "[$deps]" \
     '{id: $id, issue_type: "task", status: $s, assignee: $a, notes: $n, metadata: {}, dependencies: $d}' >"$FIXDIR/row-$id.json"
 }
-# handback <id> <text> — record a hand-back on the conversation's row.
+# handback <id> <text> — record a hand-back on the conversation, as gctk
+# conversation handback prints it back: one JSON line.
 handback() {
-  jq -c --arg t "$2" '.metadata["gc.handback"] = $t | .metadata["gc.handback_at"] = "2026-11-12T10:00:00Z"' \
-    "$FIXDIR/row-$1.json" >"$FIXDIR/tmp" && mv "$FIXDIR/tmp" "$FIXDIR/row-$1.json"
+  jq -nc --arg c "$1" --arg t "$2" '{conversation: $c, text: $t, at: "2026-11-12T10:00:00Z"}' >"$FIXDIR/handback-$1.json"
 }
 # holds <id> [<open work>|gate:<open gate>...] — gctk bead holds' answer for
 # the conversation; a gate: one is a stay's gate.
@@ -186,6 +193,11 @@ has "…with when it was recorded" "$OUT" "(2026-11-12T10:00:00Z):"
 fresh; hook work existing_assignment tk-c; conv tk-c in_progress "holding: decide the route" tracks:tk-s; holds tk-c
 OUT=$(enter)
 has "a standing hold with no hand-back recorded says so" "$OUT" "No hand-back is recorded on the conversation."
+fresh; hook work existing_assignment tk-c; conv tk-c in_progress "holding: decide the route" tracks:tk-s; holds tk-c; : >"$FIXDIR/handback.down"
+OUT=$(enter)
+is "a standing hold whose hand-back does not read is still interrupted" "$(line ENTRY | cut -d: -f1)" "ENTRY interrupted"
+is "…and goes on with the conversation" "$(line NEXT=)" "NEXT=converse-continue"
+has "…saying the hand-back did not read" "$OUT" "did not read: gctk conversation handback tk-c did not answer"
 fresh; hook work existing_assignment tk-c; conv tk-c in_progress "" tracks:tk-s; holds tk-c
 enter >/dev/null
 is "a restart before any hold is interrupted" "$(line ENTRY | cut -d: -f1)" "ENTRY interrupted"
@@ -535,6 +547,9 @@ unread "what a claimed conversation on a gate with no stay recorded waits on doe
 fresh; hook work existing_assignment tk-c; conv tk-c in_progress "" tracks:tk-s blocks:tk-gate; holds tk-c
 stay_gate tk-gate tk-w closed 2026-11-20T10:00:00Z x; : >"$FIXDIR/deps.down"
 unread "what a restarted conversation with no stay recorded waits on does not list"
+fresh; hook work existing_assignment tk-c; conv tk-c in_progress "" tracks:tk-s blocks:tk-gate; holds tk-c
+stay_gate tk-gate tk-w closed 2026-11-20T10:00:00Z x; : >"$FIXDIR/handback.down"
+unread "the hand-back of a restarted conversation with no stay recorded does not read"
 
 echo "── it writes nothing beyond the hook's claim, and takes no arguments ──"
 fresh; hook work ready_assignment tk-c; conv tk-c in_progress "staying: x (waits on tk-gate)" tracks:tk-s blocks:tk-gate; holds tk-c

@@ -154,14 +154,14 @@ func TestListingReadsTheHandBacks(t *testing.T) {
 	if !slices.Equal(ids(got), []string{"tk-c1", "tk-c2"}) {
 		t.Fatalf("handed back = %v, want both conversations, the closed one among them", ids(got))
 	}
-	if got[0].Handback != "tk-decide — ruled\nkeep it" || got[0].HandbackAt != "2026-01-03T00:00:00Z" || got[1].HandbackAt != "2026-01-04T00:00:00Z" {
+	if got[0].Handback.Text != "tk-decide — ruled\nkeep it" || got[0].Handback.At != "2026-01-03T00:00:00Z" || got[1].Handback.At != "2026-01-04T00:00:00Z" {
 		t.Errorf("handed back = %+v", got)
 	}
 	if finds := s.Finds()[before:]; len(finds) != 1 || finds[0].HasKey != "gc.handback" || !finds[0].Closed {
 		t.Errorf("finds = %+v, want one read of every bead carrying gc.handback, closed ones included", finds)
 	}
 	for _, b := range ls.Live() {
-		if b.ID == "tk-c2" && b.Handback != "tk-decide — still open" {
+		if b.ID == "tk-c2" && b.Handback.Text != "tk-decide — still open" {
 			t.Errorf("the live conversation reads %+v", b)
 		}
 	}

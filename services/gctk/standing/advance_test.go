@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/gate"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/handback"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
@@ -37,7 +38,7 @@ func graphOf(live []Bead, waitsOn map[string][]string, closed ...Bead) graph {
 		for _, on := range waitsOn[b.ID] {
 			w := byID[on]
 			g.blocks[b.ID] = append(g.blocks[b.ID], person.Blocker{ID: w.ID, Title: w.Title, Status: w.Status,
-				IssueType: w.IssueType, AwaitType: w.AwaitType, Assignee: w.Assignee})
+				IssueType: w.IssueType, AwaitType: w.AwaitType, Assignee: w.Assignee, Handback: w.Handback})
 			if isOpen(w) {
 				h.Status = waits.Blocked
 				h.Waits = append(h.Waits, waits.Wait{ID: w.ID, Type: "blocks", Title: w.Title, Status: w.Status,
@@ -418,6 +419,49 @@ func TestClosedMembersAreReadForAnEpicWithNoOpenMember(t *testing.T) {
 	}
 	if a, _ := r.Answer("tk-busy"); a.Rule != RuleMembers {
 		t.Errorf("Answer(tk-busy) = %+v, want members", a)
+	}
+}
+
+// A conversation its sitting stays in is the operator's move once its sitting
+// records a hand-back since the one its stay began with: its own ask, which
+// names what its stay waits on, and a bead that waits on it is stuck on it. With
+// its stay's own hand-back the latest, it stays.
+func TestAStayWithALaterHandBackIsTheOperatorsMove(t *testing.T) {
+	mark := handback.Stay{Gate: "tk-sg", At: "2026-12-30T10:00:00Z"}
+	sg := Bead{ID: "tk-sg", Title: "back when tk-s needs your review", Status: "open", IssueType: "gate",
+		AwaitType: gate.NeedsReview}
+	subject := Bead{ID: "tk-s", Title: "tk-s", Status: "open", IssueType: "task"}
+	for _, c := range []struct {
+		name  string
+		at    string
+		want  Answer
+		stuck bool
+	}{
+		{"the stay's own hand-back the latest", mark.At, Answer{Group: GroupQueued, Rule: RuleStaying,
+			Names: []Ref{{ID: "tk-sg", Title: sg.Title}}}, false},
+		{"a hand-back since the stay's", "2026-12-30T10:05:00Z", Answer{Group: GroupWaitingOnYou, Rule: RuleAsk,
+			Ask: AskConversation, Names: []Ref{{ID: "tk-sg", Title: sg.Title}}}, true},
+	} {
+		conv := Bead{ID: "tk-c", Title: "talk", Status: "open", IssueType: "task", Assignee: "gc-toolkit/gc-toolkit.tk-c",
+			Edges: []Edge{{ID: "tk-s", Type: "tracks"}}, Handback: handback.Handback{Text: "x", At: c.at, Stay: mark}}
+		work := Bead{ID: "tk-w", Title: "tk-w", Status: "open", IssueType: "task", Assignee: "gc-toolkit.mechanik"}
+		g := graphOf([]Bead{conv, subject, sg, work}, map[string][]string{"tk-c": {"tk-sg"}, "tk-w": {"tk-c"}})
+		for _, ids := range [][]string{{"tk-c"}, {"tk-c", "tk-s", "tk-sg", "tk-w"}} {
+			r, err := Read(ids, g)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if a, ok := r.Answer("tk-c"); !ok || !reflect.DeepEqual(a, c.want) {
+				t.Errorf("%s, reading %v: Answer = %+v, %v; want %+v", c.name, ids, a, ok, c.want)
+			}
+			if len(ids) == 1 {
+				continue
+			}
+			adv, ok := r.Advance("tk-w")
+			if got := ok && !adv.Advancing && adv.On == "tk-c"; got != c.stuck {
+				t.Errorf("%s: Advance(tk-w) = %+v, want stuck on tk-c %v", c.name, adv, c.stuck)
+			}
+		}
 	}
 }
 

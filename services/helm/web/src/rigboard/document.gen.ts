@@ -226,8 +226,8 @@ export interface Ref {
 }
 /**
  * Handback is a hand-back a converse sitting recorded on its conversation
- * (gc-helm.sh handback): the conversation, when the hand-back was recorded, and
- * its text, whole, as the sitting posted it.
+ * (gctk conversation handback): the conversation, when the hand-back was
+ * recorded, and its text, whole, as the sitting posted it.
  */
 export interface Handback {
   conversation: string;
