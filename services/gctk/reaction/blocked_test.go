@@ -18,7 +18,7 @@ import (
 func TestBlockedWaitsOnItsBlocker(t *testing.T) {
 	w := newWorld(t)
 	code, out, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "waits on the schema migration",
-		"--takeaway", "held: schema migration first", "--waiting-on", "tk-blk1", "--run", root)
+		"--takeaway", "held: schema migration first", "--waiting-on", "tk-blk1")
 	wantCode(t, code, 0, err, "(BLK) a blocked exit")
 	w.has("--release --waiting-on tk-blk1", "(BLK) the wait rides the release")
 	w.hasnt("--route", "(BLK) a held bead is not also routed")
@@ -30,12 +30,12 @@ func TestBlockedWaitsOnItsBlocker(t *testing.T) {
 	w.before("FIND tk-blk1 tk-sub", "TAKEAWAY", "(BLKHOLDS) before its first write")
 
 	w = newWorld(t)
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t")
 	wantCode(t, code, 2, err, "(BLK) blocked with no wait at all")
 	errHas(t, err, "prose about it holds nothing", "(BLK) the refusal says why")
 
 	w = newWorld(t)
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-sub", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-sub")
 	wantCode(t, code, 2, err, "(BLKSELF) a bead waiting on itself")
 }
 
@@ -46,7 +46,7 @@ func TestBlockedReadsWhatHoldsItsSubjectFirst(t *testing.T) {
 	w := newWorld(t)
 	w.store.BlockedErr = &gcbd.ReadError{Reason: "gc bd blocked exited 1: the store did not answer"}
 	code, _, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1",
-		"--then-route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+		"--then-route", "gc-toolkit/gc-toolkit.polecat")
 	wantCode(t, code, 4, err, "(BLKHOLDS) a holds read that does not answer")
 	errHas(t, err, "could not read what holds tk-sub", "(BLKHOLDS) saying so")
 	if got := w.writes(); len(got) != 0 {
@@ -55,7 +55,7 @@ func TestBlockedReadsWhatHoldsItsSubjectFirst(t *testing.T) {
 
 	w = newWorld(t)
 	w.store.Mark("tk-blk1")
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1")
 	wantCode(t, code, 4, err, "(BLKHOLDS) a wait the read could not answer for")
 	errHas(t, err, "could not read whether tk-sub's store holds tk-blk1", "(BLKHOLDS) saying so")
 	if err != nil && strings.Contains(err.Error(), "is not a bead tk-sub's store holds") {
@@ -70,7 +70,7 @@ func TestBlockedReadsWhatHoldsItsSubjectFirst(t *testing.T) {
 		b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "ra-elsewhere"})
 	})
 	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1",
-		"--then-route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+		"--then-route", "gc-toolkit/gc-toolkit.polecat")
 	wantCode(t, code, 4, err, "(BLKFOREIGN) a subject with a wait edge into another store")
 	errHas(t, err, "carries a wait edge into another store (ra-elsewhere (blocks)), which holds nothing", "(BLKFOREIGN) naming the edge")
 	errHas(t, err, "gc bd dep remove tk-sub ra-elsewhere", "(BLKFOREIGN) and its removal")
@@ -84,7 +84,7 @@ func TestBlockedReadsWhatHoldsItsSubjectFirst(t *testing.T) {
 // along files nothing and an emergency's P0 lands no more than the wait does.
 func TestBlockedRefusesAWaitItsStoreDoesNotHold(t *testing.T) {
 	w := newWorld(t)
-	code, _, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-gone", "--run", root)
+	code, _, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-gone")
 	wantCode(t, code, 2, err, "(BLKCROSS) a blocker its store does not hold")
 	w.has("FIND tk-gone tk-sub", "(BLKCROSS) the read of what holds the subject names it")
 	errHas(t, err, "is not a bead tk-sub's store holds", "(BLKCROSS) saying the store does not hold it")
@@ -94,7 +94,7 @@ func TestBlockedRefusesAWaitItsStoreDoesNotHold(t *testing.T) {
 	}
 
 	w = newWorld(t)
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-foreign", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-foreign")
 	wantCode(t, code, 2, err, "(BLKCROSS) a blocker its rig's store does not hold")
 	errHas(t, err, "--waiting-on rig other's store holds no bead ra-foreign", "(BLKCROSS) saying that store does not hold it")
 	if got := w.writes(); len(got) != 0 {
@@ -102,7 +102,7 @@ func TestBlockedRefusesAWaitItsStoreDoesNotHold(t *testing.T) {
 	}
 
 	w = newWorld(t)
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", "Migrate the seed schema", "--waiting-on", "ra-foreign", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", "Migrate the seed schema", "--waiting-on", "ra-foreign")
 	wantCode(t, code, 2, err, "(BLKCROSS) a --blocker beside a wait in another store")
 	if got := w.writes(); len(got) != 0 {
 		t.Errorf("(BLKCROSS) filed %q", got)
@@ -112,7 +112,7 @@ func TestBlockedRefusesAWaitItsStoreDoesNotHold(t *testing.T) {
 	w.subject(func(b *fake.Bead) { b.Edges = nil })
 	w.red()
 	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-foreign",
-		"--then-route", "gc-toolkit/gc-toolkit.polecat", "--emergency", "test-macos", "--run", root)
+		"--then-route", "gc-toolkit/gc-toolkit.polecat", "--emergency", "test-macos")
 	wantCode(t, code, 2, err, "(BLKCROSS) an emergency waiting on a bead in another store")
 	if reads := strings.Join(w.gh.Reads(), ","); !strings.Contains(reads, "HeadChecks") {
 		t.Errorf("(BLKCROSS) the claim was not checked: %s", reads)
@@ -129,7 +129,7 @@ func TestBlockedRefusesAWaitItsStoreDoesNotHold(t *testing.T) {
 func TestBlockedFilesItsMissingBlocker(t *testing.T) {
 	w := newWorld(t)
 	code, _, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "nothing tracks the migration yet",
-		"--takeaway", "held: the migration is now filed", "--blocker", "Migrate the seed schema", "--run", root)
+		"--takeaway", "held: the migration is now filed", "--blocker", "Migrate the seed schema")
 	wantCode(t, code, 0, err, "(BLKNEW) a wait that is not a bead yet")
 	creates := w.store.Creates()
 	if len(creates) != 1 || creates[0].Title != "Migrate the seed schema" || !strings.Contains(strings.Join(creates[0].Args, " "), "--deps blocks:tk-sub") ||
@@ -147,7 +147,7 @@ func TestBlockedFilesItsMissingBlocker(t *testing.T) {
 	}
 
 	w = newWorld(t)
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", strings.Repeat("x", 501), "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", strings.Repeat("x", 501))
 	wantCode(t, code, 2, err, "(BLKNEW) a blocker title past 500 bytes")
 	errHas(t, err, "cap is 500", "(BLKNEW) by its actual cause")
 }
@@ -174,10 +174,10 @@ func (s *lossyStore) Create(title string, args ...string) (string, error) {
 func TestBlockedReusesTheBlockerAnEarlierRunFiled(t *testing.T) {
 	w := newWorld(t)
 	w.takeawayFails = true
-	code, _, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", "Migrate the seed schema", "--run", root)
+	code, _, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", "Migrate the seed schema")
 	wantCode(t, code, 4, err, "(BLKRETRY) an exit whose release fails after the blocker is filed")
 	w.takeawayFails = false
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", "Migrate the seed schema", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", "Migrate the seed schema")
 	wantCode(t, code, 0, err, "(BLKRETRY) the same exit run again")
 	if n := len(w.store.Creates()); n != 1 {
 		t.Errorf("(BLKRETRY) %d creates across both runs, want 1", n)
@@ -190,12 +190,12 @@ func TestBlockedReusesTheBlockerAnEarlierRunFiled(t *testing.T) {
 	w = newWorld(t)
 	lossy := &lossyStore{Store: w.store, lose: true}
 	w.r.Ledger = ledger.New(lossy)
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", "Migrate the seed schema", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", "Migrate the seed schema")
 	wantCode(t, code, 4, err, "(BLKLOST) a create that named no bead")
 	errHas(t, err, "either both landed or neither did", "(BLKLOST) saying the bead and the wait land together")
 	w.hasnt("TAKEAWAY", "(BLKLOST) before the release")
 	lossy.lose = false
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", "Migrate the seed schema", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", "Migrate the seed schema")
 	wantCode(t, code, 0, err, "(BLKLOST) the same exit run again")
 	if n := len(w.store.Creates()); n != 1 {
 		t.Errorf("(BLKLOST) %d creates, want the one that landed", n)
@@ -207,12 +207,12 @@ func TestBlockedReusesTheBlockerAnEarlierRunFiled(t *testing.T) {
 	w.subject(func(b *fake.Bead) {
 		b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "tk-already", Title: "Migrate the seed schema", Status: "open"})
 	})
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "same cause", "--takeaway", "held: same migration", "--blocker", "Migrate the seed schema", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "same cause", "--takeaway", "held: same migration", "--blocker", "Migrate the seed schema")
 	wantCode(t, code, 0, err, "(BLKREUSE) a blocker the subject already waits on")
 	w.hasnt("CREATE", "(BLKREUSE) no second bead is filed")
 	w.has("--waiting-on tk-already", "(BLKREUSE) it waits on the one filed")
 	w.saidHas("already tk-sub's pending wait tk-already", "(BLKREUSE) and says so")
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", "Migrate the seed data", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", "Migrate the seed data")
 	wantCode(t, code, 0, err, "(BLKREUSE) a blocker under another title")
 	if c := w.store.Creates(); len(c) != 1 || c[0].Title != "Migrate the seed data" {
 		t.Errorf("(BLKREUSE) a pending wait under another title was taken for this blocker: %+v", c)
@@ -223,7 +223,7 @@ func TestBlockedReusesTheBlockerAnEarlierRunFiled(t *testing.T) {
 	w.subject(func(b *fake.Bead) {
 		b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeWaitsFor, ID: "tk-g9", Title: "Migrate the seed schema", Status: "open"})
 	})
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", "Migrate the seed schema", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", "Migrate the seed schema")
 	wantCode(t, code, 0, err, "(BLKREUSE) a wait of another edge type")
 	if c := w.store.Creates(); len(c) != 1 {
 		t.Errorf("(BLKREUSE) a waits-for wait was taken for the blocker: %+v", c)
@@ -240,7 +240,7 @@ func TestBlockedReusesTheBlockerAnEarlierRunFiled(t *testing.T) {
 func TestBlockedArmsItsDispatchLast(t *testing.T) {
 	w := newWorld(t)
 	code, _, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1",
-		"--then-route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+		"--then-route", "gc-toolkit/gc-toolkit.polecat")
 	wantCode(t, code, 0, err, "(BLKARM) a blocked exit with --then-route")
 	if a := w.lines("ARM "); len(a) != 1 || a[0] != "ARM tk-sub --target gc-toolkit/gc-toolkit.polecat" {
 		t.Errorf("(BLKARM) the arm was %q, want a plain arm on the target's default", a)
@@ -251,7 +251,7 @@ func TestBlockedArmsItsDispatchLast(t *testing.T) {
 	w = newWorld(t)
 	w.takeawayFails = true
 	code, out, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1",
-		"--then-route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+		"--then-route", "gc-toolkit/gc-toolkit.polecat")
 	wantCode(t, code, 4, err, "(BLKEDGE) a wait edge takeaway could not write")
 	w.hasnt("ARM ", "(BLKEDGE) nothing is armed on a wait that does not exist")
 	if out != "" {
@@ -261,7 +261,7 @@ func TestBlockedArmsItsDispatchLast(t *testing.T) {
 	w = newWorld(t)
 	w.armErr = errors.New("tk-sub is dispatched already (fake refusal)")
 	code, out, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1",
-		"--then-route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+		"--then-route", "gc-toolkit/gc-toolkit.polecat")
 	wantCode(t, code, 4, err, "(BLKARMFAIL) an arm that did not land")
 	errHas(t, err, "nothing would route tk-sub once the wait lifts", "(BLKARMFAIL) saying what it costs")
 	errHas(t, err, "dispatched already (fake refusal)", "(BLKARMFAIL) carrying the arm's cause")
@@ -271,13 +271,13 @@ func TestBlockedArmsItsDispatchLast(t *testing.T) {
 	}
 	w.armErr = nil
 	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1",
-		"--then-route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+		"--then-route", "gc-toolkit/gc-toolkit.polecat")
 	wantCode(t, code, 0, err, "(BLKARMFAIL) the re-run after a failed arm")
 
 	w = newWorld(t)
 	w.rt.Roster[0].Suspended = true
 	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1",
-		"--then-route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+		"--then-route", "gc-toolkit/gc-toolkit.polecat")
 	wantCode(t, code, 0, err, "(BLKROUTE) --then-route to a pool that does not run")
 	w.has("ARM tk-sub --target gc-toolkit/gc-toolkit.polecat", "(BLKROUTE) the dispatch is armed for it all the same")
 	if slices.Contains(w.rt.Reads(), "roster") {
@@ -286,14 +286,14 @@ func TestBlockedArmsItsDispatchLast(t *testing.T) {
 
 	w = newWorld(t)
 	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1",
-		"--then-route", "gc-toolkit/gc-toolkit.nosuchpool", "--run", root)
+		"--then-route", "gc-toolkit/gc-toolkit.nosuchpool")
 	wantCode(t, code, 4, err, "(BLKBADROUTE) a --then-route the arm refuses")
 	w.before("TAKEAWAY tk-sub t --by proactive --release --waiting-on tk-blk1", "ARM tk-sub --target gc-toolkit/gc-toolkit.nosuchpool", "(BLKBADROUTE) the release writes the wait before the arm")
 	errHas(t, err, "default formula could not be read (no agent in the city's config answers to gc-toolkit/gc-toolkit.nosuchpool)", "(BLKBADROUTE) giving the arm's reason")
 	errHas(t, err, "The headline, the release and the hold stand", "(BLKBADROUTE) saying what landed")
 	errHas(t, err, "run this exit again with --then-route naming one it configures", "(BLKBADROUTE) and what to do")
 	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1",
-		"--then-route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+		"--then-route", "gc-toolkit/gc-toolkit.polecat")
 	wantCode(t, code, 0, err, "(BLKBADROUTE) the exit run again with a pool the city configures")
 	w.has("ARM tk-sub --target gc-toolkit/gc-toolkit.polecat", "(BLKBADROUTE) arms the dispatch there")
 }
@@ -320,7 +320,7 @@ func TestBlockedHandsTheBeadToItsAgent(t *testing.T) {
 		for name, world := range map[string]func(*testing.T) *world{"waiting": waitingWorld, "blocker closed": blockerClosed} {
 			w := world(t)
 			code, out, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "the change waits on the order",
-				"--takeaway", "held: the change waits on the order", "--waiting-on", "tk-blk1", "--then-assign", agent, "--run", root)
+				"--takeaway", "held: the change waits on the order", "--waiting-on", "tk-blk1", "--then-assign", agent)
 			wantCode(t, code, 0, err, "(BLKASSIGN) a blocked exit handed to "+agent+", "+name)
 			if out != "tk-sub disposed as blocked (tk-blk1)" {
 				t.Errorf("(BLKASSIGN) the exit reported %q", out)
@@ -340,7 +340,7 @@ func TestBlockedHandsTheBeadToItsAgent(t *testing.T) {
 
 	w := newWorld(t)
 	w.armErr = errors.New("the store did not answer")
-	code, _, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1", "--then-assign", "gc-toolkit.mechanik", "--run", root)
+	code, _, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1", "--then-assign", "gc-toolkit.mechanik")
 	wantCode(t, code, 4, err, "(HANDOFFFAIL) a --then-assign whose arm did not land")
 	errHas(t, err, "its hand-off to gc-toolkit.mechanik for when its wait lifts was not armed", "(HANDOFFFAIL) naming the hand-off")
 

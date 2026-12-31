@@ -21,30 +21,19 @@ the topic yourself and name no other rig or its beads:
 
 ```bash
 TOPIC="<topic>"
-# >>> control-char-scrub
-# A raw C0 byte inside a JSON string aborts jq on the whole payload, so every
-# C0 byte (U+0000-U+001F) is scrubbed before jq, LF included. DEL and bytes
-# above 0x1F pass through raw, which JSON permits; the output feeds jq, so
-# dropping a structural LF or TAB just minifies.
-scrub() { tr -d '\000-\037'; }
-# <<< control-char-scrub
-PR=$(gc bd show "$SUBJECT" --json | grep -av '^gc bd:' | scrub \
-  | jq -er 'if type == "array" and length == 1 then .[0].metadata.pr_number // "" | tostring else error("not one bead") end') \
-  || { echo "$SUBJECT did not read, so whether it has a pull request is unknown; nothing is titled" >&2; exit 1; }
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" session title --subject "$SUBJECT" --pr "$PR" --topic "$TOPIC"
+"$GCTK" session title --subject "$SUBJECT" --topic "$TOPIC"
 gc bd update "$CONVERSATION" --title "$TOPIC" \
   && "$CONV/pr-sitting-comment.sh" post --sitting "$CONVERSATION"
 ```
 
-When the subject does not read, the block stops before it titles anything,
-because a subject it could not read may still have a PR: run the block again.
-Otherwise, run it again with a new topic only when your focus moves to a
-different topic. A re-run also shows a PR opened since. The comment is best
-effort and posts nothing when the subject has no PR. When the visit ends, the
-comment adds the conclusion and the actions recorded on the conversation.
+When gctk says the subject did not read, run the block again. Otherwise, run
+it again with a new topic only when your focus moves to a different topic. A
+re-run also shows a PR opened since. The comment is best effort and posts
+nothing when the subject has no PR. When the visit ends, the comment adds the
+conclusion and the actions recorded on the conversation.
 
 ## Prime
 

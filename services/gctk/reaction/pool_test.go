@@ -73,7 +73,7 @@ func TestTheOriginNamesAGitHubRepository(t *testing.T) {
 func TestTheRigsPoolsAreTheOnesTheRosterNames(t *testing.T) {
 	w := newWorld(t)
 	w.rebind("kit")
-	code, out, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--run", root)
+	code, out, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t")
 	wantCode(t, code, 0, err, "(POOL-BINDING) an actionable exit in a city that imports the pack as kit")
 	w.has("--route gc-toolkit/kit.polecat", "(POOL-BINDING) routes to the rig's polecat pool under that key")
 	if out != "tk-sub disposed as actionable (gc-toolkit/kit.polecat)" {
@@ -82,7 +82,7 @@ func TestTheRigsPoolsAreTheOnesTheRosterNames(t *testing.T) {
 
 	w = newWorld(t)
 	w.rebind("kit")
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t")
 	wantCode(t, code, 0, err, "(POOL-BINDING) a close exit there")
 	w.has("SLING gc-toolkit/kit.polecat tk-sub --on mol-validate-close --rig gc-toolkit", "(POOL-BINDING) slings the closer to that pool")
 
@@ -114,7 +114,7 @@ func TestARigWithNoOnePoolGetsNoRoute(t *testing.T) {
 	} {
 		w := newWorld(t)
 		c.edit(w, "polecat")
-		code, _, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--run", root)
+		code, _, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t")
 		wantCode(t, code, 2, err, "(POOL-NONE) "+name+": an actionable exit with no --route")
 		errHas(t, err, strings.ReplaceAll(c.why, "{t}", "polecat"), "(POOL-NONE) "+name+": the refusal says why")
 		errHas(t, err, "pass --route <rig>/<agent>", "(POOL-NONE) "+name+": and names the remedy")

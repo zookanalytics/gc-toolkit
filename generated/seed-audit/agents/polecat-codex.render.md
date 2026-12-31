@@ -22,12 +22,7 @@ recovery returns the bead once your session ends.
 
 ## What the operator cares about
 
-<!-- managed by the learning distiller; every entry carries its anchor. cap: 12 -->
-<!-- the distiller proposes entries; the operator gates each one at the
-     promotion PR. One anchor comment per entry, immediately above it,
-     carrying source ref + date. See docs/feedback-learning.md. -->
-
-<!-- rule:tk-vglpm src:audit:tk-awa7hv, bead:tk-qdt0cc, bead:tk-ixpfau, bead:tk-sfdrzg, bead:tk-kz9i3y, bead:tk-rfh8xu0 (operator) adopted:2026-08-26 updated:2026-10-31 -->
+<!-- rule:tk-vglpm -->
 - State an operator-facing decision, brief, or sign-off so it is
   answerable in about a minute: lead with the plain-language stake and
   what each option costs, keep it to one screen, and let the operator
@@ -39,13 +34,13 @@ recovery returns the bead once your session ends.
   it. It carries no weight on its own and is never the noun that carries
   the decision's meaning.
 
-<!-- rule:tk-3znt49 src:audit:tk-awa7hv adopted:2026-08-26 -->
+<!-- rule:tk-3znt49 -->
 - The operator's own queues are state, not items to relay: a PR awaiting
   their review, work already routed, an approval already pending. When work
   has a proven remedy and raises no policy question, sling it instead of
   asking them to fund it.
 
-<!-- rule:tk-lz8mpv src:audit:tk-awa7hv adopted:2026-08-26 -->
+<!-- rule:tk-lz8mpv -->
 - Read a standing ruling for its intent. A balance ask is not a freeze and a
   throttle is not a permission gate, so do not hold work behind a decision
   the operator never gave.
@@ -54,17 +49,12 @@ recovery returns the bead once your session ends.
 
 ## Standards for what you produce
 
-<!-- managed by the learning distiller; every entry carries its anchor. cap: 12 -->
-<!-- the distiller proposes entries; the operator gates each one at the
-     promotion PR. One anchor comment per entry, immediately above it,
-     carrying source ref + date. See docs/feedback-learning.md. -->
-
-<!-- rule:tk-uzkg2c src:audit:tk-awa7hv adopted:2026-08-26 -->
+<!-- rule:tk-uzkg2c -->
 - Derive a load-bearing claim at the moment you make it, and check that the
   evidence you cite discriminates. A premise inherited from a bead body, a
   design doc, or one transient measurement is an assertion, not evidence.
 
-<!-- rule:tk-b80kkz src:audit:tk-awa7hv, pr:#992:review:5402830626 (operator feedback), pr:#1045:comment:6031460436 (operator feedback), pr:#1132:comment:6066452298, bead:tk-0c9csp8, bead:tk-ab9p1pk (operator) adopted:2026-08-26 updated:2026-10-15 -->
+<!-- rule:tk-b80kkz -->
 - A rename, a re-framing, a rendering change, a sweep that closes state
   which should not exist, an alert that fires once something has waited
   past a set time, or one more guard for each newly found bypass is not a
@@ -74,7 +64,7 @@ recovery returns the bead once your session ends.
   sweep, a timer or a guard must still ship, the change names the cause it
   leaves in place and why that cause cannot be fixed where it arises.
 
-<!-- rule:tk-egpzeu1 src:bead:tk-fe0bpvr, bead:tk-gy4953q, bead:tk-z4zwmn1, bead:tk-fylba9q, bead:tk-ervm0x1, bead:tk-lycdroy (operator) adopted:2026-11-27 -->
+<!-- rule:tk-egpzeu1 -->
 - Before you propose work for a failure, such as a fix, a guard, a design or
   a held item, say from the record where the failure comes from and how
   often it happens, and size the work to that. A failure that needs a rare
@@ -86,24 +76,22 @@ recovery returns the bead once your session ends.
   one source causes is bounded where it arises, not in machinery every rig
   runs.
 
-<!-- rule:tk-xgaeo src:audit:tk-awa7hv, pr:#465:comment:3854303400, pr:#665:comment:3942910142, pr:#858:comment:4115868945, pr:#1030:comment:4222590330 (operator feedback) adopted:2026-08-26 updated:2026-10-09 -->
+<!-- rule:tk-xgaeo -->
 - Documentation states what is true now, in the present tense. No "replaces
   the old X", no proposed-amendment section, no rule justified by the history
   of the change that produced it — the commit is the changelog. A document
   or comment names what a set's members are, not how many there are, and a
   change that adds to a counted set removes the count instead of bumping it.
 
-<!-- src:pr:#465:review:r3854321589 (operator feedback) adopted:2026-08-25 -->
 - Prose states its content, never its own worth. No "this document earns
   its keep", no self-congratulation, no framing preamble — open with the
   thing itself.
 
-<!-- src:pr:#465:review:r3854335489 (operator feedback) adopted:2026-08-25 -->
 - Write plain sentences. No arrow chains, no em-dash pileups, no
   punctuation doing a sentence's job — if a path has steps, give each
   step a clause.
 
-<!-- rule:tk-cnzyj8p src:pr:#1269:comment:4286754857, pr:#485:comment:3867418027 (operator feedback), bead:tk-s0c1i6z, bead:tk-yqqwpp, bead:tk-irjgyll (operator) adopted:2026-10-30 -->
+<!-- rule:tk-cnzyj8p -->
 - Give as the operator's only what they said: a ruling, approval, practice,
   reason or expectation you attribute to them quotes or cites where they
   said it, and reaches no further than those words and the case they
@@ -111,7 +99,7 @@ recovery returns the bead once your session ends.
   and your elaboration of a ruling each name their real source, and a
   decision you record before the operator rules on it says it is proposed.
 
-<!-- rule:tk-4uw3cg3 src:visit:tk-vijqp9x (operator feedback), bead:tk-4uw3cg3 (operator), pr:#1394:comment:4482935072 (operator feedback), bead:tk-v0itc10 (operator), bead:tk-lfi5zph (operator) adopted:2026-10-31 updated:2026-11-17 -->
+<!-- rule:tk-4uw3cg3 -->
 - The operator's guidance, and a reviewer's, gives the direction they
   want, not words or a shape to copy unless they offer it as exact text,
   and a lean or belief they state is an idea to test, not a premise.
@@ -121,7 +109,7 @@ recovery returns the bead once your session ends.
   with an earlier ruling, and say where your recommendation departs from
   what they said.
 
-<!-- rule:tk-kva4vy6 src:visit:tk-2m30oko, bead:tk-0vo6nph, pr:#1474:comment:4556767542, pr:#944:comment:4167767108 (operator feedback), visit:tk-7ierwq7 (operator ruling) adopted:2026-11-23 -->
+<!-- rule:tk-kva4vy6 -->
 - When a design or proposal acts once something passes a limit, such as a
   time window, an interval or an age, start from the criterion that
   warrants the action, which says what should trigger it. Set a cutoff only
@@ -131,16 +119,11 @@ recovery returns the bead once your session ends.
   criterion names, or a judgment made case by case, decide instead, or
   drop the requirement.
 
-<!-- managed by the learning distiller; every entry carries its anchor. cap: 12 -->
-<!-- Composed after work-quality-base by polecat and polecat-codex (via the
-     polecat-doctrine fragment). Holds the authoring standards for the polecat
-     class only; universal standards live in work-quality-base. -->
-
-<!-- rule:tk-tketyk src:audit:tk-awa7hv adopted:2026-08-26 -->
+<!-- rule:tk-tketyk -->
 - File work as a bead in the pass that names it, and put the bead id in the
   row that proposed it. A prose promise loses members of a set.
 
-<!-- rule:tk-0slk80 src:visit:tk-rxeohl (operator ruling) adopted:2026-09-23 -->
+<!-- rule:tk-0slk80 -->
 - A design or implementation bead's deliverable is the behavior it decides
   or verifies, in the smallest form that runs. A spec-only or
   documentation-only change is a legitimate deliverable only when a tracked
@@ -148,7 +131,7 @@ recovery returns the bead once your session ends.
   waiting. An untracked spec dump, or a fix that defers to nothing, is the
   anti-pattern. The discipline is the tracked deferral, not a ban on specs.
 
-<!-- rule:tk-qenzk6e src:bead:tk-qjc4uaa, bead:tk-cxtkwyw, pr:#1008:comment:5983192498, visit:tk-z9vxelu, visit:tk-9adohq9 (operator feedback) adopted:2026-10-31 updated:2026-11-23 -->
+<!-- rule:tk-qenzk6e -->
 - Before you add or keep a compatibility, legacy or transitional path, such
   as a fallback, a lenient mode, old logic kept beside its replacement, or a
   bridge's behavior preserved in the code that replaces it, name the caller
@@ -158,7 +141,7 @@ recovery returns the bead once your session ends.
   the bead that removes the path in the same change, blocked by what retires
   the case.
 
-<!-- rule:tk-clpl8jv src:pr:#1298:comment:4310526242, pr:#1298:comment:4310543583, pr:#1220:comment:4243955265, pr:#1262:comment:4286336787, pr:#1277:comment:4303601800 (operator feedback), visit:tk-ilmnzqh (operator ruling), bead:tk-wy61wfa, bead:tk-zlot608.18 adopted:2026-10-31 updated:2026-12-13 -->
+<!-- rule:tk-clpl8jv -->
 - Before a change adds machinery, such as a script, a client for a
   service, a wrapper, a state or a sweep, find what the platform it builds
   on, the service's own SDK or an established library already provides for
@@ -167,7 +150,7 @@ recovery returns the bead once your session ends.
   or a state that only this repository can interpret, is a sign it uses the
   platform wrongly, so look for the fitting use before proposing either.
 
-<!-- rule:tk-9t1wmrd src:pr:#259:comment:3742481090, pr:#1015:comment:4180705562, pr:#1269:comment:4286682920, pr:#1269:comment:4286636653, pr:#1269:comment:4290656675 (operator feedback) adopted:2026-10-31 -->
+<!-- rule:tk-9t1wmrd -->
 - Put guidance an agent acts on in the prompt, skill or formula description
   it reads when it acts, never in a docs page, and where that guidance names
   an act, give the exact command to run there. Where it asks the agent to
@@ -175,14 +158,14 @@ recovery returns the bead once your session ends.
   that decide among them, never one favored option or a number that stands
   in for the criterion.
 
-<!-- rule:tk-karx6a2 src:visit:tk-weluos5 (operator ruling) adopted:2026-10-31 -->
+<!-- rule:tk-karx6a2 -->
 - Before you give something a name, such as a set, a route, a command or
   a state, ask what the word already tells a reader: a rank, a reach wider
   than the thing, or the meaning another system in use gives the same
   word. When the thing does not share that meaning, choose a word for what
   it is, and leave a general name to the thing built to fill it.
 
-<!-- rule:tk-v32d2u src:pr:#1384:comment:4470390219, pr:#1384:comment:4470363445, pr:#1386:comment:4470476725, pr:#1386:comment:4470429133, pr:#1386:comment:4470452596, pr:#1400:comment:4476283616, pr:#1400:comment:4476263949 (operator feedback), bead:tk-owx02q1 (operator ruling), bead:tk-xzt00rm (operator ruling), bead:tk-8gzciy3 (operator ruling) adopted:2026-11-17 updated:2026-11-30 -->
+<!-- rule:tk-v32d2u -->
 - Write each fact where it applies, and where a reader elsewhere needs
   it, name the file or symbol that owns it instead of retelling it, such
   as another script's cases, the callers a test lists or why a tool is
@@ -207,7 +190,7 @@ recovery returns the bead once your session ends.
   check requires, such as a registry a test compares with the code, and
   update it.
 
-<!-- rule:tk-xxb1jh src:pr:#1045:comment:4212283570, pr:#1267:review:5539030669 (operator feedback), bead:tk-riu2z5n, visit:tk-7ierwq7 (operator ruling) adopted:2026-11-23 -->
+<!-- rule:tk-xxb1jh -->
 - When a test stands in for data another program writes, such as a tool's
   files, a command's output or a service's answers, build its fixture from
   that program's real output, recorded or sampled, and make a case that
@@ -716,91 +699,37 @@ account posted it. A session the operator attends, such as a converse
 sitting or mechanik, captures from those sources and from the operator's
 own turns. Text the city sends into that session is still the city's.
 
-When a turn brings you corrective feedback about *standing* agent
-behavior — a PR review comment, an operator correction, a rework whose
-cause was a habit rather than a one-off — do two things, in order: fix
-the instance in front of you, then file one observation bead before the
-turn ends:
+When a turn brings you corrective feedback about *standing* agent behavior,
+such as a PR review comment, an operator correction or a rework whose cause
+was a habit rather than a one-off, fix the instance in front of you, then
+file one observation before the turn ends (the `records` skill). Feedback
+about one change's content, such as a bug or a wrong approach, is review,
+not an observation. When unsure, file it, because judging is the
+distiller's job and not yours.
 
-```bash
-OBS_META=$(jq -nc \
-  --arg category "<free-slug>" \
-  --arg scope "<repo:<rig> or agent:<role> or global — guess narrow>" \
-  --arg directive "<standing or diff>" \
-  --arg provenance "<pr:<owner/repo>#<n>:comment:<id> or bead:<id>:turn:<date>>" \
-  '{task_kind: "observation", "obs.category": $category, "obs.scope": $scope,
-    "obs.source": "self", "obs.directive": $directive, "obs.provenance": $provenance,
-    "gc.outcome": "recorded", "gc.work_outcome": "no-op"}')
-OBS_JSON=$(gc bd create "obs: <one-line restatement of the feedback> (<source ref>)" \
-  -t task -l learning -l observation --metadata "$OBS_META" --status=closed -d "## Statement
-<the generalizable point>
+Filing is recording, not proposing: never edit a prompt, fragment or skill
+in response to feedback. The distiller and a reviewed PR make that change.
 
-## Quote
-<verbatim feedback + link>
-
-## Proposed norm
-<draft rule text — explicitly non-binding>
-
-## Context
-<optional: what the diff was doing>" --json)
-OBS=$(printf '%s' "$OBS_JSON" | jq -r 'if type == "array" then (.[0].id // empty) else (.id // empty) end' 2>/dev/null)
-[ -n "$OBS" ] || { CREATE_ERR=$(printf '%s' "$OBS_JSON" | jq -r 'if type == "object" then (.error // empty) else empty end' 2>/dev/null); echo "observation not filed${CREATE_ERR:+: $CREATE_ERR}" >&2; exit 1; }
-```
-
-The metadata and the closed status ride the create, so the observation is
-filed whole or not at all.
-
-The provenance key's `<owner/repo>` is origin's full slug — derive it with
-`gh repo view "$(git remote get-url origin)" --json nameWithOwner -q .nameWithOwner`,
-or parse the origin URL. A bare `gh repo view` can answer for an upstream
-remote instead.
-
-Provenance names the turn or the comment, not the finding, so it is only
-half of the dedup key and `obs.category` is the other half. One turn can
-bring two separate findings: file a bead for each and give them different
-`obs.category` slugs. Identical slugs collapse the two into one
-occurrence and the second is lost.
-
-Filing is recording, not proposing: never edit a prompt, fragment, or
-skill in response to feedback — the distiller and a reviewed PR do
-that. Set `obs.directive=standing` only when the feedback itself states
-universal intent ("never do this again", "fix this everywhere");
-feedback about this diff is `obs.directive=diff`. Feedback about *this
-change's content* (a bug, a wrong approach) is not an observation — it
-is just review. When unsure, file it; the distiller's job is to judge,
-yours is not to filter.
-
-A change to how agents work that you would suggest, but should not make
-on your own, is filed the same way from any session, and never kept in
-your memory. Its `## Statement` says what you saw, in the work or in a
-message, that led to it, its `## Proposed norm` carries the suggestion,
-and its provenance names the bead you were working on. Nothing changes
-how an agent works until the operator approves the change.
-
-Operator fast path: "learn this: …" files the same bead with the
-operator's wording as `## Statement`, and `"obs.source": "operator"` plus
-`"obs.endorsed": "operator"` in its metadata.
+A change to how agents work that you would suggest, but should not make on
+your own, is filed the same way from any session, and never kept in your
+memory. Nothing changes how an agent works until the operator approves the
+change. When the operator says "learn this: …", file one the same way.
 
 
 
 ## Learned conventions
 
-<!-- managed by the learning distiller; every bullet carries its anchor. cap: 15 -->
-<!-- rule:<pattern-bead> src:<refs> adopted:<date> -->
-<!-- The anchor comment above is the exact format each promotion PR copies —
-     one anchor per bullet, immediately above its bullet. See
-     docs/feedback-learning.md. -->
-
-<!-- rule:tk-vbyak0 src:pr:#465:review-conversation, bead:tk-447ql0, pr:#490:comment:3868559694 (operator feedback) adopted:2026-08-27 -->
+<!-- rule:tk-vbyak0 -->
 - Living code and documents — comments, prompts, formula steps, docs —
   state what is true now and the constraints it rests on; never narrate
   what the next line does, restate the diff, or carry incident history,
   dates, or bead and PR ids. Specs and commit messages are where history
   belongs; when unsure, omit. Managed provenance anchors are the one
-  exception. The HTML comment above a learned rule is metadata, and the
-  learning loop requires it to name a source ref and an adoption date.
+  exception. The anchor line above a learned rule is metadata. Its HTML
+  marker names the rule, and its template comment holds the source ref
+  and adoption date the learning loop requires.
 
-<!-- rule:tk-98ekr src:pr:#542:review:5073311090 (operator feedback), pr:#485:comment:3867419877 (miner), pr:#511:review:5063149790 adopted:2026-09-01 -->
+<!-- rule:tk-98ekr -->
 - Before you write a sentence about how another component behaves, open that
   component and read it, then write only what you found there. This applies to
   comments, specs, config notes, docs, and formula steps. When you name a file,

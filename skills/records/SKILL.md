@@ -115,11 +115,10 @@ writes is the one that comes with stopping work already sent (the work skill).
 When someone corrects how agents behave as a standing matter, such as the
 operator correcting you, a PR review or comment, or a rework whose cause was a
 habit rather than a one-off, fix the instance in front of you first. Then file
-one observation before the turn ends, by
-`references/file-feedback-observations.template.md` in this skill's directory:
-it says which turns carry feedback, gives the one `gc bd create` call that
-files the observation with every field, and says how to set its provenance,
-category and directive.
+one observation before the turn ends, by `references/file-an-observation.md` in
+this skill's directory: it gives the one `gc bd create` call that files the
+observation with every field, and says how to set its provenance, category and
+directive.
 
 A change to how agents work that you would suggest but should not make on your
 own is an observation too, filed the same way and kept out of your memory.

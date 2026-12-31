@@ -11,15 +11,14 @@ import (
 
 // gateMessage is the message of the gate a ruling or a recommend files: the
 // question the reaction wrote, its title on the first line, then who filed it,
-// naming the run that filed it, which a re-offered reaction's check passes
-// over, and on a recommend the formula Accept runs, so the gate's brief changes
-// whenever its action does. Who filed it comes last, so the start of the text
-// the board shows beneath the title is the question's own.
-func gateMessage(d *Dispose) string {
+// naming run, the run that filed it, which a re-offered reaction's check
+// passes over, and on a recommend the formula Accept runs, so the gate's brief
+// changes whenever its action does. Who filed it comes last, so the start of
+// the text the board shows beneath the title is the question's own.
+func gateMessage(d *Dispose, run string) string {
 	title, body := questionParts(d.Question)
-	run := ""
-	if d.Run != "" {
-		run = ", run " + d.Run
+	if run != "" {
+		run = ", run " + run
 	}
 	reco := ""
 	if d.Disposition == Recommend {
@@ -45,12 +44,11 @@ func questionParts(question string) (title, body string) {
 }
 
 // reasonNote is the reason for a ruling or a recommend as the subject's notes
-// carry it, under a heading that names the exit, the run and when, since the
-// gate's message is the question alone.
-func reasonNote(d *Dispose, at string) string {
-	run := ""
-	if d.Run != "" {
-		run = ", run " + d.Run
+// carry it, under a heading that names the exit, run, the run that filed it,
+// and when, since the gate's message is the question alone.
+func reasonNote(d *Dispose, run, at string) string {
+	if run != "" {
+		run = ", run " + run
 	}
 	return "## Why this exit (first reaction, " + d.Disposition + run + ", " + at + ")\n" + d.Reason
 }
@@ -122,10 +120,11 @@ var beadID = regexp.MustCompile(`^[A-Za-z0-9]+-[A-Za-z0-9._-]+$`)
 // gate per subject and key, so a re-run finds the gate an earlier run filed
 // rather than filing a second. The reason for the exit lands in the subject's
 // notes before a gate is filed, and a gate that already asks this question had
-// its reason noted by the run that filed it. It returns the gate's id.
-func (r *Reactions) fileGate(d *Dispose) (string, error) {
+// its reason noted by the run that filed it. run is the reaction's run, which
+// the message and the reason name. It returns the gate's id.
+func (r *Reactions) fileGate(d *Dispose, run string) (string, error) {
 	title, _ := questionParts(d.Question)
-	message := gateMessage(d)
+	message := gateMessage(d, run)
 	gates, err := r.openGates(d.Bead, GateKey)
 	if err != nil {
 		return "", fmt.Errorf("could not read the human gates of %s (%v), so whether a first-reaction gate already asks is unknown; nothing was filed. Clear the cause and re-run this command", d.Bead, err)
@@ -138,7 +137,7 @@ func (r *Reactions) fileGate(d *Dispose) (string, error) {
 	}
 	if len(gates) == 0 || superseded {
 		w := r.Ledger.Write(d.Bead)
-		w.Note(reasonNote(d, r.stamp()))
+		w.Note(reasonNote(d, run, r.stamp()))
 		if err := r.Ledger.Commit(w); err != nil {
 			return "", fmt.Errorf("could not append the reason for this exit to %s's notes (%v), so no gate was filed. Clear the cause and re-run this command", d.Bead, err)
 		}

@@ -15,7 +15,7 @@ import (
 // now (CLOSEFAR).
 func TestACloseOnABeadInAnotherStoreWaitsByTheDependency(t *testing.T) {
 	w := newWorld(t)
-	code, out, err := w.dispose("tk-sub", "--disposition", "close", "--reason", "the far fix retires this code", "--takeaway", "t", "--waiting-on", "ra-far", "--run", root)
+	code, out, err := w.dispose("tk-sub", "--disposition", "close", "--reason", "the far fix retires this code", "--takeaway", "t", "--waiting-on", "ra-far")
 	wantCode(t, code, 0, err, "(CLOSEFAR) a close waiting on a bead in another store")
 	w.has("DEP-ADD tk-sub external:other:ra-far --type blocks", "(CLOSEFAR) the dependency")
 	w.has("OTHER SHIP ra-far ra-far", "(CLOSEFAR) the provides label on the far bead")
@@ -36,7 +36,7 @@ func TestACloseOnABeadInAnotherStoreWaitsByTheDependency(t *testing.T) {
 func TestACloseOnABeadInAnotherStoreThatClosedSlingsTheCloserNow(t *testing.T) {
 	w := newWorld(t)
 	w.other.Put(fake.Bead{ID: "ra-far", Title: "far work", Status: "closed", IssueType: "task"})
-	code, _, err := w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-far", "--run", root)
+	code, _, err := w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-far")
 	wantCode(t, code, 0, err, "(CLOSEFARLANDED) a close on a far bead that closed")
 	w.hasnt("DEP-ADD", "(CLOSEFARLANDED) no dependency")
 	w.hasnt("ARM ", "(CLOSEFARLANDED) no closer armed")
@@ -50,7 +50,7 @@ func TestACloseOnABeadInAnotherStoreThatClosedSlingsTheCloserNow(t *testing.T) {
 // arms the closer (CLOSEFARAGAIN).
 func TestACloseOnABeadInAnotherStoreRunAgainWritesTheDependencyOnce(t *testing.T) {
 	w := newWorld(t)
-	args := []string{"tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-far", "--run", root}
+	args := []string{"tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-far"}
 	w.armErr = errors.New("the arm did not land")
 	if code, _, err := w.dispose(args...); code != 4 {
 		t.Fatalf("(CLOSEFARAGAIN) the first run exits %d (%v), want its arm's failure", code, err)
@@ -72,7 +72,7 @@ func TestACloseOnABeadInAnotherStoreRunAgainWritesTheDependencyOnce(t *testing.T
 func TestACloseWhoseDependencyDoesNotLandWritesNothingToTheSubject(t *testing.T) {
 	w := newWorld(t)
 	w.other.ShipErr = errors.New("bd ship refused")
-	code, _, err := w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-far", "--run", root)
+	code, _, err := w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-far")
 	wantCode(t, code, 4, err, "(CLOSEFARFAIL) a dependency that did not land")
 	errHas(t, err, "No close brief was written and no closer dispatched", "(CLOSEFARFAIL) saying so")
 	w.hasnt("UPDATE tk-sub", "(CLOSEFARFAIL) no brief")
@@ -87,7 +87,7 @@ func TestACloseWhoseDependencyDoesNotLandWritesNothingToTheSubject(t *testing.T)
 func TestABlockedExitOnABeadInAnotherStoreWaitsThroughTheTakeaway(t *testing.T) {
 	w := newWorld(t)
 	code, out, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-far", "--waiting-on", "tk-blk1",
-		"--then-route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+		"--then-route", "gc-toolkit/gc-toolkit.polecat")
 	wantCode(t, code, 0, err, "(BLKFAR) a blocked exit waiting on a bead in another store")
 	w.has("TAKEAWAY tk-sub t --by proactive --release --waiting-on tk-blk1 --waiting-on ra-far", "(BLKFAR) the takeaway names both waits")
 	w.has("ARM tk-sub --target gc-toolkit/gc-toolkit.polecat", "(BLKFAR) the dispatch armed")
@@ -121,14 +121,14 @@ func TestAnArrivalsSendOntoWorkInAnotherStoreIsRefused(t *testing.T) {
 			t.Fatalf("(BLOCKEDSENDFAR) %s: the wait on ra-far did not land: %v", name, err)
 		}
 		w.reset()
-		code, _, err := w.dispose(append([]string{"tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--run", root}, send...)...)
+		code, _, err := w.dispose(append([]string{"tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t"}, send...)...)
 		wantCode(t, code, 2, err, "(BLOCKEDSENDFAR) "+name)
 		errHas(t, err, "which is blocked by external:other:ra-far", "(BLOCKEDSENDFAR) "+name+": naming the dependency")
 		errHas(t, err, "--disposition blocked --waiting-on ra-far "+blocked[name][0], "(BLOCKEDSENDFAR) "+name+": and the blocked exit, by the bead it waits on")
 		if ws := w.writes(); len(ws) != 0 {
 			t.Errorf("(BLOCKEDSENDFAR) %s: wrote %q; want nothing", name, ws)
 		}
-		code, _, err = w.dispose(append([]string{"tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-far", "--run", root}, blocked[name]...)...)
+		code, _, err = w.dispose(append([]string{"tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-far"}, blocked[name]...)...)
 		wantCode(t, code, 0, err, "(BLOCKEDSENDFAR) "+name+": the blocked exit the refusal names")
 	}
 }

@@ -55,13 +55,16 @@ A read that does not answer decides nothing and exits 1.
 --db names the store, a store's .beads directory. Without it the subject's
 store is the one gc routes the bead to.`
 
-const reactionCheckLong = `The first act of the reaction whose run is <root>: whether <bead> takes it. It
-applies sling's refusals and writes nothing. It passes over what the run wrote
+const reactionCheckLong = `The first act of a first reaction: whether <bead> takes it. It applies sling's
+refusals and writes nothing. The asking run is the one this session is part of,
+the root its current claim was poured under (gc hook current), so a react
+step's check asks from its run. The check passes over what that run wrote
 itself before it was re-offered, so a worker re-offered part way through an
 exit finishes it: the run, which is no second reaction, a gate under
-first-reaction whose message names <root> among its words, and the headline on
-a held bead whose notes hold the run's card, a line that opens
-"# First reaction · run <root>".
+first-reaction whose message names the run's root among its words, and the
+headline on a held bead whose notes hold the run's card, a line that opens
+"# First reaction · run <root>". A session with no claim, or whose claim is no
+step of a run, asks from no run, and the check passes over none.
 
 ` + reactionRefusals + ` Under the check that is no refusal either: ask again
 once the store answers.
@@ -72,9 +75,9 @@ exit: 0 the bead takes this reaction
       2 usage`
 
 func newReactionCheckCmd(stdout, stderr io.Writer) *cobra.Command {
-	var run, db string
+	var db string
 	cmd := &cobra.Command{
-		Use:   "check <bead> --run <root> [--db <path>]",
+		Use:   "check <bead> [--db <path>]",
 		Short: "whether this run of mol-first-reaction may still react to its subject",
 		Long:  reactionCheckLong,
 		Args:  cobra.ExactArgs(1),
@@ -82,33 +85,29 @@ func newReactionCheckCmd(stdout, stderr io.Writer) *cobra.Command {
 			const prog = "gctk reaction check"
 			bead := strings.TrimSpace(args[0])
 			if bead == "" {
-				return errors.New("name the subject: gctk reaction check <bead> --run <root>")
-			}
-			if err := reaction.CheckRun(run); err != nil {
-				return err
+				return errors.New("name the subject: gctk reaction check <bead>")
 			}
 			r, err := reactionFor(bead, db, stderr, prog)
 			if err != nil {
 				fmt.Fprintf(stderr, "%s: %v. The check decides nothing; ask again once the store answers\n", prog, err)
 				return exit(1)
 			}
-			refusal, err := r.Check(bead, run)
-			var use *reaction.UsageError
+			run, refusal, err := r.Check(bead)
 			switch {
-			case errors.As(err, &use):
-				return err
 			case err != nil:
 				fmt.Fprintf(stderr, "%s: %v. The check decides nothing; ask again once the store answers\n", prog, err)
 				return exit(1)
 			case refusal != nil:
 				fmt.Fprintf(stderr, "%s: %s: %s\n", prog, bead, refusal.Why)
 				return exit(refusal.Code)
+			case run == "":
+				fmt.Fprintf(stdout, "%s: %s takes a first reaction (this session is in no run): no refusal holds\n", prog, bead)
+				return nil
 			}
 			fmt.Fprintf(stdout, "%s: %s takes this first reaction (run %s): no refusal holds\n", prog, bead, run)
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&run, "run", "", "the root of the asking reaction's run, the root_bead_id its react step's claim returned")
 	cmd.Flags().StringVar(&db, "db", "", "the store, a store's .beads directory")
 	return cmd
 }
@@ -311,9 +310,12 @@ refused, and so is a hand-off to the po, the witness or the keeper.
 
 Each exit's writes keep their order, so the write that dispatches, holds or
 gates the subject comes last, and a re-run of the same call after an exit
-stopped part way resumes it. --run names the reaction's run, which the gate a
-ruling or a recommend files names, so the check a re-offered reaction runs
-passes over it. A flag set for an exit that does not take it is refused
+stopped part way resumes it. The reaction's run is the one this session is
+part of, the root its current claim was poured under (gc hook current): its
+sling recorded whether the subject arrived held, and the gate a ruling or a
+recommend files names it, so the check a re-offered reaction runs passes over
+that gate. A session with no claim, or whose claim is no step of a run,
+disposes from no run. A flag set for an exit that does not take it is refused
 before anything is read.
 
 --db names the store, a store's .beads directory. Without it the subject's
@@ -328,7 +330,7 @@ func newReactionDisposeCmd(stdout, stderr io.Writer) *cobra.Command {
 	var d reaction.Dispose
 	var db string
 	cmd := &cobra.Command{
-		Use:   "dispose <bead> --disposition <exit> --reason <text> --takeaway <text> [--run <root>] [--by <who>] [--db <path>] [the exit's flags]",
+		Use:   "dispose <bead> --disposition <exit> --reason <text> --takeaway <text> [--by <who>] [--db <path>] [the exit's flags]",
 		Short: "take one exit of a first reaction on its subject",
 		Long:  reactionDisposeLong,
 		Args:  cobra.ExactArgs(1),
@@ -342,7 +344,6 @@ func newReactionDisposeCmd(stdout, stderr io.Writer) *cobra.Command {
 					}
 				}
 			}
-			d.Set["run"] = c.Flags().Changed("run")
 			d.Set["emergency"] = c.Flags().Changed("emergency")
 			return disposeReaction(&d, db, stdout, stderr)
 		},
@@ -351,7 +352,6 @@ func newReactionDisposeCmd(stdout, stderr io.Writer) *cobra.Command {
 	f.StringVar(&d.Disposition, "disposition", "", "the exit: actionable, recommend, blocked, close or ruling")
 	f.StringVar(&d.Reason, "reason", "", "why this exit, which lands on the bead beside it")
 	f.StringVar(&d.Takeaway, "takeaway", "", "the subject's headline, at most 140 characters")
-	f.StringVar(&d.Run, "run", "", "the root of the reaction's run, the root_bead_id its react step's claim returned")
 	f.StringVar(&d.By, "by", "proactive", "who disposed the bead, which the headline names")
 	f.StringVar(&db, "db", "", "the store, a store's .beads directory")
 	f.StringVar(&d.Route, "route", "", "actionable, close: the pool, <rig>/<agent>")
