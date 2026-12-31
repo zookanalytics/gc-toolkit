@@ -131,6 +131,11 @@ func StoreRig(rigs []Rig, id string) (Rig, bool) {
 // store alone (AgentReachesWorkflowStore in internal/agentutil/resolve.go, at
 // gastownhall/gascity 3c70df0574). rigs names the store that holds id
 // (StoreRig), so a bead no rig's prefix begins is read by city agents alone.
+// It takes an agent's rig to be the rig its dir names, where Gas City also
+// resolves a dir written as a rig's path (ConfiguredRigName in
+// internal/workdir/workdir.go). For an agent whose dir is not a rig's name,
+// Reads answers false on every store, so a check through it refuses that agent
+// when asked and sends it nothing.
 func (a Agent) Reads(rigs []Rig, id string) bool {
 	if a.Scope == "city" {
 		return true
