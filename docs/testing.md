@@ -1,6 +1,6 @@
 ---
 name: Testing gc-toolkit — where a behavior is tested and what stands in for gc
-description: Use when you write or change a gc-toolkit test, decide whether a behavior's test belongs in Go or in a shell suite, put a suite on the compiled fake gc or teach the fake something it lacks, or run the fake's contract test against the bd the city runs.
+description: Use when you write or change a gc-toolkit test, decide whether a behavior's test belongs in Go or in a shell suite, put a suite on the compiled fake gc or teach the fake something it lacks, run the fake's contract test against the bd the city runs, or check a change against the real gc in a throwaway city.
 ---
 
 # Testing gc-toolkit
@@ -14,8 +14,8 @@ answers gc's command line the way bd and gc do.
 
 **Mandate.** How a gc-toolkit test is written: where a behavior's test lives,
 what a test at a script's command line covers, what stands in for each outside
-system and what holds it to the real one, and how a test reads the state it
-asserts on.
+system and what holds it to the real one, how a test reads the state it asserts
+on, and when a check runs the real gc in a throwaway city instead.
 
 **Boundaries.** The repository's two test commands, `make test` and
 `make test-affected`, are the [Makefile](../Makefile)'s, and
@@ -26,7 +26,9 @@ check runs is [.github/workflows/tests.yml](../.github/workflows/tests.yml).
 The rules a gctk domain follows as it moves out of shell are
 [gctk-architecture.md](gctk-architecture.md#the-rules-a-domain-move-follows),
 and which code is retired, with its tests, is
-[built-once-target.md](built-once-target.md).
+[built-once-target.md](built-once-target.md). What a throwaway city holds, and
+how it is built, run and torn down, are
+[tools/scratch-city.sh](../tools/scratch-city.sh)'s header and help.
 
 ## Where a behavior is tested
 
@@ -143,6 +145,19 @@ changes. When a bd release changes a rule a case checks, that case fails in the
 next run, whatever change that run is for. A case it fails is a difference
 between the fake and bd: change the fake to bd's rule, or, where a suite still
 depends on the fake's own rule, list the difference in the fake's package doc.
+
+## A check against the real gc
+
+A fake stands in for what a script reads and writes. A behavior that shows
+only once gc loads and runs a city needs the real gc. Such behaviors include a
+pack's agents and orders as gc reads them, a sling routed to a pool and the
+claim that follows it, and a session started, capped or compacted. So does the
+difference a change makes to any of these between two refs. Check such a
+behavior in a throwaway city, kept apart from the live city, which
+[tools/scratch-city.sh](../tools/scratch-city.sh) builds from this checkout or a
+ref of it. `tools/scratch-city.sh help` gives its use and what its teardown does
+not reach. Remove the city when the check ends, with
+`tools/scratch-city.sh rm <name>`.
 
 ## A Go test under the race detector and in any order
 
