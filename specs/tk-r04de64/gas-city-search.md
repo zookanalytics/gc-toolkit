@@ -139,13 +139,35 @@ carrying a wait across stores.
      once its bead closed.
    The work bead's Research comment, posted 2026-12-31 at 01:30Z, holds both
    measurements.
-2. **The fix at the source, and the bead that carries it.** Upstream tracks
-   both: gastownhall/gascity#8125 and #9521 for the bare prefixes, whose fix,
-   PR #9523, touches 13 files at +689/-38 and changes what bd does on a local
-   miss for every bd command in a city, and #9723 for the sweep's skip, with no
-   PR. The upstream finding tk-1ddpgb3 records both for the operator, who sends
-   upstream findings (docs/outbound-sends.md). The dependency needs neither
-   fix, so nothing here waits on them.
+2. **The fix at the source, and the bead that carries it.**
+   - The bare prefixes: gastownhall/gascity#8125 and #9521. Their fix, PR
+     #9523, touches 13 files at +689/-38 and changes what bd does on a local
+     miss for every bd command in a city.
+   - The sweep's skip: gastownhall/gascity#9723, which has no PR. Read at
+     upstream fcd6c055e8, its fix adds one check to `sweep_scope` in
+     `internal/bootstrap/packs/core/assets/scripts/gate-sweep.sh`,
+     `scope_bd gate check --type=bead --escalate`, whose failure is handled as
+     the timer check's is there. bd 1.4.2 fails a bead check only when a read of
+     a gate or of its bead fails, or a resolved gate does not close, and it
+     leaves a gate whose bead it cannot find pending (`evaluateBeadGate` and
+     `inspectBeadGate`, `cmd/bd/gate.go`). So on Gas City's bare routes the new
+     check fails no sweep, and a gate on another store's bead stays pending
+     until #9523 lands. The text that names what the sweep checks changes with
+     it: the script's header (lines 18-20) and the comment on `sweep_scope`, the
+     description in `orders/gate-sweep.toml`, and the order's row in the core
+     pack's `README.md`. In `examples/gastown/maintenance_scripts_test.go`,
+     `TestGateSweepSkipsBeadAndUnsupportedGateTypes` goes on refusing the
+     condition type and expects the bead check, `gateSweepChecks` takes the bead
+     check, so the sweep of each store is held to it, and a case beside
+     `TestGateSweepPropagatesTimerGateBdFailures` holds its failure to the timer
+     check's handling. `cmd/gc/testdata/gc_bd_shipped_invocations.jsonl` already
+     lists the bead check, from the header's comment, and is regenerated for the
+     lines that move. The estimate is about 45 lines added and 15 removed, in
+     five files.
+
+   The upstream finding tk-1ddpgb3 records both faults and both fixes for the
+   operator, who sends upstream findings (docs/outbound-sends.md). The
+   dependency needs neither fix, so nothing here waits on them.
 
 ## Why gctk holds it
 
