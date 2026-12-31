@@ -15,7 +15,8 @@
 #   - a case the baseline does not pass is void for every edit;
 #   - a shell mutant that does not parse is not viable, and its suite does not
 #     run;
-#   - the control keeps a file's mode, removes a file the change added, and is
+#   - the control puts back a file the change deleted with its mode, removes
+#     one the change added, and is
 #     printed as a stat, while each mutant is printed as its whole diff;
 #   - a Go test is killed or survived by its own events, a Go mutant that does
 #     not build and a test file that does not build are not viable, and a test
@@ -73,7 +74,7 @@ fix lib/tool.test.sh <<'F'
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PASS=0; FAIL=0
 check() { if eval "$1"; then PASS=$((PASS + 1)); echo "ok   - $2"; else FAIL=$((FAIL + 1)); echo "FAIL - $2"; fi; }
-check '[ -x "$HERE/tool.sh" ]' "tool.sh stays executable"
+check '[ ! -e "$HERE/helper.sh" ] || [ -x "$HERE/helper.sh" ]' "helper.sh is executable where it is"
 check '[ "$("$HERE/tool.sh")" = new ]' "tool.sh prints new"
 check '[ -f "$HERE/added.sh" ]' "added.sh is there"
 [ "$FAIL" -eq 0 ]
@@ -124,7 +125,11 @@ fix lib/tool.sh <<'F'
 #!/usr/bin/env bash
 echo old
 F
-chmod +x "$REPO/lib/tool.sh"
+fix lib/helper.sh <<'F'
+#!/usr/bin/env bash
+echo helping
+F
+chmod +x "$REPO/lib/tool.sh" "$REPO/lib/helper.sh"
 fix pkg/calc.go <<'F'
 package calc
 
@@ -150,6 +155,7 @@ F
 fix lib/added.sh <<'F'
 added() { :; }
 F
+rm "$REPO/lib/helper.sh"
 fix pkg/calc.go <<'F'
 package calc
 
@@ -222,16 +228,16 @@ gone "the refusals"
 
 echo "── shell cases: the readings of each edit ──"
 rm -f "$STATE/greet.runs"
-mutant --base "$BASE" --control lib/greet.sh --control lib/tool.sh --control lib/added.sh \
+mutant --base "$BASE" --control lib/greet.sh --control lib/tool.sh --control lib/added.sh --control lib/helper.sh \
   --mutant "lib/greet.sh=$M/greet-unparsed.sh" --mutant "lib/greet.sh=$M/greet-comment.sh" \
   "$GN" "$GA" 'lib/greet.test.sh#no such case' \
-  'lib/tool.test.sh#tool.sh stays executable' 'lib/tool.test.sh#added.sh is there' lib/broken.test.sh
+  'lib/tool.test.sh#helper.sh is executable where it is' 'lib/tool.test.sh#added.sh is there' lib/broken.test.sh
 eq "$RC" 1 "a run where an edit survived exits 1"
 reads killed control "$GN" "the control is killed by the failure line that holds the label"
 has "$OUT" "FAIL - greet with no name says nobody (got 'hello ')" "…and the line is shown"
 reads survived control "$GA" "a case the whole log shows on an ok line survived the control"
 reads "not run" control 'lib/greet.test.sh#no such case' "a label the whole log never names did not run"
-reads survived control 'lib/tool.test.sh#tool.sh stays executable' "the control keeps the file's mode"
+reads survived control 'lib/tool.test.sh#helper.sh is executable where it is' "the control puts back a file the change deleted with its mode"
 reads killed control 'lib/tool.test.sh#added.sh is there' "the control removes a file the change added"
 reads void control lib/broken.test.sh "a suite the baseline fails is void"
 has "$OUT" "the baseline failed" "…saying the baseline failed"
@@ -241,7 +247,7 @@ reads void mutant-1 lib/broken.test.sh "…and a void case stays void for it"
 reads survived mutant-2 "$GN" "a mutant the suite passes with survived"
 # The runner re-runs a failed file serially, so the control's run counts twice.
 eq "$(runs)" 4 "the suite ran for the baseline, the control and the viable mutant, never for the one that does not parse"
-has "$OUT" "lib/greet.sh | " "the control is printed as a stat"
+has "$OUT" "4 files changed" "the control is printed as a stat"
 has "$OUT" '-    "") echo nobody ;;' "a mutant is printed as its whole diff"
 has "$OUT" "the control was killed by 2 of 6 cases" "the summary counts the control's kills"
 has "$OUT" "mutant-2 was killed by 0 of 6 cases" "…and each mutant's"
