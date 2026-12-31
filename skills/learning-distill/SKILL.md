@@ -428,7 +428,10 @@ before anyone builds it.
    goes there. A refusal, a check or a lint that catches the failure once it is
    made leaves that cause in place. So does a change that hides the failure
    once it is made, such as a sweep that clears what it left or a rewrite that
-   corrects the agent's output.
+   corrects the agent's output. When the failure comes from what a program
+   does with what the agent writes, the fix makes the program's result right
+   whatever the agent writes, and telling the agent what the program does, or
+   showing it the result, leaves the cause in place as well.
 
 **Code this rig does not own** goes through `gc-toolkit.external-issue`, which
 sends the fix to the rig of the city that owns the code, through
