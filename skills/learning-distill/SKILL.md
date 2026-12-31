@@ -431,7 +431,9 @@ before anyone builds it.
    corrects the agent's output. When the failure comes from what a program
    does with what the agent writes, the fix makes the program's result right
    whatever the agent writes, and telling the agent what the program does, or
-   showing it the result, leaves the cause in place as well.
+   showing it the result, leaves the cause in place as well. So does a change
+   that handles only the case that went wrong, since the cause is what lets a
+   case go wrong at all.
 
 **Code this rig does not own** goes through `gc-toolkit.external-issue`, which
 sends the fix to the rig of the city that owns the code, through
@@ -480,8 +482,9 @@ work skill's filing template (File new work), and for a fix these fill it:
   action for a recognizable trigger.
 - **Done when**, its outcome: what is true at the moment once the fix lands,
   and how to check it. Where the bead names a Cause, it says that the cause is
-  gone, not only that the failure no longer shows, since a change that catches
-  the failure or hides it meets that and leaves the cause in place. It names
+  gone, not only that the failure no longer shows or that the case that
+  occurred now comes out right. A change that catches the failure, hides it or
+  handles only that case meets either and leaves the cause in place. It names
   no mechanism and offers no list of them. Its builder proves the fix on the
   occurrence as the scenario skill (`gc-toolkit.scenario`) says, and the
   lesson closes on that proof
