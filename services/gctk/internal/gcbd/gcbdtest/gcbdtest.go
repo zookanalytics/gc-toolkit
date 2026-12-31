@@ -180,14 +180,15 @@ func (s *Store) Ready() []string {
 
 // Enter points this test process at the store, through the same gc bd seam
 // the city's reads take, as the one rig of a city, named by the store's
-// prefix. A gc on PATH hands `gc bd` to bd with gc's --rig for that rig taken
-// off, since bd refuses it. It answers `gc rig list --json` with that rig's
-// row, in the shape gc prints one, and no row for a city's own store, so a
-// client pinned to the store by path can name it ([gcbd.Client.ScopeFlag]).
-// Any other call is answered by the shell case arms more holds, each a
-// `<pattern>) ... ;;` on gc's first argument, ahead of the rig list's. Every
-// GC_ and BEADS_ variable is cleared, BEADS_DIR names the store, and the
-// store's directory is the working directory.
+// prefix. A gc on PATH hands `gc bd` to bd, taking off a --rig=<name> for
+// that rig that comes right after bd, since bd refuses it. It answers
+// `gc rig list --json` with that rig's row, in the shape gc prints one, and
+// no row for a city's own store, so a client pinned to the store by path can
+// name it (gcbd.Client.ScopeFlag). Any other call is answered by the shell
+// case arms more holds, each a `<pattern>) ... ;;` on gc's first argument,
+// ahead of the rig list's. Every GC_ and BEADS_ variable is cleared,
+// BEADS_DIR names the store, and the store's directory is the working
+// directory.
 func (s *Store) Enter(t *testing.T, more string) {
 	t.Helper()
 	shim := t.TempDir()
