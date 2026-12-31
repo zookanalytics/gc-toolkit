@@ -40,6 +40,15 @@ type hookFileCall struct {
 	} `json:"tool_input"`
 }
 
+// postToolUseContext is a PostToolUse hook's object that adds context, which
+// Claude Code gives the agent beside the tool's result.
+type postToolUseContext struct {
+	HookSpecificOutput struct {
+		HookEventName     string `json:"hookEventName"`
+		AdditionalContext string `json:"additionalContext"`
+	} `json:"hookSpecificOutput"`
+}
+
 func newSessionDocsReminderCmd(stdout io.Writer) *cobra.Command {
 	return &cobra.Command{
 		Use:   "docs-reminder",
@@ -68,7 +77,7 @@ func docsReminder(raw []byte, template string, committable func(path string) (bo
 	if ok, err := committable(call.ToolInput.FilePath); err != nil || !ok {
 		return
 	}
-	var out hookContext
+	var out postToolUseContext
 	out.HookSpecificOutput.HookEventName = "PostToolUse"
 	out.HookSpecificOutput.AdditionalContext = session.DocsReminder()
 	enc := json.NewEncoder(stdout)

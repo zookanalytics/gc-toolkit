@@ -16,7 +16,7 @@ import (
 // wrong with the object.
 func beaconContext(t *testing.T, out string) string {
 	t.Helper()
-	var got hookContext
+	var got sessionStartContext
 	if err := json.Unmarshal([]byte(out), &got); err != nil {
 		t.Fatalf("the beacon's output %q is not one JSON object: %v", out, err)
 	}

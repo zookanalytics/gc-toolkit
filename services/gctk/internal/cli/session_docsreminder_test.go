@@ -81,7 +81,7 @@ func TestTheDocsReminderFollowsAPolecatsSaveOfDocsACommitCanTake(t *testing.T) {
 				}
 				return
 			}
-			var got hookContext
+			var got postToolUseContext
 			if err := json.Unmarshal(out.Bytes(), &got); err != nil {
 				t.Fatalf("printed %q, want one JSON object: %v", out.String(), err)
 			}

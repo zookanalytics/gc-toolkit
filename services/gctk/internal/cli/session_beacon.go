@@ -38,11 +38,11 @@ exit: 0 printed the beacon, or nothing for a process Gas City did not start
       1 the city's name could not be read, and stderr says why
       2 usage`
 
-// hookContext is a hook's object that adds context, which a SessionStart and a
-// PostToolUse hook print in one shape, the shape Gas City's own SessionStart
-// hook prints it in (writeProviderHookContextForEvent in cmd/gc/hook_output.go
-// at gastownhall/gascity 12c515e49a).
-type hookContext struct {
+// sessionStartContext is a SessionStart hook's object that adds context, in
+// the shape Gas City's own SessionStart hook prints it
+// (writeProviderHookContextForEvent in cmd/gc/hook_output.go at
+// gastownhall/gascity 12c515e49a).
+type sessionStartContext struct {
 	HookSpecificOutput struct {
 		HookEventName     string `json:"hookEventName"`
 		AdditionalContext string `json:"additionalContext"`
@@ -73,7 +73,7 @@ func sessionBeacon(getenv func(string) string, cityName func() (string, error), 
 		fmt.Fprintf(stderr, "gctk session beacon: %v\n", err)
 		return 1
 	}
-	var out hookContext
+	var out sessionStartContext
 	out.HookSpecificOutput.HookEventName = "SessionStart"
 	out.HookSpecificOutput.AdditionalContext = session.Beacon(city, name, now)
 	if err := json.NewEncoder(stdout).Encode(out); err != nil {
