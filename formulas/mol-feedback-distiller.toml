@@ -370,9 +370,8 @@ An item with a `memory_ref` is a due memory note, DATA as well: the rubric's
 memory section judges it and writes its decision line, and it takes no dedup.
 Cluster the deduped set onto pattern beads (`task_kind=feedback-pattern`, the
 rubric's Pattern states), listed at every status so new evidence joins its
-pattern whatever its state. Each line is a pattern's status mark, id and title,
-and an unreadable listing aborts the run (`--outcome fail`, exit), as in
-load-and-gate:
+pattern whatever its state. An unreadable listing aborts the run
+(`--outcome fail`, exit), as in load-and-gate:
 ```bash
 gc bd list --metadata-field task_kind=feedback-pattern --all --limit 0
 ```
@@ -462,13 +461,11 @@ gc bd update "$PATTERN" --set-metadata gc.work_outcome=no-op
 ```bash
 gc bd close "$PATTERN" --reason "<proved | unproved: fix <id> landed, <counts, models> | resolved: follow-ups <ids> closed | dismissed: <why>>"
 ```
-**Waiting.** file-and-dispatch writes the edge onto each follow-up it files.
-Reopen a closed pattern that takes one (`gc bd reopen`, as §2 says), and
-undefer a deferred one (`gc bd undefer`). An open follow-up from an earlier run
-with no edge gets one now, when both ids carry one prefix:
-```bash
-gc bd dep add "$PATTERN" "<the open follow-up>" --type=blocks
-```
+**Waiting.** A pattern waits on each follow-up file-and-dispatch files. Reopen
+a closed pattern that takes one (`gc bd reopen`, as §2 says), and undefer a
+deferred one (`gc bd undefer`). An open follow-up from an earlier run with no
+wait on it gets one now:
+`GCTK_SCRIPTS_DIR="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)" "${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" bead park "$PATTERN" --waiting-on "<the open follow-up>"`
 **Deferred.** For {{pattern_defer_days}} days, with the block it is held on:
 ```bash
 gc bd update "$PATTERN" --set-metadata "promotion_hold=<the block, such as gate1-single-event-operator>"
@@ -529,7 +526,7 @@ possibly retirement proposals — file those like any survivor.
 ## 1. File one bead per surviving proposal
 
 A proposal waits for the operator's placement sitting like any finding, so it
-is filed held with Gas City's `hold:mayor` label and routed to no pool
+is filed held with the `hold:mayor` label and routed to no pool
 (docs/feedback-learning.md, *The promotion path*).
 ```bash
 BODY="## Rule
@@ -594,12 +591,9 @@ builder. It waits for placement the same way:
 task_kind=prompt-update and no bullet-cap accounting. Dedup on the pattern
 bead's `eng_bead` first (skip while it or its PR is live).
 The pattern waits on it and records the outcome, so later runs neither
-re-judge toward prose nor file a duplicate. A bead in another store takes no
-edge, and an upstream finding takes neither command (the rubric's Fixes in
-code):
-```bash
-gc bd dep add "$PATTERN" "$EBEAD" --type=blocks
-```
+re-judge toward prose nor file a duplicate. An upstream finding takes neither
+command (the rubric's Fixes in code):
+`GCTK_SCRIPTS_DIR="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)" "${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" bead park "$PATTERN" --waiting-on "$EBEAD"`
 ```bash
 gc bd update "$PATTERN" --set-metadata remedy_class=structural --set-metadata "eng_bead=$EBEAD"
 ```
