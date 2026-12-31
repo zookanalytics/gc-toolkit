@@ -1140,10 +1140,9 @@ describe('copying', () => {
     return entry;
   }
 
-  /** The page's bead ID controls that read what, in page order. Their title
-   *  finds them, and reading() gives what each reads. A query by role and name
-   *  computes the name of every button on the page, which after a render is
-   *  most of a case's time on Needs you. */
+  /** The page's bead ID controls that read what, in page order. A query by
+   *  role and name computes the name of every button on the page, which after
+   *  a render is most of a case's time on Needs you. */
   function idControls(what: string): HTMLElement[] {
     return screen.getAllByTitle('Copy the bead ID').filter((b) => reading(b) === what);
   }
