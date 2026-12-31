@@ -4,9 +4,11 @@
 // plain gate, titled with why the bead is parked and what releases it, born with
 // its blocks edge onto the bead in one create in the bead's own store, since bd
 // resolves an edge only within one store. The --waiting-on form parks the bead
-// behind a bead that already exists, by the same edge. Closing the blocker
-// releases the park, and removing one bead's edge onto it releases that bead
-// alone.
+// behind a bead that already exists, by the same edge, and behind a bead in
+// another rig's store by the human gate in its own store that holds a wait
+// there, which a person clears once that bead closes (wait/record). Closing
+// the blocker releases the park, and removing one bead's edge onto it releases
+// that bead alone.
 //
 // A park holds what has not started because bd marks a bead blocked while a
 // parent of it is, so the edge on the bead holds every bead under it in the
@@ -14,10 +16,11 @@
 // only one with an open step that runs the work gate, which its formula marks
 // (waits.Snapshot.AtLoadContext), so a park leaves running a bead in flight and
 // a bead that a live run with no such step works. It refuses to park such a
-// bead itself, whose own edge would hold its merge and its close. It asks waits which beads are in flight, which runs load-context
-// still holds and which runs no wait holds, the arm's record which beads are
-// armed, and lifecycle the headline rule a gate's title keeps, and no domain
-// asks it.
+// bead itself, whose own edge would hold its merge and its close. It asks waits
+// which beads are in flight, which runs load-context still holds and which runs
+// no wait holds, the arm's record which beads are armed, lifecycle the headline
+// rule a gate's title keeps, and the wait's record for a wait on a bead in
+// another store, and no domain asks it.
 package park
 
 import (
@@ -29,15 +32,18 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/arm/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/lifecycle"
+	waitrecord "github.com/zookanalytics/gc-toolkit/services/gctk/wait/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
-// Parks is the park's verb over one store: the store's ledger, and the store
-// the caller named, a store's .beads directory, which a remedy names, empty
-// when gc routes the bead to its store.
+// Parks is the park's verb over one store: the store's ledger, the store the
+// caller named, a store's .beads directory, which a remedy names, empty when gc
+// routes the bead to its store, and the writer that holds a wait on a bead in
+// another store.
 type Parks struct {
 	Ledger *ledger.Ledger
 	DB     string
+	Waits  *waitrecord.Writer
 }
 
 // Request is one park: the bead, and either the text that titles the gate the
@@ -89,11 +95,11 @@ func Refused(err error) bool {
 
 // Park parks the bead. It refuses a call naming both forms or neither, a body
 // beside --waiting-on, a title that is not a headline, a closed bead, a bead in
-// flight, and a bead to wait on that is the bead itself, sits in another store,
-// is closed or pinned, or sits under the bead. The text form reuses an open gate
-// the bead already waits on under the same title, and gives it the call's body
-// as its description when it differs. It reads the bead's store once to say
-// what the park holds.
+// flight, and a bead to wait on that is the bead itself, is closed or pinned,
+// sits under the bead, or is no bead the store its id names holds. The text
+// form reuses an open gate the bead already waits on under the same title, and
+// gives it the call's body as its description when it differs. It reads the
+// bead's store once to say what the park holds.
 func (p *Parks) Park(req Request) (Parked, error) {
 	var out Parked
 	req, err := Validate(req)
@@ -166,8 +172,8 @@ func (p *Parks) waitOn(req Request, sv survey, out Parked) (Parked, error) {
 	switch {
 	case w == req.Bead:
 		return out, refuse("--waiting-on %s is %s itself. Nothing was written", w, req.Bead)
-	case prefixOf(w) != prefixOf(req.Bead):
-		return out, refuse("%s lives in another store than %s, and bd resolves an edge only within one store, so an edge onto %s would hold nothing. Park with the text form and name %s in it: gctk bead park %s \"<why it is parked and what releases it>\". Nothing was written", w, req.Bead, w, w, req.Bead)
+	case waitrecord.Elsewhere(req.Bead, w):
+		return p.waitFar(req, out)
 	}
 	wait, err := p.read(w)
 	switch {
@@ -186,6 +192,35 @@ func (p *Parks) waitOn(req Request, sv survey, out Parked) (Parked, error) {
 		return out, fmt.Errorf("%s is NOT blocked by %s: the edge did not land (%v), so nothing holds %s or anything under it. Wire it by hand: gc bd dep add %s %s -t blocks%s", req.Bead, w, err, req.Bead, req.Bead, w, p.dbFlag())
 	}
 	out.Blocker, out.Title = w, wait.Title()
+	return out, nil
+}
+
+// waitFar parks the bead behind the human gate in its own store that holds it
+// in place of req.WaitingOn, a bead in another rig's store: the open gate an
+// earlier park filed for that bead, or a new one. A bead there that is pinned,
+// or closed with no gate standing for it, would hold nothing, so it is refused.
+func (p *Parks) waitFar(req Request, out Parked) (Parked, error) {
+	w := req.WaitingOn
+	if p.Waits == nil {
+		return out, fmt.Errorf("--waiting-on %s is in another store than %s, and this park was given no writer for a wait there. Nothing was written", w, req.Bead)
+	}
+	far, err := p.Waits.Find(req.Bead, w)
+	switch {
+	case waitrecord.Refused(err):
+		return out, refuse("--waiting-on %v. Nothing was written", err)
+	case err != nil:
+		return out, fmt.Errorf("%v. Nothing was written", err)
+	case far.Row.Status() == "pinned":
+		return out, refuse("%s is pinned in rig %s, a bead that stays open indefinitely, so a park on it would never lift. Nothing was written", w, far.Rig)
+	}
+	gate, err := p.Waits.Hold(req.Bead, far, "can go on")
+	switch {
+	case err != nil:
+		return out, fmt.Errorf("%s is NOT parked: %s is in rig %s's store, and %v, so nothing holds %s or anything under it. Run again once the cause is fixed, which finds a gate that landed: gctk bead park %s --waiting-on %s%s", req.Bead, w, far.Rig, err, req.Bead, req.Bead, w, p.dbFlag())
+	case gate.ID == "":
+		return out, refuse("%s is closed in rig %s, so a park on it holds nothing. Nothing was written", w, far.Rig)
+	}
+	out.Blocker, out.Title = gate.ID, gate.Title
 	return out, nil
 }
 
@@ -400,12 +435,6 @@ func (p *Parks) dbFlag() string {
 		return ""
 	}
 	return " --db " + p.DB
-}
-
-// prefixOf is the store prefix a bead's id begins with.
-func prefixOf(id string) string {
-	pre, _, _ := strings.Cut(id, "-")
-	return pre
 }
 
 // Lines is what a park says it did, one line each: which blocker holds the

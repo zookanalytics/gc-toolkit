@@ -13,6 +13,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/wait"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/wait/record"
 )
 
 // `gctk bead wait` makes a bead wait on other work, through the wait package.
@@ -161,6 +162,12 @@ func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 	cmd.Flags().StringVar(&req.Brief, "brief", "", "with close, what the landing fixes here and what to check once it has")
 	cmd.Flags().StringVar(&db, "db", "", "the store, a store's .beads directory")
 	return cmd
+}
+
+// waitWriter is the writer of a wait on a bead in another store, over the
+// store l reads, the city rt and a read of another rig's store.
+func waitWriter(l *ledger.Ledger, rt *gascity.City) *record.Writer {
+	return &record.Writer{Ledger: l, City: rt, Read: func(rig, id string) (*ledger.Record, error) { return readIn(rt, rig, id) }}
 }
 
 // readIn is the bead id in rig's store, nil when that store does not hold it.

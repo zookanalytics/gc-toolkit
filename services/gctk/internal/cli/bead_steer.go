@@ -36,9 +36,11 @@ saying why the bead is parked and what releases it, which is refused rather
 than cut when it is longer, and described by --body. The gate is born with its
 edge in one create, in the bead's own store. Running it again with the same
 text files no second gate, and a --body then becomes that gate's description.
---waiting-on parks the bead behind a bead that already exists in its store,
-which is refused when it is the bead itself, closed or pinned, or under the
-bead.
+--waiting-on parks the bead behind a bead that already exists, which is
+refused when it is the bead itself, closed or pinned, or under the bead. A bead
+in another rig's store parks it behind a human gate in its own store instead
+(human-gate.sh, key waits-for-<bead>), which asks a person to clear it once
+that bead closes, and a run again finds that gate.
 
 It refuses a closed bead, and a bead in flight: claimed (in_progress or
 hooked), carrying branch, merge_result or rejection_reason, or worked by a
@@ -50,7 +52,8 @@ leaves running. Closing the blocker releases the park, and removing one bead's
 edge onto it (gc bd dep remove <bead> <blocker>) releases that bead alone.
 
 --db names the store, a store's .beads directory. Without it the park is made
-in the store gc routes the bead to.
+in the store gc routes the bead to. GCTK_SCRIPTS_DIR names the pack's scripts,
+where human-gate.sh is.
 
 exit: 0 parked
       2 usage, or refused: nothing written
@@ -92,7 +95,7 @@ func newBeadParkCmd(stdout, stderr io.Writer) *cobra.Command {
 				fmt.Fprintf(stderr, "%s: could not open %s's store (%v). Nothing was written\n", prog, req.Bead, err)
 				return exit(4)
 			}
-			out, err := (&park.Parks{Ledger: l, DB: db}).Park(req)
+			out, err := (&park.Parks{Ledger: l, DB: db, Waits: waitWriter(l, gascity.New())}).Park(req)
 			switch {
 			case park.Refused(err):
 				fmt.Fprintf(stderr, "%s: %v\n", prog, err)
