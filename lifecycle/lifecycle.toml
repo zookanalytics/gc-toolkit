@@ -173,7 +173,8 @@ keys = [
 #   ([holds] settled_keys). Freeform.
 # work_dir — the polecat's per-bead git worktree, an absolute path, written by
 #   workspace-setup so a later session can find the work in flight. Absent
-#   means no worktree is recorded yet. Never cleared. Absolute path.
+#   means no worktree is recorded. The hand-off clears it once it removes the
+#   tree. Absolute path.
 # branch_ready / halt_reason / auto_push — the auto_push=false halt. auto_push is
 #   a caller input the submit step reads; when it is false the polecat records
 #   branch_ready=true and halt_reason=auto_push_false and stops without pushing or
@@ -354,11 +355,11 @@ keys = [
 
 [metadata.human_surface]
 # A bead's headline time, gc.takeaway_at, is the takeaway domain's key,
-# declared in services/gctk/takeaway and listed in
+# declared in services/gctk/takeaway, and a conversation's hand-back keys are
+# the handback domain's, declared in services/gctk/handback. Both are listed in
 # services/gctk/key-registry.json.
 keys = [
-  "gc.continuation_group", "gc.origin",
-  "gc.handback", "gc.handback_at", "gc.ruling_consequence",
+  "gc.continuation_group", "gc.origin", "gc.ruling_consequence",
 ]
 # gc.continuation_group — Gas City's continuation group: the hook claim
 #   preassigns a claimed bead's open, unassigned siblings in the same group to
@@ -372,18 +373,6 @@ keys = [
 #   agents/proactive/prompt.template.md has the reacting agent triage an
 #   operator capture on its merits like any other bead, and gctk reaction
 #   dispose gates nothing on it. Absent is an ordinary bead. Not cleared.
-# gc.handback / gc.handback_at — on a conversation, the latest hand-back its
-#   converse sitting posted, whole (a framing or the sign-off), and when it was
-#   recorded (RFC-3339 UTC). gc-helm.sh `handback` writes both in one update,
-#   each record replacing the one before. gc-helm.sh `engage` reads them once
-#   the tab's attach returns on a closed conversation, and prints the text in
-#   the operator's terminal as the sitting's last words. Absent, the tab says
-#   the sitting recorded no hand-back. Once the conversation reads closed,
-#   pr-sitting-comment.sh shows the text word for word as the visit's conclusion
-#   in its comment on the subject's PR. The rig board reads both through gctk's
-#   listing and opens an open decision's Details with the newest hand-back on a
-#   conversation that tracks it, open or closed. Never cleared. Freeform
-#   multi-line text.
 # gc.ruling_consequence — on a conversation, the open PR each of its rulings'
 #   --rework or --retire acts on: a JSON object from the ruling's answer
 #   (`ruled: <ruling>`) to {act, anchor, child}, act `rework` or `retire`,
@@ -639,9 +628,13 @@ keys = [
 #   keys on a work bead: the worker's checkout, the commit that satisfied the
 #   bead, and the branch that commit is on. The gascity binary writes gc.work_dir
 #   and gc.work_branch at claim time (hookClaimIdentityPatch), from the claiming
-#   worker's checkout. mol-polecat-work's workspace-setup rewrites gc.work_branch
-#   with the branch the work is cut on, since the claim stamps the pool
-#   worktree's base checkout. The lifecycle writer's transition into `merged`
+#   worker's checkout. mol-polecat-work's workspace-setup writes gc.work_dir to
+#   the tree it records under work_dir, as the runtime's own worktree creator
+#   writes both keys, because the runtime reports a bead whose two keys name
+#   different trees as stale residue. It rewrites gc.work_branch with the branch
+#   the work is cut on, since the claim stamps the pool worktree's base checkout.
+#   Its hand-off clears gc.work_dir with work_dir once it removes the tree.
+#   The lifecycle writer's transition into `merged`
 #   writes gc.work_commit (merged_sha) and gc.work_branch (merged_target) from
 #   the landing it records, when that landing names both. The landing order
 #   (`gctk pr reconcile`) writes them from a verified merge, the merge commit and

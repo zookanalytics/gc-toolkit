@@ -6,13 +6,12 @@ compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 
 # PRs: what happens to an open pull request
 
-An open pull request is tracked by its anchor, the bead whose `merge_result` is
-`pull_request_pending` on Gas Town's pending record, or
-`pull_request_head_changed` while the refinery validates a head it has not. The
-landing order reads the PR and its anchor on each run and merges the PR once it
-is approved and nothing holds it. Each option says what
-the message means, who acts on it, and the one writer that sends it. The
-writer's `--help` carries its flags.
+An open pull request is tracked by its anchor, the bead whose work the PR
+carries, which is the bead your work names for the PR, such as a sitting's
+subject. The landing order reads the PR and its anchor on each run and merges
+the PR once it is approved and nothing holds it. Each option says what the
+message means, who acts on it, and the one writer that sends it. The writer's
+`--help` carries its flags.
 
 The writers are the gc-toolkit pack's own scripts.
 `gc <binding> scripts-dir` prints their directory in the pack as gc loaded it,
@@ -153,17 +152,18 @@ withdrawals still open on the anchor, which no review run takes once the PR is
 closed.
 
 Writer: `"$(gc <binding> scripts-dir)/pr-dispose.sh" --anchor <anchor> --successor <bead> --kind not-needed --note "<why, one sentence>"`.
-The anchor must own an open PR: not closed, at `merge_result`
-`pull_request_pending` or `pull_request_head_changed`. Under `not-needed` the successor is the evidence
-that ruled the work out, such as the conversation where it was decided. Under
-`duplicate`, `folded`, `re-homed` and `fixed-upstream` it is the bead that
-carries the work now, and the anchor's close moves what waits on the anchor onto
-that bead. The close moves no wait onto a bead in another rig's store, so when
-the successor is there the anchor's close is refused while a bead still waits
-on the anchor: judge each waiter before you retire the PR, as the `work` skill's
-close says. Never close the PR by hand first: a PR closed with no disposition
-recorded reads as abandoned, and the landing order files a human gate on the
-anchor asking whether to rework it or close it.
+It refuses, writing nothing, an anchor that owns no PR open on the pending
+record, and its refusal names the command to run instead. Under `not-needed` the
+successor is the evidence that ruled the work out, such as the conversation
+where it was decided. Under `duplicate`, `folded`, `re-homed` and
+`fixed-upstream` it is the bead that carries the work now, and the anchor's
+close moves what waits on the anchor onto that bead. The close moves no wait
+onto a bead in another rig's store, so when the successor is there the anchor's
+close is refused while a bead still waits on the anchor: judge each waiter
+before you retire the PR, as the `work` skill's close says. Never close the PR
+by hand first: a PR closed with no disposition recorded reads as abandoned, and
+the landing order files a human gate on the anchor asking whether to rework it
+or close it.
 
 Every open bead that blocks the anchor holds its close: an open human gate on
 the anchor (`docs/finalize-gate.md`), the sitting's own conversation and a

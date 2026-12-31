@@ -42,6 +42,8 @@
 #                 the verb exits 4 after the list
 #   (CITY-NOLEDGER) a rig whose ledger is not there is named as unread too, and
 #                 the verb exits 4 after the list
+#   (CITY-HANDBACK) a store whose conversations' hand-backs do not read, which
+#                 gctk reads, is named as unread too, and the verb exits 4
 #   (CITY-SCRATCH) the list never reads as complete when its scratch files fail:
 #                 a store whose read failed is named unread even when no marker
 #                 of its failure could be written, and so is one whose list was
@@ -52,7 +54,8 @@
 #   (ABOUT)       a subject is resolved as engage resolves it: its rig, whether
 #                 a sitting can start there, its open conversations and what
 #                 holds it; a conversation id names its subject and itself; a gate
-#                 names the bead waiting on it and itself
+#                 names the bead waiting on it and itself; hand-backs gctk does
+#                 not read exit 4
 #   (ABOUT-FROM)  a gate two beads wait on is about the one --from names, and
 #                 read from nothing about the one whose wait on it is oldest,
 #                 the same one each read, then the lowest id, a wait with no
@@ -60,8 +63,8 @@
 #                 not answer exits 4; a gate that holds the --from bead only
 #                 through another bead is read as without --from, and one that
 #                 no longer holds it is refused; --from with no reference is
-#                 refused, exit 2; dismiss and handback refuse a gate two
-#                 beads wait on, naming both
+#                 refused, exit 2; dismiss refuses a gate two beads wait on,
+#                 naming both
 #   (ABOUT-SUSPENDED) a subject in a suspended rig reads with rig_suspended
 #                 and no refusal, and the text says it waits until the rig
 #                 resumes
@@ -140,8 +143,18 @@ if [ -n "${ANSWER_FILE:-}" ] && [ -f "$STATE/subj.title" ] && [ ! -e "$STATE/ans
 fi
 # A bd call that names a store by path is refused as gc refuses it, and the
 # store one names by --rig or --city is the path gc picks for it (gc-bd.stub.sh).
-# A read that names no store reads the store BEADS_DIR names.
+# gctk names the store ahead of the verb, `bd --rig=<name> <verb>`, which is the
+# same read as the verb with the flag after it, and `bd where --json <id>` names
+# the store of the id's prefix. A read that names no store reads the store
+# BEADS_DIR names.
 [ "${1:-}" = bd ] && { "$STUB_GC_BD" refuse "${@:2}" || exit 1; }
+if [ "${1:-}" = bd ]; then case "${2:-}" in --rig=*|--city=*) _pin="$2"; shift 2; set -- bd "$@" "$_pin" ;; esac; fi
+if [ "${1:-} ${2:-}" = "bd where" ]; then
+  for a in "$@"; do _wid="$a"; done
+  case "${_wid%%-*}" in tk) _wp=rig ;; gc) _wp=rig2 ;; dx) _wp=rig3 ;; *) _wp="" ;; esac
+  printf '{"path":"%s","prefix":"%s"}\n' "${STATE%/state}${_wp:+/$_wp}/.beads" "${_wid%%-*}"
+  exit 0
+fi
 db_prefix() { case "${1:-${BEADS_DIR:-}}" in */rig/.beads) echo tk ;; */rig2/.beads) echo gc ;; */rig3/.beads) echo dx ;; *) echo hq ;; esac; }
 arg_after() { _want="$1"; shift; _prev=""; for a in "$@"; do [ "$_prev" = "$_want" ] && { printf '%s' "$a"; return; }; _prev="$a"; done; }
 case "$1 ${2:-}" in
@@ -223,7 +236,12 @@ case "$1 ${2:-}" in
 esac
 STUB
 chmod +x "$TMP/bin/gc"
-printf '#!/bin/sh\necho "{\\"reasons\\":${GCTK_REASONS:-[]},\\"waiting_on\\":${GCTK_WAITING_ON:-[]}}"\n' > "$TMP/bin/gctk"
+# The hand-back each conversation records is read by gctk, built from this
+# checkout, over the stub above. What holds a bead is answered from
+# $GCTK_REASONS and $GCTK_WAITING_ON.
+"$HERE/holds-store.stub.sh" build "$TMP/gctk" >/dev/null || { echo "FAIL - gctk did not build, so no hand-back can be read"; exit 1; }
+{ printf '#!/bin/sh\n'; printf '[ "${1:-} ${2:-}" != "conversation handback" ] || exec "%s" "$@"\n' "$TMP/gctk/gctk-real"
+  printf 'echo "{\\"reasons\\":${GCTK_REASONS:-[]},\\"waiting_on\\":${GCTK_WAITING_ON:-[]}}"\n'; } > "$TMP/bin/gctk"
 chmod +x "$TMP/bin/gctk"
 export PATH="$TMP/bin:$PATH" GCTK_BIN="$TMP/bin/gctk"
 
@@ -396,6 +414,12 @@ hasnt "$(cat "$CALLS")" "$TMP/noledger" "(CITY-NOLEDGER) …and no read is made 
 run conversations
 has "$ERR" "the store of vanished could not be read" "(CITY-NOLEDGER) without --json, stderr names it"
 
+echo "# a store whose conversations' hand-backs do not read is named as unread"
+seed; GCTK_BIN="$TMP/no-gctk" run conversations --json
+eq "$RC" 4 "(CITY-HANDBACK) a list whose hand-backs gctk does not read exits 4"
+eq "$(printf '%s' "$OUT" | jq -c '.unread')" '["gc-toolkit","gascity"]' "(CITY-HANDBACK) …naming each store that holds a conversation"
+eq "$(printf '%s' "$OUT" | jq -c '[.conversations[].id]')" '[]' "(CITY-HANDBACK) …and listing none of their conversations"
+
 echo "# the list never reads as complete when its scratch files fail"
 # mktemp makes the city list's scratch directory, then makes each name in
 # $SPOIL_DIRS a directory there, so a write to it fails, and links each name in
@@ -453,6 +477,9 @@ seed; GCTK_WAITING_ON='[{"id":"tk-other","title":"the PR it builds on"}]' run co
 eq "$(printf '%s' "$OUT" | jq -c '.holds')" '[{"held":"waiting-on-pr","id":"tk-other","title":"the PR it builds on"}]' "(ABOUT) an open PR it waits on is named"
 seed; GCTK_WAITING_ON='[{"id":"tk-other","title":"the PR it builds on"}]' run conversations tk-subj
 has "$OUT" "  waits on the PR of tk-other — the PR it builds on" "(ABOUT) …and reads as the PR it waits on, since waiting-on-pr is no held: value"
+seed; GCTK_BIN="$TMP/no-gctk" run conversations tk-subj --json
+eq "$RC" 4 "(ABOUT) a subject whose conversations' hand-backs do not read exits 4"
+has "$ERR" "could not read the hand-backs recorded on the conversations on tk-subj" "(ABOUT) …saying so, since whether each sitting is ready is unknown"
 seed; run conversations tk-ready --json
 eq "$(printf '%s' "$OUT" | jq -r '.subject.id + " " + .conversation')" "tk-subj tk-ready" "(ABOUT) a conversation id names its subject and itself"
 seed; run conversations tk-shutconv --json
@@ -486,9 +513,6 @@ has "$ERR" "gate tk-gate holds 2 beads (tk-held tk-held2), and when each began w
 run dismiss tk-gate
 eq "$RC" 4 "(ABOUT-FROM) dismiss on a gate two beads wait on exits 4"
 has "$ERR" "gc-helm: dismiss: gate tk-gate is about 2 beads still waiting on it (tk-held tk-held2), and a conversation is about one bead. Name the one you mean: gc-helm dismiss <bead>." "(ABOUT-FROM) …refusing it, naming both beads, since dismiss would act on a bead nobody named"
-run handback tk-gate <<< "the hand-back"
-eq "$RC" 4 "(ABOUT-FROM) handback on a gate two beads wait on exits 4"
-has "$ERR" "gc-helm: handback: gate tk-gate is about 2 beads still waiting on it (tk-held tk-held2), and a conversation is about one bead. Name the one you mean: gc-helm handback <bead>. Nothing was recorded." "(ABOUT-FROM) …refusing it, naming both beads"
 edges '[ .[] | if .id == "tk-held2" then .dependencies[0].created_at = "2026-11-02T09:00:00Z" else . end ]'
 run conversations tk-gate --json
 eq "$(printf '%s' "$OUT" | jq -r '.subject.id')" "tk-held" "(ABOUT-FROM) two waits as old as each other leave the bead whose id sorts first"

@@ -15,11 +15,20 @@
 # at $GC_CITY_PATH/.gc/worktrees/$GC_RIG/<bead>, beside the agents' homes, where
 # Gas City's own claim cuts a bead's tree. A run's steps are claimed by different
 # sessions, so the tree outlives the session that cuts it, and Gas City can
-# remove a closed pool session's home with everything under it. work_dir is
+# remove a closed pool session's home with everything under it. The path is
 # recorded before the tree is cut, because every run cuts the bead's tree at that
 # one path, and a tree cut but never recorded would stop each later run's cut. A
 # recorded directory with no .git is cut again, never entered: no rig checkout
 # holds it, so git run there would act on whatever repository holds the city.
+#
+# Each record of the tree names it under Gas City's gc.work_dir as well as
+# work_dir, as Gas City's own claim does for the tree it cuts. Gas City's doctor
+# reports a bead whose two keys name different trees as stale residue, and its
+# fix clears both. While the refinery holds a bead, Gas City stamps the
+# refinery's own checkout in gc.work_dir. A bead it sends back to the pool
+# reaches this setup with that checkout there, and with work_dir naming no tree,
+# or the bead's last tree when the hand-off could not remove it. In that last
+# case the doctor reports the bead until this setup records the tree again.
 #
 # metadata.branch is authoritative when set: it is fetched and fast-forwarded, and
 # divergence stops the run rather than making a different branch. Without one,
@@ -332,7 +341,7 @@ else
   [ -x "$RR" ] || { echo "$PROG: rig-root.sh not found in the pack" >&2; exit 1; }
   RIG_ROOT=$("$RR")
   [ -n "$RIG_ROOT" ] || { echo "$PROG: cannot resolve the rig root" >&2; exit 1; }
-  gc bd update "$WORK_ID" --set-metadata work_dir="$WORKTREE" </dev/null >/dev/null || exit 1
+  gc bd update "$WORK_ID" --set-metadata work_dir="$WORKTREE" --set-metadata gc.work_dir="$WORKTREE" </dev/null >/dev/null || exit 1
   git -C "$RIG_ROOT" worktree add "$WORKTREE" --detach "origin/$BASE" >&2 || exit 1
   CREATED_TREE="$WORKTREE"
   cd "$WORKTREE" || exit 1
@@ -370,7 +379,7 @@ fi
 
 # Every path is on the real branch here, unless HEAD is detached, which records
 # no branch rather than blanking the key.
-RECORD=(--set-metadata "work_dir=$(pwd)" "${RECORD_BRANCH[@]+"${RECORD_BRANCH[@]}"}")
+RECORD=(--set-metadata "work_dir=$(pwd)" --set-metadata "gc.work_dir=$(pwd)" "${RECORD_BRANCH[@]+"${RECORD_BRANCH[@]}"}")
 WORK_BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || WORK_BRANCH=""
 if [ -n "$WORK_BRANCH" ] && [ "$WORK_BRANCH" != HEAD ]; then
   RECORD+=(--set-metadata "gc.work_branch=$WORK_BRANCH")

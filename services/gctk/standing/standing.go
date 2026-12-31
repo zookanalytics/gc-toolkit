@@ -18,6 +18,7 @@ import (
 	"strings"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/conversation"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/handback"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/queue"
@@ -50,6 +51,9 @@ type Bead struct {
 	Run            bool
 	EphemeralPlane bool
 	Template       bool
+	// Handback is what a conversation records of its sitting's hand-backs,
+	// zero on a bead that records none.
+	Handback handback.Handback
 }
 
 // Edge is one of a bead's own edges: the far bead and the edge's type.
@@ -115,8 +119,11 @@ type Reading struct {
 	holds   map[string]waits.Holds
 	unread  map[string]error
 	// stays is whether each conversation and decision whose holds were read
-	// waits on work of its own first.
+	// waits on work of its own first, and spoke whether each such
+	// conversation's sitting stays in it but has recorded a hand-back since
+	// the one its stay began with.
 	stays     map[string]bool
+	spoke     map[string]bool
 	holding   map[string]prstatus.Holds
 	unwalked  map[string]bool
 	facts     map[string]prstatus.Facts
@@ -150,7 +157,7 @@ func Read(ids []string, s Store) (*Reading, error) {
 	r := &Reading{beads: map[string]Bead{}, kinds: map[string]Kind{}, answers: map[string]Answer{},
 		asked: map[string]bool{}, unanswered: map[string]string{}, children: map[string][]string{},
 		answeredBy: map[string]string{}, gathered: map[string]bool{}, holds: map[string]waits.Holds{},
-		unread: map[string]error{}, stays: map[string]bool{}, holding: map[string]prstatus.Holds{},
+		unread: map[string]error{}, stays: map[string]bool{}, spoke: map[string]bool{}, holding: map[string]prstatus.Holds{},
 		unwalked: map[string]bool{}, facts: map[string]prstatus.Facts{}, prAnswers: map[string]pr.Answer{},
 		noFacts: map[string]bool{}, worked: map[string]string{}, through: map[string]string{},
 		advances: map[string]Advance{}}
@@ -306,6 +313,7 @@ func (r *Reading) gather(ids []string, s Store) error {
 			r.holds[id] = h
 			if k := r.kinds[id]; k == KindConversation || k == KindDecision {
 				r.stays[id] = staying(r.beads[id], h)
+				r.spoke[id] = k == KindConversation && handedBackSince(r.beads[id], h)
 			}
 		}
 		for id, e := range unread {
