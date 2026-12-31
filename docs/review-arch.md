@@ -70,11 +70,14 @@ of its orders skips.
 2. **A pack noun carries a warrant.** A pack noun is a state or a mechanism the
    pack keeps in the platform's place, such as a wait, a hold or a claim. Its
    warrant is a dated record of the Gas City primitive it stands in for, the
-   evidence that Gas City lacks it, and the trigger that retires it. The warrant
-   lands in [warrants.md](warrants.md) in the same change. A new pack noun
-   without one is a finding. Glue that runs a series of native calls as one call
-   adds no noun, as long as it adds no semantics that Gas City's own mechanisms
-   express, such as claim leases, assignment, continuation groups and waits.
+   evidence that Gas City lacks it, and the trigger that retires it, in the form
+   [an entry](warrants.md#an-entry) gives. The warrant lands in
+   [warrants.md](warrants.md) in the same change. A new pack noun without one is
+   a finding, and so is a trigger the change writes that neither names the
+   upstream item it waits on nor says upstream has none. Glue that runs a
+   series of native calls as one call adds no noun, as long as it adds no
+   semantics that Gas City's own mechanisms express, such as claim leases,
+   assignment, continuation groups and waits.
    Formulas and orders need no warrant either. A new order or step cluster still
    shows the search, because Gas City may already ship the job or the loop it
    adds.
