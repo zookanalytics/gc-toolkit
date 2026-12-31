@@ -142,6 +142,19 @@ func conversationKind(assignee string) NeedKind {
 	return NeedKindInConversation
 }
 
+// conversationAsk is a conversation's ask. One whose sitting stays in it names
+// what its stay waits on (standing.AskConversation), and such a conversation
+// waits for you whatever its assignee, since its sitting has handed back to you
+// since the stay began and holds no conversation with you now. Any other reads
+// its kind off its assignee.
+func conversationAsk(assignee string, a standing.Answer) *askAnswer {
+	need := conversationKind(assignee)
+	if len(a.Names) > 0 {
+		need = NeedKindWaitsForYou
+	}
+	return &askAnswer{kind: AskConversation, words: string(need), need: need}
+}
+
 // conversationWords is what a conversation's row says: its kind, in words.
 func conversationWords(assignee string) string { return string(conversationKind(assignee)) }
 
@@ -157,7 +170,7 @@ func (bt *built) askWords(id string, a standing.Answer) *askAnswer {
 		conv := ix.answeredBy[id]
 		return questionAsk(conv, ix.beads[conv].Assignee)
 	case standing.AskConversation:
-		return &askAnswer{kind: AskConversation, words: conversationWords(b.Assignee), need: conversationKind(b.Assignee)}
+		return conversationAsk(b.Assignee, a)
 	case standing.AskPullRequest:
 		st := ""
 		if p := ix.g.reading.PullRequest(id); p != nil {
@@ -213,6 +226,9 @@ func (bt *built) verdictOf(id string, a standing.Answer) verdict {
 		}
 	case standing.RuleOwnWait:
 		v.signal = ownWaitWords(a.Owed, waitRefs)
+		if ask := bt.asks[a.Owed.ID]; ask != nil && ask.kind == AskConversation {
+			v.signal = ask.words
+		}
 	case standing.RuleFurtherAlong:
 		first := a.Names[0]
 		v.line3 = []Ref{{ID: first.ID, Title: first.Title}}

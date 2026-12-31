@@ -20,6 +20,9 @@
 #             one of the visit's actions, with none of the operator's words, and
 #             the visit's PR comment is then drawn again from the conversation,
 #             from the subject's rig checkout when dismiss resolved it
+#   (PRCOMMENT-GCTK) a dismiss from a shell with no GC_CITY_PATH or GCTK_BIN
+#             hands the comment the city's gctk, which it reads the visit's
+#             conclusion through
 #   (QUEUE, LEFT, IDEM) a bead with no live sitting has nothing to end
 #   (CONVID, GATEID) a conversation id names its own conversation, a gate id the
 #             bead still waiting on it
@@ -80,8 +83,9 @@ list_row() { row "$1" | jq -c '. + {dependencies: [ .deps[] as $d | {issue_id: .
 case "$1 ${2:-}" in
   "rig list")
     [ -n "${RIGS_DOWN:-}" ] && { echo "rig list: data plane down" >&2; exit 1; }
-    jq -n --arg ra "$RA_PATH" '{rigs:[{name:"gc-toolkit", path:"/nonexistent-rig", prefix:"tk"},
-                                     {name:"rig-a", path:$ra, prefix:"ra"}]}' ;;
+    jq -n --arg ra "$RA_PATH" --arg hq "${HQ_PATH:-}" '{rigs:[{name:"gc-toolkit", path:"/nonexistent-rig", prefix:"tk"},
+                                     {name:"rig-a", path:$ra, prefix:"ra"}]
+                                     + (if $hq == "" then [] else [{name:"city", path:$hq, prefix:"hq", hq:true}] end)}' ;;
   "session list")
     [ -n "${SESSIONS_DOWN:-}" ] && { echo "session list: data plane down" >&2; exit 1; }
     jq -n --slurpfile s "$STORE/sessions.json" '{sessions: $s[0]}' ;;
@@ -170,12 +174,12 @@ exit 0
 GC
 chmod +x "$TMP/bin/gc"
 
-# A recorder standing in for pr-sitting-comment.sh. It logs where it ran and
-# the actions the conversation it draws carries by then.
+# A recorder standing in for pr-sitting-comment.sh. It logs where it ran, the
+# actions the conversation it draws carries by then, and the gctk it was given.
 cat > "$TMP/rec-psc" <<'REC'
 #!/usr/bin/env bash
-printf '%s | pwd=%s | acts=%s\n' "$*" "$PWD" \
-    "$(jq -r '[.[].text] | join(";")' "$STORE/b/${3:-none}.comments.json" 2>/dev/null)" >> "$REC_PSC_LOG"
+printf '%s | pwd=%s | acts=%s | gctk=%s\n' "$*" "$PWD" \
+    "$(jq -r '[.[].text] | join(";")' "$STORE/b/${3:-none}.comments.json" 2>/dev/null)" "${GCTK_BIN:-}" >> "$REC_PSC_LOG"
 REC
 chmod +x "$TMP/rec-psc"
 
@@ -259,6 +263,16 @@ eq "$RC" 0 "(PRCOMMENT-REFUSED) a dismissal the store will not record still exit
 eq "$(field tk-conv status)" "closed" "(PRCOMMENT-REFUSED) …the conversation is closed"
 has "$ERR" "the dismissal was not recorded on tk-conv" "(PRCOMMENT-REFUSED) …saying the record did not land"
 has "$(cat "$REC_PSC_LOG")" "refresh --sitting tk-conv | " "(PRCOMMENT-REFUSED) …and the comment is drawn all the same"
+# The operator's own shell names no city, so the city is the one its rig list
+# gives as the HQ, whose build holds gctk.
+mkdir -p "$TMP/city/.gc/services/gctk/bin"
+printf '#!/bin/sh\nexit 0\n' > "$TMP/city/.gc/services/gctk/bin/gctk"; chmod +x "$TMP/city/.gc/services/gctk/bin/gctk"
+fresh
+( unset GC_CITY_PATH GC_CITY GC_CITY_ROOT GCTK_BIN; export HQ_PATH="$TMP/city"
+  run_dismiss tk-subj; printf '%s' "$RC" > "$TMP/rc" )
+eq "$(cat "$TMP/rc")/$(field tk-conv status)" "0/closed" "(PRCOMMENT-GCTK) a dismiss from a shell that names no city ends the sitting"
+has "$(cat "$REC_PSC_LOG")" "refresh --sitting tk-conv | " "(PRCOMMENT-GCTK) …draws the visit's comment again"
+has "$(cat "$REC_PSC_LOG")" "| gctk=$TMP/city/.gc/services/gctk/bin/gctk" "(PRCOMMENT-GCTK) …and hands it the city's gctk, which the comment reads the conclusion through"
 
 echo "# a bead with no live sitting has nothing to end"
 fresh; jq '.assignee = "human" | .status = "open"' "$STORE/b/tk-conv.json" > "$STORE/b/x" && mv "$STORE/b/x" "$STORE/b/tk-conv.json"

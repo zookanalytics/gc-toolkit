@@ -140,7 +140,7 @@ exit: 0 the bead is armed
 func newBeadArmCmd(stdout, stderr io.Writer) *cobra.Command {
 	var db, target, formula, reason string
 	cmd := &cobra.Command{
-		Use:   "arm <bead> --target <rig>/<pool> [--on <formula>] --reason <text> [--db <path>]",
+		Use:   "arm <bead> --target <qualified-name> [--on <formula>] --reason <text> [--db <path>]",
 		Short: "start a bead by itself on a formula once nothing holds it",
 		Long:  beadArmLong,
 		Args:  cobra.ExactArgs(1),
@@ -163,7 +163,7 @@ func newBeadArmCmd(stdout, stderr io.Writer) *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&target, "target", "", "the pool or agent a start slings the bead to, as <rig>/<agent>")
+	cmd.Flags().StringVar(&target, "target", "", "the pool a start slings the bead to, by the qualified name gc agent list prints")
 	cmd.Flags().StringVar(&formula, "on", "", "the formula a start pours on the bead; the target's default when unnamed")
 	cmd.Flags().StringVar(&reason, "reason", "", "why the bead is armed")
 	cmd.Flags().StringVar(&db, "db", "", "the store, a store's .beads directory")
@@ -242,8 +242,9 @@ action is retire, start, sent, hold, ask, leave, withdrawn or fail:
   leave      left untouched for the next pass: another call holds its dispatch
              lock (locked), or the pass is near its deadline (deadline)
   withdrawn  its arm was removed after the pass listed it, and nothing was sent
-  fail       a read, a write, a sling or an ask failed, or its arm does not
-             decode (malformed), and the arm stays
+  fail       a read, a write, a sling or an ask failed, its arm does not
+             decode (malformed), or its hand-off names an agent the roster
+             does not show taking the bead (target), and the arm stays
 
 The pass first retires each arm that is no longer owed (retire). It selects the
 beads to start by bd's ready read with the pool's own serve rule, then holds

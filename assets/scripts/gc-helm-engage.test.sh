@@ -260,6 +260,18 @@ if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd --rig=walk" ] && [ "${3:-}" = 
         | ($row[$id] // {}) + {id: $id, dependencies: [($e[$id] // [])[] | {issue_id: $id, depends_on_id: .id, type: .dependency_type}]}]'
   exit 0
 fi
+# The reads `gctk conversation handback` makes: `bd where` names the rig's
+# store, unless $HANDBACK_STORE_DOWN has it not answer, and a read pinned to
+# that store by the rig list's name for it, `bd --rig=<name> <verb>`, is
+# answered as the same read unpinned.
+if [ "$1 ${2:-}" = "bd where" ]; then
+  [ -z "${HANDBACK_STORE_DOWN:-}" ] || { echo "Error: the store did not answer" >&2; exit 1; }
+  printf '{"path":"%s/.beads","prefix":"tk"}\n' "$RIG_PATH"
+  exit 0
+fi
+if [ "$1" = bd ]; then
+  case "${2:-}" in --rig=*|--city=*) shift 2; set -- bd "$@" ;; esac
+fi
 case "$1 ${2:-}" in
   "rig list")
     # The HQ row leads, as gc lists it; its running flag is gc's probe of the city
@@ -707,6 +719,16 @@ mkdir -p "$TMP/rig/agents/converse-claude-opus" "$TMP/rig/agents/converse-claude
          "$TMP/rig-bare" "$TMP/rig-bare/.beads"
 export RIG_PATH="$TMP/rig"
 
+# gctk, built from this checkout. A hand-back is read through it, and
+# gctk-handback runs its `conversation handback` over this suite's gc stub,
+# which answers from each conversation's row. It answers no other verb, as a
+# missing gctk does not.
+ROOT="$(cd "$HERE/../.." && pwd)"
+( cd "$ROOT/services/gctk" && go build -buildvcs=false -o "$TMP/gctk" ./cmd/gctk ) >"$TMP/gctk-build.log" 2>&1 \
+  || bad "gctk did not build, so no hand-back reads: $(tail -3 "$TMP/gctk-build.log" | tr '\n' ' ')"
+{ printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; printf '[ "${1-} ${2-}" = "conversation handback" ] || exit 1\nexec "%s/gctk" "$@"\n' "$TMP"; } > "$TMP/bin/gctk-handback"
+chmod +x "$TMP/bin/gctk-handback"
+
 # A recorder standing in for pr-sitting-comment.sh, to prove engage posts
 # nothing: the sitting posts the visit's comment once it names its topic, after
 # its premise re-check.
@@ -1070,6 +1092,7 @@ closed_conv() {
 }
 
 echo "# a closed conversation is said to be closed before any prompt, and asked nothing, engage starts nothing"
+export GCTK_BIN="$TMP/bin/gctk-handback"
 reset; closed_conv tk-conv
 run_engage tk-conv --no-attach
 eq "$RC" 4 "(CLOSED-NOINPUT) engaging a closed conversation with no input exits 4"
@@ -1089,6 +1112,11 @@ reset; closed_conv tk-conv
 jq -n '{"gc.handback": "Settled with no header.\nNothing further is owed here."}' > "$STATE_DIR/tk-conv.meta"
 run_engage tk-conv --no-attach
 has "$OUT" 'its hand-back reads "Settled with no header."' "(CLOSED-NOHEADER) a hand-back with no header shows its first line"
+reset; closed_conv tk-conv
+HANDBACK_STORE_DOWN=1 run_engage tk-conv --no-attach
+eq "$RC" 4 "(CLOSED-UNREAD) a closed conversation whose hand-back does not read is refused all the same"
+has "$OUT" "tk-conv closed at 2026-11-05T06:53:09Z, and its hand-back could not be read" "(CLOSED-UNREAD) …saying it closed, and that its hand-back did not read"
+unset GCTK_BIN
 reset; closed_conv tk-conv
 run_engage_tty '1\n\n\n' tk-conv --no-input --no-attach
 eq "$RC" 4 "(CLOSED-NOPROMPT) the same refusal on a terminal with --no-input exits 4"
@@ -2157,8 +2185,9 @@ has "$CALLED" "--title review-arch lens: weigh the renderer split" "(SKILL-NEWSU
 has "$CALLED" "look at tk-newsubj through the gc-toolkit.review-arch" "(SKILL-NEWSUBJ) …and briefed with the lens on the new subject"
 
 echo "# after the attach returns, the tab says how the sitting it showed ended"
-# gctk's watch stand-in, which engage runs beside each attach. Engage's other
-# gctk read, pr status, gets no answer from it, as with no gctk at all. The
+# gctk's watch stand-in, which engage runs beside each attach. It hands the
+# hand-back read to gctk-handback, and engage's other gctk read, pr status,
+# gets no answer from it, as with no gctk at all. The
 # watch records its arguments, then exits $WATCH_EXIT saying $WATCH_SAYS on
 # stderr, as a watch that detached the tab (0) or could not go on (1) does;
 # with $WATCH_DIES it dies of engage's stop, as a watch stopped before it could
@@ -2166,6 +2195,7 @@ echo "# after the attach returns, the tab says how the sitting it showed ended"
 # on a sitting still going does. Each touches watch.running once engage's stop
 # can no longer change how it ends, which is what $ATTACH_SEES_WATCH waits for.
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/gctk-watch" <<'WATCH'
+[ "${1-} ${2-}" != "conversation handback" ] || exec gctk-handback "$@"
 [ "${1-} ${2-}" = "session detach-when-ended" ] || exit 1
 printf '%s\n' "$*" >> "$STATE_DIR/watch.calls"
 if [ -n "${WATCH_EXIT:-}" ]; then
@@ -2221,6 +2251,13 @@ reset; ended_with "dismissed by the operator" '{}'
 ATTACH_ENDS=closed run_engage tk-conv
 has "$OUT" "conversation tk-conv closed (dismissed by the operator)." "(ENDED-NONE) a sitting that recorded no hand-back still says how it ended"
 has "$OUT" "It recorded no hand-back." "(ENDED-NONE) …and that it left none"
+
+reset; ended_with "settled the rollout" "$HB_META"
+HANDBACK_STORE_DOWN=1 ATTACH_ENDS=closed run_engage tk-conv
+eq "$RC" 0 "(ENDED-UNREAD) a sitting whose hand-back does not read still exits 0"
+has "$OUT" "The sitting on tk-subj has ended: conversation tk-conv closed (settled the rollout)." "(ENDED-UNREAD) …saying how it ended"
+has "$OUT" "Its last hand-back could not be read: gctk conversation handback tk-conv did not answer." "(ENDED-UNREAD) …and that its hand-back did not read"
+hasnt "$OUT" "It recorded no hand-back." "(ENDED-UNREAD) …which is not a sitting that left none"
 
 reset; ended_with "" "$HB_META"
 ATTACH_ENDS=in_progress run_engage tk-conv
@@ -2415,8 +2452,7 @@ has "$OUT" "tk-subj is held by human gate tk-gate" "(HOLD-CITYBIN) with no GCTK_
 export GCTK_BIN="$_hold_saved_bin"
 
 echo "# the real definition over an anchor, its rework and the gate on the rework"
-ROOT="$(cd "$HERE/../.." && pwd)"
-if ( cd "$ROOT/services/gctk" && go build -buildvcs=false -o "$TMP/gctk" ./cmd/gctk ) >"$TMP/gctk-build.log" 2>&1; then
+if [ -x "$TMP/gctk" ]; then
   { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; printf 'GC_NO_API=1 STUB_WALK=1 exec "%s/gctk" "$@"\n' "$TMP"; } > "$TMP/bin/gctk-real"
   chmod +x "$TMP/bin/gctk-real"
   export GCTK_BIN="$TMP/bin/gctk-real"

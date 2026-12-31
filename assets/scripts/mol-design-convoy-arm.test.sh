@@ -254,8 +254,8 @@ done
 # <id> wait on the new bead. A dep add over an edge of the same type the store
 # already holds is a no-op that exits 0, as bd's is, and one of another type
 # onto the same pair exits 1. An update's --if-assignee is the guard bd
-# applies, exiting 13 on a mismatch. `rig list` names the one rig, "rig", at
-# RIG_ROOT, and `<binding> scripts-dir` prints SCRIPTS. A read the gctk under
+# applies, exiting 13 on a mismatch. `rig list` prints HOLDS_RIGS, the rig list
+# gctk's reads are answered with too, and `<binding> scripts-dir` prints SCRIPTS. A read the gctk under
 # test makes is answered from the same store through holds-store.stub.sh, and
 # is not logged, so the log holds only what the block itself ran.
 mkdir -p "$TMP/bin" "$TMP/rig"
@@ -355,7 +355,7 @@ case "${1:-} ${2:-}" in
     [ -z "${ROSTER_FAIL:-}" ] || exit 1
     cat "$ROSTER_FILE"; exit 0 ;;
   "rig list")
-    jq -nc --arg p "$RIG_ROOT" '{rigs: [{name: "rig", path: $p}]}'; exit 0 ;;
+    printf '%s\n' "$HOLDS_RIGS"; exit 0 ;;
   "gc-toolkit scripts-dir")
     printf '%s\n' "$SCRIPTS"; exit 0 ;;
 esac
@@ -417,13 +417,18 @@ chmod +x "$TMP/bin/gc" "$TMP/bin/git" "$TMP/bin/gctk-logged"
 
 export GC_LOG="$TMP/gc.log" STORE="$TMP/store.json" ORIGIN_REFS="$TMP/origin-refs" ROSTER_FILE="$TMP/roster.json"
 export SCRIPTS="$TMP/bin" RIG_ROOT="$TMP/rig" POOL="rig/gc-toolkit.polecat" REFINERY="rig/gc-toolkit.refinery"
+# The city and its one rig, "rig", at RIG_ROOT, whose store's ids start dz-, with
+# the keys gc rig list prints. The refinery's hook reads that store alone, and
+# gc resolves gctk's reads to it, so gctk names it by the rig.
+HOLDS_RIGS="$(jq -nc --arg c "$TMP" --arg p "$RIG_ROOT" '{rigs: [{name: "city", path: $c, prefix: "hq", hq: true}, {name: "rig", path: $p, prefix: "dz", hq: false}]}')"
+export HOLDS_RIGS HOLDS_WHERE="$RIG_ROOT/.beads"
 # The late-join block asks gctk bead holds what holds the summary task, and the
 # arms are gctk bead arm's, from the gctk built from this checkout.
 export HOLDS_STUB="$HERE/holds-store.stub.sh" GC_NO_API=1
 GCTK_BUILT="$("$HOLDS_STUB" build "$TMP/gctk")" || { echo "FAIL - gctk did not build, so the late-join block cannot run"; exit 1; }
 export GCTK_BUILT GCTK_BIN="$TMP/bin/gctk-logged"
 export SUBJECT="dz-sub" BRANCH="integration/dz-sub" INITIATIVE="Rebuild the widget"
-printf '%s\n' '{"agents":[{"qualified_name":"rig/gc-toolkit.polecat"},{"qualified_name":"rig/gc-toolkit.refinery"}]}' > "$ROSTER_FILE"
+printf '%s\n' '{"agents":[{"name":"polecat","qualified_name":"rig/gc-toolkit.polecat","dir":"rig","scope":"rig"},{"name":"refinery","qualified_name":"rig/gc-toolkit.refinery","dir":"rig","scope":"rig"}]}' > "$ROSTER_FILE"
 
 # fixture [<jq edit>]: a store holding the subject dz-sub under the epic ep-1,
 # with its planned work in its description and nothing recorded on it, and the
@@ -812,18 +817,16 @@ for sh in "${SHELLS[@]}"; do
     || bad "[$sh] dispatch all-in-one: held behind the design anyway"
 
   # --- setup-dispatch refusals: nothing handed over, nothing dispatched ---
+  # The step reads no roster of its own. Whether the refinery would take the
+  # subject is the send's to check, as for every hand-off, and the send's Go
+  # tests hold its refusal of an address the roster lacks and its failure on a
+  # roster that does not read. The step stops on either, as on any send that
+  # exits non-zero.
   wired
-  printf '%s\n' '{"agents":[{"qualified_name":"rig/gc-toolkit.polecat"}]}' > "$ROSTER_FILE"
   run_block setup-dispatch "$sh"
-  stopped && ! released && ok "[$sh] dispatch: a refinery address the roster lacks hands nothing over and dispatches nothing" \
-    || bad "[$sh] dispatch: handed over to an address no agent holds (rc=$RC)"
-  printf '%s\n' '{"agents":[{"qualified_name":"rig/gc-toolkit.polecat"},{"qualified_name":"rig/gc-toolkit.refinery"}]}' > "$ROSTER_FILE"
-
-  wired; export ROSTER_FAIL=1
-  run_block setup-dispatch "$sh"
-  [ "$RC" -eq 0 ] && logged "gctk bead send dz-sub --to rig/gc-toolkit.refinery" \
-    && ok "[$sh] dispatch: an unreadable roster sends the subject unchecked" || bad "[$sh] dispatch: an unreadable roster stopped the send (rc=$RC)"
-  reported "roster unreadable" && ok "[$sh] dispatch: …and says so" || bad "[$sh] dispatch: the unchecked hand-over passed silently"
+  [ "$RC" -eq 0 ] && not_logged "agent list" \
+    && ok "[$sh] dispatch: the step reads no roster of its own, and leaves the refinery's check to the send" \
+    || bad "[$sh] dispatch: the step read the roster itself (rc=$RC)"
 
   # The send refuses a subject someone else holds, and its own Go tests hold
   # that refusal; the step stops on any refusal of the send.
@@ -832,6 +835,12 @@ for sh in "${SHELLS[@]}"; do
   stopped && not_logged "sling" && not_logged "bead arm dz-impl" && [ "$(field dz-sub assignee)" = "someone-else" ] \
     && ok "[$sh] dispatch: a send of the subject that is refused dispatches nothing, and the subject keeps its assignee" \
     || bad "[$sh] dispatch: went ahead after a refused send of the subject (rc=$RC)"
+
+  wired; export SEND_RC=4
+  run_block setup-dispatch "$sh"
+  stopped && not_logged "sling" && not_logged "bead arm dz-impl" && not_logged "bead arm dz-sum" \
+    && ok "[$sh] dispatch: a send of the subject that does not land, as when the roster does not read, dispatches nothing" \
+    || bad "[$sh] dispatch: went ahead after a send of the subject that did not land (rc=$RC)"
 
   wired; export SLING_RC=1
   run_block setup-dispatch "$sh"
@@ -887,7 +896,7 @@ fill() {
 # origin/HEAD names, ORIGIN_HEAD_FOR (default trunk).
 recipe_store() {
   fixture '.[1:] = []'
-  export ORIGIN_HEAD="${ORIGIN_HEAD_FOR:-trunk}" NEXT_IDS="land-1 work-1 dz-sum"
+  export ORIGIN_HEAD="${ORIGIN_HEAD_FOR:-trunk}" NEXT_IDS="dz-land work-1 dz-sum"
   printf '%s\n' "$ORIGIN_HEAD" > "$ORIGIN_REFS"
 }
 run_recipe() { { printf '%s\n' "$RECIPE" | fill; printf 'printf "past\\n" > "%s"\n' "$TMP/past.flag"; } > "$TMP/block.sh"; run_file "$1"; }
@@ -897,23 +906,23 @@ for sh in "${SHELLS[@]}"; do
   recipe_store
   run_recipe "$sh"
   eq "$RC" "0" "[$sh] recipe: an effort is stood up on a rig whose default branch is trunk, with no main"
-  logged "push origin refs/remotes/origin/trunk:refs/heads/integration/land-1" \
+  logged "push origin refs/remotes/origin/trunk:refs/heads/integration/dz-land" \
     && ok "[$sh] recipe: the branch is cut from the branch origin/HEAD names" || bad "[$sh] recipe: the branch was not cut from origin/HEAD's branch"
-  eq "$(meta land-1 branch) $(meta land-1 target)" "integration/land-1 trunk" "[$sh] recipe: the landing bead records the branch and the default branch as its target"
-  eq "$(meta work-1 target)" "integration/land-1" "[$sh] recipe: the bead's target is the integration branch"
-  eq "$(waits_on land-1 work-1) $(waits_on land-1 dz-sum) $(waits_on dz-sum work-1)" "1 1 1" \
+  eq "$(meta dz-land branch) $(meta dz-land target)" "integration/dz-land trunk" "[$sh] recipe: the landing bead records the branch and the default branch as its target"
+  eq "$(meta work-1 target)" "integration/dz-land" "[$sh] recipe: the bead's target is the integration branch"
+  eq "$(waits_on dz-land work-1) $(waits_on dz-land dz-sum) $(waits_on dz-sum work-1)" "1 1 1" \
     "[$sh] recipe: the landing bead waits on the bead and the summary task, and the summary task on the bead"
   eq "$(meta dz-sum target)" "<absent>" "[$sh] recipe: the summary task carries no target"
-  says dz-sum "'$SCRIPTS/rig-mentions.sh' --bead land-1" \
+  says dz-sum "'$SCRIPTS/rig-mentions.sh' --bead dz-land" \
     && ok "[$sh] recipe: the summary task's description lists other rigs' names in what it records, by the pack's own script" \
     || bad "[$sh] recipe: the summary task's description gives no rig-mentions.sh call on the landing bead"
-  FORMULA_CHECK="$(cat "$TMP/mentions-check.$sh")"; RECIPE_CHECK="$(mentions_check dz-sum land-1)"
+  FORMULA_CHECK="$(cat "$TMP/mentions-check.$sh")"; RECIPE_CHECK="$(mentions_check dz-sum dz-land)"
   if [ -n "$RECIPE_CHECK" ] && [ "$RECIPE_CHECK" = "$FORMULA_CHECK" ]; then
     ok "[$sh] recipe: the summary task's check for other rigs' names is the formula's, word for word"
   else
     bad "[$sh] recipe: the summary task's check for other rigs' names differs from the formula's, so the two ways of standing an effort up check differently (recipe: '$RECIPE_CHECK'; formula: '$FORMULA_CHECK')"
   fi
-  logged "gctk bead send land-1 --to rig/gc-toolkit.refinery --reason" \
+  logged "gctk bead send dz-land --to rig/gc-toolkit.refinery --reason" \
     && ok "[$sh] recipe: the landing bead is sent to the refinery" || bad "[$sh] recipe: the landing bead was not sent to the refinery"
   not_logged "notify" && not_logged "session nudge" \
     && ok "[$sh] recipe: …and the recipe tells the refinery nothing itself" || bad "[$sh] recipe: the recipe sent a notice or a nudge of its own"
@@ -925,7 +934,7 @@ for sh in "${SHELLS[@]}"; do
   logged "gctk scripts $SCRIPTS" \
     && ok "[$sh] recipe: …and the wait is handed the pack's scripts, which gc gc-toolkit scripts-dir prints" \
     || bad "[$sh] recipe: the wait was not handed the pack's scripts ($(grep -F 'gctk scripts' "$GC_LOG" || echo 'no wait ran'))"
-  all_before "rig create" "gctk bead send land-1" && before "gctk bead send land-1" "gctk bead send work-1" \
+  all_before "rig create" "gctk bead send dz-land" && before "gctk bead send dz-land" "gctk bead send work-1" \
     && ok "[$sh] recipe: every wait is written before the hand-over, and the hand-over comes before the sling" \
     || bad "[$sh] recipe: the landing bead was handed over, or the bead slung, before every wait was written"
   not_logged "dep list" && not_logged "bd --rig rig show" && ok "[$sh] recipe: it reads no write back" \
@@ -933,9 +942,9 @@ for sh in "${SHELLS[@]}"; do
 
   ORIGIN_HEAD_FOR=main recipe_store
   run_recipe "$sh"
-  eq "$RC $(meta land-1 target)" "0 main" "[$sh] recipe: a rig whose default branch is main lands its effort on main"
+  eq "$RC $(meta dz-land target)" "0 main" "[$sh] recipe: a rig whose default branch is main lands its effort on main"
 
-  for fail in "UPDATE_FAIL=land-1:branch" "CREATE_FAIL=work-1" "CREATE_FAIL=dz-sum"; do
+  for fail in "UPDATE_FAIL=dz-land:branch" "CREATE_FAIL=work-1" "CREATE_FAIL=dz-sum"; do
     recipe_store; export "${fail?}"
     run_recipe "$sh"
     stopped && ! released && ok "[$sh] recipe: a write the store refuses ($fail) hands nothing over and dispatches nothing" \
@@ -952,8 +961,8 @@ for sh in "${SHELLS[@]}"; do
   # joins with the writes that file an effort's bead (its target and the landing
   # bead's wait on it). The block makes the summary task wait on it with one
   # gctk bead wait, which reads whether the task can still take the wait.
-  JOINED='map(if .id == "land-1" then ._deps += [{id: "work-2", dependency_type: "blocks"}] else . end)
-    + [{id: "work-2", title: "x", issue_type: "task", status: "open", assignee: "", description: "", metadata: {target: "integration/land-1"}, _deps: []}]'
+  JOINED='map(if .id == "dz-land" then ._deps += [{id: "work-2", dependency_type: "blocks"}] else . end)
+    + [{id: "work-2", title: "x", issue_type: "task", status: "open", assignee: "", description: "", metadata: {target: "integration/dz-land"}, _deps: []}]'
   recipe_store; run_recipe "$sh"
   jq -c "$JOINED" "$STORE" > "$STORE.new" && mv "$STORE.new" "$STORE"
   export SUMMARY=dz-sum WORK=work-2

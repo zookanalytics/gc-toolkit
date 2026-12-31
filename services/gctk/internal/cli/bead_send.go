@@ -32,9 +32,13 @@ A named agent takes the bead itself, in the form it takes one, and is nudged:
 the mechanik by Gas City's route, which its hook serves, and a refinery or the
 keeper by the assignee, since each lists the beads assigned to it. The send
 hands the bead over at once while nothing holds it, and otherwise arms the
-hand-off, which the pass makes once nothing does. --to names the agent by the
-qualified name gc agent list prints. The witness works from its mail, so a
-send to it is refused with the mail that reaches it.
+hand-off, which the pass makes once nothing does. --to names the agent as gc
+agent list prints it, and the agent's hook must read the bead's store, as Gas
+City reads it: an agent scoped to the city reads every store, and one scoped to
+a rig reads that rig's store alone. Any other name is refused, and the refusal
+names each agent of that role whose hook reads the store. A pass checks the
+agent again before it hands the bead over. The witness works from its mail, so
+a send to it is refused with the mail that reaches it.
 
 Once it arms the bead, it prints what gctk bead holds reads of it and what the
 pass's dry run would do with it (gctk bead start-armed --dry-run).

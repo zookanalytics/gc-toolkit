@@ -45,9 +45,10 @@
 #
 # The worktree goes last, after every durable write and the step's close, because
 # removing it destroys the shape the branch gate reads. It goes with its local
-# branch, and work_dir is cleared, so no tree outlives the hand-off on commits that
-# only its local branch reaches: once a squash merge deletes origin's branch,
-# nothing would reach them, and the controller's reaper never removes such a tree.
+# branch, and work_dir and gc.work_dir are cleared, so no tree outlives the
+# hand-off on commits that only its local branch reaches: once a squash merge
+# deletes origin's branch, nothing would reach them, and the controller's reaper
+# never removes such a tree.
 # A rework or a re-dispatch makes a fresh tree from origin's branch. Only the tree
 # work_dir records and this call runs in is removed, never a session's own
 # directory, and never by force: a tree with an uncommitted or untracked path stays
@@ -493,7 +494,7 @@ release_tree() {
       && ! out=$(git -C "$COMMON_DIR" branch -D "$CURRENT_BRANCH" 2>&1); then
     echo "$PROG: the tree is gone, and the local branch $CURRENT_BRANCH stays: $out" >&2
   fi
-  gc bd update "$WORK_ID" --unset-metadata work_dir </dev/null >/dev/null \
+  gc bd update "$WORK_ID" --unset-metadata work_dir --unset-metadata gc.work_dir </dev/null >/dev/null \
     || echo "$PROG: work_dir on $WORK_ID still names $OWN_TREE, which is gone, so a later run makes a fresh tree." >&2
 }
 release_tree

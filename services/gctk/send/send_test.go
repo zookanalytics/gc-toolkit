@@ -1,6 +1,7 @@
 package send_test
 
 import (
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -48,7 +49,8 @@ func newWorld(t *testing.T) *world {
 	t.Helper()
 	t.Setenv("GC_MAX_DISPATCH_SLING_FAILURES", "")
 	w := &world{t: t, store: scoped()}
-	w.rt = &rtfake.Runtime{Root: t.TempDir(), Formulas: map[string]string{pool: "mol-polecat-work", refinery: "", mechanik: ""}}
+	w.rt = &rtfake.Runtime{Root: t.TempDir(), Formulas: map[string]string{pool: "mol-polecat-work", refinery: "", mechanik: ""},
+		Roster: roster(), RigList: rigs()}
 	w.rt.OnSling = func(gascity.Sling) gascity.SlingResult {
 		if w.slingCode != 0 {
 			return gascity.SlingResult{Result: gascity.Result{Code: w.slingCode, Output: "gc sling: simulated"}}
@@ -70,6 +72,24 @@ func newWorld(t *testing.T) *world {
 		Actor: "the-test", Wait: 300 * time.Millisecond}
 	w.s = &send.Sends{Ledger: l, Runtime: w.rt, Arms: w.arms, Rig: "gc-toolkit", DB: "/rig/.beads", Scripts: "/pack/scripts"}
 	return w
+}
+
+// roster is the city's roster in the shape gc agent list prints it: the
+// mechanik scoped to the city, and the pool, the refinery and the witness in
+// the rig.
+func roster() []gascity.Agent {
+	return []gascity.Agent{
+		{QualifiedName: mechanik, Name: "mechanik", Scope: "city"},
+		{QualifiedName: pool, Name: "polecat", Dir: "gc-toolkit", Scope: "rig"},
+		{QualifiedName: refinery, Name: "refinery", Dir: "gc-toolkit", Scope: "rig"},
+		{QualifiedName: witness, Name: "witness", Dir: "gc-toolkit", Scope: "rig"},
+	}
+}
+
+// rigs is the city's rig list, its HQ among them, whose prefixes name the
+// stores a bead's id begins with.
+func rigs() []gascity.Rig {
+	return []gascity.Rig{{Name: "city", Prefix: "hq", Path: "/city", HQ: true}, {Name: "gc-toolkit", Prefix: "tk", Path: "/rig"}}
 }
 
 // put adds an open task.
@@ -478,6 +498,38 @@ func TestSendHandsANamedAgentTheBead(t *testing.T) {
 	}
 	if want := wait.Report(w.s.Ledger, w.arms.DryStart, "tk-b"); out.Report != want || !strings.Contains(out.Report, "blocked by tk-blk") {
 		t.Errorf("report = %q, want %q", out.Report, want)
+	}
+}
+
+// A send to a named agent checks the agent against the city's roster, as every
+// hand-off is checked (arm.Arms.checkHandOff), whether nothing holds the bead
+// or a wait does. A name gc agent list does not print is refused, naming the
+// agent of that role whose hook reads the bead's store, and a roster that does
+// not read fails the send. Either way nothing is written, slung or nudged.
+func TestSendChecksTheNamedAgentAgainstTheRoster(t *testing.T) {
+	for _, held := range []bool{false, true} {
+		what := "nothing holds it"
+		w := newWorld(t)
+		if held {
+			what = "a wait holds it"
+			w.waiting(nil)
+		} else {
+			w.put(fake.Bead{ID: "tk-b"})
+			w.store.MakeReady("tk-b")
+		}
+		_, err := w.send(send.Request{To: "gc-toolkit/gc-toolkit.mechanik"})
+		if !send.Refused(err) || !strings.Contains(err.Error(), "no agent in this city is registered as gc-toolkit/gc-toolkit.mechanik") ||
+			!strings.Contains(err.Error(), "is "+mechanik+": name that one") {
+			t.Errorf("%s, a name the roster lacks: %v; want a refusal that names %s", what, err, mechanik)
+		}
+		w.untouched(what + ", a name the roster lacks")
+
+		w.rt.RosterErr = errors.New("gc did not answer")
+		_, err = w.send(send.Request{To: refinery})
+		if err == nil || send.Refused(err) || !strings.Contains(err.Error(), "the city's roster did not read") {
+			t.Errorf("%s, a roster that does not read: %v; want an error that is no refusal", what, err)
+		}
+		w.untouched(what + ", a roster that does not read")
 	}
 }
 

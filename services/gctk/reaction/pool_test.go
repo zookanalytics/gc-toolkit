@@ -13,9 +13,9 @@ import (
 
 // A named agent is assignable only when the roster registers it by that exact
 // name, unsuspended, the city's config lists a named session for it, and, for
-// an agent scoped to a rig, its hook reads the bead's store or the city's. A
-// roster that does not read answers yes, and a config or a rig list that does
-// not read skips its check.
+// an agent scoped to a rig, its hook reads the bead's store, which is its rig's
+// alone and never the city's. A roster that does not read answers yes, and a
+// config or a rig list that does not read skips its check.
 func TestANamedAgentIsAssignableOnlyWhereItsHookReads(t *testing.T) {
 	for name, c := range map[string]struct {
 		who, bead string
@@ -26,8 +26,9 @@ func TestANamedAgentIsAssignableOnlyWhereItsHookReads(t *testing.T) {
 		"the mechanik":                  {"gc-toolkit.mechanik", "tk-sub", nil, true, "a registered named session"},
 		"the mechanik on any store":     {"gc-toolkit.mechanik", "zz-sub", nil, true, ""},
 		"the rig's refinery":            {"gc-toolkit/gc-toolkit.refinery", "tk-sub", nil, true, "whose hook reads the store tk-sub lives in"},
-		"the refinery on the city's":    {"gc-toolkit/gc-toolkit.refinery", "hq-sub", nil, true, ""},
-		"the refinery on another store": {"gc-toolkit/gc-toolkit.refinery", "zz-sub", func(w *world) { w.rt.RigList = append(w.rt.RigList, gascity.Rig{Name: "other", Prefix: "zz"}) }, false, "is scoped to the rig gc-toolkit, so its hook reads the tk- store and the city's"},
+		"the refinery on the city's":    {"gc-toolkit/gc-toolkit.refinery", "hq-sub", nil, false, "gc-toolkit/gc-toolkit.refinery's hook reads rig gc-toolkit's store alone, but hq-sub lives in another store"},
+		"the refinery on another store": {"gc-toolkit/gc-toolkit.refinery", "zz-sub", func(w *world) { w.rt.RigList = append(w.rt.RigList, gascity.Rig{Name: "other", Prefix: "zz"}) }, false, "gc-toolkit/gc-toolkit.refinery's hook reads rig gc-toolkit's store alone, but zz-sub lives in another store and is never offered to it"},
+		"an unreadable rig list":        {"gc-toolkit/gc-toolkit.refinery", "hq-sub", func(w *world) { w.rt.RigsErr = errors.New("no rigs") }, true, ""},
 		"a bare name":                   {"mechanik", "tk-sub", nil, false, "no agent is registered as mechanik"},
 		"a suspended agent":             {"gc-toolkit.mechanik", "tk-sub", func(w *world) { w.rt.Roster[1].Suspended = true }, false, "is suspended"},
 		"a pool":                        {"gc-toolkit/gc-toolkit.polecat", "tk-sub", nil, false, "is a pool, not a named session"},
