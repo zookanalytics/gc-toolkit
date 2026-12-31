@@ -150,20 +150,21 @@ label survives, read the case beside the mutant's diff. A mutant the case should
 see shows a weak case, and a mutant that changes no behavior is an equivalent
 one.
 
-A change owes more mutants than one for each guard its commit names:
+Choose each mutant from the behavior the case names. Where that behavior
+includes one of these, a mutant of that part has found a case here too weak to
+hold it:
 
-- one for each write the change keeps, and for each guard a design adds;
-- one for each variable slot and each term of a compound guard, and for the
-  terms a rewritten expression kept;
-- near variants of each mutant named;
-- one for each stub call failing alone, and for how a list accumulates;
-- one for each guard a port translates into the new form's weaker test;
-- for a comparison loosened with an exemption, one of the opposite polarity,
-  which exempts the other side.
+- a write the change keeps, or a guard a design adds;
+- a variable slot, or a term of a compound guard, including a term a rewritten
+  expression kept;
+- one stub call failing alone, or how a list accumulates;
+- a guard a port translates into the new form's weaker test;
+- a comparison loosened with an exemption, whose mutant takes the opposite
+  polarity and exempts the other side.
 
-A guarantee that a re-run is safe owes a case where the world changes between
-the runs. A port can be proved against the code it replaces by running both over
-every live row and comparing the answers.
+A case that proves a re-run is safe changes the world between the runs. A port
+can be proved against the code it replaces by running both over every live row
+and comparing the answers.
 
 ## Ways a case here has passed for another reason
 
