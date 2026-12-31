@@ -461,7 +461,7 @@ metadata = { "{{var}}" = "v" }
 func TestTheRegistryHoldsLifecycleTomlsGroupsAndTheKeysADomainOwns(t *testing.T) {
 	reg, err := readRegistry([]byte(`
 # "in.comment" names a key only in a comment.
-[holds]
+[other]
 keys = ["outside.group"]
 
 [metadata.one]
@@ -482,7 +482,7 @@ keys = ["exact.key", "ns.*"]
 			t.Errorf("the registry holds %s: %v, want %v", key, !want, want)
 		}
 	}
-	if _, err := readRegistry([]byte("[holds]\nkeys = [\"x\"]\n"), nil); err == nil {
+	if _, err := readRegistry([]byte("[other]\nkeys = [\"x\"]\n"), nil); err == nil {
 		t.Error("a lifecycle.toml whose [metadata.*] groups list no key read as a registry")
 	}
 }

@@ -77,14 +77,14 @@ already claimed, blocked or parked is as unanswerable as an open bead's. Only
 that edge type holds the bead out of `bd ready`. No check reads this clause, so
 a marker with no edge sits until someone notices.
 
-The markers are a declared list, `[holds]` in `lifecycle/lifecycle.toml`, never
-prose. That boundary is this section's rule pointed the other way. The sentence
-a sitting writes is a conclusion, stored once and never cleared, so reading
-sentences for holds would treat prose as the hold carrier again. The surface is
-also unbounded: no list of wait verbs finishes. The one bead exempt is the
-terminal end of the wait itself — a gate others block on, a human gate or a
-park, can hold no forward edge, so `[holds]` names its issue type
-(`terminal_wait_type`, `gate`).
+A hold marker is a metadata key, never prose: a key the registry in
+`lifecycle/lifecycle.toml` defines as a hold marker. That boundary is this
+section's rule pointed the other way. The sentence a sitting writes is a
+conclusion, stored once and never cleared, so reading sentences for holds would
+treat prose as the hold carrier again. The surface is also unbounded: no list
+of wait verbs finishes. The one bead exempt is the terminal end of the wait
+itself. A gate others block on, such as a human gate or a park, can hold no
+forward edge, so a gate is exempt whatever it carries.
 
 ### 2. The waiting side re-derives; it never trusts stored state
 
