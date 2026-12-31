@@ -155,14 +155,11 @@ func ParseClients(out string, keys ...string) ([]Client, error) {
 	return clients, nil
 }
 
-// Session is the tmux session of the pane a process runs in. A read or a write
-// ends once its ctx does, and a write whose ctx is already done fails and
-// changes nothing.
+// Session is the tmux session of the pane a process runs in. A write ends once
+// its ctx does, and a write whose ctx is already done fails and changes
+// nothing.
 type Session interface {
-	// ShowOption is the session's user option name, such as @name, and whether
-	// the session holds it. An option set to the empty string is held.
-	ShowOption(ctx context.Context, name string) (string, bool, error)
-	// SetOption sets the session's user option name to value.
+	// SetOption sets the session's user option name, such as @name, to value.
 	SetOption(ctx context.Context, name, value string) error
 	// UnsetOption removes the session's user option name. Removing one the
 	// session does not hold succeeds, as tmux's removal does.
@@ -188,19 +185,6 @@ func Own(getenv func(string) string) (Session, bool) {
 type paneSession struct {
 	server *City
 	pane   string
-}
-
-// ShowOption reads the option with show-options -q, which prints nothing for an
-// option the session does not hold, and the value and a newline for one it
-// holds, an empty value among them. -q prints nothing for a pane the server
-// does not hold either, so such a pane's option reads as not held, and a write
-// to it fails.
-func (p paneSession) ShowOption(ctx context.Context, name string) (string, bool, error) {
-	out, err := p.server.run(ctx, "show-options", "-q", "-v", "-t", p.pane, name)
-	if err != nil || out == "" {
-		return "", false, err
-	}
-	return strings.TrimSuffix(out, "\n"), true, nil
 }
 
 func (p paneSession) SetOption(ctx context.Context, name, value string) error {

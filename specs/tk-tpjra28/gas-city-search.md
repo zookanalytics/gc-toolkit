@@ -5,11 +5,12 @@ description: The primitives searched in Gas City and Claude Code for marking a c
 
 # Gas City search for who a sitting waits on
 
-This change adds one gctk verb, `gctk session waiting-on`, gctk's tmux adapter
-(`services/gctk/internal/tmux`), two tmux session user options, `@waiting_on`
-and the verb's own `@stay_handback_at`, and a Stop hook in
-`overlays/converse-compact`, the overlay the Claude converse agents run. It changes the title line the four `converse-<model>` templates
-set. It adds no order, script, metadata key, bead kind or lifecycle state, and
+This change adds one gctk verb, `gctk session waiting-on`, the calls of gctk's
+tmux adapter (`services/gctk/internal/tmux`) that set and remove a user option
+on the session of the pane gctk runs in, one tmux session user option,
+`@waiting_on`, and a Stop hook in `overlays/converse-compact`, the overlay the
+Claude converse agents run. It changes the title line the four
+`converse-<model>` templates set. It adds no order, script, metadata key, bead kind or lifecycle state, and
 it accommodates no behavior of Gas City. Each need below names the primitive
 searched, at `gastownhall/gascity` main 409386182ee6 (read 2026-12-28), and
 Claude Code 2.1.358, the version this host runs.
@@ -19,7 +20,9 @@ them or on work it sent, so a sitting that needs them stands out from one that
 does not yet. The record already decides it. A sitting that holds its
 conversation keeps it in progress under its alias, and a sitting that stays
 for work it sent leaves it open under its alias with an open gate of the
-stay's type blocking it (`conversation.Staying`, `person.Stays`).
+stay's type blocking it (`conversation.Staying`, `person.Stays`). A staying
+sitting that records a hand-back after the one its stay began with waits on
+the operator again (`person.HandedBackSince`).
 
 ## Publish who a session waits on, where a terminal-side reader reads it
 
@@ -97,8 +100,11 @@ The reads are native: bd's listing of the beads assigned to the sitting's
 alias, open or in progress, and of the beads the conversation's `blocks` edges
 name, through `gc bd list`. The rule is the pack's own. A conversation is the
 pack's bead shape (`conversation.IsCandidate`, `conversation.Shape`), its
-assignee the sitting's alias (`conversation.IsAssignee`), and a stay is a gate
-of the pack's own type (`person.Stays`), the rules the board reads a stay by.
+assignee the sitting's alias (`conversation.IsAssignee`), a stay is a gate of
+the pack's own type (`person.Stays`), and a hand-back since the stay's own is
+one recorded after the hand-back the conversation's record marks as the stay's
+(`person.HandedBackSince`, over `handback.Of`), the rules the board reads a
+stay by.
 No Gas City noun carries "holds its conversation" or "stays for work", so the
 mark is no converter (docs/review-arch.md, "Pack nouns and converters"): it
 copies no Gas City field, and publishes the pack's own reading of the pack's
@@ -108,25 +114,18 @@ own record. Its warrant is [warrants.md](../../docs/warrants.md#who-a-sitting-wa
 
 The operator's yes on gate tk-39a9bvi has a staying sitting read as waiting on
 them once it records a hand-back after the one it posted as it stayed. The
-conversation keeps only its latest hand-back, `gc.handback` with its time
-`gc.handback_at`, each one replacing the last (`gc-helm.sh handback`), so the
-verb keeps the time it first read the stay with and compares the next ones
-with it. The value needs a home that lives as long as the sitting's session.
-
-**Session metadata: not covered,** by the finding above: no command writes a
-key a pack names.
-
-**A metadata key on the conversation: not taken.** bd would keep it across a
-restart, which a tmux session does not. It would also make the hook a writer
-to the store at every stay, and add a key to `lifecycle/lifecycle.toml` that
-only this verb reads. The gate put the tmux session's trade to the operator,
-"A sitting that restarts while your answer is owed goes back to 'waiting on
-work'", and they answered yes.
-
-**A tmux session user option: taken,** in the form `@waiting_on` takes, read
-back with `show-options -q -v`, which prints nothing for an option the session
-does not hold and the value with a newline for one it holds. The option dies
-with the session, so a restart starts the next reading of a stay afresh.
+conversation's record marks the hand-back a stay began with: `gc.stay_handback`,
+which `gctk conversation handback --stay` writes with that hand-back, beside
+the latest hand-back's text and time, `gc.handback` and `gc.handback_at`
+(`services/gctk/handback`, under the warrant
+[The stay's hand-back](../../docs/warrants.md#the-stays-hand-back)). The verb
+reads a later hand-back from that record through `person.HandedBackSince`, as
+the board does, and keeps nothing of its own, so a restart or a wake reads what
+the record reads. The operator's ruling on gate tk-gr1zcs9, in conversation
+tk-u712lyu on 2026-12-30, reads "Not as built: fix the cause first in
+tk-tnvts1x, which records which message a stay began with". This change reads
+the mark tk-tnvts1x records, in place of a hand-back time the mark kept on the
+tmux session.
 
 ## Naming
 
@@ -140,8 +139,7 @@ take, and no environment variable carries it: a `GC_` name is Gas City's
 ("keys gc sets itself (GC_*, BEADS_*, BD_*, GT_ROOT)",
 [docs/reference/config.md](https://github.com/gastownhall/gascity/blob/409386182ee6/docs/reference/config.md)),
 and an environment variable passes into every process the session starts
-later. `@stay_handback_at` names what it holds, the hand-back time a stay was
-first read with, and no reader on the terminal's side needs it.
+later.
 
 ## The probe: the Stop hook in a real Claude Code session
 

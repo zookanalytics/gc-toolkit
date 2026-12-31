@@ -5,7 +5,7 @@
 // of that session reads, Switch for a client moved to another session, and
 // Leave for a client that exits. Detach removes the one client it names, as
 // detach-client does. It is also a session in memory, whose user options a
-// test reads and whose reads and writes fail as the test sets.
+// test reads and whose writes fail as the test sets.
 package fake
 
 import (
@@ -173,14 +173,12 @@ func (s *Server) Detached() []string {
 	return slices.Clone(s.detached)
 }
 
-// Session is an in-memory tmux.Session, safe for concurrent use. A read or a
-// write whose context is done fails with the context's error, and the write
-// changes nothing, as the adapter's do.
+// Session is an in-memory tmux.Session, safe for concurrent use. A write whose
+// context is done fails with the context's error and changes nothing, as the
+// adapter's does.
 type Session struct {
 	// Err, when set, fails every write with it, and the write changes nothing.
 	Err error
-	// ReadErr, when set, fails every read with it.
-	ReadErr error
 
 	mu      sync.Mutex
 	options map[string]string
@@ -196,20 +194,6 @@ func New(options map[string]string) *Session {
 		s.options[k] = v
 	}
 	return s
-}
-
-// ShowOption is name's value, and whether the session holds it.
-func (s *Session) ShowOption(ctx context.Context, name string) (string, bool, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if err := ctx.Err(); err != nil {
-		return "", false, err
-	}
-	if s.ReadErr != nil {
-		return "", false, s.ReadErr
-	}
-	v, ok := s.options[name]
-	return v, ok, nil
 }
 
 // SetOption sets name to value.

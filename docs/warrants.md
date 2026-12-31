@@ -1187,7 +1187,7 @@ no warrant.
   - The rest is native: bd's update of the conversation's metadata, which bd
     names its extension point for an orchestrator's data, and the stay's gate,
     which [The stay's gate](#the-stays-gate) covers.
-- **Verified.** 2026-12-30, at `gastownhall/gascity` main a4006e1ab074 and
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4 and
   `gastownhall/beads` v1.4.2 (581c4b783230), the bd the city runs.
 - **Retires when.** Gas City or bd records a session's message to a person as
   such, with whom it waits on, so that the message a stay began with and a
@@ -1251,7 +1251,7 @@ no warrant.
     `cmd/gc/reconcile_session_fence.go`, pinned as GUAR-006).
   - The search is
     [specs/tk-v37wefz/gas-city-search.md](../specs/tk-v37wefz/gas-city-search.md).
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4.
 - **Retires when.** Gas City's attach leaves a session once the session has
   acknowledged its stop, or `gc session` detaches one client. Engage then runs
   that form, and the watch, its verb and the tmux adapter's client listing and
@@ -1261,9 +1261,8 @@ no warrant.
 
 - **Covers.** `services/gctk/session/waiting.go`,
   `services/gctk/internal/cli/session_waiting.go`, `services/gctk/internal/tmux`,
-  the `@waiting_on` and `@stay_handback_at` names, and the Stop hook the Claude
-  converse sittings' overlay registers, which carries the `session waiting-on`
-  name.
+  the `@waiting_on` name, and the Stop hook the Claude converse sittings'
+  overlay registers, which carries the `session waiting-on` name.
 - **Stands in for.** Gas City publishing who a session waits on, where a reader
   on the terminal's side, such as a tab's title or status tool, reads it.
 - **Evidence.** In `gastownhall/gascity`:
@@ -1283,13 +1282,14 @@ no warrant.
     `gc wait list`, is kept in the store and published to nothing in tmux
     (`docs/reference/cli.md`).
   - What the mark publishes is the pack's own reading of the pack's
-    conversation, its hand-backs and the stay's gate, which no Gas City noun
+    conversation, its hand-backs, the mark of the one its stay began with and
+    the stay's gate, which the board reads by the same rule
+    ([The stay's hand-back](#the-stays-hand-back)) and no Gas City noun
     carries, so the hook that writes it copies no Gas City field and is no
-    converter. The hand-back time it keeps for a stay, `@stay_handback_at`,
-    has no Gas City home either, by the session metadata finding above.
+    converter.
   - The search is
     [specs/tk-tpjra28/gas-city-search.md](../specs/tk-tpjra28/gas-city-search.md).
-- **Verified.** 2026-12-29, at `gastownhall/gascity` main 42e582b386ee.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4.
 - **Retires when.** Gas City's program status, or a session key a pack may
   write, carries who a session waits on. The verb, the overlay's Stop hook and
   the tmux adapter's calls on a pane's own session then retire, and the
