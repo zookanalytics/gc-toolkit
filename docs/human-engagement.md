@@ -1704,11 +1704,12 @@ it holds: the operator while the sitting holds the conversation, and work while
 it stays. A staying sitting that records a hand-back after the one it posted as
 it stayed, as when it puts a decision to the operator while its work is out,
 reads as waiting on the operator from the end of that turn until its stay ends,
-a report that asks nothing included. A sitting whose record reads neither, as
-when a stay's work is back and the sitting has not taken it up yet, carries no
-mark, and neither does one whose record did not read, so the mark never says
-more than the record. The verb's help names the option a reader reads, and when
-it is set and removed. Each `converse-<model>` template's title line leads with
+a report that asks nothing included, by the rule the board reads it by (*What
+reads it*, above). A sitting whose record reads neither, as when a stay's work
+is back and the sitting has not taken it up yet, carries no mark, and neither
+does one whose record did not read, so the mark never says more than the
+record. The verb's help names the option a reader reads, and when it is set and
+removed. Each `converse-<model>` template's title line leads with
 `waiting on work · ` while the mark reads work, and with `done · ` once the
 sitting has drained, whatever the mark reads (*Viewing a sitting holds its
 stop*, below). A restart or a sleep starts a fresh tmux session with no mark,
@@ -1732,16 +1733,7 @@ sitting waits on its own background command reads as waiting on the operator,
 since the sitting holds the conversation, and a turn the operator takes in a
 staying sitting leaves the mark at work, since the stay stands, unless the
 sitting records a hand-back in it. Only the operator's eye on the tab notices
-any of these, and each mends at the end of the sitting's next turn. A restart
-or a wake does not mend that way. Its fresh tmux session has lost the hand-back
-the sitting stayed with, so a staying sitting whose later hand-back still waits
-on the operator reads work again, until it hands back once more or its stay
-ends. A staying sitting reads work the same way when no read of its record
-succeeded between its stay and that later hand-back. Nothing but that
-hand-back, once the operator reads it, tells them otherwise. When no read
-succeeds between the end of one stay and the start of the next, the next stay
-reads as waiting on the operator until it ends, which the operator sees once
-they look at the sitting.
+any of these, and each mends at the end of the sitting's next turn.
 
 **What the record keeps.** The subject's wait, and its close brief and its
 validating closer's arm where the sign-off arms one, are written at the stay,
