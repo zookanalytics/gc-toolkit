@@ -30,9 +30,9 @@
 # them assigns the subject or dispatches anything, so a setup that stops between
 # steps leaves no child in flight, and no child can land while the subject waits
 # on fewer than all of them. The dispatch step reads nothing back: it sends the
-# subject to the refinery, naming its own run, slings the design child
-# (--merge mr when gated), arms the implementation behind the design or slings
-# it, and arms the summary task on mol-polecat-report. It stamps each marker
+# subject to the refinery, slings the design child (--merge mr when gated),
+# arms the implementation behind the design or slings it, and arms the summary
+# task on mol-polecat-report. It stamps each marker
 # (gc.design_armed, gc.impl_armed, gc.summary_armed) right after its own
 # dispatch, because a resume skips a dispatch whose marker is set. Each failure
 # case breaks one write or read and checks that nothing downstream of it ran.
