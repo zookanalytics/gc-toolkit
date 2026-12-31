@@ -85,9 +85,11 @@ it.
 These producers file the same bead contract:
 
 1. **Self-report.** Working agents (polecat, converse) carry the
-   `file-feedback-observations` fragment, and the mechanik reads the same
-   recipe from the `records` skill, which carries the fragment as a
-   reference. When a turn brings corrective feedback about standing
+   `file-feedback-observations` fragment, which says when a turn brings
+   feedback to file, and the mechanik's prompt carries a trigger of its own.
+   Each sends the filing to the `records` skill, whose
+   `references/file-an-observation.md` gives the call that files the
+   observation. When a turn brings corrective feedback about standing
    behavior, the agent fixes the instance first, then files one
    observation bead with `obs.source=self`. A pool session such as a
    polecat has no one at its terminal, so every turn there is text the
