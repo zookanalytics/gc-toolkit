@@ -28,12 +28,13 @@ or a Bash command that names such a file (session.NamedDocs) and changed it
 after the call started, by the start Claude Code records in the session's
 transcript (claudecode.CallStarted). A command that only reads a file it
 changed earlier saves nothing. Claude Code runs the hook only after a call that
-succeeds, so a command that saves a page and then fails reminds of nothing, and
-the PR's review reads that page as it reads any other. A commit can take a file
-in a worktree that git does not ignore there. So a draft in a temporary
-directory, a memory note, and any other file outside a worktree print nothing.
-So does a session whose GC_TEMPLATE names a class other than the polecat, such
-as a person's own session started in a polecat's home.
+succeeds, so a command that saves a page and then fails reminds of nothing.
+Nor does a Bash save once a release of Claude Code stops writing that start to
+the transcript. The PR's review reads such a page as it reads any other. A
+commit can take a file in a worktree that git does not ignore there. So a draft
+in a temporary directory, a memory note, and any other file outside a worktree
+print nothing. So does a session whose GC_TEMPLATE names a class other than the
+polecat, such as a person's own session started in a polecat's home.
 
 exit: 0 whatever the payload holds, since a hook that cannot read its payload
         must never stop the agent's turn
