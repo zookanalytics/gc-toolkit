@@ -8,8 +8,8 @@ description: The record, for tk-r04de64, of the Gas City and bd primitives compa
 `gctk bead wait <bead> --for <bead in another rig>` makes the bead wait on
 bd's cross-repository dependency, `external:<rig>:<bead>`, and files no human
 gate. bd is read at beads v1.4.2, commit 581c4b783230, the city's bd. Gas City
-is read at gastownhall/gascity upstream fcd6c055e8, and the fork's checkout at
-bfa3e9c20c carries the same code in each file cited here.
+is read at gastownhall/gascity upstream main fcd6c055e8, committed
+2026-12-31T02:28:26Z.
 
 ## The need
 
@@ -18,7 +18,13 @@ closes, and must go on by itself once it does, as a wait inside one store
 does: a routed bead is offered to its pool again, and an armed bead is sent at
 the next deferred-dispatch pass. Before this change the verb held such a wait
 on a human gate in the waiting bead's store, which a person cleared once the
-other bead closed, so each such wait cost the operator a turn.
+other bead closed, so each such wait cost the operator a turn. The work bead's
+Research comment counts them across the city's seven stores: 19 such gates were
+filed between 2026-11-09 and 2026-12-19, and 7 of them waited only for the
+other bead to close. None of the 7 cleared when that bead closed. Three were
+cleared on the operator's ruling 3.5 to 34 hours after it, two were closed as
+moot, one still stood 14 days after its bead closed, and one waits on a bead
+that is open.
 
 ## The primitives compared
 
@@ -52,7 +58,8 @@ other bead closed, so each such wait cost the operator a turn.
 
 Two scratch stores in server mode on one dolt sql-server, each with the
 city's config keys and `BD_ROUTING_MODE=off` and `BEADS_ROUTING_MODE=off`, as
-every agent session exports, on 2026-12-31 between 03:30Z and 04:50Z:
+every agent session exports, on 2026-12-31 between 03:36Z and 04:03Z. The work
+bead's comment of 03:47Z records them.
 
 - While the bead providing the capability was open, `bd ready` and the pool's
   own query shape (`bd ready --include-ephemeral --metadata-field
@@ -77,21 +84,23 @@ every agent session exports, on 2026-12-31 between 03:30Z and 04:50Z:
   through `gc bd --db <store>` as well.
 - One project's dependencies added about 24 ms to the pool's query: the median
   of 10 runs was 77 ms with the dependency against 53 ms without.
+- Gas City's `EnsureCanonicalConfig` (`internal/beads/contract/files.go`), run
+  on a scratch config through a copy of upstream, kept an `external_projects`
+  block on both its paths, the parsed-YAML edit and the malformed-file
+  fallback.
 
 On a pair in proxied-server mode, the mode gctk's store acceptance harness
 starts, the dependency held and never released: bd warns `external project
 "<project>" is unavailable; its capability dependencies remain blocking`, and
 `bd ship` answers "ship is not supported in proxied-server mode".
 
-In the city, on 2026-12-31: every store's `metadata.json` names
-`"dolt_mode": "server"`, all seven of them. Every rig's `.beads/config.yaml` is
-git-ignored in its checkout (`git check-ignore`). The city has no `[storage]`
-section, so `gc bd` hands bd its arguments unchanged and `gc bd ship --dry-run`
-reached bd. A split city would refuse `ship` ("not vetted",
-`cmd/gc/bd_split_allowlist.go`). Gas City's `EnsureCanonicalConfig`
-(`internal/beads/contract/files.go`) kept an `external_projects` block on both
-its paths, the parsed-YAML edit and the malformed-file fallback, run on a
-scratch config through a copy of upstream.
+In the city, read at 2026-12-31T04:29Z, every store's `metadata.json` names
+`"dolt_mode": "server"`, all seven of them, and every rig's
+`.beads/config.yaml` is git-ignored in its checkout (`git check-ignore`). The
+city has no `[storage]` section, so `gc bd` hands bd its arguments unchanged: a
+read-only `gc bd ship --dry-run` on gc-toolkit's store reached bd before 03:47Z.
+A split city would refuse `ship` ("not vetted",
+`cmd/gc/bd_split_allowlist.go`).
 
 ## What the dependency leaves to watch
 
@@ -128,8 +137,8 @@ carrying a wait across stores.
      to fail because cross-rig routing was removed upstream", does not hold on
      bd 1.4.2: with dashed routes, `bd gate check --type=bead` resolved the gate
      once its bead closed.
-   Both were measured by the work bead's research step on 2026-12-31, and its
-   Research comment holds them.
+   The work bead's Research comment, posted 2026-12-31 at 01:30Z, holds both
+   measurements.
 2. **The fix at the source, and the bead that carries it.** Upstream tracks
    both: gastownhall/gascity#8125 and #9521 for the bare prefixes, whose fix,
    PR #9523, touches 13 files at +689/-38 and changes what bd does on a local
