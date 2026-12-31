@@ -77,15 +77,17 @@ one PR you review.
    it on its own. That asks nothing of you, but it is a mechanik turn with
    nobody there for each such merge, about two a week by the record, where
    setup steps changed 20 times in ten weeks.
-5. **A mail asks for a turn only when its sender passes `--notify`.** The route
-   reminder, as the fork's patch runs it here, counts each mail as a hand-off
-   and nudges the mail's addressee. Of the 188 mails since it came back on, 173
-   were the mail gc writes for a session to itself when its context cycles. The
-   fix is a few lines in the fork's reminder so that it skips mail, which
-   matches upstream's reminder and the course you approved on 2026-12-20
-   (section 8). Other course: keep the reminder as it is, with a nudge for
-   nearly every mail, most of them to a session about its own mail, and a city
-   turn for the mechanik for each mail it gets.
+5. **The route reminder stops nudging for mail.** As the fork's patch runs it
+   here, it counts each mail as a hand-off and nudges the mail's addressee. Of
+   the 188 mails since it came back on, 173 were the mail gc writes for a
+   session to itself when its context cycles. The fix is a few lines in the
+   fork's reminder so that it skips mail, which matches upstream's reminder and
+   the course you approved on 2026-12-20 (section 8). A mail then asks for a
+   turn when its sender passes `--notify`. The pack's mail wake still gives each
+   converse sitting and each witness a turn for mail it has not read, with or
+   without `--notify`, as it does now. Other course: keep the reminder as it is,
+   with a nudge for nearly every mail, most of them to a session about its own
+   mail, and a city turn for the mechanik for each mail it gets.
 
 ## The rulings it builds on
 
@@ -507,9 +509,11 @@ The record since the reminder came back on, at 2026-12-28T04:30Z:
 The reminder should not nudge for mail at all. A mail is no hand-off of work.
 The course the operator approved on 2026-12-20 gives a mail's turn to its
 sender: "Mail with `--notify` ... asks the recipient for a turn", and "The
-sender decides whether it's critical". The pack's mail wake
-(`orders/mail-notify-on-send.toml`) already gives a turn to the seats that need
-one for each mail. The fix is in the fork's patch, where the reminder reads
+sender decides whether it's critical". The pack's mail wake, the mail-notify
+orders (`orders/mail-notify-on-send.toml` and its siblings), is the exception,
+and this design keeps it: it gives each converse sitting and each witness a
+turn for mail it has not read, whether or not its sender passed `--notify`. The
+fix is in the fork's patch, where the reminder reads
 each bead's events: it skips a bead whose type is `message`. It is a few lines
 and one test case in the gascity rig, a fix to the fork's own patch that
 restores upstream's behavior for mail, which is the kind of patch
