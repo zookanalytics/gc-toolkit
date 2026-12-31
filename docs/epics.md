@@ -247,8 +247,8 @@ Delivery's landing: the landed Delivery's row on the helm board asks for it,
 among the rows the operator owes, and the operator calls the sitting from
 there. The pack checks that an epic closes only on the close ruling with its
 outcome or on a disposition ([epic-stewardship.md](epic-stewardship.md)). The
-machinery a checkpoint may grow is
-[direction](epic-stewardship.md#direction-the-checkpoints-machinery).
+flow that brings an epic to its review already evaluated is
+[direction](epic-stewardship.md#direction-an-epic-evaluated-before-its-review).
 
 **Epic, Delivery, Story.** A Delivery is a bounded step toward an epic's
 hypothesis: a group of Stories, worked in parallel where they can be, whose

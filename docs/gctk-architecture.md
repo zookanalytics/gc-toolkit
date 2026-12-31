@@ -235,9 +235,14 @@ What each noun owns:
   a `gh:pr` gate resolves when its PR merges. A pr verb is only what those
   leave out.
 - **`epic`:** the contract an epic is filed with, its fields' keys in
-  `lifecycle/lifecycle.toml`'s `[metadata.epic_stewardship]`, and the question
-  of which closes and shifts no portfolio sync has weighed, which it reads from
-  the ruling's keys, the shift's time and each sync's mark there.
+  `lifecycle/lifecycle.toml`'s `[metadata.epic_stewardship]`, the question of
+  which closes and shifts no portfolio sync has weighed, which it reads from
+  the ruling's keys, the shift's time and each sync's mark there, and the
+  evaluation of an epic that waits for its ruling. Of the epics that
+  `standing` gives the `ruling` ask, on the epic or on one of its Deliveries,
+  it answers which are due an evaluation and where each one's evaluation
+  stands, which the po's portfolio sync and the board read. It files the
+  evaluation of each epic due and sends it to the rig's pool.
 - **`rig`:** actions specific to, or on, the rig an agent works in. The check
   records are the first: the records under the rig clone's git common
   directory, their copies on beads, and the pre-existing marks on beads that
@@ -1013,3 +1018,7 @@ why a reader must know it, and the work that retires it.
   has the key in any form. tk-ssm8qns.16, which puts the
   other commands that read the store around the ledger behind it, carries this
   one too.
+- **The epic domain's evaluation is not built.** No command answers which
+  epics are due an evaluation or files one, so nothing evaluates an epic
+  before its review. The units of Epic Checkpoints & Features (tk-wmwcdlc),
+  which tk-wmwcdlc.11 files, build it.
