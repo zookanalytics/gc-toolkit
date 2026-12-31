@@ -41,7 +41,7 @@ type world struct {
 
 func newWorld(t *testing.T, b fake.Bead) *world {
 	t.Helper()
-	w := &world{store: fake.New(), rt: &rtfake.Runtime{Steps: map[string][]map[string]string{
+	w := &world{store: scoped(), rt: &rtfake.Runtime{Steps: map[string][]map[string]string{
 		"mol-polecat-work":   {{"gc.kind": "workflow"}, {"work_gate": "true"}, nil},
 		"mol-validate-close": {{"gc.kind": "workflow"}, {"gc.continuation_group": "main"}, {"validating_closer": "true"}},
 	}}}
@@ -129,7 +129,7 @@ func TestHoldRefusesTheValidatingClosersArm(t *testing.T) {
 		want   string
 	}{
 		{"unheld", nil, "Leave it to its closer"},
-		{"held", []string{"Hold:Mayor"}, "lift it and keep the arm: gc bd update tk-new --remove-label 'Hold:Mayor' --db /rig/.beads"},
+		{"held", []string{"Hold:Mayor"}, "lift it and keep the arm: gc bd update tk-new --remove-label 'Hold:Mayor' --rig=gc-toolkit"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t, fake.Bead{Labels: tc.labels, Metadata: armed("mol-validate-close")})
@@ -310,4 +310,12 @@ func TestHoldStopsWhenTheLockIsHeld(t *testing.T) {
 	if _, err := w.h.Hold(Request{Bead: "tk-new", Reason: "x"}); err == nil || Refused(err) || len(w.store.Writes()) != 0 {
 		t.Fatalf("Hold = %v, writes %v; want the lock's error and nothing written", err, w.store.Writes())
 	}
+}
+
+// scoped is an empty store a gc bd command names by the flag the city's store
+// for /rig/.beads takes, the rig's name.
+func scoped() *fake.Store {
+	s := fake.New()
+	s.Scope = "--rig=gc-toolkit"
+	return s
 }

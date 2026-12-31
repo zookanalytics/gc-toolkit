@@ -20,6 +20,9 @@
 # store, all-armed store).
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# gc's own handling of the store a gc bd call names, refused by path and found
+# by rig or city, before the bd stub answers (gc-bd.stub.sh).
+export STUB_GC_BD="$HERE/../../assets/scripts/gc-bd.stub.sh"
 CHECK="$HERE/run.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-check-blocked-work-armed-test.XXXXXX")"; trap 'rm -rf "$TMP"' EXIT
 PASS=0; FAIL=0
@@ -39,7 +42,7 @@ EOF
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/gc" <<'GC'
 case "$1 $2" in
   "rig list") rc="${RIGS_RC:-0}"; [ "$rc" -eq 0 ] || exit "$rc"; cat "$RIGS_JSON" ;;
-  "bd "*)     shift; VIA_GC_BD=1 exec "$(dirname "$0")/bd" "$@" ;;
+  "bd "*)     shift; VIA_GC_BD=1 exec "$STUB_GC_BD" run "$RIGS_JSON" "$(dirname "$0")/bd" "$@" ;;
   *) exit 0 ;;
 esac
 GC
@@ -556,7 +559,7 @@ has "$OUT" "2 finding" "both rigs' findings are counted"
 clear_stores
 
 # --- F6: a suspended rig is skipped, not queried -----------------------------
-# Querying a suspended rig's store with `gc bd blocked --db` auto-starts an
+# Querying a suspended rig's store with `gc bd blocked` auto-starts an
 # orphan Dolt server, so the check skips it with a note (like the sibling store
 # checks) rather than reading its blocked beads.
 cat > "$TMP/rigs-suspended.json" <<EOF

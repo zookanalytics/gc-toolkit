@@ -51,13 +51,13 @@ const readFlag = "--harness-read"
 func harnessRead(c *Call, args []string) error {
 	verb, args := shift(args)
 	if verb == "ids" {
-		c.use(c.route(c.defaultStore(c.getenv("STUB_STORE"), c.getenv("STUB_DEPS")), "", "", ""))
+		c.use(c.route(c.defaultStore(c.getenv("STUB_STORE"), c.getenv("STUB_DEPS")), "", "", "", ""))
 		return c.readIDs(args)
 	}
 	if len(args) < 1 || ((verb == "meta" || verb == "field" || verb == "edges" || verb == "onto" || verb == "edge") && len(args) < 2) {
 		return c.fail(2, "fake gc: "+readFlag+" "+verb+" names no bead")
 	}
-	c.use(c.route(c.defaultStore(c.getenv("STUB_STORE"), c.getenv("STUB_DEPS")), "", "", args[0]))
+	c.use(c.route(c.defaultStore(c.getenv("STUB_STORE"), c.getenv("STUB_DEPS")), "", "", "", args[0]))
 	s, err := c.required("STUB_STORE")
 	if err != nil {
 		return err
