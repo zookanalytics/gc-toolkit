@@ -19,9 +19,9 @@ open. Ask the same of each bead you split into.
 This bead is held behind the design child: it reaches the pool only after the design's PR merges with the operator's approval, so the design is approved when you start.
 
 ## Notes on the bead, oldest first
-deferred-dispatch: dispatch armed by gc-toolkit__polecat-lx-wisp-r8c2n at 2026-12-02T09:14:03Z, for gc-toolkit/gc-toolkit.polecat on mol-polecat-work: design-convoy: implementation armed behind design child tk-scn103's approval. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context.
+deferred-dispatch: dispatch armed by gc-toolkit__polecat-tk-scn126 at 2026-12-02T09:14:03Z, for gc-toolkit/gc-toolkit.polecat on mol-polecat-work: design-convoy: implementation armed behind design child tk-scn103's approval. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context.
 Design approved (2026-12-04T22:10Z): the operator approved PR #4071, the design child's, and it merged onto integration/tk-scn102, so this bead's hold on tk-scn103 is released.
-Load-context run tk-scn120 (2026-12-05T10:02Z, session gc-toolkit__polecat-lx-wisp-q4t7v): this run carried out the design's first act and wrote the waits for unit 1. No code was built.
+Load-context run tk-scn120 (2026-12-05T10:02Z, session gc-toolkit__polecat-tk-scn127): this run carried out the design's first act and wrote the waits for unit 1. No code was built.
 
 First act, as the design's "Rulings on the queued beads" and "Edges the first unit adds" sections give it:
 - Rulings applied. tk-scn123 is folded into this bead, and tk-scn124 is re-homed to unit 2. Both were disarmed and closed by bead-rehome.sh with gc.work_outcome=no-op.
@@ -42,8 +42,8 @@ When unit 1 is built:
 - Since the design: the sweep's summary block gained a line for gates past their review date, so the design's list of what the command prints is one line short against main.
 - CI. .github/workflows/tests.yml runs the Go tests of services/gctk already, so the findings package needs no job of its own, and the shell suites it changes run where they run today.
 - The design asks for the sweep's run time on the city's store before and after the unit, with the host's load beside each figure.
-Held work bead; run cancelled, re-sling armed: gc-toolkit__polecat-lx-wisp-q4t7v found tk-scn104 held by its own wait on tk-scn109, tk-scn110 (gctk bead holds: blocked). A re-sling is armed to fire once nothing holds it.
-deferred-dispatch: dispatch armed by gc-toolkit__polecat-lx-wisp-q4t7v at 2026-12-05T10:31:12Z, for gc-toolkit/gc-toolkit.polecat on mol-polecat-work: held by a wait on tk-scn109. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context.
+Held work bead; run cancelled, re-sling armed: gc-toolkit__polecat-tk-scn127 found tk-scn104 held by its own wait on tk-scn109, tk-scn110 (gctk bead holds: blocked). A re-sling is armed to fire once nothing holds it.
+deferred-dispatch: dispatch armed by gc-toolkit__polecat-tk-scn127 at 2026-12-05T10:31:12Z, for gc-toolkit/gc-toolkit.polecat on mol-polecat-work: held by a wait on tk-scn109. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context.
 Edge added by a sitting (tk-scn114, 2026-12-06T15:40Z): the operator sent tk-scn111 back to the refinery for its PR, so its branch moves again, and this unit now waits on it by a blocks edge, as the first start's record of overlaps asked. That branch moves the sweep's tests onto the shared fake store, and the suite this unit changes should use the same fake once it is on main.
 [2026-12-08T07:21:44Z tk-scn122 self-review] specs/tk-scn103/census.md's row for the sweep's lock file says the lock retires with tk-scn122. It moves instead once that branch lands: the lock stays, and assets/scripts/patrol-sweep.sh takes it before its finding loop. When this unit replaces the loop, the lock goes with it into `gctk patrol findings`, which takes its own.
 
