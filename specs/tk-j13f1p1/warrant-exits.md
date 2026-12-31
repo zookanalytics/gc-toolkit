@@ -66,6 +66,11 @@ move onto a near miss, so the pass files no test bead.
   one.
 - **Note.** No rig of the city was suspended on 2026-12-31, so the order backed
   up nothing that day.
+- **Local upstream finding, the operator's to send.** tk-beh02q5: Gas City's
+  backup order skips a suspended rig that shares the city's database server, so
+  that rig's writes reach no backup. It was written before Gas City 1.6.0's one
+  catch-up backup, so its account of the order needs that change before it is
+  sent.
 - **Disposition.** Keep, saying none.
 
 ## Priority following
@@ -135,6 +140,12 @@ move onto a near miss, so the pass files no test bead.
 - **What it waits on.** Gas Town's reconcile escalating a close it cannot make.
   Upstream has no item for it, and no open pull request on the reconcile
   changes its failed close.
+- **Local upstream finding, the operator's to send.** tk-xspid8r: Gas Town's
+  reconcile closes a merged PR's bead with no work record, so in a city that
+  enforces Gas City's work-record gate the close is refused on every run and
+  nobody is told. Its fix writes a work record on the close. That removes one
+  cause of a refused close, and it does not ask the reconcile to escalate a
+  close it cannot make.
 - **Disposition.** Keep, saying none.
 
 ## Saved GitHub read
