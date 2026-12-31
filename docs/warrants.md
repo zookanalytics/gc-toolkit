@@ -672,9 +672,9 @@ no warrant.
     and never the role key `task_kind` that a rework child carries. The search
     is asks in
     [specs/tk-1tfzr71.108/gas-city-search.md](../specs/tk-1tfzr71.108/gas-city-search.md).
-- **Verified.** 2026-12-26, at `gastownhall/gascity` main ed1c7c63551d, with
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main 3c70df0574, with
   the `gastown` pack it bundles at 66897e7132c9, `gastownhall/gascity-packs`
-  main d2eca32560b1, and `gastownhall/beads` v1.4.0 (98652e20e06d), the bd
+  main d2eca32560b1, and `gastownhall/beads` v1.4.2 (581c4b783230), the bd
   the city runs.
 - **Retires when.** Gas City files a request for a pull request's branch that
   the run already attached to the PR's bead works, with no pool to claim it,
@@ -806,8 +806,8 @@ no warrant.
   verbs `gctk bead arm`, `gctk bead disarm` and `gctk bead start-armed` every
   caller of the arm runs, which holds the dispatch lock those verbs take on each
   armed bead and the title token `arm:<bead>@<armed at>` its start pours under,
-  `services/gctk/wait`, whose `gctk bead wait` arms the bead whose wait it
-  writes for a start, a validating closer or a hand-off, and makes its whole
+  `services/gctk/wait/wait.go`, whose `gctk bead wait` arms the bead whose wait
+  it writes for a start, a validating closer or a hand-off, and makes its whole
   wait under that bead's dispatch lock, the `gc.dispatch_when_ready` keys, and
   [deferred-dispatch.md](deferred-dispatch.md).
 - **Stands in for.** A dispatch that waits for its bead's blockers, pouring the
@@ -851,7 +851,7 @@ no warrant.
     `nudge-on-route` and `cascade-nudge-on-blocker-close` nudge an agent of a
     bead handed to it already, and hand nothing over. The search is
     [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306, with
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main 3c70df0574, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
@@ -1137,8 +1137,8 @@ no warrant.
     whose await id names the work and whose blocked bead is the conversation,
     which Gas City reads as ready work once the gate closes. The search is
     [specs/tk-ai367om/gas-city-search.md](../specs/tk-ai367om/gas-city-search.md).
-- **Verified.** 2026-12-20, at `gastownhall/gascity` main ceb401fc4e48 and
-  `gastownhall/beads` v1.4.0 (98652e20e06d), the bd the city runs.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main 3c70df0574 and
+  `gastownhall/beads` v1.4.2 (581c4b783230), the bd the city runs.
 - **Retires when.** Gas City's session wait keeps its promise through an
   attach and a fresh restart, and wakes a session that slept at the end of its
   idle window; or bd or Gas City ships a gate that resolves when a PR is left
@@ -1205,3 +1205,43 @@ no warrant.
 - **Retires when.** Gas City's attach leaves a session once the session has
   acknowledged its stop, or `gc session` detaches one client. Engage then runs
   that form, and the watch, its verb and the tmux adapter retire.
+
+## Waits across stores
+
+- **Covers.** `services/gctk/wait/record`, the one writer of a wait on a bead
+  in another rig's store, which `gctk bead wait`, `gctk bead park
+  --waiting-on`, `gctk bead takeaway --waiting-on` and `gctk reaction dispose
+  --waiting-on` hold such a wait through, and the human gate it files in the
+  waiting bead's own store and finds again by its await id, `Key` in
+  `services/gctk/wait/record/record.go`.
+- **Stands in for.** A wait on a bead in another store that releases by itself
+  once that bead closes. The pack's gate is a human gate, so a person clears
+  it.
+- **Evidence.**
+  - In `gastownhall/beads` v1.4.2, the city's bd, an edge onto a bead of
+    another id prefix is accepted unverified and holds nothing
+    (`resolveUnresolvedDepTarget` in `cmd/bd/dep.go`).
+    [specs/tk-xecm6uv.1/gas-city-search.md](../specs/tk-xecm6uv.1/gas-city-search.md#the-accommodation-an-edge-into-another-store)
+    measures it.
+  - bd's bead gate waits for another bead to close (`cmd/bd/gate.go`), and it
+    finds a target in another store only through a prefix route whose prefix
+    ends in a dash (`matchPrefixRoute` in `cmd/bd/routed.go`). In
+    `gastownhall/gascity`, `generateRoutesFor` in `cmd/gc/rig_beads.go` writes
+    each rig's bare prefix, and the comment above `hookStartedKeyFor` in
+    `cmd/gc/cmd_hook_claim.go` says bd never selects the routes Gas City
+    writes. Upstream tracks it as #9521, which PR #9523 fixes.
+  - Core's `gate-sweep` order checks only timer and gh gates, and its script
+    says bead gates are skipped
+    (`internal/bootstrap/packs/core/orders/gate-sweep.toml` and
+    `internal/bootstrap/packs/core/assets/scripts/gate-sweep.sh`). Upstream
+    tracks it as #9723.
+  - The search is
+    [specs/tk-xecm6uv.5/gas-city-search.md](../specs/tk-xecm6uv.5/gas-city-search.md).
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main 3c70df0574 and
+  `gastownhall/beads` v1.4.2 (581c4b783230), the bd the city runs, with
+  #9521, PR #9523 and #9723 open and unmerged.
+- **Retires when.** Gas City writes route prefixes bd matches and its gate
+  sweep checks bead gates (#9521, which PR #9523 fixes, and #9723), and a bead
+  gate on a bead in another store is shown to release in a city whose stores
+  run in server mode. The writer then files a bead gate in place of the human
+  gate, and the verbs that hold a wait through it stay as they are.
