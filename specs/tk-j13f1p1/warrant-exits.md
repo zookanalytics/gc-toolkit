@@ -106,11 +106,11 @@ move onto a near miss, so the pass files no test bead.
   key whatever the first root's status, and a lock a caller holds across
   several writes. Upstream has no item for either.
 - **Near miss.** `molecule.Attach` returns the sub-DAG already poured under a
-  caller's idempotency key on the same workflow root, closed or not
-  (`findExistingAttach`). It works inside a workflow, and a launch from a bead
-  never reaches it, since `gc formula cook --attach` pours a graph.v2 formula
-  through `molecule.Instantiate`. bd's `--if-revision` (beads #7203, merged)
-  guards one write at a time.
+  caller's idempotency key on the same workflow root, closed or not, unless it
+  failed (`findExistingAttach`). It works inside a workflow, and a launch from
+  a bead never reaches it, since `gc formula cook --attach` pours a graph.v2
+  formula through `molecule.Instantiate`. bd's `--if-revision` (beads #7203,
+  merged) guards one write at a time.
 - **Disposition.** Keep, saying none.
 
 ## The land lock
@@ -229,7 +229,11 @@ move onto a near miss, so the pass files no test bead.
 - **Near miss.** bd 1.5 refuses `--claim` on a bead with an open blocker (beads
   #8360), and Gas City reads that refusal as a claim not won (gascity #10319).
   That keeps a handed bead from being claimed early, and does not make the
-  hand-off wait.
+  hand-off wait. gascity #5679, a contributor's open pull request, has
+  `gc sling` refuse to route a blocked bead, and a maintainer's review of
+  2026-12-23 asked for that refusal only where the agent claims the bead
+  itself. A refusal leaves the hand-off to be slung again once the bead is
+  ready, which is what the arm does now.
 - **Disposition.** Keep, saying none for the two arms. The entry's main arm
   names #9406, #9666 and #9618.
 

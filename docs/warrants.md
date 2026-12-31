@@ -408,11 +408,11 @@ no warrant.
   in `internal/sourceworkflow/sourceworkflow.go`, is taken inside one command,
   such as one launch, and released when it returns, so a placement's writes
   from its read to its hold's lift, and an exit's from its read to its last
-  write, run outside it. Gas City keys a pour whatever the status of the one
-  before it only inside a workflow. `molecule.Attach` returns the sub-DAG
-  already poured under a caller's idempotency key on the same workflow root,
-  closed or not (`findExistingAttach` in `internal/molecule/molecule.go`), and
-  the control dispatcher keys its retries this way
+  write, run outside it. Gas City keys a pour to an earlier one that has closed
+  only inside a workflow. `molecule.Attach` returns the sub-DAG already poured
+  under a caller's idempotency key on the same workflow root, closed or not,
+  unless it failed (`findExistingAttach` in `internal/molecule/molecule.go`),
+  and the control dispatcher keys its retries this way
   (`internal/dispatch/control.go`). A launch from a bead does not reach it.
   `gc formula cook --attach` pours a graph.v2 formula through
   `molecule.Instantiate` under the per-bead lock and reuses only a live
@@ -999,11 +999,12 @@ no warrant.
     replace the judging: a link never blocks readiness (R17), and bd leaves
     judging whether a memory is true, current or useful to tools outside it
     (R30), so the distiller would still judge each memory and decide when the
-    work it waits on is done. A beads maintainer has accepted parts of the
-    proposal in its thread. Its first phase, issue #6537, builds the memory type
-    on bd's graph store. The commit that removed the graph plan's documents,
-    which a beads maintainer merged, records that graph mode is "not coming
-    upstream (maintainer ruling, 2026-11-07)" (6f544dd72d7a).
+    work it waits on is done. A beads maintainer reviewed the proposal in its
+    thread as "the right shape" and asked for amendments. Its first phase,
+    issue #6537, builds the memory type on bd's graph store. The commit that
+    removed the graph plan's documents, which a beads maintainer wrote, records
+    that graph mode is "not coming upstream (maintainer ruling, 2026-11-07)"
+    (6f544dd72d7a).
   - Claude Code keeps memory files out of its retention sweep: "`MEMORY.md`
     and topic files stay until you or Claude edits or deletes them"
     ([memory](https://code.claude.com/docs/en/memory), "Storage location"). It
@@ -1019,9 +1020,9 @@ no warrant.
   the city's Claude agents keeping their memory there in place of Claude
   Code's directory, with the judge's decisions on those beads and their links,
   and the list, the kept text and the read of Claude Code's directories
-  retire. Upstream has only proposed it, in a contributor's proposal whose
-  first phase is planned on the graph store a maintainer's ruling keeps out of
-  bd.
+  retire. Upstream has only proposed it, in a contributor's proposal that a
+  beads maintainer reviewed as the right shape. Its first phase is planned on
+  the graph store a maintainer's ruling keeps out of bd.
 
 ## Mail wake
 
@@ -1162,10 +1163,16 @@ no warrant.
     9,349 closed workflow roots, 9,329 of them closed more than 8 hours
     earlier, the oldest on 2026-04-30 (`gc bd list --status closed
     --metadata-field gc.kind=workflow`). The collector keeps them here past
-    that age, because the city predates split storage and neither the
-    collector nor the reaper's purge reaches a rig store's closed runs
-    (tk-b97lj65's report). The mark relies on neither behavior, because it is a
-    key on the bead itself.
+    that age. It sweeps one store a pass, `Graph` (`tickWispGC` in
+    `cmd/gc/city_runtime.go`), which is the city's own work store on a city
+    that has not split its storage, as this one has not, and there a rig's
+    runs stay in the rig's own store (`Graph` and `GraphFor` in
+    `internal/storeref/stores.go`). The reaper's purge reaches only closed
+    no-history rows (`internal/bootstrap/packs/core/assets/scripts/reaper.sh`),
+    and under the default bd compatibility, which this city keeps, Gas City
+    writes a run history-backed (`defaultBeadStorage` in
+    `cmd/gc/bead_policy_store.go`). The mark relies on neither the purge nor
+    this keeping, because it is a key on the bead itself.
   - Gas City's own reads of whether a bead needs a person derive it at each
     read and store no mark that it was handled: the dashboard's Needs you
     selector (`internal/api/dashboardspa/web/frontend/src/attention/beadsNeedingAttention.ts`),

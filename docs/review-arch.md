@@ -73,11 +73,10 @@ of its orders skips.
    evidence that Gas City lacks it, and the trigger that retires it, in the form
    [an entry](warrants.md#an-entry) gives. The warrant lands in
    [warrants.md](warrants.md) in the same change. A new pack noun without one is
-   a finding, and so is a trigger the change writes that neither names the
-   upstream item it waits on nor says upstream has none. Glue that runs a
-   series of native calls as one call adds no noun, as long as it adds no
-   semantics that Gas City's own mechanisms express, such as claim leases,
-   assignment, continuation groups and waits.
+   a finding, and so is a trigger the change writes that does not take that
+   form. Glue that runs a series of native calls as one call adds no noun, as
+   long as it adds no semantics that Gas City's own mechanisms express, such as
+   claim leases, assignment, continuation groups and waits.
    Formulas and orders need no warrant either. A new order or step cluster still
    shows the search, because Gas City may already ship the job or the loop it
    adds.
