@@ -4,9 +4,10 @@
 #
 # Asserted here:
 #   - an edit that changes nothing, a control path that names a directory or
-#     no file, a mutant of a file the commit does not track, and a case that is
-#     neither a suite nor a Go test with its name are refused at exit 2 before
-#     any suite runs, as are a run with no edit, no case or no base;
+#     no file, a mutant of a file the commit does not track or of a symlink,
+#     and a case that is neither a suite nor a Go test with its name are
+#     refused at exit 2 before any suite runs, as are a run with no edit, no
+#     case or no base;
 #   - a suite's case is killed by a failure line that holds its label, survived
 #     when the whole log shows it on another line, a passing case's line or a
 #     comment line that holds FAIL among them, or the suite passed, did not
@@ -135,6 +136,7 @@ fix lib/helper.sh <<'F'
 echo helping
 F
 chmod +x "$REPO/lib/tool.sh" "$REPO/lib/helper.sh"
+ln -s greet.sh "$REPO/lib/greet-link.sh"
 fix pkg/calc.go <<'F'
 package calc
 
@@ -221,6 +223,9 @@ eq "$RC" 2 "a mutant that matches the commit's file is refused"
 has "$OUT" "changes nothing" "…as an edit that changes nothing"
 mutant --mutant "lib/nosuch.sh=$M/greet-comment.sh" "$GN"
 eq "$RC" 2 "a mutant of a file the commit does not track is refused"
+mutant --mutant "lib/greet-link.sh=$M/greet-same.sh" "$GN"
+eq "$RC" 2 "a mutant of a symlink is refused, though its copy differs from the link's text"
+has "$OUT" "is a symlink, to greet.sh" "…naming the file the link points to"
 mutant --mutant "lib/greet.sh=$M/greet-comment.sh" web/app.test.tsx
 eq "$RC" 2 "a case that is neither a suite nor a Go package is refused"
 has "$OUT" "runs no other kind of test" "…saying the script runs no other kind"

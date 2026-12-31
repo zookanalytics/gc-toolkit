@@ -20,8 +20,8 @@
 #                    change added it. Each --control adds a path to the one
 #                    control edit.
 #   --mutant PATH=FILE
-#                    put FILE's content in PATH, a file the commit tracks. Each
-#                    --mutant is an edit of its own.
+#                    put FILE's content in PATH, a regular file the commit
+#                    tracks. Each --mutant is an edit of its own.
 #
 # A CASE is one of:
 #
@@ -47,7 +47,9 @@
 # tree, and the run prints its whole diff, so one that changed a line beside the
 # one meant shows. An edit is refused, before anything runs, when it changes
 # nothing: a control path the change did not touch, or a FILE that matches the
-# commit's PATH. Before an edit's cases run, bash -n checks each shell script
+# commit's PATH. A mutant of a symlink is refused too, because writing FILE
+# there would change the file the link points to and stage the link unchanged.
+# Before an edit's cases run, bash -n checks each shell script
 # the edit leaves in place, and go build ./... builds the module when the edit
 # touches a .go file, go.mod or go.sum. An edit that fails either is not viable,
 # and its cases do not run.
@@ -171,6 +173,9 @@ mkdir "$WORK/edits" || die "cannot make $WORK/edits"
 for i in "${!MUT_PATH[@]}"; do
   p="${MUT_PATH[$i]}" f="${MUT_FILE[$i]}"
   [ "$(kind_at "$COMMIT" "$p")" = blob ] || die "--mutant $p=$f: the commit tracks no file $p"
+  if [ "$(git -C "$ROOT" ls-tree "$COMMIT" -- "$p" | cut -d' ' -f1)" = 120000 ]; then
+    die "--mutant $p=$f: the commit's $p is a symlink, to $(git -C "$ROOT" cat-file blob "$COMMIT:$p"), so name the file it points to"
+  fi
   [ -f "$f" ] && [ -r "$f" ] || die "--mutant $p=$f: cannot read $f"
   cp "$f" "$WORK/edits/$i" || die "--mutant $p=$f: cannot copy $f"
   if git -C "$ROOT" show "$COMMIT:$p" | cmp -s - "$WORK/edits/$i"; then
