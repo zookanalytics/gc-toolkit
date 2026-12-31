@@ -268,9 +268,9 @@ subject open: a reaction disposes a bead and never closes it.
   actionable  the bead is work: release it to a pool (--route, by default the
               rig's polecat pool, which the city's roster names), or hand it
               to the named agent whose work it is (--assign): the mechanik
-              takes a route and the refinery the assignee, and the agent is
-              nudged once bd reports the bead ready. --emergency <check>
-              claims a red main and names the check failing there.
+              takes a route and the refinery the assignee.
+              --emergency <check> claims a red main and names the check
+              failing there.
   recommend   the action is known and warrants the operator's trigger: a
               human gate under first-reaction holds the bead, with --question
               as its message, and the bead records it as its recommendation,
