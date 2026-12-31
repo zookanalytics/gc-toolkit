@@ -610,7 +610,14 @@ func (w *Waits) blocker(req Request, st state) (blocker, error) {
 	if b.entry, err = w.Ledger.Config(key); err != nil {
 		return b, fmt.Errorf("could not read %s from %s's store (%v). Nothing was written", key, req.Bead, err)
 	}
-	if b.entry != "" && !samePath(b.entry, rig.Path, w.DB) {
+	if b.entry == "" {
+		return b, nil
+	}
+	same, err := samePath(b.entry, rig.Path, w.DB)
+	switch {
+	case err != nil:
+		return b, fmt.Errorf("%s's store names rig %s's store at %s (%s), relative to the store %s, and the working directory did not read (%v), so whether that is the rig's path is unknown. Nothing was written", req.Bead, rig.Name, b.entry, key, w.DB, err)
+	case !same:
 		return b, refuse("%s's store names rig %s's store at %s (%s), and the city keeps rig %s at %s, so bd would judge a wait on %s from a store that is not that rig's. Set the entry to the rig's path, then run again: gc bd config set %s %s%s. Nothing was written",
 			req.Bead, rig.Name, b.entry, key, rig.Name, rig.Path, req.For, key, rig.Path, w.Ledger.ScopeSuffix())
 	}
@@ -626,12 +633,18 @@ var projectName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
 // samePath reports whether entry, a project's entry in the config of the store
 // at store, a .beads directory, names the directory path. bd reads a relative
 // entry from the directory that holds the store (ResolveExternalProjectPath in
-// beads v1.4.2's internal/config/config.go).
-func samePath(entry, path, store string) bool {
-	if !filepath.IsAbs(entry) && store != "" {
+// beads v1.4.2's internal/config/config.go). A store named relative to the
+// working directory, as --db takes one, is read from that directory, and the
+// error is the working directory's when it cannot be read.
+func samePath(entry, path, store string) (bool, error) {
+	if !filepath.IsAbs(entry) {
 		entry = filepath.Join(filepath.Dir(store), entry)
 	}
-	return filepath.Clean(entry) == filepath.Clean(path)
+	entry, err := filepath.Abs(entry)
+	if err != nil {
+		return false, err
+	}
+	return entry == filepath.Clean(path), nil
 }
 
 // plan asks the code that does the outcome's act what it would do with the
