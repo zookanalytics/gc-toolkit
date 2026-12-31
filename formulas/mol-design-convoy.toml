@@ -507,8 +507,8 @@ the subject waited on fewer than all of them.
 
 Then the subject's hand-off to the rig's refinery is armed, at the address the
 polecat handoff checks against the roster: the deferred-dispatch order assigns
-the subject to the refinery, and nudges it, once every bead it waits on has
-closed, so the refinery is handed no subject it cannot act on yet. Then the
+the subject to the refinery once every bead it waits on has closed, so the
+refinery is handed no subject it cannot act on yet. Then the
 work is dispatched: the design child is slung, `--merge mr`
 when design-gated; the implementation child is armed, so the design's closure
 sends it to the pool, or, all-in-one, slung now; and the summary task is armed
