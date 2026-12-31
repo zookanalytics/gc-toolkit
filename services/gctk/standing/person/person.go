@@ -80,8 +80,8 @@ func Clears(b Blocker) bool {
 // of the work it sent. The other is an open decision with an open edge onto
 // work, a bead that is no gate: a ruling that sends work leaves its decision
 // open with an edge onto that work, which the decision's validating closer
-// checks once the work lands (converse-signoff.sh's --waiting-on). A decision
-// whose open edges are only onto gates is a person's to clear.
+// checks once the work lands (gctk bead wait --then close). A decision whose
+// open edges are only onto gates is a person's to clear.
 func Stays(b Blocker, own []Blocker) bool {
 	if !b.Open() {
 		return false

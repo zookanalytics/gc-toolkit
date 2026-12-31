@@ -372,9 +372,7 @@ The edge keeps the bead out of `bd ready` while the blocker is open, and the
 pass slings the closer once nothing holds the bead. The closer checks the
 close brief in the bead's notes against what landed, then closes the bead or
 puts it to a person. The waits skill teaches the command. A first reaction
-makes the same wait with its close exit's `--waiting-on <blocker>`, and a
-converse sign-off with `--waiting-on <work> --close-brief "<brief>"` (the
-converse-settle step).
+makes the same wait with its close exit's `--waiting-on <blocker>`.
 
 A pull request's anchor, which carries a `merge_result`, takes no validating
 closer: the arm refuses one, and the waits skill says what the anchor takes in

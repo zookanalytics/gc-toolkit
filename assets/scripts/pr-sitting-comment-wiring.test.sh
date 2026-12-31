@@ -46,7 +46,7 @@ git -C "$REPO" remote add origin https://github.com/acme/widgets.git
 # The pack the sign-off runs from: the real scripts it composes, and stubs for
 # the rework's filer and the store resolver.
 SR="$TMPD/pack/assets/scripts"; mkdir -p "$SR"
-for f in converse-signoff.sh pr-sitting-comment.sh pr-post.sh bd-lib.sh conversation.sh work-outcome.sh dispatch-path.sh; do
+for f in converse-signoff.sh pr-sitting-comment.sh pr-post.sh bd-lib.sh conversation.sh work-outcome.sh; do
   ln -s "$HERE/$f" "$SR/$f"
 done
 cat > "$SR/converse-rework.sh" <<'R'
@@ -282,7 +282,7 @@ fi
 
 echo "── a ruled sign-off records the ruling, then draws the ended comment ──"
 fixture
-signoff --outcome "ruled — we fix the retry first" --ruled yes --ruling "fix the retry first" --no-wait
+signoff --outcome "ruled — we fix the retry first" --ruled yes --ruling "fix the retry first"
 [ "$(actions)" = "Ruled: fix the retry first" ] && ok "the ruling is recorded on the conversation as its action" \
   || bad "the ruling is recorded on the conversation as its action" "$(actions)"
 has "the comment keeps its open lines and adds the conclusion and the actions" "$(body)" \
@@ -291,12 +291,12 @@ hasnt "…and the headline, which is the subject's, does not reach it" "$(body)"
 [ "$(jq 'length' "$STATE")" = 1 ] && ok "still one comment on the thread" || bad "still one comment on the thread" "$(cat "$STATE")"
 
 echo "── a re-run of the sign-off records no second action ──"
-signoff --outcome "ruled — we fix the retry first" --ruled yes --ruling "fix the retry first" --no-wait
+signoff --outcome "ruled — we fix the retry first" --ruled yes --ruling "fix the retry first"
 [ "$(actions)" = "Ruled: fix the retry first" ] && ok "the ruling is recorded once" || bad "the ruling is recorded once" "$(actions)"
 
 echo "── a rework sign-off records the PR it sent back and the ruling the gate carries ──"
 fixture "" open-pr
-signoff --outcome "ruled — the retry gets a cap" --ruled yes --ruling "cap the retry" --no-wait --rework
+signoff --outcome "ruled — the retry gets a cap" --ruled yes --ruling "cap the retry" --rework
 [ "$(actions)" = "Sent PR #41 back for rework.|Ruled: cap the retry" ] && ok "the rework, then the ruling, in the order they landed" \
   || bad "the rework, then the ruling, in the order they landed" "$(actions) / $(cat "$TMPD/signoff.out")"
 has "the comment lists both" "$(body)" "Actions:$nl- Sent PR #41 back for rework.$nl- Ruled: cap the retry"
@@ -311,7 +311,7 @@ signoff --outcome "cut short — the rollout question is still owed" --ruled no
 
 echo "── a sign-off on a conversation whose sitting named no topic posts nothing ──"
 fixture no-topic
-signoff --outcome "ruled — we fix the retry first" --ruled yes --ruling "fix the retry first" --no-wait
+signoff --outcome "ruled — we fix the retry first" --ruled yes --ruling "fix the retry first"
 [ "$(jq 'length' "$STATE")" = 0 ] && ok "nothing is posted" || bad "nothing is posted" "$(cat "$STATE")"
 [ "$(jq -r '.status' "$STORE/b/tk-conv.json")" = closed ] && ok "…though the sign-off closed the conversation" \
   || bad "…though the sign-off closed the conversation" "$(cat "$STORE/b/tk-conv.json")"

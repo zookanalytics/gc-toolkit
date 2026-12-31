@@ -122,10 +122,8 @@ sent to a pool, one whose work has begun and one that owns a PR keep their
 course: the command writes the wait alone, with no closer, and its line says
 why.
 
-- A first reaction makes this wait with its close exit's `--waiting-on <bead>`,
-  in place of this command.
-- A converse sign-off makes it with `--waiting-on <work> --close-brief "<…>"`
-  (the converse-settle step), in place of this command.
+A first reaction makes this wait with its close exit's `--waiting-on <bead>`,
+in place of this command.
 
 ## Wait on a person
 

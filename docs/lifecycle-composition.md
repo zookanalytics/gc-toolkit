@@ -64,9 +64,12 @@ subjects, one genuinely blocked and one entirely finished, produce
 mechanically identical rows if the only difference between them is prose. The
 board cannot tell them apart, so it shows both as wanting nothing, forever.
 
-The mechanism: `gctk bead takeaway <bead> "<text>" --waiting-on <work-bead>`,
-repeatable, writes a `blocks` edge beside the takeaway it appends to the
-bead's notes (`services/gctk/takeaway`). The prose still gets written — it is
+The mechanism: a sitting's
+`gctk bead wait <bead> --for <work-bead> --then close` writes a `blocks` edge
+onto the work (`services/gctk/wait`), as
+`gctk bead takeaway <bead> "<text>" --waiting-on <work-bead>`, repeatable,
+writes one beside the takeaway it appends to the bead's notes
+(`services/gctk/takeaway`). The prose still gets written — it is
 the durable record of what the sitting concluded, and it is never cleared. The
 edge is what makes the wait *machine-answerable*.
 

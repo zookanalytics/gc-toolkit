@@ -319,22 +319,20 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --under
 
 ### In a sitting, decide which bead is the work
 
-Sign off by the case that fits (the converse-settle step):
+The converse-settle step sends the work and signs off by the case that fits:
 
-- **The subject is the work.** Sign off with `--ruled yes --no-wait`, then send
-  the subject: `gc sling <rig>/<pool> <subject> --on <formula>`. When the
-  formula is the one the subject recommends, add `--accept` to the same sign-off
-  and send nothing yourself (Take a recommendation, below).
-- **A new bead is the work, and the subject waits for it.** File the work, send
-  it, and sign off with `--ruled yes --waiting-on <the work> --close-brief "<…>"`.
-  The sign-off arms the subject's validating closer, which checks the brief
-  once the work lands and closes the subject or asks the operator.
+- **The subject is the work.** The subject itself is sent on its formula. When
+  the formula is the one the subject recommends, the sign-off takes the
+  recommendation, and you send nothing yourself (Take a recommendation, below).
+- **A new bead is the work, and the subject waits for it.** File the work and
+  send it. The subject waits on it, to be checked and closed once it lands
+  (the waits skill, "Have a bead checked and closed once other work lands").
 - **New work decomposes an epic subject.** File it as the subject's member,
-  with `--parent <subject>`, send it, and sign off with `--ruled yes --no-wait`.
-  Leave it out of `--waiting-on`, which names a dependency only: the epic
-  already waits on its members, and bd refuses a `blocks` edge from a parent to
-  its own descendant. When the sitting also sent a dependency, name that one
-  with `--waiting-on` in place of `--no-wait`.
+  with `--parent <subject>`, and send it. The epic makes no wait on it: the
+  epic already waits on its members, and bd refuses a `blocks` edge from a
+  parent to its own descendant. When the sitting also sent a dependency, the
+  epic waits on that one by a park:
+  `"$GCTK" bead park <subject> --waiting-on <the dependency>`.
 
 ## Send a bead to a named agent
 
