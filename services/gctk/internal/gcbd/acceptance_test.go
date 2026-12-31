@@ -322,7 +322,7 @@ func TestStoreAcceptanceACrossRepositoryDependency(t *testing.T) {
 	s, o := gcbdtest.New(t, "pd"), gcbdtest.New(t, "pe")
 	far, waiter := o.Create("far"), s.Create("waiter")
 	s.Enter(t, "")
-	c := (&Client{bin: "gc"}).In(s.DB())
+	c := &Client{bin: "gc"}
 	const key = "external_projects.pe"
 	if v, err := c.Config(key); err != nil || v != "" {
 		t.Fatalf("Config(%s) before any write = %q, %v; want empty", key, v, err)

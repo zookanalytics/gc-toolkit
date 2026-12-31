@@ -144,8 +144,10 @@ func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 			}
 			w := &wait.Waits{Ledger: l, Runtime: rt, Admit: a.Admit, Arm: a.ArmLocked, Locked: a.Locked, Judge: a.DryStart, Rig: rig, DB: db, Now: time.Now,
 				Scripts: os.Getenv("GCTK_SCRIPTS_DIR"), Self: sessionNames(),
-				Elsewhere: func(store, id string) (*ledger.Ledger, error) { return ledger.Open(store, id) },
-				Log:       func(line string) { fmt.Fprintf(stderr, "%s: %s\n", prog, line) }}
+				Elsewhere: func(r gascity.Rig) *ledger.Ledger {
+					return ledger.OpenScope(r.Store(), ledger.RigScope(r.Name, r.Path, r.HQ))
+				},
+				Log: func(line string) { fmt.Fprintf(stderr, "%s: %s\n", prog, line) }}
 			out, err := w.Wait(req)
 			switch {
 			case wait.Refused(err):

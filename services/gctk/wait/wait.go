@@ -100,9 +100,9 @@ type Waits struct {
 	// its agent address and its alias: a run whose live member one of them
 	// holds is this session's own.
 	Self []string
-	// Elsewhere opens the store at store, another rig's .beads directory, for
-	// the bead id its prefix puts there.
-	Elsewhere func(store, id string) (*ledger.Ledger, error)
+	// Elsewhere opens another rig's store, from that rig's row in the city's
+	// rig list.
+	Elsewhere func(rig gascity.Rig) *ledger.Ledger
 	Now       func() time.Time
 	Log       func(string)
 }
@@ -474,7 +474,7 @@ func (w *Waits) read(req Request) (state, error) {
 	st.armed = h.Arm != nil
 	if len(h.Foreign) > 0 {
 		f := h.Foreign[0].ID
-		return st, refuse("%s carries a wait edge onto %s, which its store does not hold, so that edge holds nothing and would read as a wait while nothing holds it. Remove it, then run again: gc bd dep remove %s %s%s. Nothing was written", req.Bead, f, req.Bead, f, w.dbFlag())
+		return st, refuse("%s carries a wait edge onto %s, which its store does not hold, so that edge holds nothing and would read as a wait while nothing holds it. Remove it, then run again: gc bd dep remove %s %s%s. Nothing was written", req.Bead, f, req.Bead, f, w.Ledger.ScopeSuffix())
 	}
 	if row.Status() == "pinned" {
 		return st, refuse("%s is pinned, a bead that stays open indefinitely, and bd holds no pinned bead on a wait, so a wait on it would hold nothing. Nothing was written", req.Bead)
@@ -567,7 +567,7 @@ func (w *Waits) blocker(req Request, st state) (blocker, error) {
 			return b, refuse("%s is a member of %s, which already waits on its members, and bd refuses a wait from a parent onto its own descendant. Nothing was written", req.For, req.Bead)
 		}
 		if st.edge != "" && st.edge != ledger.EdgeBlocks && st.edge != ledger.EdgeRelatesTo {
-			return b, refuse("%s already has a %s edge onto %s, and bd keeps one edge per pair of beads. Remove it, then run again: gc bd dep remove %s %s%s. Nothing was written", req.Bead, st.edge, req.For, req.Bead, req.For, w.dbFlag())
+			return b, refuse("%s already has a %s edge onto %s, and bd keeps one edge per pair of beads. Remove it, then run again: gc bd dep remove %s %s%s. Nothing was written", req.Bead, st.edge, req.For, req.Bead, req.For, w.Ledger.ScopeSuffix())
 		}
 		return b, nil
 	}
@@ -590,10 +590,7 @@ func (w *Waits) blocker(req Request, st state) (blocker, error) {
 	case !projectName.MatchString(rig.Name):
 		return b, refuse("rig %s's name holds a character the project of bd's cross-repository dependency cannot carry, which takes lowercase letters, digits, - and _ alone, so %s cannot wait on %s by one. Nothing was written", rig.Name, req.Bead, req.For)
 	}
-	b.ext, err = w.Elsewhere(rig.Store(), req.For)
-	if err != nil {
-		return b, fmt.Errorf("could not open rig %s's store (%v). Nothing was written", rig.Name, err)
-	}
+	b.ext = w.Elsewhere(rig)
 	rows, err := b.ext.Find(ledger.ByID(req.For).WithClosed())
 	if err != nil {
 		return b, fmt.Errorf("could not read %s in rig %s (%v). Nothing was written", req.For, rig.Name, err)
@@ -615,7 +612,7 @@ func (w *Waits) blocker(req Request, st state) (blocker, error) {
 	}
 	if b.entry != "" && !samePath(b.entry, rig.Path, w.DB) {
 		return b, refuse("%s's store names rig %s's store at %s (%s), and the city keeps rig %s at %s, so bd would judge a wait on %s from a store that is not that rig's. Set the entry to the rig's path, then run again: gc bd config set %s %s%s. Nothing was written",
-			req.Bead, rig.Name, b.entry, key, rig.Name, rig.Path, req.For, key, rig.Path, w.dbFlag())
+			req.Bead, rig.Name, b.entry, key, rig.Name, rig.Path, req.For, key, rig.Path, w.Ledger.ScopeSuffix())
 	}
 	return b, nil
 }
@@ -854,7 +851,8 @@ func (w *Waits) stamp() string {
 	return now().UTC().Format(time.RFC3339)
 }
 
-// dbFlag is the --db a remedy names, empty when the store is unnamed.
+// dbFlag is gctk's own --db a remedy's gctk command names, empty when the
+// store is unnamed.
 func (w *Waits) dbFlag() string {
 	if w.DB == "" {
 		return ""

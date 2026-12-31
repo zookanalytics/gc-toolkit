@@ -60,7 +60,9 @@ GC
 # The drop's stub gc serves the reads the stand-down makes from store.json:
 # beads in the shapes bd prints, each carrying its blocks edges in _deps. It
 # answers nothing else, so a write the drop's dry run tried would fail.
+# A store named by path is refused as gc refuses it (gc-bd.stub.sh).
 mkdir -p "$TMP/store-bin" "$STATE/store-rig/.beads"
+export STUB_GC_BD="$KIT_SRC/gc-bd.stub.sh"
 cat > "$TMP/store-bin/gc" <<'GC'
 #!/usr/bin/env bash
 S="$STATE/store.json"
@@ -70,7 +72,8 @@ case "${1:-}" in
   bd) shift ;;
   *) echo "store stub: unsupported $*" >&2; exit 2 ;;
 esac
-[ "${1:-}" = --db ] && shift 2
+"$STUB_GC_BD" refuse "$@" || exit 1
+case "${1:-}" in --rig=*|--city=*) shift ;; esac
 verb=${1:-}; shift
 case "$verb" in
   show)

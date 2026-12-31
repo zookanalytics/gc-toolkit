@@ -139,8 +139,12 @@ scrub() { tr -d '\000-\037'; }
 RIG_MAP="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/assets/scripts/rig-map.sh"
 rigs_raw=$(run_bounded "$RIG_MAP" 2>&1); rigs_rc=$?
 # US-joined so a rig with an empty name still yields its path field intact.
+# Each row ends with the flag a gc bd call names its store by: gc bd takes a
+# rig's store by the rig's name and the city's own by the city's folder, never
+# by path.
 scopes=$(printf '%s' "$rigs_raw" | jq -r '.rigs[]? | select((.path // "") != "")
-    | [((.name // "") | gsub("[[:cntrl:]]"; " ")), .path, ((.suspended // false) | tostring)]
+    | [((.name // "") | gsub("[[:cntrl:]]"; " ")), .path, ((.suspended // false) | tostring),
+       (if .hq == true then "--city=" + .path else "--rig=" + ((.name // "") | gsub("[[:cntrl:]]"; " ")) end)]
     | join("\u001f")' 2>/dev/null)
 if [ "$rigs_rc" -ne 0 ] || [ -z "$scopes" ]; then
     echo "cannot determine whether the state space holds (I2)"
@@ -168,14 +172,14 @@ if ! printf '%s\n' "$scopes" > "$ENUM_TMP/scopes"; then
     detail "could not stage the store enumeration (temp-file write failed — e.g. /tmp under disk pressure); nothing was scanned, so this run is not an all-clear"
     exit 1
 fi
-while IFS=$'\037' read -r rig_name rig_path suspended; do
+while IFS=$'\037' read -r rig_name rig_path suspended scope; do
     [ -n "$rig_path" ] || continue
     label="${rig_name:-<city>}"
     if [ "$suspended" = "true" ]; then
         notes+=("$label: skipped (suspended — querying its store would auto-start an orphan Dolt server)")
         continue
     fi
-    raw=$(run_bounded gc bd list --db "$rig_path/.beads" --status open --include-gates --json --limit 0 2>/dev/null); rc=$?
+    raw=$(run_bounded gc bd list "$scope" --status open --include-gates --json --limit 0 2>/dev/null); rc=$?
     if [ "$rc" -ne 0 ] || [ -z "$raw" ]; then
         warnings+=("$label: could not list open beads in $rig_path/.beads (rc=$rc) — this store was NOT checked")
         continue
@@ -206,7 +210,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
     # of the other live statuses, so the probe count stays the same however many
     # keys retire. Both listings take --include-gates: bd lists no gate without
     # it, and a legacy demand's keys sit on a gate.
-    lraw=$(run_bounded gc bd list --db "$rig_path/.beads" \
+    lraw=$(run_bounded gc bd list "$scope" \
         --status in_progress,blocked,deferred,hooked,pinned --include-gates --json --limit 0 2>/dev/null); lrc=$?
     if [ "$lrc" -ne 0 ] || [ -z "$lraw" ]; then
         warnings+=("$label: could not list the beads in a live status other than open in $rig_path/.beads (rc=$lrc) — the retired-key check did NOT run for this store")

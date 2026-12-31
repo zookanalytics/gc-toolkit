@@ -62,7 +62,7 @@ type world struct {
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
-	x := &world{t: t, store: fake.New(), other: fake.New()}
+	x := &world{t: t, store: scoped(), other: fake.New()}
 	x.store.Put(fake.Bead{ID: "tk-blocker", Title: "the blocker", Status: "open", IssueType: "task"})
 	x.store.Put(fake.Bead{ID: "tk-epic", Title: "the epic", Status: "open", IssueType: "epic"})
 	x.store.Put(fake.Bead{ID: "tk-member", Title: "a member", Status: "open", IssueType: "task",
@@ -104,11 +104,11 @@ func newWorld(t *testing.T) *world {
 		Rig:     "gc-toolkit",
 		DB:      "/rig/.beads",
 		Now:     now,
-		Elsewhere: func(store, id string) (*ledger.Ledger, error) {
-			if store != "/other/.beads" {
-				t.Errorf("Elsewhere opened %s, want /other/.beads", store)
+		Elsewhere: func(r gascity.Rig) *ledger.Ledger {
+			if r.Name != "other" || r.Store() != "/other/.beads" {
+				t.Errorf("Elsewhere opened rig %s at %s, want other at /other/.beads", r.Name, r.Store())
 			}
-			return ledger.New(x.other), nil
+			return ledger.New(x.other)
 		},
 	}
 	x.w.Arm = func(req arm.Request) (string, error) {
@@ -1401,7 +1401,7 @@ func TestRefusals(t *testing.T) {
 		{"its member", nil, Request{Bead: "tk-epic", For: "tk-member", Then: Placement}, "is a member of tk-epic"},
 		{"another edge", func(x *world) {
 			x.put("tk-new", func(b *fake.Bead) { b.Edges = []gcbd.Edge{{Type: "tracks", ID: "tk-blocker"}} })
-		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "gc bd dep remove tk-new tk-blocker --db /rig/.beads"},
+		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "gc bd dep remove tk-new tk-blocker --rig=gc-toolkit"},
 		{"armed for the closer, then placement", func(x *world) { x.put("tk-new", armed("tk-new", pool, "mol-validate-close")) },
 			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "no placement is left for the operator on tk-new, since the arm their placement sets is refused: tk-new is already armed for " + pool + " on mol-validate-close"},
 		{"sent, then placement", func(x *world) {
@@ -2065,4 +2065,12 @@ func TestHandOffRefusesTheCitysOwnStore(t *testing.T) {
 	if len(x.arms) != 0 {
 		t.Errorf("arms %+v, want none", x.arms)
 	}
+}
+
+// scoped is an empty store a gc bd command names by the flag the city's store
+// for /rig/.beads takes, the rig's name.
+func scoped() *fake.Store {
+	s := fake.New()
+	s.Scope = "--rig=gc-toolkit"
+	return s
 }

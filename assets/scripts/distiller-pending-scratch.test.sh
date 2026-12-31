@@ -69,12 +69,13 @@ fi
 mkdir -p "$SANDBOX/bin" "$SANDBOX/stores" "$SANDBOX/pack/assets/scripts"
 
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$SANDBOX/bin/gc" <<'STUB'
-# Only `gc bd --rig <R> list ...` is reachable from the block: the poured rig
-# list means `gc rig list` is never called, and a poured name carries no path.
-rig=""; prev=""
+# Only `gc bd --rig=<R> list ...` is reachable from the block: the poured rig
+# list means `gc rig list` is never called, so each store is a poured name.
+# A store named by path is refused as gc refuses it (gc-bd.stub.sh).
+[ "${1:-}" = bd ] && { "$STUB_GC_BD" refuse "${@:2}" || exit 1; }
+rig=""
 for a in "$@"; do
-  [ "$prev" = "--rig" ] && rig="$a"
-  prev="$a"
+  case "$a" in --rig=*) rig="${a#--rig=}" ;; esac
 done
 # STUB_LOSE_SET_AT=<store> removes the pending set just before that store is
 # listed, as anything that deletes scratch can. Of the block's temps, the set
@@ -127,7 +128,7 @@ run_block() {
     cd "$RUN_CWD" || exit 1
     TMPDIR="$RUN_TMP" \
     PATH="$SANDBOX/bin:$PATH" \
-    STUB_STORE_DIR="$SANDBOX/stores" \
+    STUB_STORE_DIR="$SANDBOX/stores" STUB_GC_BD="$HERE/gc-bd.stub.sh" \
     STUB_SC="$SANDBOX/pack/assets/scripts/claim-close.sh" \
     STUB_CLOSE_LOG="$SANDBOX/close-$label.log" \
     STUB_MEMORY_LOG="$SANDBOX/memory-$label.log" STUB_MEMORY="${STUB_MEMORY:-}" GCTK_BIN="$SANDBOX/gctk" \

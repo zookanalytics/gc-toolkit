@@ -135,12 +135,16 @@ case ":$PATH:" in *":$TMP/bin:"*) ok "stub bin is on PATH" ;; *) bad "stub bin n
 [ -x "$TMP/bin/gc" ] && ok "the fake gc is installed" || bad "the fake gc is missing"
 
 # gctk pins a read to the store gc routes a bead to: it asks `bd where` first,
-# then names that store with bd's --db ahead of the verb. The stub names its
-# one store at no prefix, and serves a pinned read from it.
+# then names that store as gc bd takes one, by --rig or --city. The stub names
+# its one store at no prefix, serves a pinned read from it, and refuses a store
+# named by path, as gc does.
 store '[{"id":"pin-1","status":"open","metadata":{}}]'
 eq "$(gc bd where --json | jq -r '[.path, .prefix] | join("|")')" "${STUB_STORE%/*}/.beads|" "bd where names the stub's store at no prefix"
-eq "$(gc bd --db /another/.beads show pin-1 | jq -r '.[0].id')" "pin-1" "a read pinned with --db <path> answers from the stub's store"
-eq "$(gc bd --db=/another/.beads show pin-1 | jq -r '.[0].id')" "pin-1" "…and one pinned with --db=<path>"
+eq "$(gc bd --rig=another show pin-1 | jq -r '.[0].id')" "pin-1" "a read pinned with --rig=<name> answers from the stub's store"
+eq "$(gc bd --city /another show pin-1 | jq -r '.[0].id')" "pin-1" "…and one pinned with --city <dir>"
+out=$(gc bd --db /another/.beads show pin-1 2>&1); rc=$?
+eq "$rc" "1" "a read pinned with --db <path> is refused, as gc refuses it"
+has "$out" "Nothing was written." "…in gc's words"
 
 # A suite that WANTS a rig sets it after harness_init returns.
 export GC_RIG=myrig
@@ -733,13 +737,13 @@ printf '%s\n' '{"from":"tk-c1","to":"tk-b","type":"related"}' '{"from":"tk-b","t
 eq "$rc:$(grep -c 'tk-c1|related|tk-b' "$STUB_DEPS")" "1:0" "STUB_DEP_ADD_FAIL: a --file batch naming the source is refused whole"
 
 # The kv store, as real bd answers it: get --json is {found, key, value}, at exit
-# 1 for an unset key; set and clear write one key=value line each; a --db pin is
-# accepted anywhere; STUB_KV_FAIL fails every kv call with no answer.
+# 1 for an unset key; set and clear write one key=value line each; a --rig pin
+# is accepted anywhere; STUB_KV_FAIL fails every kv call with no answer.
 out=$(gc bd kv get some.key --json); rc=$?
 eq "$rc:$(printf '%s' "$out" | jq -c '[.found, .value]')" '1:[false,""]' "kv get: an unset key answers found=false at exit 1"
 gc bd kv set some.key "a value"
-out=$(gc bd kv --db /x get some.key --json); rc=$?
-eq "$rc:$(printf '%s' "$out" | jq -c '[.found, .value]')" '0:[true,"a value"]' "kv set then get: found, with the value, through a --db pin"
+out=$(gc bd kv --rig=x get some.key --json); rc=$?
+eq "$rc:$(printf '%s' "$out" | jq -c '[.found, .value]')" '0:[true,"a value"]' "kv set then get: found, with the value, through a --rig pin"
 gc bd kv set some.key2 other
 gc bd kv set some.key replaced
 eq "$(grep -c '^some\.key=' "$STUB_KV"):$(gc bd kv get some.key --json | jq -r '.value')" "1:replaced" "kv set replaces the key's one line"

@@ -105,8 +105,12 @@ while : ; do
     budget_spent && break
     sleep 1
 done
+# Each row ends with the flag a gc bd call names its store by: gc bd takes a
+# rig's store by the rig's name and the city's own by the city's folder, never
+# by path.
 scopes=$(printf '%s' "$rigs_raw" | jq -r '.rigs[]? | select((.path // "") != "")
-    | [((.name // "") | gsub("[[:cntrl:]]"; " ")), .path, ((.suspended // false) | tostring)]
+    | [((.name // "") | gsub("[[:cntrl:]]"; " ")), .path, ((.suspended // false) | tostring),
+       (if .hq == true then "--city=" + .path else "--rig=" + ((.name // "") | gsub("[[:cntrl:]]"; " ")) end)]
     | join("\u001f")' 2>/dev/null)
 if [ "$rigs_rc" -ne 0 ] || [ -z "$scopes" ]; then
     echo "cannot determine whether closed anchors landed (I5)"
@@ -134,7 +138,7 @@ if ! printf '%s\n' "$scopes" > "$ENUM_TMP/scopes"; then
     detail "could not stage the store enumeration (temp-file write failed — e.g. /tmp under disk pressure); nothing was scanned, so this run is not an all-clear"
     exit 1
 fi
-while IFS=$'\037' read -r rig_name rig_path suspended; do
+while IFS=$'\037' read -r rig_name rig_path suspended scope; do
     [ -n "$rig_path" ] || continue
     label="${rig_name:-<city>}"
     if [ "$suspended" = "true" ]; then
@@ -143,7 +147,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
     fi
     # Every status, not just closed: an OPEN parent is what proves a closed
     # child is not the anchor.
-    raw=$(run_bounded gc bd list --db "$rig_path/.beads" --all \
+    raw=$(run_bounded gc bd list "$scope" --all \
         --has-metadata-key merge_result --json --limit 0 2>/dev/null); rc=$?
     if [ "$rc" -ne 0 ] || [ -z "$raw" ]; then
         warnings+=("$label: could not list merge_result-carrying beads in $rig_path/.beads (rc=$rc) — this store was NOT checked")

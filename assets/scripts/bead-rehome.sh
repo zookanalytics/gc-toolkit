@@ -308,12 +308,13 @@ esac
 
 [ "$ORIGIN" != "$SUCCESSOR" ] || die "--origin and --successor are the same bead ($ORIGIN)" 64
 
-# Store refs are `rig:<name>`; reads go through `gc bd --db <path>/.beads`
-# (the `--rig` form answers empty for the HQ store, `--db` does not). Both
-# resolvers run in this shell, so the rig map bead-store.sh reads once is the
-# map every lookup below reads.
+# Store refs are `rig:<name>`. Each resolves to its rig's path and to the flag
+# every gc bd call names its store by, `--rig=<name>`, or `--city=<path>` for
+# the city's own row, whose name gc bd's --rig does not take. The resolvers run
+# in this shell, so the rig map bead-store.sh reads once is the map every
+# lookup below reads.
 
-# Both resolvers end in `return 0`: under set -e a non-zero "no match" would
+# Each resolver ends in `return 0`: under set -e a non-zero "no match" would
 # abort before the die below can name the unresolvable store.
 store_path() { # rig:<name> -> repo path, empty when unresolvable
     local ref="$1" name
@@ -323,6 +324,18 @@ store_path() { # rig:<name> -> repo path, empty when unresolvable
     esac
     bead_store_map
     printf '%s' "$BEAD_STORE_MAP" | jq -r --arg n "$name" '.rigs[]? | select(.name == $n) | .path // empty' 2>/dev/null || true
+    return 0
+}
+
+store_scope() { # rig:<name> -> the gc bd flag that names its store, empty when unresolvable
+    local ref="$1" name
+    case "$ref" in
+        rig:?*) name="${ref#rig:}" ;;
+        *) return 0 ;;
+    esac
+    bead_store_map
+    printf '%s' "$BEAD_STORE_MAP" | jq -r --arg n "$name" \
+        '.rigs[]? | select(.name == $n and (.path // "") != "") | if .hq == true then "--city=" + .path else "--rig=" + .name end' 2>/dev/null || true
     return 0
 }
 
@@ -348,6 +361,8 @@ if [ -z "$SUCCESSOR_STORE" ]; then store_for_bead "$SUCCESSOR"; SUCCESSOR_STORE=
 bead_store_map
 ORIGIN_PATH=$(store_path "$ORIGIN_STORE")
 SUCCESSOR_PATH=$(store_path "$SUCCESSOR_STORE")
+ORIGIN_SCOPE=$(store_scope "$ORIGIN_STORE")
+SUCCESSOR_SCOPE=$(store_scope "$SUCCESSOR_STORE")
 [ -n "$ORIGIN_PATH" ]    || die "origin store '$ORIGIN_STORE' does not resolve to a rig (want rig:<name> from 'gc rig list')" 2
 [ -n "$SUCCESSOR_PATH" ] || die "successor store '$SUCCESSOR_STORE' does not resolve to a rig (want rig:<name> from 'gc rig list')" 2
 
@@ -356,15 +371,15 @@ SUCCESSOR_PATH=$(store_path "$SUCCESSOR_STORE")
 ACTOR="${BEADS_ACTOR:-${GC_SESSION_NAME:-${GC_AGENT:-}}}"
 
 bd_at() {
-    local db="$1"; shift
+    local scope="$1"; shift
     if [ -n "$ACTOR" ]; then
-        gc bd --db "$db/.beads" --actor "$ACTOR" "$@" 9>&-
+        gc bd "$scope" --actor "$ACTOR" "$@" 9>&-
     else
-        gc bd --db "$db/.beads" "$@" 9>&-
+        gc bd "$scope" "$@" 9>&-
     fi
 }
 
-# bd_at_json <repo-path> <bd args...> — bd_at's answer as
+# bd_at_json <store flag> <bd args...> — bd_at's answer as
 # `| grep -a -vE '^gc bd:' | scrub` leaves it: the `gc bd:` notice a store can
 # print on stdout dropped, and the control bytes scrubbed. A read with no
 # control byte and no notice at its start is one line that the two leave as it
@@ -396,7 +411,7 @@ take_record_lock() {
 }
 release_record_lock() { exec 9>&-; }
 
-# bead_row <repo-path> <id> — the bead's `gc bd list` row as a one-element
+# bead_row <store flag> <id> — the bead's `gc bd list` row as a one-element
 # array, the shape every read below takes. The list row, unlike `show`, carries
 # an edge onto a bead in another store. Gates, infrastructure beads and
 # templates are listed too, so no bead reads as absent for its type. Empty when
@@ -408,12 +423,12 @@ bead_row() {
 
 # The successor is checked first and hardest: an edge onto a bead that does not
 # exist reads as a resolved disposition and resolves to nothing.
-SUCC_JSON=$(bead_row "$SUCCESSOR_PATH" "$SUCCESSOR")
+SUCC_JSON=$(bead_row "$SUCCESSOR_SCOPE" "$SUCCESSOR")
 [ -n "$SUCC_JSON" ] \
     || die "successor $SUCCESSOR does not exist in $SUCCESSOR_STORE ($SUCCESSOR_PATH/.beads) — nothing written, origin $ORIGIN untouched" 3
 
 [ -n "$CHECK$DRY_RUN" ] || take_record_lock
-ORIGIN_JSON=$(bead_row "$ORIGIN_PATH" "$ORIGIN")
+ORIGIN_JSON=$(bead_row "$ORIGIN_SCOPE" "$ORIGIN")
 [ -n "$ORIGIN_JSON" ] \
     || die "origin $ORIGIN does not exist in $ORIGIN_STORE ($ORIGIN_PATH/.beads) — nothing written" 3
 # The fields of the two rows that this run judges, read in one jq rather than
@@ -511,7 +526,7 @@ fi
 # bd's preview of a create, which writes nothing. An answer that does not read
 # leaves it empty, and close_guard holds an assigned origin.
 if [ -z "$ACTOR" ] && [ -n "$JUDGED_ASSIGNEE" ]; then
-    ACTOR=$(bd_at_json "$ORIGIN_PATH" create "bead-rehome actor read" --dry-run --json \
+    ACTOR=$(bd_at_json "$ORIGIN_SCOPE" create "bead-rehome actor read" --dry-run --json \
         | jq -r 'if type == "array" then .[0] else . end | (.created_by // "") | tostring' 2>/dev/null || true)
 fi
 
@@ -534,7 +549,7 @@ if [ -n "$PRIOR_SUCC" ]; then
 fi
 case "$PAIR_TYPE" in
     ''|blocks|duplicates|supersedes) ;;
-    *) die "origin $ORIGIN already joins $SUCCESSOR by a '$PAIR_TYPE' edge, and bd keeps one edge per pair of beads, so the $EDGE_TYPE edge cannot be recorded beside it. Remove it with gc bd --db $ORIGIN_PATH/.beads dep remove $ORIGIN $SUCCESSOR, then re-run this close" 6 ;;
+    *) die "origin $ORIGIN already joins $SUCCESSOR by a '$PAIR_TYPE' edge, and bd keeps one edge per pair of beads, so the $EDGE_TYPE edge cannot be recorded beside it. Remove it with gc bd $ORIGIN_SCOPE dep remove $ORIGIN $SUCCESSOR, then re-run this close" 6 ;;
 esac
 if [ -n "$PAIR_TYPE" ] && [ "$PAIR_TYPE" != blocks ] && [ "$PAIR_TYPE" != "$EDGE_TYPE" ]; then
     die "origin $ORIGIN already names $SUCCESSOR through a '$PAIR_TYPE' edge, which records another kind of disposition than --kind $KIND; refusing to rewrite it — reconcile the two by hand" 6
@@ -659,7 +674,7 @@ except_key_holds() { # <origin-row>
     # live blocker and every open child holds the close, and with one standing
     # the gates stay open and nothing closes. Any other blocker that is closed or
     # pinned holds nothing, as in bd.
-    blk_json=$(bd_at_json "$ORIGIN_PATH" dep list "$ORIGIN" --type blocks --json)
+    blk_json=$(bd_at_json "$ORIGIN_SCOPE" dep list "$ORIGIN" --type blocks --json)
     if ! printf '%s' "$blk_json" | jq -e 'type == "array"' >/dev/null 2>&1; then
         HOLD_UNREAD="its blockers did not read, so whether anything${EXCEPT_KEY:+ besides its own [$EXCEPT_KEY] gates} holds the close is unknown"
         return 0
@@ -671,7 +686,7 @@ except_key_holds() { # <origin-row>
               | select(($k != "" and open_human_gate($k) and ((.assignee // "") | tostring) == "") | not)
               | select((.id // "") != $dropped)
               | .id ] | join(" ")' 2>/dev/null || true)
-    kids_json=$(bd_at_json "$ORIGIN_PATH" list --parent "$ORIGIN" --include-gates --include-infra --include-templates --json --limit 1)
+    kids_json=$(bd_at_json "$ORIGIN_SCOPE" list --parent "$ORIGIN" --include-gates --include-infra --include-templates --json --limit 1)
     if ! printf '%s' "$kids_json" | jq -e 'type == "array"' >/dev/null 2>&1; then
         HOLD_UNREAD="its children did not read, so whether an open child holds the close is unknown"
         return 0
@@ -712,7 +727,7 @@ close_guard() {
 # origin's store, whose edges carry `type` and `depends_on_id`, or nothing when
 # the store does not answer.
 list_rows() {
-    bd_at_json "$ORIGIN_PATH" list --id "${1// /,}" --all --include-gates --include-infra --include-templates --json --limit 0
+    bd_at_json "$ORIGIN_SCOPE" list --id "${1// /,}" --all --include-gates --include-infra --include-templates --json --limit 0
 }
 
 # carry_plan — the waits the close would end before its successor has
@@ -730,7 +745,7 @@ carry_plan() {
     if [ "$sstatus" = closed ] || [ "$soutcome" = shipped ]; then
         CARRY_NONE="$SUCCESSOR has closed or shipped, so a wait on $ORIGIN may end with its close"; return 0
     fi
-    up_json=$(bd_at_json "$ORIGIN_PATH" dep list "$ORIGIN" --direction=up --type blocks --json)
+    up_json=$(bd_at_json "$ORIGIN_SCOPE" dep list "$ORIGIN" --direction=up --type blocks --json)
     # The successor's own wait on the origin ends with the close: the work it
     # waits for is its own.
     if ! waiting=$(printf '%s' "$up_json" | jq -er --arg s "$SUCCESSOR" '
@@ -776,11 +791,11 @@ carry_plan() {
     fi
     if [ "$SUCCESSOR_STORE" != "$ORIGIN_STORE" ]; then
         CARRY=""
-        CARRY_HELD="$ORIGIN blocks $held, and $SUCCESSOR, which carries its work, is in $SUCCESSOR_STORE, where a blocks edge from $ORIGIN_STORE holds nothing, so its close would release them before $SUCCESSOR has delivered. Make each one that needs that work wait on $SUCCESSOR as the waits skill makes a wait on a bead in another rig (gctk bead wait <bead> --for $SUCCESSOR --then <what follows once it lands> --db $ORIGIN_PATH/.beads), and end each one's wait on $ORIGIN with gc bd --db $ORIGIN_PATH/.beads dep remove <bead> $ORIGIN"
+        CARRY_HELD="$ORIGIN blocks $held, and $SUCCESSOR, which carries its work, is in $SUCCESSOR_STORE, where a blocks edge from $ORIGIN_STORE holds nothing, so its close would release them before $SUCCESSOR has delivered. Make each one that needs that work wait on $SUCCESSOR as the waits skill makes a wait on a bead in another rig (gctk bead wait <bead> --for $SUCCESSOR --then <what follows once it lands> --db $ORIGIN_PATH/.beads), and end each one's wait on $ORIGIN with gc bd $ORIGIN_SCOPE dep remove <bead> $ORIGIN"
         return 0
     fi
     if [ -n "$conflicts" ]; then
-        CARRY_HELD="$ORIGIN blocks beads already joined to $SUCCESSOR, $conflicts, and bd keeps one edge per pair of beads, so they cannot come to wait on $SUCCESSOR and its close releases them before $SUCCESSOR has delivered. Replace each such edge with a blocks edge (gc bd --db $ORIGIN_PATH/.beads dep remove <bead> $SUCCESSOR, then dep add <bead> $SUCCESSOR --type blocks), or end its wait on $ORIGIN with gc bd --db $ORIGIN_PATH/.beads dep remove <bead> $ORIGIN"
+        CARRY_HELD="$ORIGIN blocks beads already joined to $SUCCESSOR, $conflicts, and bd keeps one edge per pair of beads, so they cannot come to wait on $SUCCESSOR and its close releases them before $SUCCESSOR has delivered. Replace each such edge with a blocks edge (gc bd $ORIGIN_SCOPE dep remove <bead> $SUCCESSOR, then dep add <bead> $SUCCESSOR --type blocks), or end its wait on $ORIGIN with gc bd $ORIGIN_SCOPE dep remove <bead> $ORIGIN"
     elif [ -z "$CARRY" ]; then
         CARRY_NONE="every open bead $ORIGIN blocks already waits on $SUCCESSOR"
     fi
@@ -793,7 +808,7 @@ carry_edges() {
     local w
     for w in $1; do
         jq -nc --arg f "$w" --arg t "$SUCCESSOR" '{from: $f, to: $t, type: "blocks"}'
-    done | bd_at "$ORIGIN_PATH" dep add --file - --no-cycle-check
+    done | bd_at "$ORIGIN_SCOPE" dep add --file - --no-cycle-check
 }
 
 # carry_waits — the write carry_plan planned. The close that follows releases
@@ -804,8 +819,8 @@ carry_edges() {
 CARRIED=""
 carried_left() { # the sentence a refusal after the carry ends on, or nothing
     [ -n "$CARRIED" ] || return 0
-    printf ' %s keep the blocks edge onto %s they gained; if the work of %s does not move to %s after all, remove each with gc bd --db %s/.beads dep remove <bead> %s.' \
-        "$CARRIED" "$SUCCESSOR" "$ORIGIN" "$SUCCESSOR" "$ORIGIN_PATH" "$SUCCESSOR"
+    printf ' %s keep the blocks edge onto %s they gained; if the work of %s does not move to %s after all, remove each with gc bd %s dep remove <bead> %s.' \
+        "$CARRIED" "$SUCCESSOR" "$ORIGIN" "$SUCCESSOR" "$ORIGIN_SCOPE" "$SUCCESSOR"
 }
 carry_waits() {
     CARRIED=""
@@ -815,7 +830,7 @@ carry_waits() {
         # bd's words go in the refusal's own line, since a caller may keep only
         # the last line this script prints.
         err=$(printf '%s' "$err" | tr -s '\n' ' ')
-        die "$ORIGIN blocks $CARRY, and bd refused the blocks edges onto $SUCCESSOR (${err:-it gave no reason}), so closing $ORIGIN would release them before $SUCCESSOR has delivered. Nothing is closed. Judge the refusal: a bead that does not need the work $SUCCESSOR carries ends its wait with gc bd --db $ORIGIN_PATH/.beads dep remove <bead> $ORIGIN; $RERUN" 7
+        die "$ORIGIN blocks $CARRY, and bd refused the blocks edges onto $SUCCESSOR (${err:-it gave no reason}), so closing $ORIGIN would release them before $SUCCESSOR has delivered. Nothing is closed. Judge the refusal: a bead that does not need the work $SUCCESSOR carries ends its wait with gc bd $ORIGIN_SCOPE dep remove <bead> $ORIGIN; $RERUN" 7
     fi
     CARRIED="$CARRY"
     return 0
@@ -929,15 +944,15 @@ undo_edges() {
     WAIT_DROPPED=""
     if [ -n "$EDGE_ADDED" ]; then
         EDGE_ADDED=""
-        bd_at "$ORIGIN_PATH" dep remove "$ORIGIN" "$SUCCESSOR" >/dev/null 2>&1 \
-            || echo "bead-rehome: WARN the $EDGE_TYPE edge from $ORIGIN onto $SUCCESSOR did not come back off, so $ORIGIN names $SUCCESSOR with no close behind it; take it off with gc bd --db $ORIGIN_PATH/.beads dep remove $ORIGIN $SUCCESSOR" >&2
+        bd_at "$ORIGIN_SCOPE" dep remove "$ORIGIN" "$SUCCESSOR" >/dev/null 2>&1 \
+            || echo "bead-rehome: WARN the $EDGE_TYPE edge from $ORIGIN onto $SUCCESSOR did not come back off, so $ORIGIN names $SUCCESSOR with no close behind it; take it off with gc bd $ORIGIN_SCOPE dep remove $ORIGIN $SUCCESSOR" >&2
     elif [ -z "$wait" ]; then
         return 0
     fi
     settle_edge || true
     if [ -n "$wait" ] && [ -z "$CLOSE_NAMED" ]; then
-        bd_at "$ORIGIN_PATH" dep add "$ORIGIN" "$SUCCESSOR" --type blocks >/dev/null 2>&1 \
-            || echo "bead-rehome: WARN the '$ORIGIN blocked by $SUCCESSOR' wait edge was dropped for the close and did not go back; restore it with gc bd --db $ORIGIN_PATH/.beads dep add $ORIGIN $SUCCESSOR --type blocks" >&2
+        bd_at "$ORIGIN_SCOPE" dep add "$ORIGIN" "$SUCCESSOR" --type blocks >/dev/null 2>&1 \
+            || echo "bead-rehome: WARN the '$ORIGIN blocked by $SUCCESSOR' wait edge was dropped for the close and did not go back; restore it with gc bd $ORIGIN_SCOPE dep add $ORIGIN $SUCCESSOR --type blocks" >&2
     fi
     return 0
 }
@@ -950,13 +965,13 @@ EDGE_STOP=""
 write_edge() {
     local err="" row other
     EDGE_STOP=""
-    if ! err=$(bd_at "$ORIGIN_PATH" dep add "$ORIGIN" "$SUCCESSOR" --type "$EDGE_TYPE" 2>&1 >/dev/null); then
+    if ! err=$(bd_at "$ORIGIN_SCOPE" dep add "$ORIGIN" "$SUCCESSOR" --type "$EDGE_TYPE" 2>&1 >/dev/null); then
         printf '%s\n' "$err" >&2
         EDGE_STOP="the $EDGE_TYPE edge from $ORIGIN onto $SUCCESSOR did not write"
         return 4
     fi
     EDGE_ADDED=1
-    row=$(bead_row "$ORIGIN_PATH" "$ORIGIN")
+    row=$(bead_row "$ORIGIN_SCOPE" "$ORIGIN")
     other=$(other_successor "$row")
     if [ -n "$other" ]; then
         EDGE_STOP="another caller named $other as the successor of $ORIGIN while this run was naming $SUCCESSOR"
@@ -1004,7 +1019,7 @@ CLOSE_NAMED=""
 settle_edge() {
     local row rc=0
     CLOSE_NAMED=""
-    row=$(bead_row "$ORIGIN_PATH" "$ORIGIN")
+    row=$(bead_row "$ORIGIN_SCOPE" "$ORIGIN")
     if [ -z "$row" ]; then
         echo "bead-rehome: WARN $ORIGIN did not read after its edge changed, so whether a close naming $SUCCESSOR stands without that edge is unknown; if it does, the same call run again records it" >&2
         return 4
@@ -1017,7 +1032,7 @@ settle_edge() {
     EDGE_ADDED=""
     case "$rc" in
         0) printf 'bead-rehome: %s is closed naming %s and its %s edge had gone, so it is back\n' "$ORIGIN" "$SUCCESSOR" "$EDGE_TYPE" ;;
-        6) bd_at "$ORIGIN_PATH" dep remove "$ORIGIN" "$SUCCESSOR" >/dev/null 2>&1 \
+        6) bd_at "$ORIGIN_SCOPE" dep remove "$ORIGIN" "$SUCCESSOR" >/dev/null 2>&1 \
                || echo "bead-rehome: WARN the $EDGE_TYPE edge it put back onto $SUCCESSOR did not come off again" >&2
            echo "bead-rehome: WARN $ORIGIN is closed naming $SUCCESSOR, but $EDGE_STOP; reconcile the two by hand" >&2 ;;
         *) echo "bead-rehome: WARN $ORIGIN is closed naming $SUCCESSOR, but $EDGE_STOP; the same call run again records it" >&2 ;;
@@ -1042,9 +1057,9 @@ carry_late() {
         fi
     fi
     [ -n "$why" ] || return 0
-    stop="$ORIGIN has closed, and what came to wait on it after this run first read its waiters did not all move to $SUCCESSOR, so a bead can go ready before $SUCCESSOR has delivered: $why. What waits on it: gc bd --db $ORIGIN_PATH/.beads dep list $ORIGIN --direction=up --type blocks"
+    stop="$ORIGIN has closed, and what came to wait on it after this run first read its waiters did not all move to $SUCCESSOR, so a bead can go ready before $SUCCESSOR has delivered: $why. What waits on it: gc bd $ORIGIN_SCOPE dep list $ORIGIN --direction=up --type blocks"
     echo "bead-rehome: WARN $stop" >&2
-    bd_at "$ORIGIN_PATH" update "$ORIGIN" --append-notes "$stop" >/dev/null 2>&1 \
+    bd_at "$ORIGIN_SCOPE" update "$ORIGIN" --append-notes "$stop" >/dev/null 2>&1 \
         || echo "bead-rehome: WARN could not record that on $ORIGIN" >&2
     AFTER_CLOSE_RC=4
 }
@@ -1062,7 +1077,7 @@ if [ "$ORIGIN_STATUS" = "closed" ]; then
         # closed bead that carries the marker with no verified merge. So the
         # marker clears now, in a write held to the status and assignee this
         # run read, as the repair's note is below.
-        if ! bd_at "$ORIGIN_PATH" update "$ORIGIN" \
+        if ! bd_at "$ORIGIN_SCOPE" update "$ORIGIN" \
                 --if-status="$JUDGED_STATUS" --if-assignee="$JUDGED_ASSIGNEE" \
                 "${CLEAR_MARKER[@]}" \
                 --append-notes "Disposition confirmed $(date -u +%Y-%m-%dT%H:%MZ): $REASON. The landing order's pending-record marker is cleared, so no run of the order reopens this closed bead." \
@@ -1075,15 +1090,15 @@ if [ "$ORIGIN_STATUS" = "closed" ]; then
         # A wait onto the successor that a forced close left behind ends with
         # the disposition, and bd keeps one edge per pair.
         if [ "$PAIR_TYPE" = blocks ]; then
-            bd_at "$ORIGIN_PATH" dep remove "$ORIGIN" "$SUCCESSOR" >/dev/null 2>&1 \
-                || die "could not drop the '$ORIGIN blocked by $SUCCESSOR' wait edge, which stands where the $EDGE_TYPE edge goes; nothing recorded. Clear it with gc bd --db $ORIGIN_PATH/.beads dep remove $ORIGIN $SUCCESSOR, then re-run this call" 4
+            bd_at "$ORIGIN_SCOPE" dep remove "$ORIGIN" "$SUCCESSOR" >/dev/null 2>&1 \
+                || die "could not drop the '$ORIGIN blocked by $SUCCESSOR' wait edge, which stands where the $EDGE_TYPE edge goes; nothing recorded. Clear it with gc bd $ORIGIN_SCOPE dep remove $ORIGIN $SUCCESSOR, then re-run this call" 4
             WAIT_DROPPED=1
         fi
         record_edge
         # bd takes no compare-and-set on an edge, so the guarded note is what shows
         # the bead was still closed under the same assignee once the edge stood. A
         # reopen or a claim since the read leaves that holder's bead as they have it.
-        if ! bd_at "$ORIGIN_PATH" update "$ORIGIN" \
+        if ! bd_at "$ORIGIN_SCOPE" update "$ORIGIN" \
                 --if-status="$JUDGED_STATUS" --if-assignee="$JUDGED_ASSIGNEE" \
                 ${CLEAR_MARKER[@]+"${CLEAR_MARKER[@]}"} \
                 --append-notes "Disposition recorded $(date -u +%Y-%m-%dT%H:%MZ): $REASON. (Recorded after the close.)" \
@@ -1139,8 +1154,8 @@ else
     # the disposition's edge. Both come back undone when the close does not land,
     # so a held close leaves the wait as it was.
     if [ "$PAIR_TYPE" = blocks ]; then
-        bd_at "$ORIGIN_PATH" dep remove "$ORIGIN" "$SUCCESSOR" >/dev/null 2>&1 \
-            || die "could not drop the '$ORIGIN blocked by $SUCCESSOR' wait edge, and while it stands bd refuses the close; nothing closed.$(carried_left) Clear it with gc bd --db $ORIGIN_PATH/.beads dep remove $ORIGIN $SUCCESSOR, then re-run this close" 5
+        bd_at "$ORIGIN_SCOPE" dep remove "$ORIGIN" "$SUCCESSOR" >/dev/null 2>&1 \
+            || die "could not drop the '$ORIGIN blocked by $SUCCESSOR' wait edge, and while it stands bd refuses the close; nothing closed.$(carried_left) Clear it with gc bd $ORIGIN_SCOPE dep remove $ORIGIN $SUCCESSOR, then re-run this close" 5
         WAIT_DROPPED=1
     fi
     record_edge
@@ -1152,7 +1167,7 @@ else
     if [ -n "$EXCEPT_KEY" ]; then
         GATE_REASON="Withdrawn by bead-rehome.sh just before it retries the close this gate reported: $REASON"
         for GATE in $OWN_GATES; do
-            if ! bd_at "$ORIGIN_PATH" gate resolve "$GATE" --reason "$GATE_REASON" >/dev/null 2>&1; then
+            if ! bd_at "$ORIGIN_SCOPE" gate resolve "$GATE" --reason "$GATE_REASON" >/dev/null 2>&1; then
                 undo_edges
                 die "the store refused the resolve of the gate $GATE [$EXCEPT_KEY] on $ORIGIN, and while it is open bd refuses the close; nothing closed.$(carried_left) Re-run this close." 5
             fi
@@ -1167,14 +1182,14 @@ else
     # (exit 13). The note and the work record ride the same write, and the note
     # names the beads that came to wait on the successor.
     CLOSE_RC=0; CLOSE_ERR=""
-    CLOSE_ERR=$(bd_at "$ORIGIN_PATH" update "$ORIGIN" \
+    CLOSE_ERR=$(bd_at "$ORIGIN_SCOPE" update "$ORIGIN" \
         --if-status="$JUDGED_STATUS" --if-assignee="$JUDGED_ASSIGNEE" --status=closed \
         ${WORK_RECORD[@]+"${WORK_RECORD[@]}"} ${CLEAR_MARKER[@]+"${CLEAR_MARKER[@]}"} \
         --append-notes "Disposition $(date -u +%Y-%m-%dT%H:%MZ): $REASON.${CARRIED:+ What waited on it waits on $SUCCESSOR now: $CARRIED.}" 2>&1 >/dev/null) || CLOSE_RC=$?
     if [ "$CLOSE_RC" = 13 ]; then
         # A close naming this same successor is what beat this one: the edge is
         # its record as well, and the wait ended with it.
-        if closed_naming "$(bead_row "$ORIGIN_PATH" "$ORIGIN")"; then
+        if closed_naming "$(bead_row "$ORIGIN_SCOPE" "$ORIGIN")"; then
             EDGE_ADDED=""; WAIT_DROPPED=""
         fi
         undo_edges
@@ -1219,9 +1234,9 @@ if [ -n "$RETIRED_BRANCH" ]; then
     # may keep only this script's exit status. A re-run that reaches the same
     # outcome adds nothing, so the notes are read before the append.
     if [ -n "$END_NOTE" ]; then
-        case "$(bead_row "$ORIGIN_PATH" "$ORIGIN" | jq -r '.[0].notes // ""' 2>/dev/null || true)" in
+        case "$(bead_row "$ORIGIN_SCOPE" "$ORIGIN" | jq -r '.[0].notes // ""' 2>/dev/null || true)" in
             *"$END_NOTE"*) ;;
-            *) bd_at "$ORIGIN_PATH" update "$ORIGIN" --append-notes "$END_NOTE" >/dev/null 2>&1 \
+            *) bd_at "$ORIGIN_SCOPE" update "$ORIGIN" --append-notes "$END_NOTE" >/dev/null 2>&1 \
                    || echo "bead-rehome: WARN could not record the branch's outcome on $ORIGIN: $END_NOTE" >&2 ;;
         esac
     fi

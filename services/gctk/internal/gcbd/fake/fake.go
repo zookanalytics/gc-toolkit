@@ -108,6 +108,11 @@ type Store struct {
 	// Prefix read answers: fk when unset.
 	IDPrefix string
 
+	// Scope is the gc flag that names the store, such as --rig=<name>, which
+	// its ScopeFlag answers for a gc bd command a domain prints. With none
+	// set, the store names no flag, as a client pinned to no store names none.
+	Scope string
+
 	// CloseTime, when set, is the close time an update that closes a bead
 	// stamps on a row that names none, as bd stamps a close. With none set, an
 	// update stamps nothing, and a test names a close time itself.
@@ -163,6 +168,10 @@ type Store struct {
 }
 
 var _ gcbd.Store = (*Store)(nil)
+
+// ScopeFlag is the gc flag that names the store, its Scope
+// (gcbd.Client.ScopeFlag).
+func (s *Store) ScopeFlag() string { return s.Scope }
 
 // New returns an empty store.
 func New() *Store {

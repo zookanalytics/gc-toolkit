@@ -124,7 +124,7 @@ exit 2
 
 func TestConfigReadsTheValueBdAnswers(t *testing.T) {
 	log := configStub(t, fixture(t, "config-get-set.json"), "")
-	c := (&Client{bin: "gc"}).In("/stores/wa/.beads")
+	c := (&Client{bin: "gc", rigs: &rigList{}}).InScope("/stores/wa/.beads", "--rig=wa")
 	if v, err := c.Config("external_projects.pb"); err != nil || v != "/stores/pb" {
 		t.Errorf("Config = %q, %v; want /stores/pb", v, err)
 	}
@@ -146,8 +146,8 @@ func TestConfigReadsTheValueBdAnswers(t *testing.T) {
 	}
 	raw, _ := os.ReadFile(log)
 	for _, want := range []string{
-		"bd --db /stores/wa/.beads config get external_projects.pb --json",
-		"bd --db /stores/wa/.beads config set external_projects.pb /stores/pb",
+		"bd --rig=wa config get external_projects.pb --json",
+		"bd --rig=wa config set external_projects.pb /stores/pb",
 	} {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf("calls %q, want %q", raw, want)
@@ -157,7 +157,7 @@ func TestConfigReadsTheValueBdAnswers(t *testing.T) {
 
 func TestShipForcesTheCapabilitysOneBead(t *testing.T) {
 	log := configStub(t, "", fixture(t, "ship-shipped.json"))
-	c := (&Client{bin: "gc"}).In("/stores/pb/.beads")
+	c := (&Client{bin: "gc", rigs: &rigList{}}).InScope("/stores/pb/.beads", "--rig=pb")
 	if _, err := c.Ship("pb-uf4"); err != nil {
 		t.Errorf("Ship: %v", err)
 	}
@@ -167,7 +167,7 @@ func TestShipForcesTheCapabilitysOneBead(t *testing.T) {
 		t.Errorf("Ship of a capability no bead exports = %q, %v; want bd's refusal", out, err)
 	}
 	raw, _ := os.ReadFile(log)
-	if !strings.Contains(string(raw), "bd --db /stores/pb/.beads ship pb-uf4 --force --json") {
+	if !strings.Contains(string(raw), "bd --rig=pb ship pb-uf4 --force --json") {
 		t.Errorf("calls %q", raw)
 	}
 }
