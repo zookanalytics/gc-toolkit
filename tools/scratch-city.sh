@@ -80,11 +80,11 @@ new's options:
   --rig RIG        add a rig RIG, a repository of its own, that imports the pack
                    (repeatable)
   --model AGENT    AGENT runs its own provider, under the account's HOME
-                   (repeatable). AGENT is [RIG/]NAME, with or without the pack's
-                   binding, as in gc-toolkit.mechanik or probe/witness. Every
-                   other agent with no start command of its own runs a stand-in
-                   that logs its session and each line typed into it, and runs
-                   no model.
+                   (repeatable). AGENT is [RIG/]NAME, as in mechanik or
+                   probe/witness, and NAME may carry its pack's binding in
+                   front, as gc agent list shows it. Every other agent with no
+                   start command of its own runs a stand-in that logs its
+                   session and each line typed into it, and runs no model.
   --order ORDER    leave ORDER to run (repeatable); every other order is skipped
   --store bd|file  bd's store, as the live city runs (default), or Gas City's
                    file store, which starts no Dolt and which gc bd refuses
