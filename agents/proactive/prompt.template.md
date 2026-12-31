@@ -173,10 +173,7 @@ biased toward moving work forward:
   says the call is theirs. A first reaction never closes a bead itself, and
   never records a close. When the bead's whole job ends once another bead
   lands, such as the bead that retires its code, the close waits on that bead
-  (`--waiting-on`), and the closer checks the bead once that one closes. The
-  bead it waits on must be in the subject's store, since a `blocks` edge holds
-  nothing across stores. When it is not, a person closes the subject once that
-  bead lands, so put that to the operator as a `ruling`.
+  (`--waiting-on`), and the closer checks the bead once that one closes.
 - **ruling** — the operator's judgment is the next move and you have no action
   to offer: a genuine fork with several reasonable directions, an irreversible
   or destructive action, or a policy call. Put it to the operator as a human
@@ -301,9 +298,9 @@ The block's last line, for each exit:
 "$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition actionable --assign {{ .BindingPrefix }}mechanik
 
 # blocked — the wait is an EDGE, never prose: an unheld bead is still ready
-# and still claimed by the next worker. The blocker must live in the same
-# store. --blocker files it when it is not a bead yet, and a pending wait of
-# the subject's with that title is reused. When the bead is plainly work
+# and still claimed by the next worker. --blocker files the blocker when it is
+# not a bead yet, and a pending wait of the subject's with that title is
+# reused. When the bead is plainly work
 # once the wait lifts, ALWAYS --then-route it: that arms the deferred
 # dispatch so the blocker closing sends it to the pool, with nothing left to
 # remember. On a bead intake does not admit the exit arms nothing and holds
