@@ -1732,3 +1732,35 @@ func TestAPullRequestAnotherHoldsReadsWaitingOnIt(t *testing.T) {
 		})
 	}
 }
+
+// A bead that waits on a bead in another rig's store by bd's cross-repository
+// dependency waits as a bead does on one in its own store: not moving while
+// nothing sends it, queued once it is armed, each naming the dependency, and
+// neither counted under Needs you.
+func TestACrossRigWaitIsNotMovingOrQueued(t *testing.T) {
+	const ref = "external:other:ot-far"
+	far := listing.Edge{ID: ref, Type: "blocks"}
+	wait := waits.Wait{ID: ref, Type: "blocks", Title: "ot-far", Status: "open"}
+	g := &testRead{rig: "gc-toolkit",
+		open: []bead{
+			{ID: "tk-x", Title: "waits elsewhere", Status: "open", Priority: 2, IssueType: "task", Edges: []listing.Edge{far}, CreatedAt: "2026-01-01"},
+			{ID: "tk-y", Title: "armed, waits elsewhere", Status: "open", Priority: 2, IssueType: "task", Edges: []listing.Edge{far}, CreatedAt: "2026-01-02"},
+		},
+		holds: map[string]waits.Holds{
+			"tk-x": {ID: "tk-x", Status: waits.Blocked, Waits: []waits.Wait{wait}, Pending: []waits.Wait{wait}},
+			"tk-y": {ID: "tk-y", Status: waits.Blocked, Waits: []waits.Wait{wait}, Pending: []waits.Wait{wait},
+				Arm: &waits.Arm{Target: "gc-toolkit/gc-toolkit.polecat"}},
+		},
+		noFacts: map[string]bool{},
+	}
+	doc := boardOf(t, g)
+	if r := doc.Rows["tk-x"]; r.Group != GroupNotMoving || r.Signal != "Waits on "+ref {
+		t.Errorf("tk-x reads %q, %q; want %q, %q", r.Group, r.Signal, GroupNotMoving, "Waits on "+ref)
+	}
+	if r := doc.Rows["tk-y"]; r.Group != GroupQueued || r.Signal != "Waits on "+ref {
+		t.Errorf("tk-y reads %q, %q; want %q, %q", r.Group, r.Signal, GroupQueued, "Waits on "+ref)
+	}
+	if len(doc.NeedsYou.Counted) != 0 {
+		t.Errorf("Needs you = %+v, want none", doc.NeedsYou.Counted)
+	}
+}

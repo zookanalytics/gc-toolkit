@@ -593,9 +593,9 @@ builder. It waits for placement the same way:
 task_kind=prompt-update and no bullet-cap accounting. Dedup on the pattern
 bead's `eng_bead` first (skip while it or its PR is live).
 The pattern waits on it and records the outcome, so later runs neither
-re-judge toward prose nor file a duplicate. A bead in another store takes no
-edge, and an upstream finding takes neither command (the rubric's Fixes in
-code):
+re-judge toward prose nor file a duplicate. The rubric's Fixes in code gives
+the wait on a bead in another store, in place of this edge, and says why an
+upstream finding takes neither command:
 ```bash
 gc bd dep add "$PATTERN" "$EBEAD" --type=blocks
 ```

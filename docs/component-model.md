@@ -235,8 +235,8 @@ store. A `bd dep add` naming a bead in another rig's store returns `✓ Added
 dependency` and exit 0, and holds nothing. `bd dep list --json` omits the row,
 so every consumer reading stdout sees no wait and the bead stays ready; a
 warning may still be printed on stderr, which is not the channel anything
-reads. A wait on work in another rig is filed as a human gate in the waiting
-bead's own store, naming the foreign bead in its message. And the status stays `open`:
+reads. `gctk bead wait` makes a wait on work in another rig
+(`services/gctk/wait`). And the status stays `open`:
 setting `status=blocked` by hand does not converge, because when the blocker
 closes the stored status is still `blocked`.
 
