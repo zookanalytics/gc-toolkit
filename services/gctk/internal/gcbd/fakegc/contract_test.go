@@ -109,8 +109,11 @@ func contractCases() []contractCase {
 			{args: []string{"update", "{a}", "--append-notes", "one", "--assignee", "bob", "--status=in_progress", "--priority=P1"}},
 			{args: []string{"update", "{a}", "--append-notes", "two", "-p", "3"}},
 		}},
-		{name: "an update of several ids writes each", beads: []string{"a", "b"}, state: []string{"a", "b"}, steps: []step{
+		{name: "an update of several ids writes each it can, and exits 13 only when every one it cannot had a stale guard", beads: []string{"a", "b", "c"}, state: []string{"a", "b", "c"}, steps: []step{
 			{args: []string{"update", "{a}", "{b}", "--set-metadata", "m=1", "--priority=0"}},
+			{args: []string{"update", "{c}", "--status=in_progress"}},
+			{args: []string{"update", "{a}", "ct-nope", "{b}", "--priority=1"}, answer: "exit"},
+			{args: []string{"update", "{a}", "{c}", "--if-status=open", "--set-metadata", "g=1"}, answer: "exit"},
 		}},
 		{name: "a create carries its fields, typed metadata and bd's defaults", beads: []string{"p"},
 			more: [][]string{
@@ -206,10 +209,20 @@ func contractCases() []contractCase {
 			{args: []string{"set-state", "ct-missing", "situation=active"}},
 			{args: []string{"set-state", "{a}", "situation"}},
 		}},
-		{name: "close refuses a bead another actor holds and update does not", beads: []string{"x", "y"}, state: []string{"x", "y"}, steps: []step{
-			{args: []string{"update", "{x}", "{y}", "--assignee", "bob"}},
+		{name: "close refuses a bead another actor has claimed and update does not, and an assignee alone holds no close", beads: []string{"x", "y", "z", "h"}, state: []string{"x", "y", "z", "h"}, steps: []step{
+			{args: []string{"update", "{x}", "{y}", "--assignee", "bob", "--status=in_progress"}},
+			{args: []string{"update", "{z}", "--assignee", "bob"}},
+			{args: []string{"update", "{h}", "--assignee", "bob", "--status=hooked"}},
 			{args: []string{"close", "{x}"}, actor: "me", settings: []string{"STUB_ENFORCE_CLOSE_OWNER=1"}},
+			{args: []string{"close", "{h}"}, actor: "me", settings: []string{"STUB_ENFORCE_CLOSE_OWNER=1"}},
 			{args: []string{"update", "{y}", "--status=closed"}, actor: "me", settings: []string{"STUB_ENFORCE_CLOSE_OWNER=1"}},
+			{args: []string{"close", "{z}"}, actor: "me", settings: []string{"STUB_ENFORCE_CLOSE_OWNER=1"}},
+		}},
+		{name: "a close that names no reason records Closed, and a close of a bead already closed changes nothing", beads: []string{"q", "w"}, state: []string{"q", "w"}, steps: []step{
+			{args: []string{"close", "{q}"}},
+			{args: []string{"close", "{q}", "--reason", "again"}},
+			{args: []string{"close", "{w}", "--reason", "first"}},
+			{args: []string{"close", "{w}"}},
 		}},
 		{name: "a bead the store does not hold takes no write, and a show answers only what it holds", beads: []string{"a", "b"}, state: []string{"a", "b"}, steps: []step{
 			{args: []string{"update", "ct-nope", "--status=closed"}},
