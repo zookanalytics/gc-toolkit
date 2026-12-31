@@ -135,3 +135,20 @@ func TestARouteOntoAWaitInAnotherStoreIsRefused(t *testing.T) {
 	}
 	has(t, errText(err), "whose --waiting-on names ot-far", "(XSTOREROUTE) the refusal")
 }
+
+// A later call that routes the bead and names no wait still reads the wait on
+// a bead in another store as work on a blocker, since the bead carries the
+// dependency, so the route is refused with nothing written (XSTORELATER).
+func TestALaterRouteOnABeadThatWaitsInAnotherStoreIsRefused(t *testing.T) {
+	w := newWorld(t)
+	w.reachOther()
+	if code, _, err := w.take(Request{Bead: "tk-a", Text: "held for the other rig's fix", WaitingOn: []string{"ot-far"}}); code != 0 {
+		t.Fatalf("(XSTORELATER) the first call exits %d (%v)", code, err)
+	}
+	w.log = nil
+	code, _, err := w.take(Request{Bead: "tk-a", Text: "send it on", Release: true, Route: pool})
+	if code != 2 || len(w.log) != 0 {
+		t.Fatalf("(XSTORELATER) the route exits %d (%v) and writes %q, want 2 and nothing", code, err, w.log)
+	}
+	has(t, errText(err), "--route "+pool+" on tk-a, which is blocked by external:other:ot-far", "(XSTORELATER) the refusal")
+}
