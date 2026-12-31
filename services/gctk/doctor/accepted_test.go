@@ -91,17 +91,18 @@ func TestReadAcceptedNamesTheFile(t *testing.T) {
 }
 
 // The pack's accepted file reads, and holds exactly the entries below, each
-// with its reason, its bound, and a ruling that names the PR where the operator
-// gave it.
+// with its reason, its bound, and a ruling that names where the operator gave
+// it.
 func TestThePacksAcceptedFile(t *testing.T) {
 	es, err := ReadAccepted("../../../doctor/accepted.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]struct{ bound, ruling string }{
-		"hold-label-routed-to": {"", "PR #1537"},
-		"dolt-compact-state":   {"3h", "PR #1537"},
-		"dolt-noms-size":       {"", "PR #1726"},
+		"hold-label-routed-to":  {"", "PR #1537"},
+		"dolt-compact-state":    {"3h", "PR #1537"},
+		"dolt-noms-size":        {"", "PR #1726"},
+		"census-owner-liveness": {"", "tk-jeo36kf"},
 	}
 	if len(es) != len(want) {
 		t.Fatalf("the pack accepts %d checks, and this test names %d", len(es), len(want))
