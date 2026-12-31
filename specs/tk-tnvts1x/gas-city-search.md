@@ -32,8 +32,10 @@ The need is the one the research on this bead measured, from the converse
 transcripts on this host on 2026-12-30. In 34 stays, 26 by Claude sittings and
 8 by Codex sittings, six recorded a hand-back after their stay's own. In one of
 them the operator owed a move for about 70 minutes with nothing showing it. The
-research and the approach the operator approved in conversation tk-u712lyu are
-in the comment thread of tk-tnvts1x.
+operator approved the course in conversation tk-u712lyu: the command that
+records a sitting's messages moves into Go and notes which message each stay
+began with. The research, and the approach the design chose within that course,
+the stay step's `--stay`, are in the comment thread of tk-tnvts1x.
 
 ## What Gas City and bd ship near the need
 
