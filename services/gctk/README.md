@@ -299,7 +299,7 @@ key-registry.json    every declared key, generated from the declarations
 ```bash
 cd services/gctk && go test ./...          # every gctk package
 cd services/gctk && go test ./cmd/gctk -run TestKeyRegistry -update   # write key-registry.json again
-cd services/gctk && GCTK_STORE_ACCEPTANCE=1 go test ./internal/gcbd ./arm -run TestStoreAcceptance -v   # the city's bd on a scratch store
+cd services/gctk && GCTK_STORE_ACCEPTANCE=1 go test ./... -run TestStoreAcceptance -v   # every package's cases, the city's bd on a scratch store
 cd services/gctk && GCTK_STORE_ACCEPTANCE=1 go test ./internal/gcbd/fakegc -run TestContract -v   # the fake gc against the city's bd
 cd services/gctk && GCTK_CITY_ACCEPTANCE=1 go test ./internal/gascity ./distiller -run TestCityAcceptance -v   # the city's gc on a scratch city
 tools/run-tests.sh --only assets/scripts/lifecycle.test.sh      # lifecycle through its bridge
