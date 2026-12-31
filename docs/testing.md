@@ -1,6 +1,6 @@
 ---
 name: Testing gc-toolkit — where a behavior is tested and what stands in for gc
-description: Use when you write or change a gc-toolkit test, decide whether a behavior's test belongs in Go or in a shell suite, put a suite on the compiled fake gc or teach the fake something it lacks, or run the fake's contract test against the bd the city runs.
+description: Use when you write or change a gc-toolkit test, decide whether a behavior's test belongs in Go or in a shell suite, put a suite on the compiled fake gc or teach the fake something it lacks, run the fake's contract test against the bd the city runs, or prove a case fails without its change by running it against the pre-change code or a mutant.
 ---
 
 # Testing gc-toolkit
@@ -14,8 +14,8 @@ answers gc's command line the way bd and gc do.
 
 **Mandate.** How a gc-toolkit test is written: where a behavior's test lives,
 what a test at a script's command line covers, what stands in for each outside
-system and what holds it to the real one, and how a test reads the state it
-asserts on.
+system and what holds it to the real one, how a test reads the state it
+asserts on, and how a case is proved to fail without its change.
 
 **Boundaries.** The repository's two test commands, `make test` and
 `make test-affected`, are the [Makefile](../Makefile)'s, and
@@ -117,7 +117,184 @@ it is built from the tree under test.
 
 When a script needs a gc behavior the fake lacks, add it to the fake with a Go
 test beside it, and a contract case when bd has a rule for it, rather than a
-stub of the suite's own.
+stub of the suite's own. A call the fake does not answer is refused, and under
+tools/run-tests.sh the run that made it fails, whatever the script did with the
+refusal ([its header](../tools/run-tests.sh) says why).
+
+## Proving a case fails without its change
+
+A case that pins a change fails without it. Run the case against the commit
+with the change taken back out, the control, and against a mutant that breaks
+the behavior the case names, with [tools/mutant.sh](../tools/mutant.sh). It
+makes its tree with git and reads each case only from a run that built and ran
+it. Its header gives its readings and the edits it refuses.
+
+```bash
+# The pre-change code: the paths the change edits, put back as the base has them.
+tools/mutant.sh --control <a path the change edits> [--control <another>]... \
+  'assets/scripts/<name>.test.sh#<text of the case's label>' '<package dir>#<TestName>'
+# A mutant: a copy of a file with the behavior broken, made outside the tree.
+tools/mutant.sh --mutant <path>=<the edited copy> [--mutant <path>=<another copy>]... <case>...
+```
+
+Name the code in `--control`, not the test, so the tree keeps the new case. A
+case that cannot build against the pre-change code, such as one that calls a
+function the change adds, is proved by a mutant of the commit that keeps the
+function and removes the behavior. Make a mutant's copy with a replace that
+must match once, such as a Python `str.replace` behind an assertion that the old
+text occurs once, so a copy that changed nothing fails where it is made.
+
+Name each case by its label, so that a kill by a neighboring case does not read
+as this case's kill, and read the failure lines printed under each kill. When a
+label survives, read the case beside the mutant's diff. A mutant the case should
+see shows a weak case, and a mutant that changes no behavior is an equivalent
+one.
+
+A change owes more mutants than one for each guard its commit names:
+
+- one for each write the change keeps, and for each guard a design adds;
+- one for each variable slot and each term of a compound guard, and for the
+  terms a rewritten expression kept;
+- near variants of each mutant named;
+- one for each stub call failing alone, and for how a list accumulates;
+- one for each guard a port translates into the new form's weaker test;
+- for a comparison loosened with an exemption, one of the opposite polarity,
+  which exempts the other side.
+
+A guarantee that a re-run is safe owes a case where the world changes between
+the runs. A port can be proved against the code it replaces by running both over
+every live row and comparing the answers.
+
+## Ways a case here has passed for another reason
+
+Each of these has made a case pass, or a proof read as one, for a reason other
+than the behavior the case names. tools/mutant.sh does not fall into the first
+two groups, and its header says what it does in their place. The rest are in how
+a case, a stand-in or a mutant is written, and each says how to pin it.
+
+**A tree that is not the code it seems to be.**
+
+- A tree copied by hand lacks what the harness needs, such as services/gctk,
+  go.mod and go.sum, or a fixture directory such as orders/, so every case fails
+  and the run reads as a kill. Without tools/test-floor, tools/run-tests.sh runs
+  nothing and exits 0, which reads as a pass. A suite copied alone keeps a HERE
+  that points at the copy, or misses a library it sources.
+- `git show <rev>:<file> > <file>` makes a new file without the file's mode, so
+  an executable script comes back unexecutable.
+- `go test -overlay` applies nothing, and says nothing, when a key spells the
+  file's path otherwise than go's working directory does, as `/var/folders` and
+  `/private/var/folders` do on macOS. It also misses a build that a test starts
+  itself, such as a test that builds gctk.
+- An edit made to a file while a loop copies the working tree enters the copies.
+
+**A run that tests nothing.**
+
+- A mutant that changed nothing, or changed a line beside the one meant, reads
+  as one that survived.
+- A mutant that does not build reads as a survivor where a run counts `--- FAIL`
+  lines, and as a kill in a suite whose harness turns a failed build into a
+  failed case, as a suite that builds gctk does. A table of mutants read with
+  `IFS='|' read` splits a Go condition's `||`, so those mutants do not build.
+- A panic in an earlier Go test ends the package's run before the case named
+  reports.
+- A count of FAIL lines reads a suite that crashed under `set -e` as clean.
+
+**A reading that needs a second look.**
+
+- A mutant inside a block that a copies-identical check fences is killed by that
+  check, not by the case under test. The label of the case that killed it shows
+  which.
+- A rename mutant that appends letters to the old name survives a pin that
+  matches a substring. A rename mutant must not contain the old name.
+- Unrelated mutants that all fail one shared case show that the case flakes, and
+  the flake fakes their kills. Read each mutant's first failure line. A mutant
+  whose kill count changes with a random input, such as a shuffled order, needs a
+  fixed seed or several runs before its reading means anything.
+- Mutants that each drop a whole sentence can all die while a pin misses the
+  clause a change rewrote. Make a mutant that puts back only that clause's old
+  wording.
+
+**A case or a stand-in that passes for its own reason.**
+
+- A text helper built on `grep -F` reads a needle with a line break as a list of
+  patterns, as POSIX defines one, so a needle of two lines passes when either
+  line appears. One that opens with a line break, as a needle that pins a line's
+  start does, passes on any text. Match a needle whole, as the shared harness's
+  `has` does: `case "$1" in *"$2"*`.
+- A stub that logs its arguments joined, with `"$*"` or `printf ' %s' "$@"`,
+  passes a call whose arguments are split or joined wrongly, under a grep of the
+  log and under an equality check alike. Log one argument per line, or each in
+  brackets with `printf '[%s]' "$@"`, and mark where each here-document body
+  starts and ends.
+- A stub that parses a flag and drops its value leaves the value unpinned. Log
+  the arguments and assert the literal value.
+- A stub's setting named like a variable of the code under test is read by that
+  code. Give a stub's settings names the code does not use.
+- A stub that always answers with both a matching and a non-matching row cannot
+  pin the filter that tells them apart. Add a variant that answers only the
+  non-matching row.
+- A stub that answers a field whether or not the query asks for it cannot catch
+  code that stops asking. Answer a field only to a query that names it, as
+  GraphQL does.
+- A suite that answers its runs through assets/scripts/run-lib.stub.sh never
+  calls the reader the script passes it, so a mutant that drops the reader's
+  `--db` pin or its `"$@"` passes every case. One case that runs the real
+  run-lib.sh through the suite's fake gc reaches the reader.
+- A stub that ignores TERM does not kill a mutant that drops `timeout -k`,
+  because timeout still returns 124 once the child ends. Only an assertion on the
+  time the run took kills it.
+- A cost condition, such as a read that runs only while some row exists,
+  survives a `true ||` mutant unless a case counts the calls. Log each call's
+  arguments and count them.
+- A case that reaches a gc verb the compiled fake does not answer passes on the
+  fake's refusal when it checks only that the call failed. tools/run-tests.sh
+  fails such a run.
+- An earlier refusal that depends on the environment, such as one on a GC_RIG a
+  session sets and the runner clears, answers the case before the guard under
+  test does. Assert the guard's own message.
+- A check over every item of an empty list passes, including one whose list came
+  from a process substitution that failed. Assert the count of items too, and
+  prove it with a mutant that removes every item.
+- A case passes on what it set up when it reads an id from the very output under
+  test, when its fault stand-in prints part of an answer, or when a case meant to
+  see a bead closed never reads the close back and so tests an open bead. Read
+  the state back through the harness's readers.
+- A case inserted between another case's run and that case's checks changes
+  what the checks read. Keep each case's run and its checks together.
+- Fixtures that already stand in the order the code is meant to produce, such as
+  ids that sort as strings, let a case about order pass without the code's own
+  ordering. Give the fixtures in another order.
+- A refinery-test-lib.sh fixture prepared over a branch cut from a main that has
+  not moved gives a head equal to the branch tip, so an assertion that nothing
+  was pushed, or that the head was, holds whatever the code does. Move main
+  first and assert that the head is new.
+- An absence pin, such as a grep that a config line is not set, owes cases that
+  must still pass beside the ones that must fail: a sibling key that shares the
+  prefix, and a commented-out line, with spacing variants among the cases that
+  must fail.
+- A port that turns `raw=$(probe)` into a file read turns `[ -z "$raw" ]` into a
+  file test, and a redirect always makes the file, so only `[ -s <file> ]`
+  refuses an empty answer.
+- `${VAR:-x}` gives an empty input its default, so a case named for an empty
+  input tests the default. `${VAR-x}` keeps the empty value, and a mutant that
+  only the empty input catches proves it.
+- An assertion after the last of several runs, with a reset between them, checks
+  only the last run. Assert after each run, and prove it with a mutant that
+  breaks an early run.
+- A status set inside `$(...)` is lost with the subshell. Set it in the shell
+  that reads it.
+- Two cases that share a fixture directory name under `$TMP` collide, and on
+  macOS's case-insensitive disk so do two names that differ only in case.
+- In Go, `strings.Contains(err, root)` passes on any error that quotes a fixture
+  id that is a word of the message. Compare the whole message, or a phrase only
+  the guard writes.
+- The fake gc runs `STUB_HOOK` before any call whose arguments, joined, hold the
+  text `STUB_HOOK_AT` names. A hook keyed on a bead id also fires for a call
+  that names a longer id beginning with it, such as the id's `-1` successor, and
+  a hook meant to land inside one call lands before the next call that names the
+  bead. Key a hook on text that only the one call carries.
+- In the board's web suite, an assertion about a settled promise needs the
+  microtasks flushed first.
 
 ## No jq in new test code
 
