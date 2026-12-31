@@ -343,7 +343,8 @@ func (a *Arms) admit(req Request, r *ledger.Record) (string, waits.Holds, string
 		return "", h, "", fmt.Errorf("could not read what holds %s, so whether a wait of its own reaches into another store is unknown, and nothing was written: %w", req.ID, err)
 	}
 	if len(h.Foreign) > 0 {
-		return "", h, "", refuse("%s has a wait edge onto %s, which its store does not hold, so the store holds nothing on it and the start would send %s while that bead is still open. Remove the edge (gc bd dep remove %s %s%s), then make the wait with GCTK_SCRIPTS_DIR=\"$(gc <binding> scripts-dir)\" gctk bead wait %s --for %s, which holds a wait on a bead in another store through a human gate in this one and, with --then start, arms the start behind it", req.ID, foreignIDs(h.Foreign), req.ID, req.ID, h.Foreign[0].ID, a.Ledger.ScopeSuffix(), req.ID, h.Foreign[0].ID)
+		then, what := waitOutcome(req)
+		return "", h, "", refuse("%s has a wait edge onto %s, which its store does not hold, so the store holds nothing on it and the start would send %s while that bead is still open. Remove the edge (gc bd dep remove %s %s%s), then make the wait with GCTK_SCRIPTS_DIR=\"$(gc <binding> scripts-dir)\" gctk bead wait %s --for %s %s, which holds a wait on a bead in another store through a human gate in this one and arms this %s behind it", req.ID, foreignIDs(h.Foreign), req.ID, req.ID, h.Foreign[0].ID, a.Ledger.ScopeSuffix(), req.ID, h.Foreign[0].ID, then, what)
 	}
 	return formula, h, "", nil
 }
@@ -537,6 +538,23 @@ func foreignIDs(fs []waits.Foreign) string {
 		ids = append(ids, f.ID)
 	}
 	return strings.Join(ids, ", ")
+}
+
+// waitOutcome is the outcome gctk bead wait takes to arm what req asks for
+// behind the wait, and what that arm is: the hand-off to req's agent, or the
+// start for its target on the formula it names.
+func waitOutcome(req Request) (then, what string) {
+	if req.HandOff {
+		return "--then hand-off --to " + req.Target, "hand-off"
+	}
+	then = "--then start"
+	if req.Target != "" {
+		then += " --route " + req.Target
+	}
+	if req.Formula != "" {
+		then += " --on " + req.Formula
+	}
+	return then, "start"
 }
 
 func reasonClause(reason string) string {
