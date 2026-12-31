@@ -154,6 +154,8 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPT="$HERE/gc-helm.sh"
+# The gc stub refuses a bd call that names a store by path, as gc does.
+export STUB_GC_BD="$HERE/gc-bd.stub.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-gc-helm-engage-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -184,6 +186,7 @@ mkdir -p "$TMP/bin" "$TMP/state"
 # close` removes one. Every session call and every mutating bd call is appended
 # to $CALLS; reads are not, except the ones a case counts.
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/gc" <<'GC'
+[ "${1:-}" = bd ] && { "$STUB_GC_BD" refuse "${@:2}" || exit 1; }
 SNAME="s-gc-77"
 SID="gc-77"
 ST="$STATE_DIR"
@@ -233,7 +236,8 @@ conv_row() {
        else {dependencies:([ $tracked[] | {issue_id:$c, depends_on_id:., type:"tracks"} ] + [ $r[] | {issue_id:$c, depends_on_id:., type:"replies-to"} ])} end)'
 }
 # The reads `gctk pr status` makes, under the (HOLD-REAL) wrapper, through the
-# ledger's listing of the store `bd where` names: a list of the beads that name
+# ledger's listing of the store `bd where` names, which the rig list it reads
+# names as the rig walk: a list of the beads that name
 # the anchor answers none, and a list by id answers a row per id, its own edges
 # from $WALK_EDGES, a JSON object of each bead's dependency rows, and its fields
 # from the row an edge onto it carries there.
@@ -241,8 +245,12 @@ if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd where" ]; then
   printf '%s\n' '{"path":"/walk/.beads","prefix":"tk"}'
   exit 0
 fi
-if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd --db" ] && [ "${4:-}" = list ]; then
-  shift 4
+if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "rig list" ]; then
+  printf '%s\n' '{"rigs":[{"name":"walk","path":"/walk","prefix":"tk","hq":false}]}'
+  exit 0
+fi
+if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd --rig=walk" ] && [ "${3:-}" = list ]; then
+  shift 3
   case " $* " in *" anchor_bead="*) echo '[]'; exit 0 ;; esac
   _ids=""
   while [ $# -gt 0 ]; do [ "$1" = --id ] && _ids="${2:-}"; shift; done
@@ -604,7 +612,7 @@ case "$1 ${2:-}" in
   "bd create")
     printf 'bd create %s\n' "$*" >> "$CALLS"
     # open files a conversation (a task that tracks its bead, --deps tracks:);
-    # --new-subject creates the SUBJECT bead (with --db). The deps tell them
+    # --new-subject creates the SUBJECT bead (with the rig's --rig). The deps tell them
     # apart. $SUBJ_CREATE_FAIL makes the subject create fail.
     case "$*" in
       *"--deps tracks:"*)
@@ -625,9 +633,9 @@ case "$1 ${2:-}" in
             --title) printf '%s' "$a" > "$ST/newsubj.title" ;;
             -d) printf '%s' "$a" > "$ST/newsubj.description" ;;
             --metadata) printf '%s' "$a" > "$ST/newsubj.metadata" ;;
-            --db) printf '%s' "$a" > "$ST/newsubj.db" ;;
             --assignee) printf '%s' "$a" > "$ST/newsubj.assignee" ;;
           esac
+          case "$a" in --rig=*|--city=*) printf '%s' "$a" > "$ST/newsubj.store" ;; esac
           _p="$a"
         done
         if [ -n "${SUBJ_CREATE_FAIL:-}" ]; then jq -n '{error:"store write refused"}'
@@ -1886,7 +1894,7 @@ has "$(cat "$STATE_DIR/newsubj.metadata")" '"gc.origin":"operator"' "(NEWSUBJ) t
 eq "$(cat "$STATE_DIR/newsubj.assignee" 2>/dev/null)" "human" "(NEWSUBJ) …assigned to human in its create"
 eq "$(cat "$STATE_DIR/tk-newsubj.assignee" 2>/dev/null)" "" "(NEWSUBJ) …and handed to its conversation once that is filed"
 has "$(printf '%s\n' "$CALLED" | grep 'update tk-newsubj' || true)" "--if-status open --if-assignee human --assignee" "(NEWSUBJ) …in one write guarded on the state it was filed in"
-eq "$(cat "$STATE_DIR/newsubj.db")" "$TMP/rig/.beads" "(NEWSUBJ) …in the chosen rig's store (cross-rig create)"
+eq "$(cat "$STATE_DIR/newsubj.store")" "--rig=gc-toolkit" "(NEWSUBJ) …in the chosen rig's store (cross-rig create)"
 eq "$(cat "$STATE_DIR/newsubj.title")" "ship the new intake flow" "(NEWSUBJ) …titled with the question, which is short"
 has "$OUT" "filed subject tk-newsubj in rig 'gc-toolkit'" "(NEWSUBJ) reports the filed subject"
 has "$CALLED" "session new converse-claude-opus --alias tk-new --no-attach" "(NEWSUBJ) then engages the one conversation it filed"

@@ -16,7 +16,8 @@
 # Usage:
 #   notification-wisp-reap.sh            reap duplicate notices, print a summary
 #   notification-wisp-reap.sh --dry-run  report the plan, close nothing
-#   notification-wisp-reap.sh --db PATH  city store to sweep (default: the
+#   notification-wisp-reap.sh --city DIR the city whose own store to sweep,
+#                                        as gc bd names it (default: the
 #                                        city_path from `gc rig list`)
 # Exit: 0 reaped or nothing to do · 1 the city store or the enumeration could
 #       not be read · 2 usage
@@ -25,12 +26,12 @@ set -uo pipefail
 
 PROG="${0##*/}"
 DRY_RUN=0
-CITY_DB=""
+CITY=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY_RUN=1 ;;
-        --db) [ $# -ge 2 ] || { echo "$PROG: --db needs a path" >&2; exit 2; }; CITY_DB="$2"; shift ;;
-        --db=*) CITY_DB="${1#--db=}" ;;
+        --city) [ $# -ge 2 ] || { echo "$PROG: --city needs a path" >&2; exit 2; }; CITY="$2"; shift ;;
+        --city=*) CITY="${1#--city=}" ;;
         -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "$PROG: unknown argument: $1" >&2; exit 2 ;;
     esac
@@ -41,19 +42,19 @@ command -v jq >/dev/null 2>&1 || { echo "$PROG: jq is required" >&2; exit 1; }
 
 GC="${NOTIFICATION_WISP_REAP_GC:-gc}"
 
-# Resolve the city (HQ) store unless one was named. The rig map reports the
-# city path directly; its `.beads` dir is the store the notices live in.
-if [ -z "$CITY_DB" ]; then
+# Resolve the city (HQ) unless one was named. The rig map reports the city path
+# directly, and gc bd names the city's own store, where the notices live, by it.
+if [ -z "$CITY" ]; then
     rigs_json="$("$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/rig-map.sh")" || rigs_json=""
-    CITY_DB="$(printf '%s' "$rigs_json" | jq -r '(.city_path // "") | if . == "" then empty else . + "/.beads" end' 2>/dev/null)"
+    CITY="$(printf '%s' "$rigs_json" | jq -r '.city_path // empty' 2>/dev/null)"
 fi
-[ -n "$CITY_DB" ] || { echo "$PROG: could not resolve the city store (pass --db <path>/.beads) — reaping nothing" >&2; exit 1; }
+[ -n "$CITY" ] || { echo "$PROG: could not resolve the city store (pass --city <dir>) — reaping nothing" >&2; exit 1; }
 
 # Every open infra bead in the city store, read once. A non-array answer is a
 # store we cannot trust — reap nothing and say so.
-wisps_json="$("$GC" bd list --db "$CITY_DB" --include-infra --status open --json --limit 0 2>/dev/null)" || wisps_json=""
+wisps_json="$("$GC" bd list --city="$CITY" --include-infra --status open --json --limit 0 2>/dev/null)" || wisps_json=""
 if ! printf '%s' "$wisps_json" | jq -e 'type=="array"' >/dev/null 2>&1; then
-    echo "$PROG: could not read the city store at $CITY_DB — reaping nothing" >&2
+    echo "$PROG: could not read the city store of $CITY — reaping nothing" >&2
     exit 1
 fi
 
@@ -105,7 +106,7 @@ while IFS=$'\t' read -r dup_id keep_id; do
     # past the store's assignee guard; only a proven duplicate is closed here.
     if [ "$DRY_RUN" -eq 1 ]; then
         closed_esc=$((closed_esc + 1))
-    elif "$GC" bd close "$dup_id" --db "$CITY_DB" --force --reason "duplicate escalation notice; superseded by $keep_id (same situation); collapsed by notification-wisp-reap" >/dev/null 2>&1; then
+    elif "$GC" bd close "$dup_id" --city="$CITY" --force --reason "duplicate escalation notice; superseded by $keep_id (same situation); collapsed by notification-wisp-reap" >/dev/null 2>&1; then
         closed_esc=$((closed_esc + 1))
     else
         echo "$PROG: could not close duplicate escalation notice $dup_id (keep $keep_id) — left for the next pass" >&2

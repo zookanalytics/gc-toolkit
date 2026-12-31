@@ -22,6 +22,7 @@ func stubWriter(t *testing.T) string {
 	t.Setenv("STUB_REPLY", "")
 	t.Setenv("STUB_ERR", "")
 	t.Setenv("STUB_EXIT", "0")
+	session(t, "gc-toolkit", "/rig", "")
 	return log
 }
 
@@ -41,7 +42,7 @@ func TestAnEdgeWriteIsOneDepAdd(t *testing.T) {
 	if out, err := New().In("/rig/.beads").AddEdge("tk-1", "tk-2", EdgeBlocks); err != nil {
 		t.Fatalf("the edge write = %v: %s", err, out)
 	}
-	if got, want := ranArgs(t, log), "bd --db /rig/.beads dep add tk-1 tk-2 --type=blocks"; got != want {
+	if got, want := ranArgs(t, log), "bd --rig=gc-toolkit dep add tk-1 tk-2 --type=blocks"; got != want {
 		t.Fatalf("the edge write ran %q, want %q", got, want)
 	}
 	t.Setenv("STUB_ERR", `dependency already exists with type "discovered-from"`)
@@ -61,7 +62,7 @@ func TestReadyIDsReadTheBriefReadySet(t *testing.T) {
 	if err != nil || !slices.Equal(ids, []string{"tk-1", "tk-2"}) {
 		t.Fatalf("ReadyIDs = %v, %v", ids, err)
 	}
-	if got, want := ranArgs(t, log), "bd --db /rig/.beads ready --brief --json --limit 0"; got != want {
+	if got, want := ranArgs(t, log), "bd --rig=gc-toolkit ready --brief --json --limit 0"; got != want {
 		t.Fatalf("the ready read ran %q, want %q", got, want)
 	}
 	for _, reply := range []string{`{"error":"no store"}`, `[{"title":"no id"}]`, ``, `[][]`} {

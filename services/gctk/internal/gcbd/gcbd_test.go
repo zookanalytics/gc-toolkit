@@ -376,6 +376,7 @@ func TestACreateAnswersTheIDItsReplyNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	session(t, "gc-toolkit", "/rig", "")
 	for _, reply := range []string{`{"id":"tk-9","title":"t"}`, `[{"id":"tk-9"}]`} {
 		t.Setenv("STUB_REPLY", reply)
 		id, err := New().In("/rig/.beads").Create("withdraw", "-t", "task", "--deps", "blocks:tk-1")
@@ -384,7 +385,7 @@ func TestACreateAnswersTheIDItsReplyNames(t *testing.T) {
 		}
 	}
 	raw, _ := os.ReadFile(log)
-	if got, want := string(raw), "bd\n--db\n/rig/.beads\ncreate\n--title\nwithdraw\n--json\n-t\ntask\n--deps\nblocks:tk-1\n"; got != want {
+	if got, want := string(raw), "bd\n--rig=gc-toolkit\ncreate\n--title\nwithdraw\n--json\n-t\ntask\n--deps\nblocks:tk-1\n"; got != want {
 		t.Fatalf("the create ran %q, want %q", got, want)
 	}
 	t.Setenv("STUB_REPLY", `{"error":"write commit result indeterminate","schema_version":1}`)

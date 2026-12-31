@@ -81,6 +81,8 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPT="$HERE/gc-helm.sh"
+# Every gc stub below refuses a bd call that names a store by path, as gc does.
+export STUB_GC_BD="$HERE/gc-bd.stub.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-gc-helm-open-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -141,11 +143,12 @@ mkdir -p "$TMP/bin"
 #   bd create — files tk-conv1, keeping its ask (-d) in $TMP_CREATE_DESC and
 #     its note (--notes) in $TMP_CREATE_NOTES, so a case reads each whole.
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/gc" <<'GC'
+[ "${1:-}" = bd ] && { "$STUB_GC_BD" refuse "${@:2}" || exit 1; }
 case "$1 ${2:-}" in
   "rig list")
     # This stub's opens are all bead ids, which pass through the resolver with no
     # PR search; the existence gate and conversation lookups run unscoped (the
-    # stub ignores --db), so the path needs no .beads dir and only the prefix
+    # stub ignores the store a call names), so the path needs no .beads dir and only the prefix
     # mapping matters here.
     jq -n '{rigs:[{name:"gc-toolkit", path:"/nonexistent-rig", prefix:"tk"}]}' ;;
   "bd show")
@@ -1055,6 +1058,7 @@ grep -qi 'cannot index object' <<< "$ERR" \
 # enumerate_rigs reads through rig-map.sh, bounded by GC_RIG_LIST_TIMEOUT.
 mkdir -p "$TMP/slowbin"
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/slowbin/gc" <<'SLOW'
+[ "${1:-}" = bd ] && { "$STUB_GC_BD" refuse "${@:2}" || exit 1; }
 case "$1 ${2:-}" in
   "rig list")  sleep 2; jq -n '{rigs:[{name:"gc-toolkit", path:"/nonexistent-rig", prefix:"tk"}]}' ;;
   "bd show")   jq -n --arg i "$3" '[{id:$i, title:"a real bead"}]' ;;
@@ -1105,6 +1109,7 @@ grep -q 'bd create' <<< "$(cat "$FAKE_CALLS")" \
 # different, so no two causes share one.
 mkdir -p "$TMP/rigbin"
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/rigbin/gc" <<'RIGSTUB'
+[ "${1:-}" = bd ] && { "$STUB_GC_BD" refuse "${@:2}" || exit 1; }
 if [ "$1 ${2:-}" = "rig list" ]; then
   case "${RIGMODE:-}" in
     slow)     sleep 3; jq -n '{rigs:[{name:"gc-toolkit",path:"/nonexistent-rig",prefix:"tk"}]}' ;;
@@ -1211,9 +1216,10 @@ grep -q '|| true' < <(awk '/^enumerate_rigs\(\)/{f=1} f&&/^\}/{f=0} f&&/rigs_raw
 # unresolvable or ambiguous reference files nothing.
 mkdir -p "$TMP/resbin"
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/resbin/gc" <<'RESGC'
+[ "${1:-}" = bd ] && { "$STUB_GC_BD" refuse "${@:2}" || exit 1; }
 # One rig, prefix tk, with a real .beads store (created below as $RESRIG) so the
-# resolver can pin --db for its cross-store PR search; the stub ignores the --db
-# value and answers by argv pattern. `bd show` branches on the id so a supersede
+# resolver reads it in its cross-store PR search; the stub ignores the store
+# flag and answers by argv pattern. `bd show` branches on the id so a supersede
 # chain and a live bead read differently; `bd list` answers the PR search (which
 # carries `blocked` in --status), a supersede chain's edge (--id of a settled
 # bead, as bd's list row carries it), and the read-back of the conversation a
@@ -1301,7 +1307,7 @@ exit 0
 RESGC
 chmod +x "$TMP/resbin/gc"
 # The rig's ledger must exist as a real .beads dir: the resolver fails closed on
-# any listed rig it cannot pin with --db, so a no-.beads path would refuse every
+# any listed rig with no ledger to read, so a no-.beads path would refuse every
 # PR resolution below rather than exercise it.
 mkdir -p "$TMP/resrig/.beads"
 export RESRIG="$TMP/resrig"
@@ -1561,23 +1567,24 @@ unset FAKE_PR_ROWS FAKE_DEFERRED_ROWS
 # refusal keys on unreadability, not merely on a second rig existing.
 mkdir -p "$TMP/unread/rigA/.beads" "$TMP/unread/rigB/.beads" "$TMP/unread/bin"
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/unread/bin/gc" <<UNREADGC
+[ "\${1:-}" = bd ] && { "\$STUB_GC_BD" refuse "\${@:2}" || exit 1; }
 # rigA (prefix aa) is scanned first; its ledger read is controlled by \$RIGA_MODE:
 # fail = non-zero exit, badshape = rc 0 with a non-array answer, ok = \$RIGA_ROWS,
 # an empty array unless a case sets it (readable, no PR rows). rigB (prefix tk)
 # records PR #615. The PR search
-# carries the --db of the rig it scans, so the arms tell the ledgers apart by path.
+# names the rig it scans by --rig, so the arms tell the ledgers apart by it.
 case "\$1 \${2:-}" in
   "rig list")
     jq -n '{rigs:[{name:"riga",path:"$TMP/unread/rigA",prefix:"aa"},{name:"rigb",path:"$TMP/unread/rigB",prefix:"tk"}]}' ;;
   "bd list")
     case "\$*" in
-      *"$TMP/unread/rigA/.beads"*)
+      *"--rig=riga"*)
         case "\${RIGA_MODE:-fail}" in
           badshape) printf '{"error":"dolt is wedged"}\n' ;;
           ok)       printf '%s\n' "\${RIGA_ROWS:-[]}" ;;
           *)        echo "dolt: connection refused" >&2; exit 7 ;;
         esac ;;
-      *"$TMP/unread/rigB/.beads"*) printf '%s' "\${FAKE_PR_ROWS:-[]}" ;;
+      *"--rig=rigb"*) printf '%s' "\${FAKE_PR_ROWS:-[]}" ;;
       *) printf '[]' ;;
     esac ;;
   "bd show")
@@ -1639,19 +1646,19 @@ unset RIGA_ROWS FAKE_PR_ROWS
 
 # --- (RESOLVE-PR-NO-LEDGER) a listed rig with no .beads store fails CLOSED ------
 # Distinct from the non-zero-exit and non-array reads above: here the ledger is
-# simply absent, so it cannot be pinned with --db and the per-rig read would fall
-# back to the session default store — one store read twice, this rig never read.
-# That leaves the cross-store uniqueness proof silently incomplete, and a number
+# simply absent, so this rig cannot be read.
+# That leaves the cross-store uniqueness proof incomplete, and a number
 # the unread rig also records could open a conversation on the wrong anchor. rigA has no
 # .beads dir and is scanned first; rigB records #615 but is never reached.
 mkdir -p "$TMP/noledger/rigA" "$TMP/noledger/rigB/.beads" "$TMP/noledger/bin"
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/noledger/bin/gc" <<NOLEDGERGC
+[ "\${1:-}" = bd ] && { "\$STUB_GC_BD" refuse "\${@:2}" || exit 1; }
 case "\$1 \${2:-}" in
   "rig list")
     jq -n '{rigs:[{name:"riga",path:"$TMP/noledger/rigA",prefix:"aa"},{name:"rigb",path:"$TMP/noledger/rigB",prefix:"tk"}]}' ;;
   "bd list")
     case "\$*" in
-      *"$TMP/noledger/rigB/.beads"*) printf '%s' "\${FAKE_PR_ROWS:-[]}" ;;
+      *"--rig=rigb"*) printf '%s' "\${FAKE_PR_ROWS:-[]}" ;;
       *) printf '[]' ;;
     esac ;;
   "bd show")
@@ -1686,6 +1693,7 @@ unset FAKE_PR_ROWS
 # successor, or the bead a PR number records), never the reference typed.
 mkdir -p "$TMP/rebin"
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/rebin/gc" <<'REBIN'
+[ "${1:-}" = bd ] && { "$STUB_GC_BD" refuse "${@:2}" || exit 1; }
 # `bd show` branches on the id so a supersede chain and a live bead read
 # differently. The conversation tk-convE tracks $FAKE_CONV_SUBJ, waiting in the
 # queue until a bind writes the assignee kept in $CONV_STATE. `bd list` tells
@@ -1740,7 +1748,7 @@ esac
 exit 0
 REBIN
 chmod +x "$TMP/rebin/gc"
-# A real .beads store for the rig, so the resolver can pin --db for the PR search
+# A real .beads store for the rig, so the resolver can read it in the PR search
 # engage runs; without it the resolver fails closed before resolving. engage
 # also refuses up front a rig whose checkout carries no converse template
 # (agents/converse-*), so the fixture carries one; without it engage exits 4

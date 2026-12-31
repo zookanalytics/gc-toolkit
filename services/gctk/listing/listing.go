@@ -126,6 +126,19 @@ func Read(ctx context.Context, db string, ids ...string) (*Listing, error) {
 	return read(l)
 }
 
+// ReadScope is Read for a reader that holds the store's scope flag,
+// --rig=<name> or --city=<dir>, as one that read the city's rig list does, the
+// helm board among them: the listing reads the store at db by that flag, and no
+// lookup of the store's flag runs ([ledger.OpenScopeContext]).
+func ReadScope(ctx context.Context, db, flag string) (*Listing, error) {
+	return read(ledger.OpenScopeContext(ctx, db, flag))
+}
+
+// RigScope is the flag ReadScope takes for a rig's store, from the rig's row in
+// gc rig list: its name, its path, and hq, which marks the city's own row
+// ([ledger.RigScope]).
+func RigScope(name, path string, hq bool) string { return ledger.RigScope(name, path, hq) }
+
 // Over lists the store l reads through once, as Read does. A caller that
 // holds a pass over the store hands it over, such as a run of the landing
 // order, and the listing answers from the rows that pass kept.

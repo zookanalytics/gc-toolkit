@@ -54,9 +54,14 @@ func newCity() *city {
 	}
 }
 
-func (c *city) open(_ context.Context, db string) (*ledger.Ledger, error) {
+func (c *city) open(_ context.Context, db, scope string) (*ledger.Ledger, error) {
 	if err := c.openErr[db]; err != nil {
 		return nil, err
+	}
+	for _, r := range c.RigList {
+		if r.Store() == db && ledger.RigScope(r.Name, r.Path, r.HQ) != scope {
+			return nil, fmt.Errorf("the store at %s was opened by %q, not its rig's flag %q", db, scope, ledger.RigScope(r.Name, r.Path, r.HQ))
+		}
 	}
 	s, ok := c.stores[db]
 	if !ok {
@@ -241,9 +246,9 @@ func TestTheQueueReadIsBoundedAndKeepsItsBudget(t *testing.T) {
 		unrelated(c.stores[tools.Store()], noise)
 		s := &counted{Store: c.stores[tools.Store()]}
 		var p pass
-		open := func(ctx context.Context, db string) (*ledger.Ledger, error) {
+		open := func(ctx context.Context, db, scope string) (*ledger.Ledger, error) {
 			if db != tools.Store() {
-				return c.open(ctx, db)
+				return c.open(ctx, db, scope)
 			}
 			if d, ok := ctx.Deadline(); ok {
 				p.left = time.Until(d)

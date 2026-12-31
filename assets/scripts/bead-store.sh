@@ -12,10 +12,9 @@
 # wrong subject.
 #
 # Absence is therefore a claim to be earned: resolve the prefix to a rig
-# through `gc rig list --json`, ask THAT rig's store by path, and report
-# absent only when it answers. `gc bd --db <path>/.beads` is the form that
-# pins a store, and the one form that reaches every store, the HQ store
-# included, which no `--rig` value names.
+# through `gc rig list --json`, ask THAT rig's store, and report absent only
+# when it answers. gc bd names a rig's store by `--rig <name>`, and the HQ
+# store, which no `--rig` value names, by `--city <dir>`.
 #
 # The owning store answers a bare id as an exact-or-prefix match, so its answer
 # is a verdict only about THIS id when the id is exact. A hit whose id is longer
@@ -210,7 +209,11 @@ U
   ERR_FILE=$(mktemp "${TMPDIR:-/tmp}/gctk-bead-store.XXXXXX")
   trap 'rm -f "$ERR_FILE" 2>/dev/null' EXIT
   trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP
-  PAYLOAD=$(bounded gc bd --db "$DB" show "$BEAD" --json 2>"$ERR_FILE" | scrub)
+  # The city's own row carries hq, and gc bd names its store by the city's folder.
+  SCOPE="--rig=$RIG_NAME"
+  printf '%s' "$BEAD_STORE_MAP" | jq -e --arg n "$RIG_NAME" 'any(.rigs[]?; .name == $n and .hq == true)' >/dev/null 2>&1 \
+    && SCOPE="--city=$RIG_PATH"
+  PAYLOAD=$(bounded gc bd "$SCOPE" show "$BEAD" --json 2>"$ERR_FILE" | scrub)
   STORE_ERR=$(scrub <"$ERR_FILE"); rm -f "$ERR_FILE"
   trap - EXIT INT TERM HUP
 

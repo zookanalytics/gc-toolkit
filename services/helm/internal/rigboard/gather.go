@@ -43,11 +43,13 @@ type GC interface {
 	JSON(ctx context.Context, out any, args ...string) error
 }
 
-// Rig is one rig as the city lists it: its name and its store, a .beads
-// directory.
+// Rig is one rig as the city lists it: its name, its store, a .beads
+// directory, and the gc flag that names the store on a gc bd call
+// (listing.RigScope).
 type Rig struct {
 	Name  string
 	Store string
+	Scope string
 }
 
 // ReadRigs lists the city's rigs, as `gc rig list` names them.
@@ -56,6 +58,7 @@ func ReadRigs(ctx context.Context, gc GC) ([]Rig, error) {
 		Rigs []struct {
 			Name string `json:"name"`
 			Path string `json:"path"`
+			HQ   bool   `json:"hq"`
 		} `json:"rigs"`
 	}
 	if err := gc.JSON(ctx, &payload, "rig", "list", "--json"); err != nil {
@@ -66,7 +69,7 @@ func ReadRigs(ctx context.Context, gc GC) ([]Rig, error) {
 		if r.Name == "" || r.Path == "" {
 			continue
 		}
-		out = append(out, Rig{Name: r.Name, Store: filepath.Join(r.Path, ".beads")})
+		out = append(out, Rig{Name: r.Name, Store: filepath.Join(r.Path, ".beads"), Scope: listing.RigScope(r.Name, r.Path, r.HQ)})
 	}
 	return out, nil
 }
@@ -124,7 +127,7 @@ type gathered struct {
 // read makes ends when ctx does, the processes it started killed with it, so a
 // read that runs out has stopped them all when it returns.
 func Read(ctx context.Context, rig Rig) (Document, error) {
-	ls, err := listing.Read(ctx, rig.Store)
+	ls, err := listing.ReadScope(ctx, rig.Store, rig.Scope)
 	if err != nil {
 		return Document{}, fmt.Errorf("list the beads of %s: %w", rig.Name, err)
 	}

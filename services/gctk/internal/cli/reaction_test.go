@@ -100,15 +100,16 @@ func TestReactionVerbsReadTheStoreGcRoutesTheSubjectTo(t *testing.T) {
 		}
 		var out, errb bytes.Buffer
 		Run(args, "test", &out, &errb)
-		if len(calls(t, log, "bd --db "+long+" ")) == 0 || len(calls(t, log, "bd --db "+short+" ")) > 0 {
+		if len(calls(t, log, "bd --rig=tk-x ")) == 0 || len(calls(t, log, "bd --rig=tk ")) > 0 {
 			t.Errorf("%s read %v, want reads of %s alone", name, calls(t, log, "bd "), long)
 		}
 	}
 }
 
-// A check of a subject in the store gc resolves here reads no rig list, so a
-// rig list that never answers cannot hold it, and the check decides nothing
-// once that store does not answer.
+// A check of a subject in its session's own rig store, which GC_RIG and
+// GC_RIG_ROOT name as Gas City sets them for a rig's session, reads no rig list
+// to name that store, so a rig list that never answers cannot hold it, and the
+// check decides nothing once that store does not answer.
 func TestReactionCheckEndsWhenTheRigListNeverAnswers(t *testing.T) {
 	bin := t.TempDir()
 	stub := "#!/bin/sh\ncase \"$1 $2\" in \"rig list\") exec sleep 60 ;; \"bd where\") printf '{\"path\":\"" + bin + "/.beads\",\"prefix\":\"tk\"}'; exit 0 ;; esac\nexit 1\n"
@@ -118,6 +119,7 @@ func TestReactionCheckEndsWhenTheRigListNeverAnswers(t *testing.T) {
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("GC_RIG_LIST_TIMEOUT", "")
 	t.Setenv("GC_RIG", "gc-toolkit")
+	t.Setenv("GC_RIG_ROOT", bin)
 	start := time.Now()
 	var out, errb bytes.Buffer
 	if code := Run([]string{"reaction", "check", "tk-sub", "--run", "tk-root"}, "test", &out, &errb); code != 1 {
@@ -219,7 +221,7 @@ case "$1" in
   bd) shift ;;
   *) echo "unexpected call: gc $*" >&2; exit 1 ;;
 esac
-[ "$1" = --db ] && shift 2
+case "$1" in --rig=*|--city=*) shift ;; esac
 case "$1" in
   list) case " $* " in *" --id tk-sub "*) cat "$STUB_DIR/subject.json" ;; *) printf '[]' ;; esac ;;
   show) cat "$STUB_DIR/subject.json" ;;
@@ -258,6 +260,7 @@ esac
 	t.Setenv("STUB_SLING_RC", "0")
 	t.Setenv("STUB_SLING_OUT", "")
 	t.Setenv("GC_RIG", "gc-toolkit")
+	t.Setenv("GC_RIG_ROOT", rig)
 	t.Setenv("GC_PROACTIVE_SWEEP_TIMEOUT", "")
 	return log, filepath.Join(rig, ".beads")
 }
@@ -313,7 +316,7 @@ func calls(t *testing.T, log, prefix string) []string {
 func TestReactionCheckReadsABlockedSetLargerThanArgMax(t *testing.T) {
 	max := argMax(t)
 	blocked := bigBlocked(max)
-	log, store := stubCity(t, blocked)
+	log, _ := stubCity(t, blocked)
 	if len(blocked) <= max {
 		t.Fatalf("the blocked set is %d bytes, no more than ARG_MAX's %d", len(blocked), max)
 	}
@@ -324,7 +327,7 @@ func TestReactionCheckReadsABlockedSetLargerThanArgMax(t *testing.T) {
 	if !strings.Contains(out.String(), "tk-sub takes this first reaction (run tk-root)") {
 		t.Errorf("the check said %q", out.String())
 	}
-	if len(calls(t, log, "bd --db "+store+" blocked --json")) != 1 {
+	if len(calls(t, log, "bd --rig=gc-toolkit blocked --json")) != 1 {
 		t.Errorf("the check made no read of the blocked set: %v", calls(t, log, ""))
 	}
 }
@@ -377,7 +380,7 @@ func TestReactionVerbsReadNoRigList(t *testing.T) {
 		if got := calls(t, log, "rig list"); len(got) != 0 {
 			t.Errorf("%s read the rig list %d times: %v", name, len(got), calls(t, log, ""))
 		}
-		if got := len(calls(t, log, "bd --db "+store+" ready")); got > 1 {
+		if got := len(calls(t, log, "bd --rig=gc-toolkit ready")); got > 1 {
 			t.Errorf("%s read the ready set %d times", name, got)
 		}
 		if !slices.Contains(calls(t, log, "sling"), c.sling) {

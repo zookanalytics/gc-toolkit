@@ -250,16 +250,20 @@ note_if_report_waits() {
     fi
 }
 
-# derive_subject_rig <bead-id> — set prefix_hit, RIG_NAME and SUBJ_DB (the
-# .beads path, empty when the prefix matches no rig) from a bead id's rig
-# prefix. RIGS must already be populated by enumerate_rigs.
+# STORE_FLAG_JQ — the flag gc bd names a $RIGS row's store by: --rig=<name>, or
+# --city=<path> for the city's own row, which carries hq and which gc bd's --rig
+# takes no name for. A row with no path names no store.
+STORE_FLAG_JQ='select((.path // "") != "") | if .hq == true then "--city=" + .path else "--rig=" + .name end'
+
+# derive_subject_rig <bead-id> — set prefix_hit, RIG_NAME and SUBJ_STORE (the
+# store's gc bd flag, empty when the prefix matches no rig with a path) from a
+# bead id's rig prefix. RIGS must already be populated by enumerate_rigs.
 derive_subject_rig() {
     prefix_hit=$(printf '%s' "$RIGS" | jq -r --arg p "${1%%-*}" \
         '.[] | select(.prefix==$p) | .name' 2>/dev/null | head -n1)
     RIG_NAME="$prefix_hit"
-    SUBJ_DB=$(printf '%s' "$RIGS" | jq -r --arg n "$prefix_hit" \
-        '.[] | select(.name==$n) | .path' 2>/dev/null | head -n1)
-    [ -n "$SUBJ_DB" ] && SUBJ_DB="$SUBJ_DB/.beads"
+    SUBJ_STORE=$(printf '%s' "$RIGS" | jq -r --arg n "$prefix_hit" \
+        "first(.[] | select(.name==\$n) | $STORE_FLAG_JQ) // empty" 2>/dev/null)
 }
 
 if [ -n "$looks_like_bead_id" ]; then
@@ -319,6 +323,7 @@ else
     RIG_PATH=$(printf '%s' "$RIGS" | jq -r --arg n "$RIG" '.[] | select(.name==$n) | .path' 2>/dev/null | head -n1)
     [ -n "$RIG_PATH" ] || die "unknown rig '$RIG' (try one of: $(printf '%s' "$RIGS" | jq -r '[.[].name] | join(", ")' 2>/dev/null))" 2
     [ -d "$RIG_PATH/.beads" ] || die "rig '$RIG' has no .beads ledger at $RIG_PATH/.beads" 3
+    RIG_STORE=$(printf '%s' "$RIGS" | jq -r --arg n "$RIG" "first(.[] | select(.name==\$n) | $STORE_FLAG_JQ) // empty" 2>/dev/null)
 
     # Refuse a dead-zone target before minting the subject bead, so nothing is
     # filed where no agent could engage it.
@@ -346,7 +351,7 @@ board; this body is the record. Ask before assuming scope."
     # gc.origin=operator rides the create (see "Record the origin" below), so a
     # minted subject never exists without the key a sweep selects it by.
     SUBJ_RAW=$(gc bd create -t "$SUBJ_TYPE" --title "$SUBJ_TITLE" -d "$SUBJ_BODY" \
-        --metadata '{"gc.origin":"operator"}' --db "$RIG_PATH/.beads" --json 2>/dev/null)
+        --metadata '{"gc.origin":"operator"}' "$RIG_STORE" --json 2>/dev/null)
     SUBJ_RC=$?
     SUBJ_JSON=$(printf '%s' "$SUBJ_RAW" | scrub)
     SUBJECT=$(printf '%s' "$SUBJ_JSON" | jq -r 'if type == "array" then (.[0].id // empty) else (.id // empty) end' 2>/dev/null)
@@ -357,7 +362,7 @@ board; this body is the record. Ask before assuming scope."
         die "could not create the subject bead in rig '$RIG': $SUBJ_ERR — nothing filed" 4
     fi
     RIG_NAME="$RIG"
-    SUBJ_DB="$RIG_PATH/.beads"
+    SUBJ_STORE="$RIG_STORE"
     note "$PROG: subject $SUBJECT created in rig $RIG_NAME ($SUBJ_TYPE)"
 fi
 
@@ -380,8 +385,7 @@ ORIGIN_NOW=$(gc bd show "$SUBJECT" --json 2>/dev/null \
     | scrub \
     | jq -r 'if type == "array" then ((.[0].metadata // {})["gc.origin"] // "") else "" end' 2>/dev/null)
 if [ -z "$ORIGIN_NOW" ]; then
-    # shellcheck disable=SC2086  # ${SUBJ_DB:+--db "$SUBJ_DB"} expands to 0 or 2 space-free fields
-    gc bd update "$SUBJECT" ${SUBJ_DB:+--db "$SUBJ_DB"} --set-metadata "gc.origin=operator" >/dev/null 2>&1 \
+    gc bd update "$SUBJECT" ${SUBJ_STORE:+"$SUBJ_STORE"} --set-metadata "gc.origin=operator" >/dev/null 2>&1 \
         || note "$PROG: could not stamp gc.origin=operator on $SUBJECT — the conversation is unaffected; stamp it by hand"
 fi
 

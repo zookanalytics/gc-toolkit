@@ -2,7 +2,7 @@
 # run-cancel — end a graph.v2 molecule's run through gascity.
 #
 #   run-cancel.sh --step <formula.step-id> --reason "<text>" [--dry-run]
-#   run-cancel.sh --root <root-id> --reason "<text>" [--db <path>] [--dry-run]
+#   run-cancel.sh --root <root-id> --reason "<text>" [--rig <name> | --city <dir>] [--dry-run]
 #
 # A molecule's lifecycle is gascity's: pour, claim, finalize, autoclose and run
 # cancel. A run that should not continue is cancelled through gascity's run
@@ -58,7 +58,7 @@ scrub() { tr -d '\000-\037'; }
 usage() {
   cat >&2 <<'USAGE'
 usage: run-cancel.sh --step <formula.step-id> --reason "<text>" [--dry-run]
-       run-cancel.sh --root <root-id> --reason "<text>" [--db <path>] [--dry-run]
+       run-cancel.sh --root <root-id> --reason "<text>" [--rig <name> | --city <dir>] [--dry-run]
 
   --step     the gc.step_ref of the step this shell is executing, e.g.
              mol-polecat-work.load-context, or a check loop's name, e.g.
@@ -70,7 +70,10 @@ usage: run-cancel.sh --step <formula.step-id> --reason "<text>" [--dry-run]
   --root     the run's root bead, for a caller that holds no step of it.
   --reason   why the run ends; appended to the held step in --step mode once
              the run has ended, and printed on the result line (required)
-  --db       the store the run's beads live in, for a caller outside it.
+  --rig, --city
+             the store the run's beads live in, for a caller outside it: a
+             rig's store by the rig's name, or the city's own by its folder,
+             as gc bd takes a store.
   --dry-run  resolve and report; write nothing and send nothing.
 
 env: GC_SESSION_NAME, GC_SESSION_ID, GC_ALIAS name the session in --step mode.
@@ -90,21 +93,24 @@ require_value() {
     exit 2
   fi
   case "$2" in
-    --step|--root|--reason|--db|--dry-run|-h|--help)
+    --step|--root|--reason|--rig|--city|--dry-run|-h|--help)
       echo "$PROG: $1 requires a value, but the next argument is the option '$2'" >&2
       usage
       exit 2 ;;
   esac
 }
 
-STEP=""; ROOT=""; REASON=""; DB=""; DRY_RUN=0
+STEP=""; ROOT=""; REASON=""; SCOPE=""; DRY_RUN=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --step)    require_value "$@"; STEP="$2";   shift 2 ;;
     --root)    require_value "$@"; ROOT="$2";   shift 2 ;;
     --reason)  require_value "$@"; REASON="$2"; shift 2 ;;
-    --db)      require_value "$@"; DB="$2"; shift 2 ;;
+    --rig|--city)
+      require_value "$@"
+      [ -z "$SCOPE" ] || { echo "$PROG: --rig and --city name the store two ways; pass one" >&2; exit 2; }
+      SCOPE="$1=$2"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage; exit 2 ;;
     *)         echo "$PROG: unknown argument '$1'" >&2; usage; exit 2 ;;
@@ -168,8 +174,7 @@ if [ -n "$STEP" ]; then
   verify() { # <id> -> its status when it is this session's bead for $STEP
     local json
     [ -n "$1" ] || return 1
-    # shellcheck disable=SC2086  # ${DB:+--db "$DB"} expands to 0 or 2 space-free fields
-    json=$(bd_json show "$1" ${DB:+--db "$DB"})
+    json=$(bd_json show "$1" ${SCOPE:+"$SCOPE"})
     [ -n "$json" ] || return 1
     printf '%s' "$json" | jq -r --arg step "$STEP" --arg ids "$IDENTITIES" '
       ($ids | split("\n") | map(select(. != ""))) as $me
@@ -205,8 +210,7 @@ if [ -n "$STEP" ]; then
     echo "$PROG: cannot identify this session's bead for step '$STEP': gc hook current names $CLAIM, which is not this session's bead for that step (identities tried: $(printf '%s' "$IDENTITIES" | tr '\n' ' ')); nothing was cancelled" >&2
     exit 2
   fi
-  # shellcheck disable=SC2086  # ${DB:+--db "$DB"} expands to 0 or 2 space-free fields
-  if ! TARGET_JSON=$(bd_json_array show "$TARGET" ${DB:+--db "$DB"}); then
+  if ! TARGET_JSON=$(bd_json_array show "$TARGET" ${SCOPE:+"$SCOPE"}); then
     echo "$PROG: could not read $TARGET to find its run; nothing was cancelled" >&2
     exit 1
   fi
@@ -219,8 +223,7 @@ fi
 
 # gascity's own test for a workflow root: gc.kind=workflow or
 # gc.formula_contract=graph.v2.
-# shellcheck disable=SC2086  # ${DB:+--db "$DB"} expands to 0 or 2 space-free fields
-if ! ROOT_JSON=$(bd_json_array show "$ROOT" ${DB:+--db "$DB"}); then
+if ! ROOT_JSON=$(bd_json_array show "$ROOT" ${SCOPE:+"$SCOPE"}); then
   echo "$PROG: could not read root $ROOT; nothing was cancelled" >&2
   exit 1
 fi
@@ -267,8 +270,7 @@ WHO="${GC_SESSION_NAME:-${GC_SESSION_ID:-${GC_ALIAS:-unknown session}}}"
 # what happened to the run, and an attempt that does not end it writes nothing.
 note_step() { # <what happened to the run>
   [ -n "$TARGET" ] || return 0
-  # shellcheck disable=SC2086  # ${DB:+--db "$DB"} expands to 0 or 2 space-free fields
-  gc bd update "$TARGET" ${DB:+--db "$DB"} --append-notes "Declined at $STEP by $WHO: $REASON. $1" >/dev/null 2>&1 \
+  gc bd update "$TARGET" ${SCOPE:+"$SCOPE"} --append-notes "Declined at $STEP by $WHO: $REASON. $1" >/dev/null 2>&1 \
     || echo "$PROG: NOTE: the reason did not land on $TARGET; the result line still records it" >&2
 }
 
@@ -353,8 +355,7 @@ if [ "$TERMINAL" = 0 ]; then
       exit 2
     fi
     RC=0
-    # shellcheck disable=SC2086  # ${DB:+--db "$DB"} expands to 0 or 2 space-free fields
-    gc bd update "$TARGET" ${DB:+--db "$DB"} --if-status=in_progress --if-assignee="$HELD_BY" --status=open >/dev/null || RC=$?
+    gc bd update "$TARGET" ${SCOPE:+"$SCOPE"} --if-status=in_progress --if-assignee="$HELD_BY" --status=open >/dev/null || RC=$?
     if [ "$RC" -ne 0 ]; then
       echo "$PROG: $TARGET ($STEP) was not put back to not started (gc bd update exited $RC$([ "$RC" = 13 ] && printf ': it changed after it was read')), and a cancel now would interrupt this call; run $ROOT is not cancelled" >&2
       exit 1
@@ -379,8 +380,7 @@ if [ "$TERMINAL" = 0 ]; then
         # read live before the request, so it is read again, and only a root
         # that now reads closed is a run that ended, whose leftovers are closed
         # below. Any other 409 leaves the run as it is.
-        # shellcheck disable=SC2086  # ${DB:+--db "$DB"} expands to 0 or 2 space-free fields
-        if ! AGAIN=$(bd_json_array show "$ROOT" ${DB:+--db "$DB"}); then
+        if ! AGAIN=$(bd_json_array show "$ROOT" ${SCOPE:+"$SCOPE"}); then
           not_ended "the supervisor answered 409 ${DETAIL:+($DETAIL) }and root $ROOT could not be read again, so the run is not proven over; it is not cancelled, and nothing was closed"
         fi
         AGAIN_STATUS=$(printf '%s' "$AGAIN" | jq -r '.[0].status // ""' 2>/dev/null)
@@ -408,8 +408,7 @@ fi
 # closed here.
 [ "$TERMINAL" = 1 ] || exit 1
 LIVE_STATUSES="open,in_progress,blocked,deferred,hooked,pinned"
-# shellcheck disable=SC2086  # ${DB:+--db "$DB"} expands to 0 or 2 space-free fields
-if ! LEFT=$(bd_json_array list --metadata-field "gc.root_bead_id=$ROOT" --status="$LIVE_STATUSES" --limit=0 ${DB:+--db "$DB"}); then
+if ! LEFT=$(bd_json_array list --metadata-field "gc.root_bead_id=$ROOT" --status="$LIVE_STATUSES" --limit=0 ${SCOPE:+"$SCOPE"}); then
   echo "$PROG: run $ROOT is already terminal, but its members could not be listed, so none can be proven closed" >&2
   exit 1
 fi
@@ -428,7 +427,7 @@ if ! gc convoy delete "$ROOT" --force >/dev/null 2>&1; then
   echo "$PROG: run $ROOT is closed but leaves $NLEFT member(s) open, and gc convoy delete $ROOT --force failed" >&2
   exit 1
 fi
-if ! LEFT=$(bd_json_array list --metadata-field "gc.root_bead_id=$ROOT" --status="$LIVE_STATUSES" --limit=0 ${DB:+--db "$DB"}) \
+if ! LEFT=$(bd_json_array list --metadata-field "gc.root_bead_id=$ROOT" --status="$LIVE_STATUSES" --limit=0 ${SCOPE:+"$SCOPE"}) \
    || [ "$(printf '%s' "$LEFT" | jq 'length' 2>/dev/null)" != "0" ]; then
   echo "$PROG: gc convoy delete $ROOT --force ran, but members of run $ROOT still read open" >&2
   exit 1

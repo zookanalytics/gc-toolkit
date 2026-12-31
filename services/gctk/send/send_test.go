@@ -47,7 +47,7 @@ type world struct {
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	t.Setenv("GC_MAX_DISPATCH_SLING_FAILURES", "")
-	w := &world{t: t, store: fake.New()}
+	w := &world{t: t, store: scoped()}
 	w.rt = &rtfake.Runtime{Root: t.TempDir(), Formulas: map[string]string{pool: "mol-polecat-work", refinery: "", mechanik: ""}}
 	w.rt.OnSling = func(gascity.Sling) gascity.SlingResult {
 		if w.slingCode != 0 {
@@ -162,7 +162,7 @@ func TestSendSlingsABeadNothingHolds(t *testing.T) {
 	if got := w.rt.Slings(); !reflect.DeepEqual(got, want) {
 		t.Errorf("slings = %+v, want %+v", got, want)
 	}
-	if got := w.rt.Scripts(); len(got) != 1 || got[0].Name != "queue-priority.sh" || strings.Join(got[0].Args, " ") != "settle tk-b --db /rig/.beads" {
+	if got := w.rt.Scripts(); len(got) != 1 || got[0].Name != "queue-priority.sh" || strings.Join(got[0].Args, " ") != "settle tk-b --rig gc-toolkit" {
 		t.Errorf("scripts = %+v, want the settle alone", got)
 	}
 	if len(w.store.Writes()) != 0 || w.meta("tk-b", "gc.dispatch_when_ready") != "" {
@@ -573,4 +573,12 @@ func TestSendReadsPastTheCallersOwnRun(t *testing.T) {
 	if got := w.meta("tk-b", "gc.dispatch_when_ready"); got != refinery {
 		t.Errorf("armed for %q, want the refinery", got)
 	}
+}
+
+// scoped is an empty store a gc bd command names by the flag the city's store
+// for /rig/.beads takes, the rig's name.
+func scoped() *fake.Store {
+	s := fake.New()
+	s.Scope = "--rig=gc-toolkit"
+	return s
 }

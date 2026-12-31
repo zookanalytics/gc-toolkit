@@ -393,11 +393,7 @@ func (s *Sends) handOver(req Request, areq arm.Request) (Sent, error) {
 // sling sends a bead nothing holds to its pool at once: it settles the
 // priority the pour copies once, then slings, as a placement's dispatch does.
 func (s *Sends) sling(req Request, formula, again string) (Sent, error) {
-	args := []string{"settle", req.Bead}
-	if s.DB != "" {
-		args = append(args, "--db", s.DB)
-	}
-	res := s.Runtime.Script("queue-priority.sh", args...)
+	res := s.Runtime.Script("queue-priority.sh", append([]string{"settle", req.Bead}, s.Ledger.ScopeArgs()...)...)
 	s.output(res.Output)
 	if res.Code != 0 {
 		return Sent{}, fmt.Errorf("%s did not settle at its priority (queue-priority.sh settle: %s). A pour copies the priority once, so nothing was sent. Run again once it can settle: %s", req.Bead, res.Failure(), again)

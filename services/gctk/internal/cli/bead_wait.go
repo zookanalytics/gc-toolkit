@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -173,11 +172,7 @@ func readIn(rt gascity.Runtime, rig, id string) (*ledger.Record, error) {
 		if r.Name != rig || r.Path == "" {
 			continue
 		}
-		l, err := ledger.Open(filepath.Join(r.Path, ".beads"), id)
-		if err != nil {
-			return nil, err
-		}
-		rows, err := l.Find(ledger.ByID(id).WithClosed())
+		rows, err := ledger.OpenScope(r.Store(), ledger.RigScope(r.Name, r.Path, r.HQ)).Find(ledger.ByID(id).WithClosed())
 		if err != nil {
 			return nil, err
 		}

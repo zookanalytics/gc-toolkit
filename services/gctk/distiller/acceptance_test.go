@@ -14,8 +14,9 @@ import (
 
 // The distiller's city acceptance test runs the feedback-distiller order with
 // the gc the city runs, in a scratch city whose two rigs import this
-// checkout's pack, and claims the run as the home rig's pool does. It runs
-// only when GCTK_CITY_ACCEPTANCE=1 asks for it:
+// checkout's pack, and claims the run as the home rig's pool does. The scratch
+// city is single-store, the layout the city runs, so the test does not check a
+// split city. It runs only when GCTK_CITY_ACCEPTANCE=1 asks for it:
 //
 //	GCTK_CITY_ACCEPTANCE=1 go test ./distiller -run TestCityAcceptance -v
 
@@ -57,8 +58,8 @@ func TestCityAcceptance(t *testing.T) {
 	t.Setenv("GC_HOME", filepath.Join(dir, "home"))
 	t.Setenv("GC_NO_API", "1")
 	city := filepath.Join(dir, "city")
-	gc(t, dir, "init", "--template", "minimal", "--default-provider", "claude", "--skip-provider-readiness",
-		"--no-start", "--name", "ca", "--prefix", "ca", city)
+	gc(t, dir, "init", "--template", "minimal", "--storage", "single", "--default-provider", "claude",
+		"--skip-provider-readiness", "--no-start", "--name", "ca", "--prefix", "ca", city)
 	appendTo(t, filepath.Join(city, "city.toml"), "\n[providers.codex]\nbase = \"builtin:codex\"\n\n"+
 		"[providers.gemini]\nbase = \"builtin:gemini\"\n\n[daemon]\nformula_v2 = true\n")
 	// The order's exec line runs the city's gctk.

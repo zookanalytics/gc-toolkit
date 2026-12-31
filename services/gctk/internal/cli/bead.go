@@ -63,7 +63,8 @@ A bead the store could not answer prints {"id", "error"} and no status, and
 so does a bead the store does not hold.
 
 --db names the store to read, a store's .beads directory, and every read of
-the store names it with bd's own --db flag. Without it the command reads the
+the store names it as gc bd takes a store, by its rig's name, or by the city's
+folder for the city's own store. Without it the command reads the
 store gc routes the first bead to, as gc bd where names it, or the store gc
 resolves here when gc routes that bead to none. Every read names that one
 store, so no read that names a bead is routed to another, and a bead named in

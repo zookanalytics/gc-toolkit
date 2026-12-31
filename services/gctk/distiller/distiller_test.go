@@ -92,7 +92,12 @@ func (c *city) SlingFormula(ctx context.Context, target, formula string) gascity
 	return c.answer
 }
 
-func (c *city) open(ctx context.Context, db string) (*ledger.Ledger, error) {
+func (c *city) open(ctx context.Context, db, scope string) (*ledger.Ledger, error) {
+	for _, r := range []gascity.Rig{c.hq, c.home, c.web} {
+		if r.Store() == db && ledger.RigScope(r.Name, r.Path, r.HQ) != scope {
+			return nil, fmt.Errorf("the store at %s was opened by %q, not its rig's flag %q", db, scope, ledger.RigScope(r.Name, r.Path, r.HQ))
+		}
+	}
 	deadline, _ := ctx.Deadline()
 	c.opened = append(c.opened, time.Until(deadline))
 	if c.openErr != nil {
