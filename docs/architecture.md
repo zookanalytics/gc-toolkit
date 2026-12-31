@@ -224,6 +224,10 @@ performer; the full transition table with writers is
    PR in full, and the order merges it only once the evaluator reads it ready
    on that read. It closes the bead once the merge commit is on the target
    ([refinery-merge-cadence.md](refinery-merge-cadence.md#the-landing-order)).
+   A town bead whose change needs a run to take effect, such as a setup step's
+   re-run, stays open past its merge: once the live city root holds the merge,
+   the landing order puts the run to the operator as a human gate on the bead,
+   and closes the bead once they answer it.
 9. **Close propagates.** `closed` is the one signal waiting parties key on
    ([lifecycle-composition.md](lifecycle-composition.md)). A landing closes a
    bead as *landed and verified*. A disposition closes one that did not land, through
@@ -282,7 +286,9 @@ agent prompts. A rig supplies the repository the work changes, along with any
 review guidance the rig keeps in it. The city store's project is the city
 root's own repository, the town repo: the town pool builds each change to it
 past the mechanik's share, and the town refinery lands it, as a rig's pools
-and refinery do for the rig.
+and refinery do for the rig. The `reconcile-rig-checkouts` order also keeps the
+live city root, the checkout of the town repo the city runs from,
+fast-forwarded to the town repo's default branch.
 
 gc-toolkit is a rig as well. A rule that binds only work on its own repository
 is the rig's, so it lives in the root [`AGENTS.md`](../AGENTS.md), which every
@@ -618,7 +624,9 @@ why a reader must know it, and the work that retires it.
 - **No pool builds the town repo yet.** A town-repo change past a config edit
   still goes to the mechanik, whose prompt and writers hand it every town edit,
   and its wake text still has it act on whatever it finds on a turn the
-  operator did not give it. Armed work in the city store never starts. A reader
+  operator did not give it. Armed work in the city store never starts, and the
+  `reconcile-rig-checkouts` order leaves the live city root as it is. A reader
   routing town work must know the pool is not there yet. The initiative
-  tk-6u51vln builds the town pool and its landing, and moves the writers and the
-  mechanik's prompt. tk-as1yzal builds the city store's pass.
+  tk-6u51vln builds the town pool and its landing, has that order take the live
+  city root, and moves the writers and the mechanik's prompt. tk-as1yzal builds
+  the city store's pass.
