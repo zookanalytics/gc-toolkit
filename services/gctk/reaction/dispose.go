@@ -417,7 +417,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		}
 		if on := takeaway.WorkBlockers(h.Pending); len(on) > 0 {
 			return out, usage("%s %s on %s, which is blocked by %s. None of those is a human gate, so the work is on them, and %s would send %s on before they close. Nothing was written. Take the blocked exit, which waits on them and sends %s once they close: --disposition blocked --waiting-on %s %s",
-				flag, dest, d.Bead, strings.Join(on, " "), flag, d.Bead, d.Bead, strings.Join(on, " --waiting-on "), then)
+				flag, dest, d.Bead, strings.Join(on, " "), flag, d.Bead, d.Bead, strings.Join(waitedOn(on), " --waiting-on "), then)
 		}
 	}
 
@@ -884,4 +884,18 @@ func (r *Reactions) lift(d *Dispose, to string) error {
 		r.say("lifted hold:mayor from %s for %s", d.Bead, to)
 	}
 	return nil
+}
+
+// waitedOn names each blocker as --waiting-on names it: a bead by its id, and a
+// cross-repository dependency by the bead in the other rig's store that it
+// waits on.
+func waitedOn(blockers []string) []string {
+	out := make([]string, len(blockers))
+	for i, id := range blockers {
+		out[i] = id
+		if x, ok := ledger.ParseExternal(id); ok {
+			out[i] = x.Capability
+		}
+	}
+	return out
 }

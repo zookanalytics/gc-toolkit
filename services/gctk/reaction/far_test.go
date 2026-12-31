@@ -99,8 +99,13 @@ func TestABlockedExitOnABeadInAnotherStoreWaitsThroughTheTakeaway(t *testing.T) 
 // An arrival's actionable exit refuses its send onto a bead whose work is on a
 // bead in another rig's store, which bd's cross-repository dependency holds,
 // as it refuses a send onto a blocker in the subject's own store, with nothing
-// written (BLOCKEDSENDFAR).
+// written. The refusal names the blocked exit by the bead --waiting-on takes,
+// and that exit lands (BLOCKEDSENDFAR).
 func TestAnArrivalsSendOntoWorkInAnotherStoreIsRefused(t *testing.T) {
+	blocked := map[string][]string{
+		"an emergency's route":    {"--then-route", "gc-toolkit/gc-toolkit.polecat", "--emergency", "test-macos"},
+		"the refinery's hand-off": {"--then-assign", "gc-toolkit/gc-toolkit.refinery"},
+	}
 	for name, send := range map[string][]string{
 		"an emergency's route":    {"--route", "gc-toolkit/gc-toolkit.polecat", "--emergency", "test-macos"},
 		"the refinery's hand-off": {"--assign", "gc-toolkit/gc-toolkit.refinery"},
@@ -119,9 +124,12 @@ func TestAnArrivalsSendOntoWorkInAnotherStoreIsRefused(t *testing.T) {
 		code, _, err := w.dispose(append([]string{"tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--run", root}, send...)...)
 		wantCode(t, code, 2, err, "(BLOCKEDSENDFAR) "+name)
 		errHas(t, err, "which is blocked by external:other:ra-far", "(BLOCKEDSENDFAR) "+name+": naming the dependency")
+		errHas(t, err, "--disposition blocked --waiting-on ra-far "+blocked[name][0], "(BLOCKEDSENDFAR) "+name+": and the blocked exit, by the bead it waits on")
 		if ws := w.writes(); len(ws) != 0 {
 			t.Errorf("(BLOCKEDSENDFAR) %s: wrote %q; want nothing", name, ws)
 		}
+		code, _, err = w.dispose(append([]string{"tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-far", "--run", root}, blocked[name]...)...)
+		wantCode(t, code, 0, err, "(BLOCKEDSENDFAR) "+name+": the blocked exit the refusal names")
 	}
 }
 
