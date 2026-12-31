@@ -199,9 +199,10 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <the filing bea
 ```
 
 A design can move onto an integration branch after its filing bead is written.
-The filing bead then joins the effort, and so does each unit it files, both by
-`integration-effort.md`'s "Add a bead to an existing effort". Until the filing
-bead has joined, the effort's PR can open with the design alone.
+The effort's landing bead and its summary task then wait on the filing bead
+(the waits skill), and each unit the filing bead files joins the effort by
+`integration-effort.md`'s "Add a bead to an existing effort". Without those
+waits, the effort's PR can open with the design alone.
 
 An epic is filed with its contract (`docs/epics.md`, "The contract an epic
 carries"), each field in its own key, through the writer below. The one field
