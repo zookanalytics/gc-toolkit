@@ -211,7 +211,8 @@ func TestSendReadsTheSlingsExit(t *testing.T) {
 // A bead a wait holds is armed through the arm, which the deferred-dispatch
 // order sends once nothing does, and the line gives what the city's readers
 // answer for it after the write, the wait's report. An arm carries no merge
-// strategy or vars, so a send that names them is refused with nothing written.
+// strategy or vars, so a send that names them is refused with nothing written,
+// on a bead the same arm is on already as on one it would arm.
 func TestSendArmsABeadAWaitHolds(t *testing.T) {
 	w := newWorld(t)
 	w.waiting(nil)
@@ -251,6 +252,32 @@ func TestSendArmsABeadAWaitHolds(t *testing.T) {
 		}
 	}
 	w.untouched("a refused arm")
+
+	// The same arm on the bead already carries neither either, so the send
+	// refuses them rather than answer that it was made already, and the arm
+	// stays as it was.
+	w = newWorld(t)
+	w.waiting(nil)
+	w.armed(arm.Request{Target: pool})
+	for name, req := range map[string]send.Request{
+		"a merge strategy": {To: pool, Merge: "mr"},
+		"a var":            {To: pool, Vars: []string{"base_branch=main"}},
+	} {
+		_, err := w.send(req)
+		if !send.Refused(err) {
+			t.Errorf("%s on a bead armed already: %v; want a refusal", name, err)
+			continue
+		}
+		for _, part := range []string{"tk-b is armed already for this send", "an arm carries no --merge or --var", "gctk bead disarm tk-b"} {
+			if !strings.Contains(err.Error(), part) {
+				t.Errorf("%s on a bead armed already: %q lacks %q", name, err, part)
+			}
+		}
+	}
+	if got := w.meta("tk-b", "gc.dispatch_when_ready_args"); got != `["--on","mol-polecat-work"]` {
+		t.Errorf("the arm's args = %q, want them kept", got)
+	}
+	w.untouched("a refused send on an arm already there")
 }
 
 // A send refuses, with nothing written, a bead held for placement in any

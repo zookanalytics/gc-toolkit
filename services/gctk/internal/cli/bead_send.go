@@ -25,7 +25,8 @@ settles its priority (queue-priority.sh settle), which a pour copies once, and
 then slings it at once, passing --merge and each --var to gc sling. While a
 wait holds the bead, the send arms it (gctk bead arm), so the deferred-dispatch
 order's pass sends it once nothing does. An arm carries no --merge or --var,
-so a send that names either is refused while a wait holds the bead.
+so a send that names either is refused while a wait holds the bead, and while
+the same arm is on it already.
 
 A named agent takes the bead itself, in the form it takes one, and is nudged:
 the mechanik by Gas City's route, which its hook serves, and a refinery or the

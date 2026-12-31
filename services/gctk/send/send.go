@@ -233,6 +233,12 @@ func (s *Sends) send(req Request, again string) (Sent, error) {
 	case err != nil:
 		return out, s.armSaid(req, err)
 	case said != "":
+		// The same arm is on the bead already, and the pour it starts carries
+		// no more than the arm does.
+		disarm := s.printed("gctk bead disarm " + req.Bead + ` --reason "<why>"`)
+		if err := unarmed(req, req.Bead+" is armed already for this send", "Disarm it ("+disarm+"), then send it again once nothing holds it, which slings it at once with them"); err != nil {
+			return out, err
+		}
 		return Sent{Already: true, How: said}, nil
 	}
 	if !toPool {
@@ -320,12 +326,22 @@ func (s *Sends) sentAlready(req Request, row *ledger.Record, formula, again stri
 		req.Bead, strings.Join(shown, ", "), req.To, release, again)
 }
 
+// unarmed refuses, with nothing written, a pool's send that names --merge or
+// --var where the bead goes by an arm, which carries neither to the pour it
+// starts: the arm this send would make or the same arm on the bead already, as
+// why says. next is how the caller sends the bead with them.
+func unarmed(req Request, why, next string) error {
+	if req.Merge == "" && len(req.Vars) == 0 {
+		return nil
+	}
+	return refuse("%s, and an arm carries no --merge or --var to the pour it starts. %s. Nothing was written", why, next)
+}
+
 // arm arms a pool's send on a bead a wait holds, through the arm, and reports
-// what the city's readers answer for it then. An arm carries no merge strategy
-// or vars, so a send that names them is refused with nothing written.
+// what the city's readers answer for it then.
 func (s *Sends) arm(req Request, areq arm.Request, h waits.Holds) (Sent, error) {
-	if req.Merge != "" || len(req.Vars) > 0 {
-		return Sent{}, refuse("%s waits (gctk bead holds reads it %s), so this send would arm it, and an arm carries no --merge or --var to the pour it starts. Send it again once nothing holds it, which slings it at once with them. Nothing was written", req.Bead, h.Status)
+	if err := unarmed(req, fmt.Sprintf("%s waits (gctk bead holds reads it %s), so this send would arm it", req.Bead, h.Status), "Send it again once nothing holds it, which slings it at once with them"); err != nil {
+		return Sent{}, err
 	}
 	said, err := s.Arms.ArmLocked(areq)
 	if err != nil {
