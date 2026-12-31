@@ -70,10 +70,13 @@ type Sends struct {
 
 // Request is one send: the bead, the pool or named agent it goes to, the
 // formula a pool pours, empty for the pool's default, the merge strategy and
-// vars an at-once sling passes on, and why it is sent.
+// vars an at-once sling passes on, and why it is sent. Run is the root of the
+// run the caller is part of, which is none of the bead's earlier dispatch, such
+// as a formula that hands its own subject on from a step of its run, and empty
+// for a caller in no run.
 type Request struct {
-	Bead, To, Formula, Merge, Reason string
-	Vars                             []string
+	Bead, To, Formula, Merge, Reason, Run string
+	Vars                                  []string
 }
 
 // Sent is what a send did: whether it was made already, with nothing written,
@@ -151,6 +154,9 @@ func (req Request) Command() string {
 	}
 	for _, v := range req.Vars {
 		s += " --var " + shQuote(v)
+	}
+	if req.Run != "" {
+		s += " --run " + req.Run
 	}
 	return s + " --reason " + shQuote(req.Reason)
 }
@@ -271,13 +277,14 @@ func (s *Sends) placementHold(req Request, row *ledger.Record) error {
 }
 
 // sentAlready reads what shows the bead sent already, as a placement reads an
-// earlier dispatch (place.Dispatched), with its status in progress beside it.
+// earlier dispatch (place.Dispatched), leaving out the caller's own run, with
+// its status in progress beside it.
 // The same send made already is its sentence, with nothing more to do. An arm
 // alone is left to the arm, whose answer for the same arm is a success and for
 // another a refusal. Any other sign of a send is a refusal that names it and
 // the release that sends the bead on.
 func (s *Sends) sentAlready(req Request, row *ledger.Record, formula, again string) (string, error) {
-	d, err := place.Dispatched(s.Ledger, row)
+	d, err := place.Dispatched(s.Ledger, row, req.Run)
 	if err != nil {
 		return "", fmt.Errorf("could not read the runs that work %s (%v), so whether an earlier send already started one cannot be told. Nothing was written. Run again once the store answers: %s", req.Bead, err, again)
 	}

@@ -1,27 +1,23 @@
 {{ define "watch-dispatched-work" }}
 ## Addressing: pools versus named agents
 
-A **pool** (polecat, polecat-codex, proactive) takes a sling, which pours a
-workflow its members claim:
-
-```
-gc sling <rig>/<pool> <bead> --on <formula>
-```
-
-A **named agent** (mechanik, witness, refinery, keeper) takes its work
-in the form it finds it by, at the name `gc agent list` prints: the mechanik a
-route, which its hook claims, and the refinery and the keeper the assignee,
-since each lists the beads assigned to it. One command hands any of the three a
-bead, with a nudge, once it can act on it, whatever holds the bead:
+A **pool** (polecat, polecat-codex, proactive) takes a workflow poured on a
+formula, which its members claim. A **named agent** (mechanik, witness,
+refinery, keeper) takes its work in the form it finds it by, at the name
+`gc agent list` prints: the mechanik a route, which its hook claims, and the
+refinery and the keeper the assignee, since each lists the beads assigned to
+it. One command sends a bead to a pool or to any of those three, whatever holds
+the bead, and a named agent gets it with a nudge once it can act on it:
 
 ```
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead arm <bead> --target <qualified-name> --hand-off --reason "<why it goes to the agent>"
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead send <bead> --to <rig>/<pool> --on <formula> --reason "<why it goes there>"
 ```
 
-The witness takes mail. The `work` skill gives each agent's command.
+A named agent takes `--to <qualified-name>` and no `--on`. The witness takes
+mail. The `work` skill gives each agent's command.
 
 `<binding>` is the name the city imports the gc-toolkit pack under, which gc puts
 in front of its skills: `gc-toolkit` in `gc-toolkit.work`. A script called through
@@ -35,7 +31,7 @@ sending work.
 
 ## Dispatched work is file-and-forget
 
-The default after `gc sling` is file-and-forget: the bead is the contract, and
+The default after a send is file-and-forget: the bead is the contract, and
 nothing here reads it again. A follow-up that is BLOCKED on another bead waits on
 it, and starts by itself once it lands (the `waits` skill):
 

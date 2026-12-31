@@ -29,8 +29,8 @@
 # carry the subject's id prefix, which names the store that holds it. None of
 # them assigns the subject or dispatches anything, so a setup that stops between
 # steps leaves no child in flight, and no child can land while the subject waits
-# on fewer than all of them. The dispatch step reads nothing back: it arms the
-# subject's hand-off to the refinery, slings the design child
+# on fewer than all of them. The dispatch step reads nothing back: it sends the
+# subject to the refinery, naming its own run, slings the design child
 # (--merge mr when gated), arms the implementation behind the design or slings
 # it, and arms the summary task on mol-polecat-report. It stamps each marker
 # (gc.design_armed, gc.impl_armed, gc.summary_armed) right after its own
@@ -45,8 +45,8 @@
 # The work skill's recipe (skills/work/integration-effort.md) runs with its
 # placeholders filled in: it cuts from origin/HEAD's branch and records it as
 # the landing bead's target, files every bead and the summary task with their
-# waits before it hands the landing bead over, stops on a write that exits
-# non-zero, and dispatches only after that. The summary task it files ends its
+# waits before it sends the landing bead to the refinery, stops on a write that
+# exits non-zero, and sends the effort's bead only after that. The summary task it files ends its
 # description with the formula's check for other rigs' names, word for word,
 # once whitespace and the subject's id are set aside. Its block for a bead that
 # joins later makes the summary task wait on the bead, never the reverse, with
@@ -168,7 +168,7 @@ done
 eq "$(grep -c 'gc runtime drain-ack' "$TOML")" "1" "one step drains: the dispatch step, the last"
 # Only the dispatch step hands the subject over or dispatches anything.
 for m in file-design-create file-design-wait file-implementation-create file-implementation-wait summary-task-create summary-task-wait; do
-  if grep -qE 'gc sling|bead arm|--assignee' <<< "$(extract_copy "$m" 1)"; then
+  if grep -qE 'gc sling|bead arm|bead send|--assignee' <<< "$(extract_copy "$m" 1)"; then
     bad "$m hands the subject over or dispatches — only the dispatch step may, once the whole setup is filed"
   else
     ok "$m neither hands the subject over nor dispatches"
@@ -390,7 +390,10 @@ STUB
 # several stores, and what the verb writes is the wait package's Go tests'. It
 # logs the scripts directory it was handed too, which the verb needs to file a
 # human gate for a bead in another rig. No case exports one, so only the
-# recipe's own call hands it.
+# recipe's own call hands it. The send's verb, which the dispatch step and the
+# recipe run, is logged the same way and answers SEND_RC, for the same reasons:
+# it finds a bead's store by its id's prefix, and what it writes is the send
+# package's Go tests'.
 unset GCTK_SCRIPTS_DIR
 cat > "$TMP/bin/gctk-logged" <<'STUB'
 #!/usr/bin/env bash
@@ -402,6 +405,11 @@ if [ "${1:-} ${2:-}" = "bead wait" ]; then
   printf 'gctk %s\n' "$*" >> "$GC_LOG"
   printf 'gctk scripts %s\n' "${GCTK_SCRIPTS_DIR:-<none>}" >> "$GC_LOG"
   exit "${WAIT_RC:-0}"
+fi
+if [ "${1:-} ${2:-}" = "bead send" ]; then
+  printf 'gctk %s\n' "$*" >> "$GC_LOG"
+  printf 'gctk send-scripts %s\n' "${GCTK_SCRIPTS_DIR:-<none>}" >> "$GC_LOG"
+  exit "${SEND_RC:-0}"
 fi
 exec "${GCTK_BUILT:?}" "$@"
 STUB
@@ -435,9 +443,9 @@ fixture() {
   rm -f "$STORE.creates"
   printf 'main\n' > "$ORIGIN_REFS"
   export ORIGIN_HEAD=main FETCH_RC=0 PUSH_FAIL="" REFUSE_EDGES="" UPDATE_FAIL="" SHOW_FAIL="" \
-    CREATE_FAIL="" NEXT_ID="" NEXT_IDS="" SLING_RC=0 ARM_RC=0 WAIT_RC=0 ROSTER_FAIL="" \
+    CREATE_FAIL="" NEXT_ID="" NEXT_IDS="" SLING_RC=0 ARM_RC=0 WAIT_RC=0 SEND_RC=0 ROSTER_FAIL="" \
     DESIGN_ARMED="" IMPL_ARMED="" SUMMARY_ARMED=""
-  export DESIGN_CHILD="dz-design" IMPL_CHILD="dz-impl" SUMMARY_TASK=""
+  export DESIGN_CHILD="dz-design" IMPL_CHILD="dz-impl" SUMMARY_TASK="" ROOT="dz-run"
 }
 # subject_json: the subject as the step's derive block reads it.
 subject_json() { SUBJECT_JSON="$(PATH="$TMP/bin:$PATH" GC_LOG=/dev/null gc bd show "$SUBJECT" --json)"; export SUBJECT_JSON; }
@@ -474,7 +482,7 @@ count()      { grep -cF -- "$1" "$GC_LOG" || true; }
 stopped()    { [ "$RC" -ne 0 ] && [ ! -e "$TMP/past.flag" ]; }
 reported()   { grep -qF -- "$1" "$TMP/block.err"; }
 # released: the run handed nothing over and dispatched nothing.
-released()   { grep -qE 'gc sling|bead arm|--assignee' "$GC_LOG"; }
+released()   { grep -qE 'gc sling|bead arm|bead send|--assignee' "$GC_LOG"; }
 # meta <id> <key>: the key as the store holds it, or <absent>.
 meta()       { jq -r --arg id "$1" --arg k "$2" '.[] | select(.id == $id) | .metadata[$k] // "<absent>"' "$STORE"; }
 field()      { jq -r --arg id "$1" --arg f "$2" '.[] | select(.id == $id) | .[$f] // "<absent>"' "$STORE"; }
@@ -760,8 +768,8 @@ for sh in "${SHELLS[@]}"; do
     jq -c 'map(if .id == "dz-sub" then .metadata += {branch: "integration/dz-sub", target: "main", "gc.design_child": "dz-design", "gc.impl_child": "dz-impl", "gc.summary_task": "dz-sum"} else . end)' "$STORE" > "$STORE.new" && mv "$STORE.new" "$STORE"
     subject_json
     run_block setup-dispatch "$sh"
-    [ "$RC" -eq 0 ] && [ "$(meta dz-sub gc.dispatch_when_ready)" = "rig/gc-toolkit.refinery" ] && logged "sling rig/gc-toolkit.polecat dz-design" \
-      && ok "[$sh] setup (design_gated=$gated): once every wait is filed, the dispatch step arms the subject's hand-off and dispatches" \
+    [ "$RC" -eq 0 ] && logged "gctk bead send dz-sub --to rig/gc-toolkit.refinery --run dz-run" && logged "sling rig/gc-toolkit.polecat dz-design" \
+      && ok "[$sh] setup (design_gated=$gated): once every wait is filed, the dispatch step sends the subject to the refinery and dispatches" \
       || bad "[$sh] setup (design_gated=$gated): the dispatch step did not complete over the filed setup (rc=$RC)"
   done
 
@@ -769,11 +777,11 @@ for sh in "${SHELLS[@]}"; do
   wired
   run_block setup-dispatch "$sh"
   eq "$RC" "0" "[$sh] dispatch gated: a filed setup is handed over and dispatched"
-  eq "$(meta dz-sub gc.dispatch_when_ready) $(meta dz-sub gc.dispatch_when_ready_args)" 'rig/gc-toolkit.refinery ["--no-formula"]' \
-    "[$sh] dispatch: the subject's hand-off to the refinery is armed"
-  eq "$(field dz-sub assignee)" "" "[$sh] dispatch: …and nobody is handed the subject while it waits"
+  logged "gctk bead send dz-sub --to rig/gc-toolkit.refinery --run dz-run --reason" \
+    && ok "[$sh] dispatch: the subject is sent to the refinery, naming this run, which is none of its earlier dispatch" \
+    || bad "[$sh] dispatch: the subject was not sent to the refinery under this run ($(grep -F 'bead send dz-sub' "$GC_LOG" || echo 'no send'))"
   not_logged "notify" && not_logged "session nudge" \
-    && ok "[$sh] dispatch: nothing tells the refinery of the waiting subject" || bad "[$sh] dispatch: a notice or a nudge went with the arm"
+    && ok "[$sh] dispatch: the step tells the refinery nothing itself" || bad "[$sh] dispatch: the step sent a notice or a nudge of its own"
   logged "sling rig/gc-toolkit.polecat dz-design --on mol-polecat-work --merge mr" \
     && ok "[$sh] dispatch gated: the design child is slung --merge mr, a stage" || bad "[$sh] dispatch gated: not slung as a stage"
   logged "gctk bead arm dz-impl --target rig/gc-toolkit.polecat --on mol-polecat-work" \
@@ -788,7 +796,7 @@ for sh in "${SHELLS[@]}"; do
   not_logged "bd dep list" && not_logged "bd show dz-design" && not_logged "bd show dz-impl" \
     && ok "[$sh] dispatch: it reads no target or edge back" \
     || bad "[$sh] dispatch: the setup was read back"
-  before "gctk bead arm dz-sub" "gc sling" \
+  before "gctk bead send dz-sub" "gc sling" \
     && before "gc sling" "gctk bead arm dz-impl" && before "gctk bead arm dz-impl" "gctk bead arm dz-sum" \
     && ok "[$sh] dispatch: the hand-over comes before any dispatch" \
     || bad "[$sh] dispatch: a dispatch ran before the subject was handed over"
@@ -813,20 +821,27 @@ for sh in "${SHELLS[@]}"; do
 
   wired; export ROSTER_FAIL=1
   run_block setup-dispatch "$sh"
-  eq "$RC $(meta dz-sub gc.dispatch_when_ready)" "0 rig/gc-toolkit.refinery" "[$sh] dispatch: an unreadable roster arms the hand-off unchecked"
+  [ "$RC" -eq 0 ] && logged "gctk bead send dz-sub --to rig/gc-toolkit.refinery" \
+    && ok "[$sh] dispatch: an unreadable roster sends the subject unchecked" || bad "[$sh] dispatch: an unreadable roster stopped the send (rc=$RC)"
   reported "roster unreadable" && ok "[$sh] dispatch: …and says so" || bad "[$sh] dispatch: the unchecked hand-over passed silently"
 
   wired '.[1].assignee = "someone-else"'
   run_block setup-dispatch "$sh"
-  stopped && not_logged "sling" && not_logged "bead arm" && [ "$(field dz-sub assignee)" = "someone-else" ] \
+  stopped && not_logged "sling" && not_logged "bead arm" && not_logged "bead send" && [ "$(field dz-sub assignee)" = "someone-else" ] \
     && ok "[$sh] dispatch: a subject assigned elsewhere keeps its assignee and nothing is dispatched" \
     || bad "[$sh] dispatch: a subject assigned elsewhere was handed over (rc=$RC)"
 
-  wired; export ARM_RC=1
+  wired; export SEND_RC=2
   run_block setup-dispatch "$sh"
   stopped && not_logged "sling" && not_logged "bead arm dz-impl" \
-    && ok "[$sh] dispatch: a hand-off arm that fails dispatches nothing" \
-    || bad "[$sh] dispatch: went ahead after a failed hand-off arm (rc=$RC)"
+    && ok "[$sh] dispatch: a send of the subject that is refused dispatches nothing" \
+    || bad "[$sh] dispatch: went ahead after a refused send of the subject (rc=$RC)"
+
+  wired; export ROOT=""
+  run_block setup-dispatch "$sh"
+  stopped && ! released && reported "names no root" \
+    && ok "[$sh] dispatch: a claim that names no root sends nothing and dispatches nothing" \
+    || bad "[$sh] dispatch: went ahead with no root to name (rc=$RC)"
 
   wired; export SLING_RC=1
   run_block setup-dispatch "$sh"
@@ -852,8 +867,8 @@ for sh in "${SHELLS[@]}"; do
   eq "$RC" "0" "[$sh] dispatch resume: a run that stopped after the design's sling completes"
   not_logged "sling rig/gc-toolkit.polecat dz-design" && ok "[$sh] dispatch resume: the design child is not slung again" \
     || bad "[$sh] dispatch resume: the design child was slung a second time"
-  not_logged "gctk bead arm dz-sub" && ok "[$sh] dispatch resume: a subject already with the refinery is not armed again" \
-    || bad "[$sh] dispatch resume: the subject was armed again"
+  not_logged "gctk bead send dz-sub" && ok "[$sh] dispatch resume: a subject already with the refinery is not sent again" \
+    || bad "[$sh] dispatch resume: the subject was sent again"
   logged "gctk bead arm dz-impl" && logged "gctk bead arm dz-sum" \
     && ok "[$sh] dispatch resume: the implementation and the summary task are armed" || bad "[$sh] dispatch resume: an arm is missing"
   eq "$(open_blockers dz-sub)" "dz-impl dz-sum" "[$sh] dispatch resume: the subject is still held by the implementation and the summary task"
@@ -907,15 +922,19 @@ for sh in "${SHELLS[@]}"; do
   else
     bad "[$sh] recipe: the summary task's check for other rigs' names differs from the formula's, so the two ways of standing an effort up check differently (recipe: '$RECIPE_CHECK'; formula: '$FORMULA_CHECK')"
   fi
-  eq "$(meta land-1 gc.dispatch_when_ready) $(field land-1 assignee)" "rig/gc-toolkit.refinery " "[$sh] recipe: the landing bead's hand-off to the refinery is armed, and nobody holds it yet"
+  logged "gctk bead send land-1 --to rig/gc-toolkit.refinery --reason" \
+    && ok "[$sh] recipe: the landing bead is sent to the refinery" || bad "[$sh] recipe: the landing bead was not sent to the refinery"
   not_logged "notify" && not_logged "session nudge" \
-    && ok "[$sh] recipe: …and nothing tells the refinery of it while it waits on the effort's beads" || bad "[$sh] recipe: a notice or a nudge went with the arm"
-  logged "sling rig/gc-toolkit.polecat work-1" && logged "gctk bead wait dz-sum --for work-1 --then start --operator-routed --on mol-polecat-report" \
-    && ok "[$sh] recipe: the bead is slung and the summary task set to start on mol-polecat-report, as work the operator routed" || bad "[$sh] recipe: the work was not dispatched"
+    && ok "[$sh] recipe: …and the recipe tells the refinery nothing itself" || bad "[$sh] recipe: the recipe sent a notice or a nudge of its own"
+  logged "gctk bead send work-1 --to rig/gc-toolkit.polecat --on x --reason" && logged "gctk bead wait dz-sum --for work-1 --then start --operator-routed --on mol-polecat-report" \
+    && ok "[$sh] recipe: the bead is sent to the polecat pool and the summary task set to start on mol-polecat-report, as work the operator routed" || bad "[$sh] recipe: the work was not dispatched"
+  [ "$(count "gctk send-scripts $SCRIPTS")" = 2 ] \
+    && ok "[$sh] recipe: …and each send is handed the pack's scripts, which gc gc-toolkit scripts-dir prints" \
+    || bad "[$sh] recipe: a send was not handed the pack's scripts ($(grep -F 'gctk send-scripts' "$GC_LOG" || echo 'no send ran'))"
   logged "gctk scripts $SCRIPTS" \
     && ok "[$sh] recipe: …and the wait is handed the pack's scripts, which gc gc-toolkit scripts-dir prints" \
     || bad "[$sh] recipe: the wait was not handed the pack's scripts ($(grep -F 'gctk scripts' "$GC_LOG" || echo 'no wait ran'))"
-  all_before "rig create" "gctk bead arm land-1" && before "gctk bead arm land-1" "gc sling" \
+  all_before "rig create" "gctk bead send land-1" && before "gctk bead send land-1" "gctk bead send work-1" \
     && ok "[$sh] recipe: every wait is written before the hand-over, and the hand-over comes before the sling" \
     || bad "[$sh] recipe: the landing bead was handed over, or the bead slung, before every wait was written"
   not_logged "dep list" && not_logged "bd --rig rig show" && ok "[$sh] recipe: it reads no write back" \

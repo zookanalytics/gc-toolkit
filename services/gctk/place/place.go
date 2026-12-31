@@ -216,7 +216,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 	if a := value(anchorKey, row); a != "" {
 		return out, refuse("%s is PR-finishing work of %s (anchor_bead), which follows its anchor and is never a member of an epic. Nothing was written", req.Bead, a)
 	}
-	earlier, err := Dispatched(p.Ledger, row)
+	earlier, err := Dispatched(p.Ledger, row, "")
 	if err != nil {
 		return out, fmt.Errorf("could not read the runs that work %s (%v), so whether an earlier dispatch already started one cannot be told. Re-run once the store answers. Nothing was written", req.Bead, err)
 	}
@@ -445,9 +445,11 @@ type Dispatch struct {
 }
 
 // Dispatched reads what shows row dispatched already, from row and the live
-// runs that work it. A read of the runs that fails is an error.
-func Dispatched(l *ledger.Ledger, row *ledger.Record) (Dispatch, error) {
-	work, err := waits.WorkOf(l, row.ID, "")
+// runs that work it, leaving out own, the run the asking caller is part of,
+// which is empty for a caller in no run (waits.WorkOf). A read of the runs that
+// fails is an error.
+func Dispatched(l *ledger.Ledger, row *ledger.Record, own string) (Dispatch, error) {
+	work, err := waits.WorkOf(l, row.ID, own)
 	if err != nil {
 		return Dispatch{}, err
 	}

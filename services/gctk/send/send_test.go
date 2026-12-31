@@ -507,3 +507,26 @@ func TestSendWaitsForNoOtherCallOnTheBead(t *testing.T) {
 	}
 	w.untouched("a locked send")
 }
+
+// A formula that hands its own subject on from a step of its run names that
+// run, which is none of the subject's earlier dispatch: the send reads past it
+// and arms the hand-off while the subject waits. A send that does not name the
+// run reads it as a send made already.
+func TestSendReadsPastTheCallersOwnRun(t *testing.T) {
+	w := newWorld(t)
+	w.waiting(nil)
+	w.liveRun("tk-b", "tk-conv", "mol-design-convoy", nil)
+	_, err := w.send(send.Request{To: refinery})
+	if !send.Refused(err) || !strings.Contains(err.Error(), "sent already (live run tk-conv)") {
+		t.Fatalf("a send that names no run: %v; want the live run read as a send made already", err)
+	}
+	w.untouched("a send that names no run")
+
+	out, err := w.send(send.Request{To: refinery, Run: "tk-conv"})
+	if err != nil || !strings.HasPrefix(out.How, "tk-b waits, so the arm sets it to be handed over: armed tk-b to be handed to "+refinery) {
+		t.Fatalf("a send from the run's own step: %+v, %v; want the hand-off armed", out, err)
+	}
+	if got := w.meta("tk-b", "gc.dispatch_when_ready"); got != refinery {
+		t.Errorf("armed for %q, want the refinery", got)
+	}
+}

@@ -56,6 +56,10 @@ which no deferred-dispatch pass reads. A refused send writes nothing.
 --reason is asked for whatever holds the bead, since the caller cannot tell
 beforehand whether the send arms it, and an arm records it.
 
+--run names the root of the run the caller is part of, such as a formula's step
+that hands the run's own subject on. That run is none of the bead's earlier
+dispatch, so the send reads past it.
+
 It holds the bead's acceptance lock and its dispatch lock from its first read to
 its last write, so no placement, Accept, first reaction's exit, arm, disarm or
 start sends the bead beside it.
@@ -72,14 +76,14 @@ func newBeadSendCmd(stdout, stderr io.Writer) *cobra.Command {
 	var db string
 	var req send.Request
 	cmd := &cobra.Command{
-		Use:   "send <bead> --to <rig>/<pool> | <agent> [--on <formula>] [--merge <strategy>] [--var <key>=<value>]... --reason <text> [--db <path>]",
+		Use:   "send <bead> --to <rig>/<pool> | <agent> [--on <formula>] [--merge <strategy>] [--var <key>=<value>]... [--run <root>] --reason <text> [--db <path>]",
 		Short: "send a bead to a pool on a formula, or to a named agent, whatever holds it",
 		Long:  beadSendLong,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			const prog = "gctk bead send"
 			req.Bead = strings.TrimSpace(args[0])
-			req.To, req.Formula, req.Merge = strings.TrimSpace(req.To), strings.TrimSpace(req.Formula), strings.TrimSpace(req.Merge)
+			req.To, req.Formula, req.Merge, req.Run = strings.TrimSpace(req.To), strings.TrimSpace(req.Formula), strings.TrimSpace(req.Merge), strings.TrimSpace(req.Run)
 			if err := send.Validate(req); err != nil {
 				fmt.Fprintf(stderr, "%s: %v\n", prog, err)
 				return exit(2)
@@ -124,6 +128,7 @@ func newBeadSendCmd(stdout, stderr io.Writer) *cobra.Command {
 	f.StringVar(&req.Merge, "merge", "", "the merge strategy gc sling passes on, such as mr for a stage's PR into its integration branch")
 	f.StringArrayVar(&req.Vars, "var", nil, "a formula variable gc sling passes on, as <key>=<value>, repeatable")
 	f.StringVar(&req.Reason, "reason", "", "why the bead is sent, which an arm records")
+	f.StringVar(&req.Run, "run", "", "the root of the run the caller is part of, the root_bead_id its step's claim returned, which is none of the bead's earlier dispatch")
 	f.StringVar(&db, "db", "", "the store, a store's .beads directory")
 	return cmd
 }

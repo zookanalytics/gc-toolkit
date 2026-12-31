@@ -938,9 +938,9 @@ DISPATCH="$REPO/template-fragments/watch-dispatched-work.template.md"
 WATCH_CALL='"$(gc <binding> scripts-dir)/gc-bd-watch.sh"'
 KEEPER_RENDER="$REPO/generated/seed-audit/agents/keeper.render.md"
 MECHANIK_RENDER="$REPO/generated/seed-audit/agents/mechanik.render.md"
-HANDOFF='"$GCTK" bead arm <bead> --target <qualified-name> --hand-off'
-have "the dispatch fragment gives the work skill's hand-off to a named agent" "$HANDOFF" "$DISPATCH"
-have "…the hand-off the work skill gives" "$HANDOFF" "$WORK_SKILL"
+SEND='GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead send <bead> --to <rig>/<pool> --on <formula> --reason "<why it goes there>"'
+have "the dispatch fragment gives the work skill's send to a pool or a named agent" "$SEND" "$DISPATCH"
+have "…the send the work skill gives" "$SEND" "$WORK_SKILL"
 have "…and runs its watch through the pack command" "command: '$WATCH_CALL <bead>'" "$DISPATCH"
 # named_only_via <render> <script> [<binding>] — prose names a script by its bare
 # name in backticks. Every other mention is a call, and goes through the pack
