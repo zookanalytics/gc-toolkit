@@ -116,16 +116,17 @@ reload is Gas City's.
 ### The run a merged town change needs
 
 Searched for: a Gas City or bd primitive that asks a person to act once a
-change has merged. Of bd's gate kinds, the human gate is the one that asks a
+merged change is live. Of bd's gate kinds, the human gate is the one that asks a
 person, and it asks from the moment it is filed. The others resolve by
 themselves and ask no one: `timer`, `gh:run`, `gh:pr` and `bead` (the help of
 `bd gate` in `cmd/bd/gate.go`, `steveyegge/beads` v1.5.1, the version upstream
 b463ed37e5 requires). A `gh:pr` gate can wait for a PR's merge, but no person is
 asked when it resolves. A human gate filed on the town bead before its PR merges
 would hold that PR, since the pack's review admission and its merge each wait
-on the bead's own human gates. So the town bead records the run its change
-needs, and the landing order files the human gate from that record once the PR
-has merged.
+on the bead's own human gates, and none of the gate kinds waits for the live
+city root to hold a commit. So the town bead records the run its change needs,
+and the landing order files the human gate from that record once the live city
+root holds the PR's merge.
 
 ## The route reminder's reach for mail
 

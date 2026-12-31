@@ -72,8 +72,9 @@ one PR you review.
    it is when the merged config would not load. From there the city reads each
    file as it does now. A change that takes effect only once something runs,
    such as a setup step's re-run or a rebuild of `gc`, says so in its PR, and
-   once the PR merges, a gate on its bead asks you to run it, with its exact
-   command. Other course:
+   once the live city root holds the merge, a gate on its bead asks you to run
+   it, with its exact command, so what you run is the merged change. Other
+   course:
    the mechanik is handed that run as a host command its bead states, and runs
    it on its own. That asks nothing of you, but it is a mechanik turn with
    nobody there for each such merge, about two a week by the record, where
@@ -192,11 +193,12 @@ one that would keep those out of review.
    and the landing order starts the review run on it.
 4. The operator reviews the PR and approves it.
 5. The town refinery merges it, and the bead closes. A bead whose change needs
-   a run stays open, and the landing order files the run's gate on it.
+   a run stays open.
 6. On its next pass the checkout reconcile fast-forwards the live city root to
    the merge, once the merged config loads, and Gas City reloads the config the
-   move changed. A change that needs a run goes live when the operator answers
-   its gate, and its bead closes then.
+   move changed. Once the root holds the merge, the landing order files the
+   gate for a change's run on its bead. The change goes live when the operator
+   answers it, and the bead closes then.
 
 ## 3. The pool
 
@@ -400,11 +402,14 @@ run, the worker records the run's exact command on its bead when it submits,
 and files no gate. A human gate on the bead before its PR merges would hold that
 PR, because the review run's admission and the landing order's merge each wait
 on the bead's own human gates (`heldBy` in `services/gctk/pr/admit.go`,
-`OwnWaits` in `services/gctk/pr/pr.go`). So the bead stays open past its merge,
-the landing order files the run's gate on it then, with that command, and the
-bead closes once the operator answers the gate. The gate is what notices a
-merged change that is not live yet, and it stays open on the board until the
-operator answers it (call 4).
+`OwnWaits` in `services/gctk/pr/pr.go`). So the bead stays open past its merge.
+The landing order files the run's gate on it, with that command, only once the
+live city root, the checkout the order runs in, holds the merge commit, and the
+bead closes once the operator answers the gate. So the command a gate gives
+runs the merged change. While the reconcile has not yet moved the root, or
+holds it, the bead stays open with no gate, and a held root's own bead says
+why. The open bead is what notices a merged change that is not live yet, and
+its gate stays open on the board until the operator answers it (call 4).
 
 ## 6. The mechanik's share and the city's turns
 
@@ -628,7 +633,7 @@ its smallest form that runs, proved by its tests or by a scratch city.
 |---|---|---|---|
 | 1. A city-store bead resolves to the city root | the rule of section 4 in gctk, moved whole as section 4 says: each caller of `rig-root.sh`, and `work-submit.sh`'s landing agent, moved onto it, and `rig-root.sh` deleted; and a record of what Gas City sets for a city-scoped session and a city-scoped order (`GC_RIG`, `GC_RIG_ROOT`, `GC_CITY_PATH`, the working directory, and the store a bare `bd` reaches from a town tree) | tests that resolve a rig-store bead and a city-store bead, each caller's own tests passing on the moved question, and the record on the unit's bead | |
 | 2. The town pool builds a town change in its own tree | the city-scoped agent, its prompt fragment with the gates of section 3 and the run rule of section 5, the worker's tree and hand-off for a town bead, and the gh guard's owned set, moved into gctk whole, for the town pool and the town refinery | a scratch city in which a city-store bead slung to the pool ends with a branch on a test origin and the bead handed to the town refinery, and a bead write from a town tree that reaches the city store | 1 |
-| 3. The town refinery lands an approved town PR | the city-scoped refinery, the city-scoped PR watch, its poll and its net, and the landing order, the review run's town case with its lanes on the town pool, the gate for the run a town bead records, filed once its PR merges, with the bead's close once that gate is answered, and the gate's read of a landing's check commands, moved into gctk whole, which gives a town landing the config-load check | tests in which an approved town PR merges and its bead closes, a town PR whose bead records a run is admitted and merges with no gate in its way and gets the run's gate once it has merged, an edit to a town PR's post that moves none of the poll's signs reaches the PR's saved read through the city's net, and a PR whose merged config does not load is held at the gate | 1, 2 |
+| 3. The town refinery lands an approved town PR | the city-scoped refinery, the city-scoped PR watch, its poll and its net, and the landing order, the review run's town case with its lanes on the town pool, the gate for the run a town bead records, filed once the live city root holds its merge, with the bead's close once that gate is answered, and the gate's read of a landing's check commands, moved into gctk whole, which gives a town landing the config-load check | tests in which an approved town PR merges and its bead closes, a town PR whose bead records a run is admitted and merges with no gate in its way and gets the run's gate only once the live root holds its merge, with none while the root is behind it, an edit to a town PR's post that moves none of the poll's signs reaches the PR's saved read through the city's net, and a PR whose merged config does not load is held at the gate | 1, 2 |
 | 4. Armed city-store work starts | the city-scoped deferred-dispatch pass, and arm and wait verbs that accept a city-store hand-off | tests in which a city-store bead armed behind a blocker is slung once the blocker closes, and an armed hand-off reaches its agent | 1 |
 | 5. The live city root follows the town repo | the checkout reconcile moved into gctk whole, with the city root as one more checkout: fetch, the config-load check, the fast-forward or the hold, and its beads filed in the city store, a held one sent to the town pool. `reconcile-rig-checkouts.sh` is deleted | tests in which a rig's checkout reconciles as it does today, a merged change reaches the root, a merged config that does not load leaves the root and files the held bead in the city store for the town pool, a pass that finds that bead open there updates it and files no second one, and a root with a change of its own is left | 1 |
 | 6. The mechanik keeps its share and leaves the city's turns alone | the mechanik's prompt and wake text of section 6, and section 5's course for a refused push | a scenario in which the mechanik, on a city turn, is handed a town build and a config edit, and makes the edit and sends the build on | |
