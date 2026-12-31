@@ -133,11 +133,11 @@ The direction is the design in
 [`specs/tk-wmwcdlc.4/epics-evaluated-before-review.md`](../specs/tk-wmwcdlc.4/epics-evaluated-before-review.md).
 The review it designs is built: a review starts from an evaluation of the epic
 ([epics.md](epics.md#reviewing-an-epic)), and the ruling the sitting records
-stays the one the gate reads. The rest is not built.
-In it, a scheduled sweep in each rig has a pool agent evaluate each epic whose
-work has all closed, unless a park holds it or a conversation on it is open.
-The evaluation records what landed, how each of the epic's checks reads now and
-one proposed ruling, and changes nothing else.
+stays the one the gate reads. The checklist an evaluation answers is built too,
+in the [`epic-evaluation`](../skills/epic-evaluation/SKILL.md) skill. The rest
+is not built. In it, a scheduled sweep in each rig has a pool agent evaluate
+each epic whose work has all closed, unless a park holds it or a conversation on
+it is open.
 
 Membership (re-homing work that drifted outside its epic) is a separate concern
 with its own deferral, recorded in `specs/tk-isd5sa/design.md`.

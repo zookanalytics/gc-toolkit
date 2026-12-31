@@ -86,6 +86,7 @@ SETTLE="$REPO/skills/converse-settle/SKILL.md"
 CONTINUE="$REPO/skills/converse-continue/SKILL.md"
 ITERATE="$REPO/skills/converse-iterate-document/SKILL.md"
 EPIC_REVIEW="$REPO/skills/converse-epic-review/SKILL.md"
+EPIC_EVAL="$REPO/skills/epic-evaluation/SKILL.md"
 STAY="$REPO/skills/converse-stay/SKILL.md"
 HOLD="$REPO/skills/converse-hold/SKILL.md"
 MECHANIK="$REPO/agents/mechanik/prompt.template.md"
@@ -1955,8 +1956,9 @@ echo "── a review of an epic gates what waits on its ruling, records it, and
 # sends the closes its ruling makes to that skill, none forced, apart from the
 # disposition writer it gives other subjects. The skill holds each landed
 # Delivery's close, and only the work that waits on the ruling, with a human
-# gate, and reads every epic not yet closed for the ground it owns, in a read
-# that lists the epic itself, so an empty one is no answer. It records
+# gate. The evaluation's checklist, whose reads the review makes, reads every
+# epic not yet closed for the ground it owns, in a read that lists the epic
+# itself, so an empty one is no answer. The skill records
 # the review under its dated heading, then the contract the ruling sets and the
 # ruling, with the gates it clears as its evidence, in one write whatever the
 # ruling. It answers the landed Deliveries' gates before any close, and leaves
@@ -1995,12 +1997,14 @@ have "the ruling's evidence is the gates it clears, read off the conversation" \
 have "…and is unset when it clears none" '--unset-metadata epic_ruling_evidence' "$EPIC_REVIEW"
 have "the gates are answered before any close, through the sign-off's writer" \
     'converse-signoff.sh" --conversation "$CONVERSATION" --answer <gate>' "$EPIC_REVIEW"
-have "the boundary read takes every epic not yet closed, whatever its status" \
-    'gc bd list -t epic --status open,in_progress,blocked,deferred,hooked,pinned --limit 0 --json' "$EPIC_REVIEW"
-lacks "…never the open status alone" '-t epic --status open --' "$EPIC_REVIEW" \
+EPIC_EVAL_JOINED="$TMP/epic-eval-squeezed"
+tr -s '[:space:]' ' ' <"$EPIC_EVAL" >"$EPIC_EVAL_JOINED"
+have "the checklist's boundary read takes every epic not yet closed, whatever its status" \
+    'gc bd list -t epic --status open,in_progress,blocked,deferred,hooked,pinned --limit 0 --json' "$EPIC_EVAL"
+lacks "…never the open status alone" '-t epic --status open --' "$EPIC_EVAL" \
     "an epic in progress, blocked or deferred still owns its ground, and a read of the open status leaves it out"
 have "…and a read that does not list the epic under review has not answered" \
-    'The list always includes this epic, so a run without it has not answered' "$EPIC_REVIEW_JOINED"
+    'The list always includes this epic, so a run without it has not answered' "$EPIC_EVAL_JOINED"
 fenced_block "$EPIC_REVIEW" 'epic_ruling=<continue|shift|close>' >"$CH/ruling-write"
 if grep -qF -- '--set-metadata epic_hypothesis=' "$CH/ruling-write" \
     && grep -qF -- '--set-metadata epic_boundaries=' "$CH/ruling-write"; then
@@ -2063,6 +2067,8 @@ have "what sits under a bead is read off its parent-child edges, as bd's close r
     'gc bd dep list <bead> --direction=up -t parent-child --json' "$EPIC_REVIEW"
 lacks "…never off bd's parent filter, which also returns a bead moved out from under it" 'gc bd list --parent' "$EPIC_REVIEW" \
     "a bead whose parent edge was removed still lists under the parent its id names, so a close would wait on work that has left"
+lacks "…in the checklist's reads of the work too" 'gc bd list --parent' "$EPIC_EVAL" \
+    "a bead whose parent edge was removed still lists under the parent its id names, so the evaluation would count work that has left"
 have "…as an epic under the epic, opening with its aim" \
     'gc bd create "Delivery: <what it lands>" -t epic --parent "$EPIC"' "$EPIC_REVIEW"
 have "the next priority uses the steering move" '"$CONV/queue-priority.sh" move "$EPIC" <P0-P4>' "$EPIC_REVIEW"

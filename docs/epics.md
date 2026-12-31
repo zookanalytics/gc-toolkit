@@ -234,7 +234,9 @@ the ruling goes on meanwhile. No status marks an epic as reviewed, so every
 review judges the contract as it reads then. A review starts from an evaluation
 of the epic recorded since the last of its work closed, by an agent that built
 none of it, and puts each of the evaluation's proposals to the operator as the
-evaluator's. With none, the sitting gathers the evidence itself. The
+evaluator's. With none, the sitting gathers the evidence itself, by the
+checklist an evaluation answers, which the
+[`epic-evaluation`](../skills/epic-evaluation/SKILL.md) skill holds. The
 [`converse-epic-review`](../skills/converse-epic-review/SKILL.md) skill is the
 procedure.
 
