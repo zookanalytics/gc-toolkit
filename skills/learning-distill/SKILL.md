@@ -432,9 +432,9 @@ the pattern's follow-ups that its own store holds, and the route's bead is
 never one of them.
 
 - **A fix sent to another rig** is that rig's work, filed in its store or
-  added to the open bead there that carries it. An edge would hold nothing
-  across stores, so the pattern waits on a human gate in its own store that
-  names the bead, as `gc-toolkit.waits` says for a blocker there.
+  added to the open bead there that carries it. The pattern waits on that bead
+  as `gc-toolkit.waits` makes a wait on a bead in another rig, which goes on by
+  itself once that bead closes.
 - **An upstream finding** is not a fix but a report, which the operator sends
   or declines when they choose to look. `gc-toolkit.external-issue` files it
   with no hold, and no bead waits on it. So the pattern takes no edge onto the

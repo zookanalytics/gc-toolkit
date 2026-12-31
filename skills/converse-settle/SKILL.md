@@ -189,9 +189,9 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed --route <rig>/<pool> --reason "<why it waits>"
 ```
 
-When the blocker is in another rig's store, the follow-up waits instead on a
-human gate in its own store. The line the command prints names that gate. A
-person clears the gate once the blocker closes.
+When the blocker is in another rig's store, the same command makes the wait,
+and the follow-up starts by itself once the blocker closes. The line the
+command prints says how it waits.
 
 ## Answer the gates
 

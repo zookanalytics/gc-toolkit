@@ -1154,11 +1154,11 @@ converse-epic-review: closing a bead the ruling closes|$EPIC_REVIEW|finalize-gat
 converse-epic-review: retiring a bead that served only this hypothesis|$EPIC_REVIEW|gc.work_outcome=no-op
 SPECS
 echo "── each example of gctk bead wait hands gctk the pack's scripts, with none exported ──"
-# The wait files a human gate through the pack's human-gate.sh when the bead it
-# waits on is in another rig, and gctk finds that script only where
-# GCTK_SCRIPTS_DIR points. So each example hands it the directory: the waits
-# skill's through gc <binding> scripts-dir, a sitting's as the CONV its entry
-# sets. Each runs as written, its placeholders filled, in a fresh shell that
+# A command the wait prints for its caller to run, such as a stop that ends a
+# run through the pack's run-cancel.sh, names the scripts directory the wait
+# was handed, which gctk finds only where GCTK_SCRIPTS_DIR points. So each
+# example hands it the directory: the waits skill's through gc <binding>
+# scripts-dir, a sitting's as the CONV its entry sets. Each runs as written, its placeholders filled, in a fresh shell that
 # exports no GCTK_SCRIPTS_DIR, under a gctk that records the directory it got.
 cat >"$CH/bin/gctk-scripts" <<'STUB'
 #!/usr/bin/env bash
