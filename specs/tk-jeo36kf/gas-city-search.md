@@ -109,10 +109,15 @@ would report as a live problem here.
   whose newest run was on 2026-12-30). While the entry stands, nothing reports
   that owner going missing afterwards. One missing owner leaves a test-debt row
   whose owner does not resolve, and no work or data is lost.
-- **A scope whose store the check cannot open.** The check reports it as a
-  skipped scope in the same result. `rig:<rig>:beads` (`RigBeadsCheck` in
+- **A scope the check cannot read.** The check reports a scope as skipped, in
+  the same result, when its ledger does not load, its store does not open, or
+  looking an owner up fails for a reason other than the bead being absent
+  (`scanScope`). `rig:<rig>:beads` (`RigBeadsCheck` in
   `internal/doctor/checks.go`) opens each rig's store and pings it, and
-  reports that failure on its own, under a name the entry does not accept.
+  reports a store that does not open or does not answer on its own, under a
+  name the entry does not accept. The other two skips stop the check reading
+  a ledger's owners, which matters only for an owner of the city's own, the
+  case above.
 
 ## The fix at the source
 
