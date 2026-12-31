@@ -1970,6 +1970,24 @@ func TestHandOffInTheCitysOwnStore(t *testing.T) {
 	}
 }
 
+// A hand-off goes only to an agent whose hook reads the bead's store, so on a
+// bead in the city's own store a hand-off to a rig's refinery, whose hook reads
+// its rig's store alone, is refused with nothing written and nothing armed.
+func TestAHandOffInTheCitysOwnStoreRefusesARigsRefinery(t *testing.T) {
+	x := newWorld(t)
+	refinery := "gc-toolkit/gc-toolkit.refinery"
+	x.rt.Roster = append(x.rt.Roster, gascity.Agent{QualifiedName: refinery, Name: "refinery", Dir: "gc-toolkit", Scope: "rig"})
+	x.rt.RigList = append(x.rt.RigList, gascity.Rig{Name: "city", Prefix: "hq", Path: "/city", HQ: true})
+	x.store.Put(fake.Bead{ID: "hq-blocker", Title: "the blocker", Status: "open", IssueType: "task"})
+	x.store.Put(fake.Bead{ID: "hq-new", Title: "new work", Status: "open", IssueType: "task"})
+	x.w.Rig, x.w.DB = "city", "/city/.beads"
+	x.refused(Request{Bead: "hq-new", For: "hq-blocker", Then: HandOff, To: refinery},
+		refinery+"'s hook reads rig gc-toolkit's store alone, and hq-new lives in another store, so a bead handed to it would never be offered to it. No refinery the roster names has a hook that reads hq-new's store")
+	if len(x.arms) != 0 {
+		t.Errorf("arms %+v, want none", x.arms)
+	}
+}
+
 // scoped is an empty store a gc bd command names by the flag the city's store
 // for /rig/.beads takes, the rig's name.
 func scoped() *fake.Store {
