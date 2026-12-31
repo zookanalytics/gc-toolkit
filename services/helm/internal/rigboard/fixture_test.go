@@ -79,7 +79,7 @@ func stubStore(t *testing.T, rows []json.RawMessage) Rig {
 	t.Setenv("HOLDS_STUB", stub)
 	t.Setenv("HOLDS_STORE", store)
 	t.Setenv("GC_NO_API", "1")
-	return Rig{Name: "gc-toolkit", Store: "/fixture/gc-toolkit/.beads"}
+	return Rig{Name: "gc-toolkit", Store: "/fixture/gc-toolkit/.beads", Scope: "--rig=gc-toolkit"}
 }
 
 // TestFixtureBoard builds the document from the fixture through the read

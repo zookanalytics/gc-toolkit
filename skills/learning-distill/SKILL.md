@@ -587,7 +587,7 @@ the recurrence bar:
 - the retirement pass files a follow-up for its adopted rule.
 
 The reopen's reason names the observation that reopened the pattern, the store
-it was read from (its `obs_rig_path`, or its `obs_rig` when it has no path) and
+it was read from (its `obs_store`, the gc bd flag that names that store) and
 its `obs.provenance`, or the due memory note by its `memory_ref`. The pattern's
 notes are the record a later run reads, so put the same words there, with the
 reason the pattern closed on before:
@@ -614,11 +614,11 @@ landing, close the lesson again with the reason its reopen's note says it
 closed on before. Then clear the stamp of the observation that note names,
 which returns the observation to the pending set, and the next run judges it
 apart: it joins another pattern or none, never this lesson. Open the
-observation's store by its path, or with `--rig <its obs_rig>` when the note
-names no path. A memory note carries no stamp to clear.
+observation's store with the flag that note names for it, its `obs_store`. A
+memory note carries no stamp to clear.
 
 ```bash
-gc bd -C "<its store's path>" update "<the observation>" --unset-metadata obs.distilled
+gc bd "<the store flag the note names>" update "<the observation>" --unset-metadata obs.distilled
 ```
 
 ## Memory notes

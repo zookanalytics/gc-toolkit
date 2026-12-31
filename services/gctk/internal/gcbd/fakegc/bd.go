@@ -11,31 +11,25 @@ import (
 )
 
 func (c *Call) bd(s, d string, args []string) (err error) {
-	db, args := takeDB(args)
-	rigName := ""
-	for {
-		switch {
-		case first(args) == "--actor" && len(args) >= 2:
-			c.Env = withEnv(c.Env, "BEADS_ACTOR="+args[1])
-			args = args[2:]
-			continue
-		case first(args) == "--rig" && len(args) >= 2:
-			rigName = args[1]
-			args = args[2:]
-			continue
-		case strings.HasPrefix(first(args), "--rig="):
-			rigName = strings.TrimPrefix(first(args), "--rig=")
-			args = args[1:]
-			continue
+	var db, city, rigName string
+	if c.Name == "bd" {
+		db, args = takeDB(args)
+	} else {
+		city, rigName, args = takeScope(args)
+		if msg, refused := storeFlagRefusal(args); refused {
+			return c.fail(1, msg)
 		}
-		break
+	}
+	for first(args) == "--actor" && len(args) >= 2 {
+		c.Env = withEnv(c.Env, "BEADS_ACTOR="+args[1])
+		args = args[2:]
 	}
 	verb, args := shift(args)
 	if verb == "where" {
-		return c.where(c.defaultStore(s, d), db, rigName, firstID(args))
+		return c.where(c.defaultStore(s, d), db, city, rigName, firstID(args))
 	}
 	unrouted := c.Env
-	st := c.route(c.defaultStore(s, d), db, rigName, subject(verb, args))
+	st := c.route(c.defaultStore(s, d), db, city, rigName, subject(verb, args))
 	c.use(st)
 	s, d = st.beads, st.deps
 	defer func() {

@@ -192,7 +192,8 @@ POURED="{{rig_list}}"
 if [ -n "$POURED" ]; then
   printf '%s' "$POURED" | tr ' ' '\\n' | grep -v '^$' > "$RIGSET"
 else
-  gc rig list --json 2>/dev/null | jq -r '.rigs[] | select((.name // "") != "") | [.name, (.path // "")] | @tsv' 2>/dev/null > "$RIGSET"
+  gc rig list --json 2>/dev/null | jq -r '.rigs[] | select((.name // "") != "")
+    | [.name, (if .hq == true and (.path // "") != "" then "--city=" + .path else "--rig=" + .name end)] | @tsv' 2>/dev/null > "$RIGSET"
 fi
 if [ ! -s "$RIGSET" ]; then
   DISTILL_RUN=aborted
@@ -205,31 +206,29 @@ fi
 # and says which it cannot read. An empty $PENDING merges as no notes.
 PENDING=$(mktemp "${TMPDIR:-/tmp}/gctk-feedback-distiller.XXXXXX"); "${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" memory due --limit {{memory_notes_per_run}} > "$PENDING"
 # `while read < file`, never `for R in $RIGS` (zsh does not word-split).
-# Open a store by PATH when known (`gc bd -C <path>` — also reaches HQ),
-# by NAME only for poured names.
+# Name each store as gc bd takes it: the city's own, whose row carries hq, by
+# its folder, since gc bd's --rig takes no name for it, and every other rig,
+# and each poured name, by its name.
 TAB=$(printf '\\t')
-while IFS="$TAB" read -r R RPATH; do
+while IFS="$TAB" read -r R STORE; do
   [ -n "$R" ] || continue
+  [ -n "$STORE" ] || STORE="--rig=$R"
   [ -n "$RAW" ] && rm -f "$RAW"
   RAW=$(mktemp "${TMPDIR:-/tmp}/gctk-feedback-distiller.XXXXXX")
-  if [ -n "$RPATH" ]; then
-    gc bd -C "$RPATH" list -l observation --status=closed --json --limit=0 > "$RAW" 2>/dev/null
-  else
-    gc bd --rig "$R" list -l observation --status=closed --json --limit=0 > "$RAW" 2>/dev/null
-  fi
+  gc bd "$STORE" list -l observation --status=closed --json --limit=0 > "$RAW" 2>/dev/null
   if ! jq -e 'type=="array"' "$RAW" >/dev/null 2>&1; then
     DISTILL_RUN=aborted
     echo "FAIL-SAFE: observation listing for store $R unreadable — DISTILL_RUN=aborted, nothing judged, nothing filed"
     "${SC:?claim-close.sh not found in the pack}" --step mol-feedback-distiller.load-and-gate --outcome fail
     exit 0
   fi
-  # obs_rig_path rides along so file-and-dispatch's stamping reopens the SAME
+  # obs_store rides along so file-and-dispatch's stamping reopens the SAME
   # store. One call filters and merges, so an entry jq cannot read fails the
   # write instead of dropping the store's observations.
-  if ! jq --slurpfile set "$PENDING" --arg rig "$R" --arg rigpath "$RPATH" '($set | add // []) + [.[]
+  if ! jq --slurpfile set "$PENDING" --arg rig "$R" --arg store "$STORE" '($set | add // []) + [.[]
       | select((.metadata.task_kind // "") == "observation")
       | select((.metadata["obs.distilled"] // "") == "")
-      | . + {obs_rig: $rig, obs_rig_path: $rigpath}]' "$RAW" > "$PENDING.next" ||
+      | . + {obs_rig: $rig, obs_store: $store}]' "$RAW" > "$PENDING.next" ||
      ! mv "$PENDING.next" "$PENDING"; then
     DISTILL_RUN=aborted
     echo "FAIL-SAFE: the observations of store $R did not reach the pending set — DISTILL_RUN=aborted, nothing judged, nothing filed"
@@ -309,7 +308,7 @@ rig set):
 
 **Exit criteria:** disposition decided and echoed as `$DISTILL_RUN`; on
 `open`, `$PENDING` holds every undistilled observation across every store
-(HQ included), each tagged obs_rig/obs_rig_path, and the due memory notes
+(HQ included), each tagged obs_rig/obs_store, and the due memory notes
 this run judges; on `gated`, `$PENDING` is empty; new vetoes recorded. Bead
 closed on every path; session NOT drained.
 """
@@ -605,13 +604,10 @@ Judged is the criterion, not seen: every observation judged into a pattern
 this run — promoted, held, NOOPed, contested, discarded — is stamped so it
 never re-counts toward the D7 gate; on a gated run the map is empty and
 NOTHING is stamped. Reopen
-the store each observation was read from, by the same rule load-and-gate used:
+the store each observation was read from, by the flag load-and-gate tagged it
+with, its `obs_store`:
 ```bash
-if [ -n "$OBS_RIG_PATH" ]; then
-  gc bd -C "$OBS_RIG_PATH" update "$OBS_ID" --set-metadata "obs.distilled=$PATTERN"
-else
-  gc bd --rig "$OBS_RIG" update "$OBS_ID" --set-metadata "obs.distilled=$PATTERN"
-fi
+gc bd "$OBS_STORE" update "$OBS_ID" --set-metadata "obs.distilled=$PATTERN"
 ```
 
 ## 2b. Apply each memory note's decision (none on a gated run)

@@ -44,8 +44,10 @@ export RIG_PATH="$TMP/rig"
 # carrying the metadata the stub's store holds: one file per key under $META.
 # `bd update --set-metadata k=v` writes those files, unless $REFUSE_WRITES makes
 # the update refuse with exit 1. Every update is logged, one argv element per
-# line between markers, to $CALLS.
+# line between markers, to $CALLS. A bd call that names a store by path is
+# refused as gc refuses it (gc-bd.stub.sh).
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/gc" <<'GC'
+[ "${1:-}" = bd ] && { "$STUB_GC_BD" refuse "${@:2}" || exit 1; }
 case "${1:-} ${2:-}" in
   "rig list")
     jq -n --arg p "$RIG_PATH" '{rigs:[{name:"gc-toolkit", path:$p, prefix:"tk"}]}' ;;
@@ -82,7 +84,7 @@ GC
 chmod +x "$TMP/bin/gc"
 
 export PATH="$TMP/bin:$PATH"
-export CALLS="$TMP/calls" META="$TMP/meta"
+export CALLS="$TMP/calls" META="$TMP/meta" STUB_GC_BD="${SCRIPT%/*}/gc-bd.stub.sh"
 # A recorder standing in for pr-sitting-comment.sh.
 cat > "$TMP/rec-psc" <<'REC'
 #!/usr/bin/env bash
@@ -120,7 +122,7 @@ case "$(stored gc.handback_at)" in
   *) bad "(RECORD) gc.handback_at is a UTC timestamp (got '$(stored gc.handback_at)')" ;;
 esac
 eq "$(printf '%s\n' "$CALLED" | grep -c '^<<update$')" "1" "(RECORD) one write lands it"
-has "$CALLED" "$(printf -- '--db\n%s/rig/.beads' "$TMP")" "(RECORD) the write is pinned at the conversation's rig store"
+has "$CALLED" "$(printf -- 'tk-conv\n--rig=gc-toolkit\n')" "(RECORD) the write is pinned at the conversation's rig store, by the rig's name"
 has "$OUT" "recorded on tk-conv" "(RECORD) the verb says where it recorded"
 
 echo "── a later hand-back replaces the earlier one ──"

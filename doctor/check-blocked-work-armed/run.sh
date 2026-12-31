@@ -205,7 +205,7 @@ budget_init
 # <<< doctor-budget
 detail() { local v; for v in "$@"; do printf '  - %s\n' "$v"; done; }
 # The reader run-lib.sh reads the store of the rig being scanned through.
-rig_bd() { run_bounded gc bd "$@" --db "$rig_path/.beads"; }
+rig_bd() { run_bounded gc bd "$@" "$scope"; }
 # >>> control-char-scrub
 # A raw C0 byte inside a JSON string aborts jq on the whole payload, so every
 # C0 byte (U+0000-U+001F) is scrubbed before jq, LF included. DEL and bytes
@@ -218,8 +218,12 @@ scrub() { tr -d '\000-\037'; }
 # does not, so one capture holds whichever came back.
 RIG_MAP="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/assets/scripts/rig-map.sh"
 rigs_raw=$(run_bounded "$RIG_MAP" 2>&1); rigs_rc=$?
+# Each row ends with the flag a gc bd call names its store by: gc bd takes a
+# rig's store by the rig's name and the city's own by the city's folder, never
+# by path.
 scopes=$(printf '%s' "$rigs_raw" | jq -r '.rigs[]? | select((.path // "") != "")
-    | [((.name // "") | gsub("[[:cntrl:]]"; " ")), .path, ((.suspended // false) | tostring)] | join("")' 2>/dev/null)
+    | [((.name // "") | gsub("[[:cntrl:]]"; " ")), .path, ((.suspended // false) | tostring),
+       (if .hq == true then "--city=" + .path else "--rig=" + ((.name // "") | gsub("[[:cntrl:]]"; " ")) end)] | join("")' 2>/dev/null)
 if [ "$rigs_rc" -ne 0 ] || [ -z "$scopes" ]; then
     echo "cannot determine whether blocked work carries a dispatch path"
     detail "\`gc rig list --json\` failed (rc=$rigs_rc) or listed no rig paths; there is no set of bead stores to scan."
@@ -227,10 +231,10 @@ if [ "$rigs_rc" -ne 0 ] || [ -z "$scopes" ]; then
     exit 1
 fi
 
-while IFS=$'\037' read -r rig_name rig_path suspended; do
+while IFS=$'\037' read -r rig_name rig_path suspended scope; do
     [ -n "$rig_path" ] || continue
     label="${rig_name:-<city>}"
-    # A suspended rig's store is cold; `gc bd blocked --db` on it would auto-start
+    # A suspended rig's store is cold; `gc bd blocked` on it would auto-start
     # an orphan Dolt server just to answer, so it is skipped the way the sibling
     # store checks skip it (doctor/check-state-space).
     if [ "$suspended" = "true" ]; then
@@ -242,7 +246,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
     # Every listing here is scrubbed before jq first reads it, its type check
     # included: one raw control byte in a title would otherwise fail the whole
     # listing, and the store or the candidates it vouches for would go unjudged.
-    raw=$(run_bounded gc bd blocked --db "$rig_path/.beads" --json 2>/dev/null); rc=$?
+    raw=$(run_bounded gc bd blocked "$scope" --json 2>/dev/null); rc=$?
     raw=$(printf '%s' "$raw" | scrub)
     if [ "$rc" -ne 0 ] || [ -z "$raw" ]; then
         # An empty array is a real answer (no blocked beads); a non-zero probe
@@ -323,7 +327,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
     # both as holding. Left unconfirmed ($gates_ok=0) when the listing fails,
     # so a candidate is warned rather than flagged.
     deciding=" "; asking=" "; gates_ok=1
-    gates=$(run_bounded gc bd list --db "$rig_path/.beads" --type gate --include-gates \
+    gates=$(run_bounded gc bd list "$scope" --type gate --include-gates \
         --status open,in_progress,blocked,deferred,hooked,pinned --json --limit 0 2>/dev/null); gates_rc=$?
     gates=$(printf '%s' "$gates" | scrub)
     if [ "$gates_rc" -eq 0 ] && printf '%s' "$gates" | jq -e 'type == "array"' >/dev/null 2>&1 \

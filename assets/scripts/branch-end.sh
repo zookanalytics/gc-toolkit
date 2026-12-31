@@ -98,12 +98,15 @@ git check-ref-format "refs/heads/$BRANCH" 2>/dev/null \
   || { echo "$PROG: '$BRANCH' is not a branch name" >&2; exit 2; }
 
 # --- the rig: its checkout carries the origin, its store is the ledger -------
-RIG_PATH=$("$HERE/rig-map.sh" \
-  | jq -r --arg n "$RIG" '[.rigs[]? | select(.name == $n) | .path // empty][0] // empty' 2>/dev/null)
+RIG_ROW=$("$HERE/rig-map.sh" \
+  | jq -c --arg n "$RIG" '[.rigs[]? | select(.name == $n and (.path // "") != "")][0] // empty' 2>/dev/null)
+RIG_PATH=$(printf '%s' "$RIG_ROW" | jq -r '.path // empty' 2>/dev/null)
 [ -n "$RIG_PATH" ] || not_ended "rig '$RIG' does not resolve through gc rig list"
 git -C "$RIG_PATH" rev-parse --git-dir >/dev/null 2>&1 \
   || not_ended "$RIG_PATH is not a git checkout"
-STORE="$RIG_PATH/.beads"
+# gc bd names the rig's store by the rig's name, or the city's own by the
+# city's folder, whose name gc bd's --rig does not take.
+SCOPE=$(printf '%s' "$RIG_ROW" | jq -r 'if .hq == true then "--city=" + .path else "--rig=" + .name end' 2>/dev/null)
 
 # --- protected names ---------------------------------------------------------
 DEFAULT=$(git -C "$RIG_PATH" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || true)
@@ -135,7 +138,7 @@ SHORT="${TIP:0:12}"
 # --- the ledger: does a live owner name the branch? (fail-closed) ------------
 # Live is the status contract's: every status outside the `done` category, so a
 # status the store gains protects a branch without a change here.
-LIVE_STATUSES=$(gc bd --db "$STORE" statuses --json </dev/null 2>/dev/null | scrub \
+LIVE_STATUSES=$(gc bd "$SCOPE" statuses --json </dev/null 2>/dev/null | scrub \
   | jq -r '[.. | objects | select(has("name") and has("category"))
            | select(.category != "done") | .name] | unique | join(",")' 2>/dev/null)
 [ -n "$LIVE_STATUSES" ] \
@@ -145,7 +148,7 @@ LIVE_STATUSES=$(gc bd --db "$STORE" statuses --json </dev/null 2>/dev/null | scr
 # match below still decides; the store's comparison only narrows what is read.
 LIVE_ROWS='[]'
 for FIELD in branch target; do
-  ROWS=$(gc bd --db "$STORE" list --status "$LIVE_STATUSES" --metadata-field "$FIELD=$BRANCH" --limit=0 --json </dev/null 2>/dev/null) \
+  ROWS=$(gc bd "$SCOPE" list --status "$LIVE_STATUSES" --metadata-field "$FIELD=$BRANCH" --limit=0 --json </dev/null 2>/dev/null) \
     || not_ended "the live beads of rig $RIG naming it in metadata.$FIELD did not read, so a live owner cannot be ruled out"
   ROWS=$(printf '%s' "$ROWS" | scrub)
   # A listing is read only once it parses as exactly one array: an error object,

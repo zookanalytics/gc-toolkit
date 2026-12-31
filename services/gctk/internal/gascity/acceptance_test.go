@@ -16,8 +16,9 @@ import (
 // The runtime adapter's city acceptance test pours the pack's review run with
 // the gc the city runs, in a scratch city that imports this checkout's pack,
 // and claims its first step as gc hook --claim does, and pours each formula
-// whose steps carry a mark gctk reads a run by. It runs only when
-// GCTK_CITY_ACCEPTANCE=1 asks for it:
+// whose steps carry a mark gctk reads a run by. The scratch city is
+// single-store, the layout the city runs, so the test does not check a split
+// city. It runs only when GCTK_CITY_ACCEPTANCE=1 asks for it:
 //
 //	GCTK_CITY_ACCEPTANCE=1 go test ./internal/gascity -run TestCityAcceptance -v
 
@@ -59,8 +60,8 @@ func TestCityAcceptance(t *testing.T) {
 	t.Setenv("GC_HOME", filepath.Join(dir, "home"))
 	t.Setenv("GC_NO_API", "1")
 	city := filepath.Join(dir, "city")
-	gc(t, dir, "init", "--template", "minimal", "--default-provider", "claude", "--skip-provider-readiness",
-		"--no-start", "--name", "ca", "--prefix", "ca", city)
+	gc(t, dir, "init", "--template", "minimal", "--storage", "single", "--default-provider", "claude",
+		"--skip-provider-readiness", "--no-start", "--name", "ca", "--prefix", "ca", city)
 	appendTo(t, filepath.Join(city, "pack.toml"), "\n[imports.gc-toolkit]\nsource = \""+pack+"\"\n")
 	appendTo(t, filepath.Join(city, "city.toml"), "\n[providers.codex]\nbase = \"builtin:codex\"\n\n"+
 		"[providers.gemini]\nbase = \"builtin:gemini\"\n\n[daemon]\nformula_v2 = true\n")
