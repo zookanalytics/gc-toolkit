@@ -49,10 +49,10 @@ type world struct {
 	log  []string
 	said []string
 
-	// Each fails its act when set: the takeaway, a gate's filing, a sling, a
-	// nudge and an arm.
-	takeawayFails, gateFails, slingFails, nudgeFails bool
-	armErr                                           error
+	// Each fails its act when set: the takeaway, a gate's filing, a sling and
+	// an arm.
+	takeawayFails, gateFails, slingFails bool
+	armErr                               error
 	// slingCode is the exit a sling answers, 3 being a live run of the
 	// formula.
 	slingCode int
@@ -121,9 +121,6 @@ func newWorld(t *testing.T) *world {
 	}
 	w.rt.OnNudge = func(n rtfake.Nudge) gascity.Result {
 		w.add("NUDGE " + n.Session + " " + n.Message)
-		if w.nudgeFails {
-			return gascity.Result{Code: 1, Output: "gc session nudge: fake refusal"}
-		}
 		return gascity.Result{}
 	}
 	w.r = &Reactions{

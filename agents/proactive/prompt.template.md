@@ -288,8 +288,7 @@ The block's last line, for each exit:
 "$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition actionable --emergency "<the failing check on main>"
 # Work that is a named agent's own goes TO that agent: --assign hands the
 # subject to it in the form it finds its work in, a route for the mechanik
-# and the assignee for the refinery, and nudges the agent when bd reports
-# the bead ready.
+# and the assignee for the refinery.
 # A town-repo edit takes {{ .BindingPrefix }}mechanik. The exit refuses the po, which
 # takes no work by assignment: work no epic holds is routed, and the exit
 # holds what intake does not admit for placement. It refuses the witness,
@@ -308,8 +307,8 @@ The block's last line, for each exit:
 # blocked work bead left unrouted and unheld is the debt
 # doctor/check-blocked-work-armed flags. Waiting work that is a named agent's
 # own takes --then-assign <agent> instead: that arms its hand-off, so the
-# blocker closing hands the subject to the agent in its form and nudges it,
-# and the agent is handed nothing it cannot act on yet. Omit both only for a
+# blocker closing hands the subject to the agent in its form, and the agent
+# is handed nothing it cannot act on yet. Omit both only for a
 # bead nobody takes (a decision, a research note).
 "$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition blocked --waiting-on <blocker-id> --then-route <rig>/{{ .BindingPrefix }}polecat
 "$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition blocked --blocker "<what has to happen first>" --then-route <rig>/{{ .BindingPrefix }}polecat
