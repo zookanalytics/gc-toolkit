@@ -802,7 +802,8 @@ no warrant.
 
 ## Deferred dispatch residual
 
-- **Covers.** `orders/deferred-dispatch.toml`, `services/gctk/arm`, whose
+- **Covers.** `orders/deferred-dispatch.toml`,
+  `orders/deferred-dispatch-city-store.toml`, `services/gctk/arm`, whose
   verbs `gctk bead arm`, `gctk bead disarm` and `gctk bead start-armed` every
   caller of the arm runs, which holds the dispatch lock those verbs take on each
   armed bead and the title token `arm:<bead>@<armed at>` its start pours under,
@@ -851,7 +852,7 @@ no warrant.
     `nudge-on-route` and `cascade-nudge-on-blocker-close` nudge an agent of a
     bead handed to it already, and hand nothing over. The search is
     [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306, with
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main 3c70df05740c, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,

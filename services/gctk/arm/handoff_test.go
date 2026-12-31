@@ -1,7 +1,6 @@
 package arm_test
 
 import (
-	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -270,38 +269,29 @@ func TestHandOverThatDoesNotLandArmsNothing(t *testing.T) {
 	}
 }
 
-// No deferred-dispatch pass reads the city's own store, so no hand-off is armed
-// there: a bead something holds is refused with nothing written, an armed
-// hand-off is refused, and a bead nothing holds is handed over at once. A rig's
-// bead is armed as ever, and an unread rig list arms nothing.
+// The city's own store has a deferred-dispatch pass of its own
+// (orders/deferred-dispatch-city-store.toml), so a hand-off on a bead there is
+// armed as on a rig's: a bead something holds is armed, by a hand-over and by
+// an arm, and a bead nothing holds is handed over at once.
 func TestHandOverInTheCitysOwnStore(t *testing.T) {
 	w := newWorld(t)
 	w.rt.RigList = []gascity.Rig{{Name: "city", Prefix: "hq", Path: "/city", HQ: true}, {Name: "rig", Prefix: "rg", Path: "/rig"}}
 	w.put(fake.Bead{ID: "hq-blk", Title: "the base"})
-	w.put(fake.Bead{ID: "rg-blk", Title: "the base"})
-	w.put(fake.Bead{ID: "hq-held", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "hq-blk", Status: "open", Title: "the base"}}})
-	w.put(fake.Bead{ID: "rg-held", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "rg-blk", Status: "open", Title: "the base"}}})
+	for _, id := range []string{"hq-held", "hq-armed"} {
+		w.put(fake.Bead{ID: id, Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "hq-blk", Status: "open", Title: "the base"}}})
+	}
 	w.put(fake.Bead{ID: "hq-ready"})
 	w.store.MakeReady("hq-ready")
-	_, err := w.arms.HandOver(arm.Request{ID: "hq-held", Target: mechanik, Reason: "r"})
-	if !arm.Refused(err) || !strings.Contains(err.Error(), "hq-held is in the city's own store, which no deferred-dispatch pass reads") || !strings.Contains(err.Error(), "gc bd --rig <rig> create") {
-		t.Fatalf("a held bead in the city's store: %v; want a refusal that names a rig's store", err)
+	if said, err := w.arms.HandOver(arm.Request{ID: "hq-held", Target: mechanik, Reason: "r"}); err != nil || !strings.HasPrefix(said, "armed hq-held to be handed to "+mechanik) {
+		t.Errorf("a held bead in the city's store: %q, %v; want its hand-off armed", said, err)
 	}
-	if _, err := w.arms.Arm(arm.Request{ID: "hq-ready", Target: mechanik, HandOff: true, Reason: "r"}); !arm.Refused(err) {
-		t.Errorf("a hand-off armed on a bead in the city's store: %v; want a refusal", err)
+	if said, err := w.arms.Arm(arm.Request{ID: "hq-armed", Target: mechanik, HandOff: true, Reason: "r"}); err != nil || !w.armed("hq-armed") {
+		t.Errorf("a hand-off armed on a bead in the city's store: %q, %v; want it armed", said, err)
 	}
-	if len(w.store.Writes()) != 0 || len(w.rt.Slings()) != 0 {
-		t.Fatalf("the refusals wrote %+v and slung %+v", w.store.Writes(), w.rt.Slings())
+	if len(w.rt.Slings()) != 0 {
+		t.Fatalf("the arms slung %+v, want nothing sent while the base is open", w.rt.Slings())
 	}
 	if said, err := w.arms.HandOver(arm.Request{ID: "hq-ready", Target: mechanik, Reason: "r"}); err != nil || !strings.HasPrefix(said, "hq-ready was handed to "+mechanik+" by its route at once") {
 		t.Errorf("a ready bead in the city's store: %q, %v; want it handed over at once", said, err)
-	}
-	if said, err := w.arms.HandOver(arm.Request{ID: "rg-held", Target: mechanik, Reason: "r"}); err != nil || !w.armed("rg-held") {
-		t.Errorf("a held bead in a rig's store: %q, %v; want it armed", said, err)
-	}
-	w.rt.RigsErr = errors.New("gc did not answer")
-	w.put(fake.Bead{ID: "rg-held2", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "rg-blk", Status: "open", Title: "the base"}}})
-	if _, err := w.arms.HandOver(arm.Request{ID: "rg-held2", Target: mechanik, Reason: "r"}); err == nil || !strings.Contains(err.Error(), "nothing was written") || w.armed("rg-held2") {
-		t.Errorf("an unread rig list: %v, armed %v; want an error and no arm", err, w.armed("rg-held2"))
 	}
 }

@@ -7,31 +7,39 @@ import (
 	"time"
 )
 
-// The order that runs the start kills it at its timeout, so the start's
+// Each order that runs the start kills it at its timeout, so the start's
 // deadline sits below that timeout, with room for the last sling it begins to
-// run past its allowance. The order runs this verb in the store its rig names.
+// run past its allowance. Each runs this verb in the store its scope names: the
+// rig's order in the store of each rig that imports it, and the city's order in
+// the city's own store, which no rig's pass reads.
 func TestTheDeadlineSitsBelowTheOrdersTimeout(t *testing.T) {
-	raw, err := os.ReadFile("../../../orders/deferred-dispatch.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	m := regexp.MustCompile(`(?m)^timeout = "([0-9]+s)"$`).FindSubmatch(raw)
-	if m == nil {
-		t.Fatal("orders/deferred-dispatch.toml names no timeout in seconds")
-	}
-	timeout, err := time.ParseDuration(string(m[1]))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if passDeadline+slingAllowance >= timeout {
-		t.Errorf("the start's deadline %s and one sling's allowance %s reach the order's timeout %s", passDeadline, slingAllowance, timeout)
-	}
-	for _, want := range []string{`bead start-armed --db \"$GC_RIG_ROOT/.beads\"`, `GCTK_SCRIPTS_DIR=\"$PACK_DIR/assets/scripts\"`, `scope = "rig"`, `trigger = "cooldown"`} {
-		if !regexp.MustCompile(regexp.QuoteMeta(want)).Match(raw) {
-			t.Errorf("orders/deferred-dispatch.toml does not carry %s", want)
+	for file, store := range map[string]struct{ db, scope string }{
+		"deferred-dispatch.toml":            {`$GC_RIG_ROOT/.beads`, "rig"},
+		"deferred-dispatch-city-store.toml": {`$GC_STORE_ROOT/.beads`, "city"},
+	} {
+		path := "../../../orders/" + file
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
 		}
-	}
-	if regexp.MustCompile(`(?m)^no_work_gate\s*=`).Match(raw) {
-		t.Error("orders/deferred-dispatch.toml opts out of the single-flight gate")
+		m := regexp.MustCompile(`(?m)^timeout = "([0-9]+s)"$`).FindSubmatch(raw)
+		if m == nil {
+			t.Fatalf("%s names no timeout in seconds", path)
+		}
+		timeout, err := time.ParseDuration(string(m[1]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if passDeadline+slingAllowance >= timeout {
+			t.Errorf("%s: the start's deadline %s and one sling's allowance %s reach the order's timeout %s", path, passDeadline, slingAllowance, timeout)
+		}
+		for _, want := range []string{`bead start-armed --db \"` + store.db + `\"`, `GCTK_SCRIPTS_DIR=\"$PACK_DIR/assets/scripts\"`, `scope = "` + store.scope + `"`, `trigger = "cooldown"`} {
+			if !regexp.MustCompile(regexp.QuoteMeta(want)).Match(raw) {
+				t.Errorf("%s does not carry %s", path, want)
+			}
+		}
+		if regexp.MustCompile(`(?m)^no_work_gate\s*=`).Match(raw) {
+			t.Errorf("%s opts out of the single-flight gate", path)
+		}
 	}
 }

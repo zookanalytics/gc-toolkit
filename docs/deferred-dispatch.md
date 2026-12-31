@@ -179,9 +179,7 @@ the bead wait on another as well. A bead nothing holds is handed over at once
 once nothing holds the bead, the start routes it or assigns it in the agent's
 form (`arm.HandOffForm`), and nudges the agent, naming the bead. A bead waiting
 behind its hand-off has no route or assignee, so the blocker's close nudges no
-agent before the start hands it over. No pass reads the city's own store (What
-performs it, below), so a hand-off that would wait there is refused with
-nothing written (`arm.InCityStore`).
+agent before the start hands it over.
 
 A route or an assignee alone gives a running agent no turn. So a writer whose
 bead is ready nudges the agent at the write, naming the bead:
@@ -202,9 +200,11 @@ before it writes anything.
 
 ## What performs it
 
-`orders/deferred-dispatch.toml` is a `cooldown` exec order at `scope = "rig"`,
-so each importing rig's pass reads its own store on its own clock. Each pass
-runs `gctk bead start-armed` on the rig's store (`services/gctk/arm`), which:
+`orders/deferred-dispatch.toml` runs the pass once for each rig that imports
+the pack, each over that rig's store, and
+`orders/deferred-dispatch-city-store.toml` runs it once over the city's own
+store, which no rig's pass reads. Each pass runs `gctk bead start-armed` on its
+store (`services/gctk/arm`), which:
 
 - **retires**, whatever holds the bead, each arm whose dispatch is no longer
   owed (`retireCase` in `services/gctk/arm/start.go`).
@@ -295,6 +295,15 @@ would hold its unstarted parts too. The arm stays. Disarming it ends the retry,
 and disarming and arming it again starts its attempts over. An ask that does
 not reach a person keeps the arm, and the next pass asks again.
 
+An arm whose target cannot read the bead's store fails this way on every pass.
+Gas City refuses to sling a bead to a rig's agent when the bead is not in that
+rig's store, such as a rig's pool for a bead in the city's own store
+(`crossRigRefusal` in its `internal/sling/sling_core.go`). Such an arm can
+still be written: its writer meets Gas City's refusal only when it reads the
+target's default formula from a dry run of the sling, which an arm that names
+its formula with `--on` never does. So it is noticed once its attempts reach
+the cap, when the start asks a person as above.
+
 A record the start cannot read, such as arguments that name no formula alone,
 is reported as malformed, and nothing is slung on it. Such a record, and an
 arm that names no formula for a target the city's config gives no default,
@@ -307,12 +316,11 @@ was owed" reading alike is the same disappearing hold this machinery exists to
 remove. A read of what holds the arms, or of bd's ready set, that fails sends
 nothing and fails the pass, while the retires still run.
 
-A test in `services/gctk/arm` keeps the halves together: it asserts that the
-order ships, is a rig-scoped cooldown that does not opt out of the single-flight
-gate, runs `gctk bead start-armed` on its rig's store, and gives the start's
-deadline room below its timeout. Gas City's `order-firing-current` reports the
-order once it stops firing within its cadence, and a pass that fails an act,
-such as a malformed record or an arm whose formula the start cannot resolve,
+A test in `services/gctk/arm` keeps the halves together
+(`TestTheDeadlineSitsBelowTheOrdersTimeout`). Gas City's
+`order-firing-current` reports an order once it stops firing within its
+cadence, and a pass that fails an act, such as a malformed record or an arm
+whose formula the start cannot resolve,
 exits non-zero, which Gas City's `order-outcome-healthy` reports once three
 passes in a row fail. Nothing reports an order that never registers: ship the
 arm without the cadence and `arm` still succeeds and writes a well-formed
