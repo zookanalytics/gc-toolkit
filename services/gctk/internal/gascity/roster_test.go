@@ -68,6 +68,92 @@ func TestTheRosterReadsEveryAgent(t *testing.T) {
 	}
 }
 
+// An agent's hook reads the store that holds a bead by Gas City's rule: a city
+// agent reads every store, an agent that serves no rig the city's own, and a
+// rig's agent that rig's store alone, the city's own excluded. The bead's
+// prefix names its store, the longest prefix when two begin its id, and a bead
+// no rig's prefix begins is read by city agents alone. Reaching names the agents
+// of one name that read the store, once each. The rows are gc agent list's and
+// gc rig list's as the city printed them, keys left out as gc leaves them out,
+// with the names changed.
+func TestAnAgentReadsTheStoresGasCityGivesIt(t *testing.T) {
+	c, _ := rosterCity(t, map[string]string{
+		"agent-list": `{"agents":[
+			{"qualified_name":"kit.mechanik","name":"mechanik","scope":"city","suspended":false},
+			{"qualified_name":"core.control-dispatcher","name":"control-dispatcher","suspended":false},
+			{"qualified_name":"tool/core.control-dispatcher","name":"control-dispatcher","dir":"tool","suspended":false},
+			{"qualified_name":"tool/kit.refinery","name":"refinery","dir":"tool","scope":"rig","suspended":false},
+			{"qualified_name":"tool/kit.refinery","name":"refinery","dir":"tool","scope":"rig","suspended":false},
+			{"qualified_name":"tool-x/kit.refinery","name":"refinery","dir":"tool-x","scope":"rig","suspended":false},
+			{"qualified_name":"other/kit.refinery","name":"refinery","dir":"other","scope":"rig","suspended":false}]}`,
+		"rig-list": `{"rigs":[
+			{"name":"town","path":"/city","prefix":"hq","hq":true,"suspended":false,"running":true,"beads":"initialized"},
+			{"name":"tool","path":"/city/rigs/tool","prefix":"tk","hq":false,"suspended":false,"running":true,"default_sling_target":"tool/kit.polecat","beads":"initialized"},
+			{"name":"tool-x","path":"/city/rigs/tool-x","prefix":"tk-x","hq":false,"suspended":false,"running":true,"beads":"initialized"},
+			{"name":"other","path":"/city/rigs/other","prefix":"ot","hq":false,"suspended":false,"running":true,"beads":"initialized"}]}`,
+	})
+	roster, err := c.Agents()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rigs, err := c.Rigs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rig, ok := StoreRig(rigs, "tk-x-abc"); !ok || rig.Name != "tool-x" {
+		t.Errorf("StoreRig(tk-x-abc) = %+v, %v; want tool-x, the longer prefix", rig, ok)
+	}
+	if rig, ok := StoreRig(rigs, "zz-abc"); ok {
+		t.Errorf("StoreRig(zz-abc) = %+v; want no rig", rig)
+	}
+	agent := func(name string) Agent {
+		for _, a := range roster {
+			if a.QualifiedName == name {
+				return a
+			}
+		}
+		t.Fatalf("the roster names no %s", name)
+		return Agent{}
+	}
+	for _, tc := range []struct {
+		agent, bead string
+		reads       bool
+	}{
+		{"kit.mechanik", "tk-abc", true},
+		{"kit.mechanik", "hq-abc", true},
+		{"kit.mechanik", "zz-abc", true},
+		{"core.control-dispatcher", "hq-abc", true},
+		{"core.control-dispatcher", "tk-abc", false},
+		{"tool/core.control-dispatcher", "tk-abc", true},
+		{"tool/core.control-dispatcher", "hq-abc", false},
+		{"tool/kit.refinery", "tk-abc", true},
+		{"tool/kit.refinery", "hq-abc", false},
+		{"tool/kit.refinery", "ot-abc", false},
+		{"tool/kit.refinery", "tk-x-abc", false},
+		{"tool-x/kit.refinery", "tk-x-abc", true},
+		{"tool/kit.refinery", "zz-abc", false},
+	} {
+		if got := agent(tc.agent).Reads(rigs, tc.bead); got != tc.reads {
+			t.Errorf("%s reads %s: %v, want %v", tc.agent, tc.bead, got, tc.reads)
+		}
+	}
+	for name, want := range map[string]string{"kit.mechanik": "every store", "core.control-dispatcher": "the city's own store", "tool/kit.refinery": "rig tool's store"} {
+		if got := agent(name).ReadsWhere(); got != want {
+			t.Errorf("%s reads %q, want %q", name, got, want)
+		}
+	}
+	var names []string
+	for _, a := range Reaching(roster, rigs, "refinery", "tk-abc") {
+		names = append(names, a.QualifiedName)
+	}
+	if strings.Join(names, " ") != "tool/kit.refinery" {
+		t.Errorf("the refineries reaching tk-abc are %v, want tool's alone and once", names)
+	}
+	if got := Reaching(roster, rigs, "refinery", "hq-abc"); len(got) != 0 {
+		t.Errorf("the refineries reaching hq-abc are %+v, want none", got)
+	}
+}
+
 // A bounded read that runs out of time ends with its whole process group and
 // says it did not answer in time.
 func TestABoundedReadEndsAtItsLimit(t *testing.T) {
