@@ -101,7 +101,11 @@ caller's reaches it.
 An agent --model names runs its provider under the account's HOME, where the
 provider finds its login. The providers are the city template's: set command
 and option_defaults under [providers.NAME] in the city's city.toml before
-start, such as a launcher the live city uses or a cheaper model.
+start, such as a launcher the live city uses or a cheaper model. Claude Code
+can ask whether to trust the agent's new folder before its first turn, with
+"No, exit" preselected, and the session waits on that dialog until it is
+answered: run NAME -- tmux -L scratch-NAME send-keys -t SESSION Down Enter
+answers yes.
 
 stop and rm run Gas City's own stops, then kill each process that still names
 the city's directory and say what each was, remove each launchd unit that
@@ -113,8 +117,8 @@ What the teardown does not reach:
     processes that still name its directory, so a later session can run rm on
     it. On bd's store, a city never started keeps bd's proxy and Dolt for each
     of its stores until bd's idle timeout retires them.
-  - A real session's transcripts stay in the account's Claude projects folder,
-    in folders named for the city's path.
+  - A real session's transcripts stay in the Claude projects folder of the
+    HOME its provider runs under, in folders named for the city's path.
 EOF
 }
 
