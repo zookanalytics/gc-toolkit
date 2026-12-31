@@ -1,0 +1,17 @@
+[
+  {
+    "id": "wa-i04",
+    "title": "Waiting work",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "task",
+    "owner": "agent@example.com",
+    "created_at": "2026-12-31T03:36:49Z",
+    "created_by": "lx-wisp-6fnze",
+    "updated_at": "2026-12-31T03:36:49Z",
+    "blocked_by_count": 1,
+    "blocked_by": [
+      "external:pb:pb-bcs"
+    ]
+  }
+]

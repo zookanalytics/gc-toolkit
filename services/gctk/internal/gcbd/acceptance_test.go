@@ -307,3 +307,60 @@ func TestStoreAcceptanceTheCommentLandsWhole(t *testing.T) {
 		t.Errorf("bd's thread holds %+v (%v); want the one comment %q", thread, err, text)
 	}
 }
+
+// A cross-repository dependency, as the adapter writes and reads it
+// ([External]): the store's config takes the other store's entry, bd takes the
+// same dependency twice as one edge, a list row carries it and a show row
+// leaves it out, and the blocked listing names its reference among the bead's
+// blockers while it is unmet, with no blocked mark. The harness's stores run in
+// proxied-server mode, from which bd opens no other store, so there the
+// dependency stays unmet whatever the other store holds, and bd ship refuses.
+func TestStoreAcceptanceACrossRepositoryDependency(t *testing.T) {
+	if !gcbdtest.Asked() {
+		t.Skip("the store acceptance test runs the city's bd on a scratch store; GCTK_STORE_ACCEPTANCE=1 runs it")
+	}
+	s, o := gcbdtest.New(t, "pd"), gcbdtest.New(t, "pe")
+	far, waiter := o.Create("far"), s.Create("waiter")
+	s.Enter(t, "")
+	c := (&Client{bin: "gc"}).In(s.DB())
+	const key = "external_projects.pe"
+	if v, err := c.Config(key); err != nil || v != "" {
+		t.Fatalf("Config(%s) before any write = %q, %v; want empty", key, v, err)
+	}
+	if out, err := c.SetConfig(key, o.Dir); err != nil {
+		t.Fatalf("SetConfig: %v: %s", err, out)
+	}
+	if v, err := c.Config(key); err != nil || v != o.Dir {
+		t.Fatalf("Config(%s) = %q, %v; want %s", key, v, err, o.Dir)
+	}
+	x := External{Project: "pe", Capability: far}
+	for range 2 {
+		if out, err := c.AddEdge(waiter, x.Ref(), EdgeBlocks); err != nil {
+			t.Fatalf("AddEdge(%s): %v: %s", x.Ref(), err, out)
+		}
+	}
+	listed, err := c.Find(Query{IDs: []string{waiter}})
+	if err != nil || len(listed) != 1 {
+		t.Fatalf("Find(%s) = %v, %v", waiter, listed, err)
+	}
+	if edges, err := listed[0].Edges(); err != nil || len(edges) != 1 || edges[0].ID != x.Ref() || edges[0].Type != EdgeBlocks {
+		t.Errorf("the list row's edges = %+v, %v; want the one dependency on %s", edges, err, x.Ref())
+	}
+	shown, err := c.Rows([]string{waiter})
+	if err != nil || len(shown) != 1 {
+		t.Fatalf("Rows(%s) = %v, %v", waiter, shown, err)
+	}
+	if edges, err := shown[0].Edges(); err != nil || len(edges) != 0 {
+		t.Errorf("the show row's edges = %+v, %v; want none, as bd's show leaves the dependency out", edges, err)
+	}
+	set, err := c.Blocked()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !set.Lists(waiter, x.Ref()) || set.marked[waiter] {
+		t.Errorf("the blocked set = %+v; want %s listed as held by %s, with no mark", set, waiter, x.Ref())
+	}
+	if ready, err := c.ReadyIDs(); err != nil || slices.Contains(ready, waiter) {
+		t.Errorf("ReadyIDs() = %v, %v; want %s held out", ready, err, waiter)
+	}
+}

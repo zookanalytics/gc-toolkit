@@ -133,6 +133,19 @@ type Store struct {
 	reopens   []Close
 	comments  []comment
 
+	// config is the store's config, which SetConfig writes and Config reads.
+	// ConfigErr fails every config read, SetConfigErr every config write and
+	// ShipErr every ship.
+	config                           map[string]string
+	ConfigErr, SetConfigErr, ShipErr error
+	// Met answers whether a cross-repository dependency is met in the store
+	// at path, which the store's config names for its project, as bd's
+	// resolver reads that store. While it is set, the blocked listing names
+	// each such dependency on a bead that is neither closed nor pinned, beside
+	// what List set, unless the config names its project and Met answers it
+	// met there, as bd's listing does (gcbd.External).
+	Met func(x gcbd.External, path string) bool
+
 	// WorkRecordGate, when set, refuses an update that closes a plain task bead
 	// as Gas City's work-record gate refuses it under GC_WORK_RECORD_ENFORCE,
 	// which gc bd runs before it hands bd the update, so it is the door's rule
@@ -402,7 +415,37 @@ func (s *Store) Blocked() (*gcbd.BlockedSet, error) {
 	if s.BlockedErr != nil {
 		return nil, s.BlockedErr
 	}
-	return gcbd.NewBlockedSet(s.listed, s.marked), nil
+	return gcbd.NewBlockedSet(s.externalListing(), s.marked), nil
+}
+
+// externalListing is the blocked listing List set, with each cross-repository
+// dependency Met answers unmet added to its bead's blockers.
+func (s *Store) externalListing() map[string][]string {
+	if s.Met == nil {
+		return s.listed
+	}
+	out := make(map[string][]string, len(s.listed))
+	for id, by := range s.listed {
+		out[id] = slices.Clone(by)
+	}
+	for _, id := range slices.Sorted(maps.Keys(s.rows)) {
+		b := s.rows[id]
+		if strings.EqualFold(b.Status, "closed") || strings.EqualFold(b.Status, "pinned") {
+			continue
+		}
+		for _, e := range b.Edges {
+			blocking := e.Type == gcbd.EdgeBlocks || e.Type == gcbd.EdgeConditionalBlocks || e.Type == gcbd.EdgeWaitsFor
+			if !blocking || !gcbd.IsExternal(e.ID) || slices.Contains(out[id], e.ID) {
+				continue
+			}
+			x, ok := gcbd.ParseExternal(e.ID)
+			path := s.config[strings.ToLower("external_projects."+x.Project)]
+			if !ok || path == "" || !s.Met(x, path) {
+				out[id] = append(out[id], e.ID)
+			}
+		}
+	}
+	return out
 }
 
 // Update applies one update's --set-metadata, --unset-metadata, --status,
