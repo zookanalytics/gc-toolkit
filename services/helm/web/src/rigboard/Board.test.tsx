@@ -1140,6 +1140,14 @@ describe('copying', () => {
     return entry;
   }
 
+  /** The page's bead ID controls that read what, in page order. Their title
+   *  finds them, and reading() gives what each reads. A query by role and name
+   *  computes the name of every button on the page, which after a render is
+   *  most of a case's time on Needs you. */
+  function idControls(what: string): HTMLElement[] {
+    return screen.getAllByTitle('Copy the bead ID').filter((b) => reading(b) === what);
+  }
+
   it('says a bead id was copied only once the clipboard has taken it', async () => {
     let take = () => {};
     const writeText = clipboard(
@@ -1166,13 +1174,13 @@ describe('copying', () => {
     const readings = screen.getAllByTitle('Copy the bead ID').map((b) => reading(b));
     const id = readings.find((r, i) => readings.indexOf(r) !== i);
     if (id === undefined) throw new Error('Needs you draws no bead id twice');
-    const drawn = screen.getAllByRole('button', { name: id });
+    const drawn = idControls(id);
     const clicked = drawn[drawn.length - 1];
     fireEvent.click(clicked);
     expect(writeText).toHaveBeenCalledWith(id);
     await settle();
-    expect(screen.getAllByRole('button', { name: 'copied' })).toEqual([clicked]);
-    expect(screen.getAllByRole('button', { name: id })).toEqual(drawn.filter((b) => b !== clicked));
+    expect(idControls('copied')).toEqual([clicked]);
+    expect(idControls(id)).toEqual(drawn.filter((b) => b !== clicked));
     // The clicked id stays laid out under its word, unseen, so the control
     // keeps the id's size and nothing beside it moves.
     expect(text(clicked.querySelector('[aria-hidden="true"]'))).toBe(id);
@@ -1187,10 +1195,10 @@ describe('copying', () => {
     const [first, second] = controls.filter((b) => controls.filter((c) => reading(c) === reading(b)).length === 1);
     fireEvent.click(first);
     await settle();
-    expect(screen.getAllByRole('button', { name: 'copied' })).toEqual([first]);
+    expect(idControls('copied')).toEqual([first]);
     fireEvent.click(second);
     await settle();
-    expect(screen.getAllByRole('button', { name: 'copied' })).toEqual([second]);
+    expect(idControls('copied')).toEqual([second]);
   });
 
   it('keeps a bead id on screen, and claims no copy, when the browser refuses the write', async () => {
