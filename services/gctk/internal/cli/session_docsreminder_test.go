@@ -7,7 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/claudecode"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/git"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/session"
 )
@@ -33,10 +35,53 @@ func savePayload(t *testing.T, tool, path string) []byte {
 	return out
 }
 
+// The transcript claudecode's test reads, whose start line dates the call the
+// Bash payload records, and the id of a later call it holds no start for.
+var (
+	bashTranscript = filepath.Join("..", "claudecode", "testdata", "transcript.jsonl")
+	bashBegan      = time.Date(2026, 12, 31, 13, 4, 58, 954_000_000, time.UTC)
+)
+
+const readOnlyCall = "toolu_014SyCzKJiJ8Udat2gZm7eSa"
+
+// bashPayload is the PostToolUse payload Claude Code 2.1.358 sent after a
+// polecat-shaped session's python3 edit of a page in a worktree outside its home
+// (testdata/posttooluse-bash.json, its host paths replaced), with the command
+// set to command and the transcript to the recorded one, and the call's id set
+// to id where id is not empty.
+func bashPayload(t *testing.T, command, id string) []byte {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("testdata", "posttooluse-bash.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		t.Fatal(err)
+	}
+	transcript, err := filepath.Abs(bashTranscript)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload["tool_input"].(map[string]any)["command"] = command
+	payload["transcript_path"] = transcript
+	if id != "" {
+		payload["tool_use_id"] = id
+	}
+	out, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
 // A polecat's Write or Edit of a Markdown file in a worktree, untracked or
-// tracked, prints the reminder as a PostToolUse hook's context. A save of any
-// other file, of a Markdown file git ignores or that sits in no worktree, by
-// another class, or a payload that is no tool call prints nothing.
+// tracked, prints the reminder as a PostToolUse hook's context, and so does its
+// Bash command that names such a file and changed it after the call began. A
+// save of any other file, of a Markdown file git ignores or that sits in no
+// worktree, a Bash command that left the file it names as it was or that Claude
+// Code recorded no start for, a call by another class, or a payload that is no
+// tool call prints nothing.
 func TestTheDocsReminderFollowsAPolecatsSaveOfDocsACommitCanTake(t *testing.T) {
 	dir := t.TempDir()
 	if _, err := git.Output(dir, "init", "-q"); err != nil {
@@ -48,6 +93,7 @@ func TestTheDocsReminderFollowsAPolecatsSaveOfDocsACommitCanTake(t *testing.T) {
 		filepath.Join(dir, "docs", "board.md"):            "a page\n",
 		filepath.Join(dir, "build", "out.md"):             "built\n",
 		filepath.Join(dir, "services", "helm", "live.go"): "package helm\n",
+		filepath.Join(dir, "docs", "old.md"):              "a page the call left alone\n",
 		filepath.Join(elsewhere, "account.md"):            "a draft for a bead's thread\n",
 	} {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -56,6 +102,16 @@ func TestTheDocsReminderFollowsAPolecatsSaveOfDocsACommitCanTake(t *testing.T) {
 		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 			t.Fatal(err)
 		}
+		at := bashBegan.Add(2 * time.Second)
+		if filepath.Base(path) == "old.md" {
+			at = bashBegan.Add(-time.Hour)
+		}
+		if err := os.Chtimes(path, at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	edit := func(page string) string {
+		return "cd " + dir + " && python3 - <<'PY'\np = \"" + page + "\"\ns = open(p).read()\nopen(p, \"w\").write(s.replace(\"old\", \"new\"))\nPY"
 	}
 	const polecat = "gc-toolkit/gc-toolkit.polecat"
 	for _, c := range []struct {
@@ -69,12 +125,18 @@ func TestTheDocsReminderFollowsAPolecatsSaveOfDocsACommitCanTake(t *testing.T) {
 		{"a Write git ignores", polecat, savePayload(t, "Write", filepath.Join(dir, "build", "out.md")), false},
 		{"a Write in no worktree", polecat, savePayload(t, "Write", filepath.Join(elsewhere, "account.md")), false},
 		{"another class's Edit", "gc-toolkit/gc-toolkit.refinery", savePayload(t, "Edit", filepath.Join(dir, "docs", "board.md")), false},
+		{"a Bash edit of a page", polecat, bashPayload(t, edit("docs/board.md"), ""), true},
+		{"a Bash call that left its page as it was", polecat, bashPayload(t, edit("docs/old.md"), ""), false},
+		{"a Bash edit git ignores", polecat, bashPayload(t, edit("build/out.md"), ""), false},
+		{"a Bash edit of code", polecat, bashPayload(t, edit("services/helm/live.go"), ""), false},
+		{"a Bash call with no recorded start", polecat, bashPayload(t, edit("docs/board.md"), readOnlyCall), false},
+		{"another class's Bash edit", "gc-toolkit/gc-toolkit.refinery", bashPayload(t, edit("docs/board.md"), ""), false},
 		{"a session Gas City did not start", "", savePayload(t, "Edit", filepath.Join(dir, "docs", "board.md")), false},
 		{"a payload that is not JSON", polecat, []byte("not json"), false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			var out bytes.Buffer
-			docsReminder(c.payload, c.template, git.Committable, &out)
+			docsReminder(c.payload, c.template, git.Committable, claudecode.CallStarted, &out)
 			if !c.want {
 				if out.Len() != 0 {
 					t.Errorf("printed %q, want nothing", out.String())

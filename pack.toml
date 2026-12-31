@@ -55,7 +55,7 @@ session_live = [
 # injects the claimed work bead's description right after the claim, so the
 # spec reaches the worker even on a mid-workflow respawn (tk-osf13). Gates
 # itself to claude-provider polecat pools. The same overlay runs the docs
-# reminder after each Write or Edit (`gctk session docs-reminder --help`).
+# reminder (`gctk session docs-reminder --help`).
 [[patches.agent]]
 name = "polecat"
 overlay_dir = "overlays/work-context"

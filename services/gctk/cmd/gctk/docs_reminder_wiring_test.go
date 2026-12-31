@@ -77,8 +77,8 @@ func TestThePolecatsOverlayRunsTheDocsReminderAfterASave(t *testing.T) {
 						continue
 					}
 					runs++
-					if event != "PostToolUse" || g.Matcher != "Edit|Write" || h.Type != "command" || h.Command != docsReminderHandler {
-						t.Errorf("%s: the reminder runs as %s %q in a %s group matched on %q, want command %q in a PostToolUse group matched on Edit|Write", path, h.Type, h.Command, event, g.Matcher, docsReminderHandler)
+					if event != "PostToolUse" || g.Matcher != "Bash|Edit|Write" || h.Type != "command" || h.Command != docsReminderHandler {
+						t.Errorf("%s: the reminder runs as %s %q in a %s group matched on %q, want command %q in a PostToolUse group matched on Bash|Edit|Write", path, h.Type, h.Command, event, g.Matcher, docsReminderHandler)
 					}
 				}
 			}
