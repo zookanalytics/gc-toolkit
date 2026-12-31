@@ -22,10 +22,13 @@ longer than 140 codepoints is refused, never cut.
 
 --waiting-on <bead> names a bead the bead waits on, and is repeatable: each
 becomes a blocks edge from the bead onto it, written after the headline. A
-wait that rode the bead's own branch and has landed its work there, closed,
-held by the refinery or its PR on the pending record, takes no edge, since the
-bead's merge lands it. --no-wait says nothing waits on the bead. The two
-contradict, and a wait in another store holds nothing, so either is refused.
+bead in another rig's store is waited on instead through a human gate in the
+bead's own store (human-gate.sh, key waits-for-<bead>), which asks a person to
+clear it once that bead closes, and a run again finds that gate. A wait that
+rode the bead's own branch and has landed its work there, closed, held by the
+refinery or its PR on the pending record, takes no edge, since the bead's
+merge lands it. --no-wait says nothing waits on the bead. The two contradict,
+so naming both is refused.
 
 --release takes the bead out of play in the same update: it reopens the bead,
 assigns it to nobody, clears its route and the session pins its last executor
@@ -48,14 +51,16 @@ through a plain gc sling, which pours the pool's default formula, and --assign
 <agent> to a named agent, as its assignee in the release's update. Either lifts
 hold:mayor, and either is refused on a closed bead and on a bead whose work is
 on a blocker that is no human gate, the waits --waiting-on names among them for
-a route. A route is also refused while this session holds a step of a run that
-already works the bead on the formula the route pours. Gas City starts no second
-live run of a formula on a bead, and the release leaves this session's own run
-to close its own chain.
+a route, with a wait in another store that has not closed. A route is also
+refused while this session holds a step of a run that already works the bead
+on the formula the route pours. Gas City starts no second live run of a formula
+on a bead, and the release leaves this session's own run to close its own
+chain.
 
 --db names the store, a store's .beads directory. Without it the bead's store
 is the one gc routes the bead to. GCTK_SCRIPTS_DIR names the pack's scripts,
-which a release needs for run-cancel.sh.
+which a release needs for run-cancel.sh and a wait in another store for
+human-gate.sh.
 
 exit: 0 the headline, and any release, landed
       2 usage, or refused: nothing written
@@ -117,6 +122,7 @@ func takeaways(l *ledger.Ledger, rt *gascity.City, db string, log func(string)) 
 	t := &takeaway.Takeaways{
 		Ledger:  l,
 		City:    rt,
+		Waits:   waitWriter(l, rt),
 		DB:      db,
 		Scripts: os.Getenv("GCTK_SCRIPTS_DIR"),
 		Agent:   strings.TrimSpace(os.Getenv("GC_AGENT")),

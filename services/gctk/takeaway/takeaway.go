@@ -1,9 +1,12 @@
 // Package takeaway is a bead's takeaway: the one-line headline its handling
 // concluded, which `gctk bead takeaway` appends to the bead's notes with who
 // wrote it and when, in one update that also stamps the headline's time on the
-// bead, and the waits it names, each written as a blocks edge after it. With --release the same update takes the bead out of
-// play, and the verb removes its arm first and ends the run beneath it after,
-// so a release stops the bead or sends it on to a pool or a named agent.
+// bead, and the waits it names, each written after it: a blocks edge onto a
+// bead of its own store, and for a bead in another rig's store the human gate
+// that holds a wait there (wait/record). With --release the same update takes
+// the bead out of play, and the verb removes its arm first and ends the run
+// beneath it after, so a release stops the bead or sends it on to a pool or a
+// named agent.
 //
 // The release is one update guarded by the status and the assignee it read, so
 // a close or a claim that lands after the read refuses it whole, and a re-read
@@ -12,8 +15,9 @@
 // bead with whoever holds it now. A claim a live session holds is never taken.
 // The verb asks waits what holds the bead and which runs work it, the pr record
 // where its PR stands and which branch its work is on, prstatus which beads are
-// human gates, and the arm to remove its arm. The reaction's dispose writes each
-// exit's headline through it.
+// human gates, the arm to remove its arm, and the wait's record for a wait on a
+// bead in another store. The reaction's dispose writes each exit's headline
+// through it.
 package takeaway
 
 import (
@@ -30,6 +34,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/lifecycle"
 	prrecord "github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
+	waitrecord "github.com/zookanalytics/gc-toolkit/services/gctk/wait/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -76,6 +81,8 @@ type Takeaways struct {
 	// Disarm removes a bead's arm under its dispatch lock, as gctk bead
 	// disarm does, and says what it did.
 	Disarm func(id, reason string) (string, error)
+	// Waits holds a wait on a bead in another rig's store.
+	Waits *waitrecord.Writer
 	// DB is the store the caller named, a store's .beads directory, which a
 	// remedy and the run cancel name, empty when gc routes the bead to its
 	// store.
@@ -203,8 +210,10 @@ type take struct {
 	holds []string
 	// real are the waits that become edges, riders the landed riders that do
 	// not, and routeWaits the waits a route counts as work on a blocker, with
-	// routeUnread those whose row did not read.
+	// routeUnread those whose row did not read. far are the waits on beads in
+	// another rig's store, each held by a human gate in the bead's own store.
 	real, riders, routeWaits, routeUnread []string
+	far                                   []waitrecord.Far
 	branch                                string
 	// kept names the holder of a live claim the release keeps, sessions the
 	// sessions the list names it under, and unread a list that did not read.
@@ -278,30 +287,49 @@ func (r *take) guardRelease() error {
 	return nil
 }
 
-// sortWaits sorts the named waits into the ones that become edges and the
-// landed riders. A landed rider rode the bead's own branch and has put its
-// work there, so the bead's own merge carries it, and an edge would hold that
-// merge on work that merges with it. A shared branch alone is no proof, since
-// workspace-setup writes it before the wait pushes. The proof is a state a
-// push precedes: the wait closed, handed to the refinery, or its PR on the
-// pending record. A route also counts each owed wait that is neither closed
-// nor a human gate as work on a blocker.
+// sortWaits sorts the named waits into the ones that become edges, the landed
+// riders and the waits on beads in another rig's store, each of which it reads
+// there before anything is written. A landed rider rode the bead's own branch
+// and has put its work there, so the bead's own merge carries it, and an edge
+// would hold that merge on work that merges with it. A shared branch alone is
+// no proof, since workspace-setup writes it before the wait pushes. The proof
+// is a state a push precedes: the wait closed, handed to the refinery, or its
+// PR on the pending record. A route also counts each owed wait that is neither
+// closed nor a human gate as work on a blocker, and a wait in another store
+// that has not closed, since its gate stands in for that bead's work.
 func (r *take) sortWaits() error {
 	if len(r.req.WaitingOn) == 0 {
 		return nil
 	}
-	var named []string
+	var named, far []string
 	for _, w := range r.req.WaitingOn {
 		w = strings.TrimSpace(w)
 		switch {
 		case w == "":
 		case w == r.bead:
 			r.t.say("--waiting-on %s is the bead itself; skipped", w)
-		case prefixOf(w) != prefixOf(r.bead):
-			return refuse("--waiting-on %s lives in another store than %s, and bd resolves an edge only within one store, so an edge onto %s would hold nothing. Wait on a bead in %s's store that names %s instead. Nothing was written.",
-				w, r.bead, w, r.bead, w)
+		case waitrecord.Elsewhere(r.bead, w):
+			if !slices.Contains(far, w) {
+				far = append(far, w)
+			}
 		case !slices.Contains(named, w):
 			named = append(named, w)
+		}
+	}
+	for _, w := range far {
+		if r.t.Waits == nil {
+			return fmt.Errorf("--waiting-on %s is in another store than %s, and this takeaway was given no writer for a wait there. Nothing was written", w, r.bead)
+		}
+		f, err := r.t.Waits.Find(r.bead, w)
+		switch {
+		case waitrecord.Refused(err):
+			return refuse("--waiting-on %v. Nothing was written.", err)
+		case err != nil:
+			return fmt.Errorf("%v. Nothing was written", err)
+		}
+		r.far = append(r.far, f)
+		if r.req.Route != "" && r.park && !f.Landed() {
+			r.routeWaits = append(r.routeWaits, w)
 		}
 	}
 	if len(named) == 0 {
@@ -529,6 +557,21 @@ func (r *take) write() (string, error) {
 		}
 		t.say("waiting-on edge: %s depends on %s", r.bead, w)
 	}
+	for _, f := range r.far {
+		gate, err := t.Waits.Hold(r.bead, f, "can go on")
+		switch {
+		case err != nil:
+			edgeMissed = true
+			t.say("could not hold %s on %s in rig %s: %v. The headline stands, but nothing holds %s on %s. File the gate by hand: %s --subject %s --key %s --message 'Clear once %s closes in %s, so %s can go on'",
+				r.bead, f.ID, f.Rig, err, r.bead, f.ID, t.script("human-gate.sh"), r.bead, waitrecord.Key(f.ID), f.ID, f.Rig, r.bead)
+		case gate.ID == "":
+			t.say("--waiting-on %s in rig %s is closed already, so %s takes no wait on it", f.ID, f.Rig, r.bead)
+		case f.Landed():
+			t.say("--waiting-on %s in rig %s is closed already, and %s still waits on %s, the human gate an earlier run filed for it, which a person can clear now", f.ID, f.Rig, r.bead, gate.ID)
+		default:
+			t.say("waiting-on gate: %s waits on the human gate %s, which a person clears once %s closes in rig %s", r.bead, gate.ID, f.ID, f.Rig)
+		}
+	}
 	for _, w := range r.riders {
 		t.say("--waiting-on %s is a landed rider on %s's own branch (%s): its work is already there, so %s's merge lands it and no wait edge is written, since an edge would hold %s's merge on work that merges with it", w, r.bead, r.branch, r.bead, r.bead)
 	}
@@ -547,7 +590,7 @@ func (r *take) write() (string, error) {
 	case r.req.Assign != "" && !r.park:
 		return "", fmt.Errorf("%s is closed, so it was not assigned to %s: the agent would be handed a bead whose disposition landed. The headline and the run's end are written. If the disposition is wrong, reopen the bead deliberately and re-run: gc bd update %s%s --status=open", r.bead, r.req.Assign, r.bead, t.dbFlag())
 	case edgeMissed:
-		return "", fmt.Errorf("a --waiting-on edge on %s did not land, as the lines above say. The headline%s stands", r.bead, r.released())
+		return "", fmt.Errorf("a --waiting-on wait on %s did not land, as the lines above say. The headline%s stands", r.bead, r.released())
 	}
 	// The bead is released and its run has ended, so a route sends it to the
 	// pool now. The plain sling pours the pool's default formula and files the
@@ -634,7 +677,7 @@ func (r *take) keptClaim() error {
 		asked = fmt.Sprintf("%s was nudged (%s) to stop and give the bead back", r.kept, strings.Join(hit, " "))
 	}
 	waits := ""
-	if len(r.real) > 0 {
+	if len(r.real)+len(r.far) > 0 {
 		waits = " and the waits"
 	}
 	return fmt.Errorf("%s is %s under %s, and %s, so its claim was kept: a release takes no live claim, and nothing in Gas City stops a session that holds a bare bead. The headline%s and the run's end are written, but %s was not released%s. %s. A stop that must hold even if %s dies first waits on a human gate (--waiting-on <gate>). Once the bead is given back, re-run this call",
@@ -808,11 +851,4 @@ func under(assignee string) string {
 func value(v ledger.View[string], rec *ledger.Record) string {
 	s, _, _ := v.Get(rec)
 	return strings.TrimSpace(s)
-}
-
-// prefixOf is the store prefix a bead id begins with: the text before its
-// first dash.
-func prefixOf(id string) string {
-	p, _, _ := strings.Cut(id, "-")
-	return p
 }
