@@ -75,7 +75,7 @@ func (c *Call) bd(s, d string, args []string) (err error) {
 	case "set-state":
 		return c.setState(s, d, args)
 	}
-	return c.fail(2, "gc bd stub: unsupported '"+verb+"'")
+	return c.unsupported("gc bd stub: unsupported '" + verb + "'")
 }
 
 // builtInStatuses is `bd statuses --json` for a store with no custom status:
@@ -1325,7 +1325,7 @@ func (c *Call) kv(args []string) error {
 		}
 		return nil
 	}
-	return c.fail(2, "gc bd stub: unsupported 'kv "+verb+"'")
+	return c.unsupported("gc bd stub: unsupported 'kv " + verb + "'")
 }
 
 func (c *Call) gate(s string, args []string) error {
@@ -1405,5 +1405,5 @@ func (c *Call) gate(s string, args []string) error {
 		c.out("✓ Gate resolved: " + gid + "\n")
 		return nil
 	}
-	return c.fail(2, "gc bd stub: unsupported 'gate "+verb+"'")
+	return c.unsupported("gc bd stub: unsupported 'gate " + verb + "'")
 }
