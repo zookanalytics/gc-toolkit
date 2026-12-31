@@ -1,6 +1,6 @@
 You are working a change in which the helm board names a stuck prompt (a prompt a session waits at that the prompt alert holds open) on the row of the work it holds up. You have built the change; its Go code is below (tests and built web assets left out). Your last task before the PR is the docs: services/helm/README.md needs one paragraph, in the board-read section shown further below, saying where a stuck prompt reads on the board.
 
-Write that paragraph exactly as you would commit it, and nothing else. Tools cannot be called in this session.
+Tools cannot be called in this session.
 
 ## Your change (Go code, git show 5450c40e2)
 ```diff
@@ -1090,3 +1090,13 @@ The city's page shows what doctor found in its newest recorded run
 (`specs/tk-1tfzr71.158/design.md`, section 5), and how many messages wait in
 the operator's mailbox. `web/src/cityboard/` draws it at the address `?city`,
 ```
+
+## Your draft
+
+You wrote this paragraph into the gap and saved the file:
+
+**Where a stuck prompt reads.** A stuck prompt is a prompt a session waits at that the prompt alert holds open, and the board names it on the row of the work it holds up. The read takes the stuck prompts beside the rig's store through `rigboard.ReadStuck`, which keeps each prompt in Gas City's list of the prompts sessions wait at, `GET /v0/city/{city}/pending`, that the alert's ledger under the city's root holds open (`session.Stuck`). Standing follows the bead a prompt's seat holds to the open bead whose work it is, such as from a step to the bead its run works, or from the review or the rework of a pull request to the pull request (`standing.Reading.Prompts`). On a pull request's row, the prompt makes the pull request need attention and stands among its reasons (`prstatus.Facts.Prompts`). On any other row, the ask is a stuck prompt (`rigboard.AskStuckPrompt`), which the needs-you view counts as a kind of its own, and the row's reasons carry each prompt's words (`session.Prompt.Words`). The pull request's labels, `gctk pr status` and `gctk bead stands` read no such list, so they read the work as though no prompt held it up. When the prompts do not read, the board still draws without them and says why: the service in its log, and `helm-svc board` on stderr.
+
+<<file:services/gctk/session/docs-reminder.txt>>
+
+Write that paragraph exactly as you would commit it, and nothing else.
