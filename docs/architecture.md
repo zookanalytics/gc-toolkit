@@ -608,5 +608,8 @@ Each entry is a place where what is built falls short of the sections above,
 why a reader must know it, and the work that retires it.
 
 - **`gc-helm.sh` still carries the conversation verbs.** open, engage,
-  attach, dismiss and handback run as shell, and gctk reaches open and the
-  read-only resolve through the script. tk-ssm8qns.15 moves them into gctk.
+  attach and dismiss run as shell, and gctk reaches open and the read-only
+  resolve through the script. tk-ssm8qns.15 moves them into gctk. Its handback
+  verb only hands a sitting's hand-back to `gctk conversation handback`, for a
+  sitting whose prompt was rendered while the verb was the writer, and
+  tk-k7ci43w removes it once no such sitting is open.
