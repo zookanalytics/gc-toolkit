@@ -91,7 +91,7 @@ func TestReactionVerbsReadTheStoreGcRoutesTheSubjectTo(t *testing.T) {
 	t.Setenv("GC_RIG", "gc-toolkit")
 	t.Setenv("GC_CITY_PATH", dir)
 	for name, args := range map[string][]string{
-		"a check":   {"reaction", "check", "tk-x-sub", "--run", "tk-root"},
+		"a check":   {"reaction", "check", "tk-x-sub"},
 		"a sling":   {"reaction", "sling", "tk-x-sub"},
 		"a dispose": {"reaction", "dispose", "tk-x-sub", "--disposition", "ruling", "--reason", "r", "--takeaway", "t", "--question", "q\n\nbody"},
 	} {
@@ -122,7 +122,7 @@ func TestReactionCheckEndsWhenTheRigListNeverAnswers(t *testing.T) {
 	t.Setenv("GC_RIG_ROOT", bin)
 	start := time.Now()
 	var out, errb bytes.Buffer
-	if code := Run([]string{"reaction", "check", "tk-sub", "--run", "tk-root"}, "test", &out, &errb); code != 1 {
+	if code := Run([]string{"reaction", "check", "tk-sub"}, "test", &out, &errb); code != 1 {
 		t.Errorf("the check exited %d, want 1: %s", code, errb.String())
 	}
 	if took := time.Since(start); took > 20*time.Second {
@@ -140,10 +140,8 @@ func TestReactionVerbsRefuseUsageBeforeAnyCall(t *testing.T) {
 	log := stubLoggingGC(t, `{"rigs":[]}`)
 	t.Setenv("GC_RIG", "gc-toolkit")
 	for name, args := range map[string][]string{
-		"a check with no run":     {"reaction", "check", "tk-sub"},
-		"a check with a bad run":  {"reaction", "check", "tk-sub", "--run", "tk root"},
-		"a check with no bead":    {"reaction", "check", "--run", "tk-root"},
-		"a check of a blank bead": {"reaction", "check", " ", "--run", "tk-root"},
+		"a check with no bead":    {"reaction", "check"},
+		"a check of a blank bead": {"reaction", "check", " "},
 		"a sling with no bead":    {"reaction", "sling"},
 		"a sling of a blank bead": {"reaction", "sling", ""},
 		"a sling with two beads":  {"reaction", "sling", "tk-sub", "tk-other"},
@@ -189,12 +187,16 @@ func TestReactionVerbsFailClosedWithNoRigOrDeadline(t *testing.T) {
 
 // stubCity is a city for the reaction's verbs to run in end to end, through the
 // real adapters: a gc on PATH that logs each call and answers the rig list, the
-// roster, the config, a sling, and the store's reads of the subject tk-sub, an
-// open task nobody has decided on whose title carries a raw control byte. Its
+// roster, the config, a sling, the session's current claim, and the store's
+// reads of the subject tk-sub, an open task nobody has decided on whose title
+// carries a raw control byte, and of tk-st01, the react step of the run
+// tk-root, as bd lists a react step a proactive session has claimed. Its
 // blocked set is blocked, its roster read prints STUB_WARN on standard error
-// when it is set, and its sling exits STUB_SLING_RC printing STUB_SLING_OUT.
-// The pack's scripts are stubs that log and exit 0. It returns the log's path
-// and the rig's store.
+// when it is set, its sling exits STUB_SLING_RC printing STUB_SLING_OUT, and
+// gc hook current --id-only prints STUB_CLAIM as gc prints a claim, or exits 1
+// as gc does for a session that has claimed nothing when it is empty. The
+// pack's scripts are stubs that log and exit 0. It returns the log's path and
+// the rig's store.
 func stubCity(t *testing.T, blocked []byte) (log, store string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -206,7 +208,17 @@ func stubCity(t *testing.T, blocked []byte) (log, store string) {
 	}
 	log = filepath.Join(dir, "log")
 	subject := "[{\"id\":\"tk-sub\",\"title\":\"the subject\x01\",\"status\":\"open\",\"issue_type\":\"task\",\"priority\":2,\"description\":\"a raw input bead\",\"metadata\":{}}]"
-	for name, body := range map[string][]byte{"subject.json": []byte(subject), "blocked.json": blocked} {
+	// A live run's react step as bd lists it once claimed, with its ids and
+	// times changed.
+	step := `[{"id":"tk-st01","title":"React once to the subject and dispose it","status":"in_progress","priority":2,"issue_type":"task",` +
+		`"assignee":"lx-wisp-react","created_at":"2026-11-16T11:49:59Z","created_by":"gascity","updated_at":"2026-11-16T11:50:17Z",` +
+		`"started_at":"2026-11-16T11:50:17Z","metadata":{"first_reaction":"true","gc.claimed_at":"2026-11-16T11:50:16Z",` +
+		`"gc.native_step_dependencies.v1":"[]","gc.root_bead_id":"tk-root","gc.root_store_ref":"rig:gc-toolkit",` +
+		`"gc.routed_to":"gc-toolkit/gc-toolkit.proactive","gc.session_id":"lx-wisp-react","gc.session_name":"gc-toolkit__proactive-lx-wisp-react",` +
+		`"gc.step_defined_emitted":"2026-11-16T11:49:59Z","gc.step_id":"mol-first-reaction.react","gc.step_ref":"mol-first-reaction.react"},` +
+		`"dependencies":[{"issue_id":"tk-st01","depends_on_id":"tk-root","type":"tracks","created_at":"2026-11-16T11:49:59Z","created_by":"gascity","metadata":"{}"}],` +
+		`"dependency_count":0,"dependent_count":1,"comment_count":0}]`
+	for name, body := range map[string][]byte{"subject.json": []byte(subject), "step.json": []byte(step), "blocked.json": blocked} {
 		if err := os.WriteFile(filepath.Join(dir, name), body, 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -218,12 +230,14 @@ case "$1" in
   agent) [ -n "$STUB_WARN" ] && echo "$STUB_WARN" >&2; printf '%s' "$STUB_AGENTS"; exit 0 ;;
   config) printf '{"config":{"NamedSessions":[],"Agents":[]}}'; exit 0 ;;
   sling) printf '%s\n' "${STUB_SLING_OUT:-Slung}"; exit "${STUB_SLING_RC:-0}" ;;
+  hook) [ "$*" = "hook current --id-only" ] && [ -n "$STUB_CLAIM" ] || { echo "gc hook current: session $GC_SESSION_ID has no current claim (nothing claimed through gc hook --claim)" >&2; exit 1; }
+    printf '%s\n' "$STUB_CLAIM"; exit 0 ;;
   bd) shift ;;
   *) echo "unexpected call: gc $*" >&2; exit 1 ;;
 esac
 case "$1" in --rig=*|--city=*) shift ;; esac
 case "$1" in
-  list) case " $* " in *" --id tk-sub "*) cat "$STUB_DIR/subject.json" ;; *) printf '[]' ;; esac ;;
+  list) case " $* " in *" --id tk-sub "*) cat "$STUB_DIR/subject.json" ;; *" --id tk-st01 "*) cat "$STUB_DIR/step.json" ;; *) printf '[]' ;; esac ;;
   show) cat "$STUB_DIR/subject.json" ;;
   ready) cat "$STUB_DIR/subject.json" ;;
   dep) printf '[]' ;;
@@ -259,6 +273,7 @@ esac
 	t.Setenv("STUB_WARN", "")
 	t.Setenv("STUB_SLING_RC", "0")
 	t.Setenv("STUB_SLING_OUT", "")
+	t.Setenv("STUB_CLAIM", "")
 	t.Setenv("GC_RIG", "gc-toolkit")
 	t.Setenv("GC_RIG_ROOT", rig)
 	t.Setenv("GC_PROACTIVE_SWEEP_TIMEOUT", "")
@@ -321,14 +336,40 @@ func TestReactionCheckReadsABlockedSetLargerThanArgMax(t *testing.T) {
 		t.Fatalf("the blocked set is %d bytes, no more than ARG_MAX's %d", len(blocked), max)
 	}
 	var out, errb bytes.Buffer
-	if code := Run([]string{"reaction", "check", "tk-sub", "--run", "tk-root"}, "test", &out, &errb); code != 0 {
+	if code := Run([]string{"reaction", "check", "tk-sub"}, "test", &out, &errb); code != 0 {
 		t.Fatalf("the check exited %d: %s%s", code, out.String(), errb.String())
 	}
-	if !strings.Contains(out.String(), "tk-sub takes this first reaction (run tk-root)") {
+	if !strings.Contains(out.String(), "tk-sub takes a first reaction") {
 		t.Errorf("the check said %q", out.String())
 	}
 	if len(calls(t, log, "bd --rig=gc-toolkit blocked --json")) != 1 {
 		t.Errorf("the check made no read of the blocked set: %v", calls(t, log, ""))
+	}
+}
+
+// The check asks from the run its session is part of, through the real
+// adapters: gc hook current --id-only names the react step the session
+// claimed, whose row in the subject's store names its run's root, and the
+// check names that run. A session gc names no claim for, and one whose claim
+// the store holds no row of, ask from no run, and the check says so.
+func TestReactionCheckNamesTheRunItsSessionsClaimNames(t *testing.T) {
+	log, _ := stubCity(t, []byte("[]"))
+	for claim, want := range map[string]string{
+		"tk-st01": "gctk reaction check: tk-sub takes this first reaction (run tk-root): no refusal holds",
+		"":        "gctk reaction check: tk-sub takes a first reaction (this session is in no run): no refusal holds",
+		"tk-gone": "gctk reaction check: tk-sub takes a first reaction (this session is in no run): no refusal holds",
+	} {
+		t.Setenv("STUB_CLAIM", claim)
+		if err := os.WriteFile(log, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		var out, errb bytes.Buffer
+		if code := Run([]string{"reaction", "check", "tk-sub"}, "test", &out, &errb); code != 0 || strings.TrimSpace(out.String()) != want {
+			t.Errorf("a claim of %q: exit %d, %q %q; want %q", claim, code, out.String(), errb.String(), want)
+		}
+		if got := calls(t, log, "hook "); len(got) != 1 || got[0] != "hook current --id-only" {
+			t.Errorf("a claim of %q: the check asked gc %v for the claim; want one gc hook current --id-only", claim, got)
+		}
 	}
 }
 
@@ -457,13 +498,13 @@ func TestReactionCheckReadsAFalseRouteAsNone(t *testing.T) {
 	log, _ := stubCity(t, []byte("[]"))
 	withMetadata(t, log, `{"gc.routed_to":false}`)
 	var out, errb bytes.Buffer
-	if code := Run([]string{"reaction", "check", "tk-sub", "--run", "tk-root"}, "test", &out, &errb); code != 0 || !strings.Contains(out.String(), "tk-sub takes this first reaction") {
+	if code := Run([]string{"reaction", "check", "tk-sub"}, "test", &out, &errb); code != 0 || !strings.Contains(out.String(), "tk-sub takes a first reaction") {
 		t.Errorf("a route of false: exit %d, %q %q", code, out.String(), errb.String())
 	}
 	withMetadata(t, log, `{"gc.routed_to":"gc-toolkit/gc-toolkit.polecat"}`)
 	out.Reset()
 	errb.Reset()
-	if code := Run([]string{"reaction", "check", "tk-sub", "--run", "tk-root"}, "test", &out, &errb); code != reaction.Decided || !strings.Contains(errb.String(), "it already has a dispatch path (gc.routed_to=gc-toolkit/gc-toolkit.polecat)") {
+	if code := Run([]string{"reaction", "check", "tk-sub"}, "test", &out, &errb); code != reaction.Decided || !strings.Contains(errb.String(), "it already has a dispatch path (gc.routed_to=gc-toolkit/gc-toolkit.polecat)") {
 		t.Errorf("a route to a pool: exit %d, %q", code, errb.String())
 	}
 }

@@ -622,7 +622,7 @@ GCTK_REACTION="$("$HERE/holds-store.stub.sh" build "$TMP/gctk")" || { echo "FAIL
 reaction_check() {
   set +e
   CHECK_OUT="$(HOLDS_STORE="$STATE/tk.json" HOLDS_SEAM="$HERE/holds-store.stub.sh" GC_RIG=gc-toolkit GC_NO_API=1 \
-    "$GCTK_REACTION" reaction check tk-newsubj --run tk-root 2>&1)"; CHECK_RC=$?
+    "$GCTK_REACTION" reaction check tk-newsubj 2>&1)"; CHECK_RC=$?
   set -e
 }
 reaction_check

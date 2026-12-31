@@ -107,6 +107,44 @@ func TestWorkOfLeavesOutTheAskersOwnRun(t *testing.T) {
 	}
 }
 
+// claim is the bead a session claimed last, as gc hook current --id-only
+// prints it, empty for a session that names none.
+type claim string
+
+func (c claim) CurrentClaim() string { return string(c) }
+
+// The caller's run is the root its session's current claim was poured under,
+// whether the step is claimed or closed. The react step here carries the keys
+// Gas City pours on one and a proactive session's claim stamps, read from a
+// live run's react step with its ids changed. A caller with no claim, whose
+// claim is no step, or whose claim the store does not hold is in no run, and a
+// read of the claim that fails is an error.
+func TestCallersRunIsTheRootItsClaimWasPouredUnder(t *testing.T) {
+	s := fake.New()
+	s.Put(fake.Bead{ID: "tk-step", Status: "in_progress", IssueType: "task", Assignee: "lx-wisp-s",
+		Title: "React once to the subject and dispose it", Metadata: map[string]string{
+			"first_reaction": "true", "gc.claimed_at": "2026-12-31T09:36:16Z", "gc.native_step_dependencies.v1": "[]",
+			"gc.root_bead_id": "tk-root", "gc.root_store_ref": "rig:gc-toolkit", "gc.routed_to": "gc-toolkit/gc-toolkit.proactive",
+			"gc.session_id": "lx-wisp-s", "gc.session_name": "gc-toolkit__proactive-lx-wisp-s",
+			"gc.step_defined_emitted": "2026-12-31T09:35:59Z", "gc.step_id": "mol-first-reaction.react",
+			"gc.step_ref": "mol-first-reaction.react"}})
+	s.Put(fake.Bead{ID: "tk-closed-step", Status: "closed", IssueType: "task",
+		Metadata: map[string]string{"gc.root_bead_id": "tk-root", "gc.step_ref": "mol-first-reaction.react"}})
+	s.Put(fake.Bead{ID: "tk-task", Status: "in_progress", IssueType: "task"})
+	for c, want := range map[claim]string{"tk-step": "tk-root", "tk-closed-step": "tk-root", "": "", "tk-task": "", "tk-gone": ""} {
+		if got, err := CallersRun(ledger.New(s), c); err != nil || got != want {
+			t.Errorf("a claim of %q: CallersRun = %q, %v; want %q", c, got, err, want)
+		}
+	}
+	s.FindErr = &gcbd.ReadError{Reason: "the store did not answer"}
+	if got, err := CallersRun(ledger.New(s), claim("tk-step")); err == nil || got != "" {
+		t.Errorf("a claim whose read fails: CallersRun = %q, %v; want an error", got, err)
+	}
+	if got, err := CallersRun(ledger.New(s), claim("")); err != nil || got != "" {
+		t.Errorf("no claim over a store that fails: CallersRun = %q, %v; want no run and no read", got, err)
+	}
+}
+
 // WorkOf reads the live runs that work the bead alone: a closed root is no run
 // on it, and neither is a live run of another bead.
 func TestWorkOfReadsTheBeadsLiveRunsAlone(t *testing.T) {

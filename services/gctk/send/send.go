@@ -31,10 +31,10 @@
 // placement, an Accept, a first reaction's exit, an arm, a disarm or a start.
 //
 // It asks place what shows a bead dispatched already (place.Dispatched), the
-// arm whether it takes the arm and to make it, waits what holds the bead, wait
-// what the city's readers answer once it is armed, and the runtime for the
-// sling, the pack's priority writer and the caller's current claim. No domain
-// asks it.
+// arm whether it takes the arm and to make it, waits what holds the bead and
+// which run the caller is part of, wait what the city's readers answer once it
+// is armed, and the runtime for the sling, the pack's priority writer and the
+// caller's current claim. No domain asks it.
 package send
 
 import (
@@ -79,11 +79,6 @@ type Request struct {
 	Bead, To, Formula, Merge, Reason string
 	Vars                             []string
 }
-
-// rootBeadKey is the run a step was poured under, which the caller's current
-// claim names when the caller is a step of a run.
-var rootBeadKey = ledger.ReadOnly("gc.root_bead_id", ledger.String,
-	"A send's caller is part of the run its session's current claim names.")
 
 // Sent is what a send did: whether it was made already, with nothing written,
 // in a sentence what it did, in the words of the code that did it, and once it
@@ -285,30 +280,14 @@ func (s *Sends) placementHold(req Request, row *ledger.Record) error {
 	return nil
 }
 
-// callersRun is the run the caller is part of, which is none of the bead's
-// earlier dispatch: the root its session's current claim was poured under, as
-// for a formula's step that hands its run's own subject on. A caller with no
-// claim, or whose claim is no step of a run in this store, is in no run here.
-// The runtime names no claim where gc's answer does not read either
-// (gascity.Runtime.CurrentClaim), which leaves the caller's own run counted
-// among the bead's dispatch, so such a send refuses rather than sends the bead
-// twice.
-func (s *Sends) callersRun() (string, error) {
-	id := s.Runtime.CurrentClaim()
-	if id == "" {
-		return "", nil
-	}
-	row, err := s.read(id)
-	if err != nil || row == nil {
-		return "", err
-	}
-	v, _, _ := rootBeadKey.Get(row)
-	return strings.TrimSpace(v), nil
-}
-
 // sentAlready reads what shows the bead sent already, as a placement reads an
-// earlier dispatch (place.Dispatched), leaving out the caller's own run
-// (callersRun), with its status in progress beside it.
+// earlier dispatch (place.Dispatched), leaving out the run the caller is part
+// of (waits.CallersRun), which is none of the bead's earlier dispatch, as for a
+// formula's step that hands its run's own subject on, with its status in
+// progress beside it. The runtime names no claim where gc's answer does not
+// read either (gascity.Runtime.CurrentClaim), which leaves the caller's own run
+// counted among the bead's dispatch, so such a send refuses rather than sends
+// the bead twice.
 // The same send made already is its sentence, with nothing more to do. A run
 // of the formula whose pour Gas City stamped as failed is not that send, and
 // when it is the formula's only run, the send is refused with its cleanup. An
@@ -316,7 +295,7 @@ func (s *Sends) callersRun() (string, error) {
 // for another a refusal. Any other sign of a send is a refusal that names it
 // and the release that sends the bead on.
 func (s *Sends) sentAlready(req Request, row *ledger.Record, formula, again string) (string, error) {
-	own, err := s.callersRun()
+	own, err := waits.CallersRun(s.Ledger, s.Runtime)
 	if err != nil {
 		return "", fmt.Errorf("could not read the claim this send's session holds (%v), so whether the run it is part of is one that works %s cannot be told. Nothing was written. Run again once the store answers: %s", err, req.Bead, again)
 	}
