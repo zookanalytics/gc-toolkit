@@ -1182,7 +1182,7 @@ no warrant.
     binding to an external provider's conversation, and no sitting has one. The
     search is
     [specs/tk-tnvts1x/gas-city-search.md](../specs/tk-tnvts1x/gas-city-search.md).
-  - The rest is native: one bd update of the conversation's metadata, which bd
+  - The rest is native: bd's update of the conversation's metadata, which bd
     names its extension point for an orchestrator's data, and the stay's gate,
     which [The stay's gate](#the-stays-gate) covers.
 - **Verified.** 2026-12-30, at `gastownhall/gascity` main a4006e1ab074 and
