@@ -93,11 +93,15 @@ func docsReminder(raw []byte, template string, committable func(path string) (bo
 	case session.SavesDocs(call.ToolName, call.ToolInput.FilePath):
 		saved = []string{call.ToolInput.FilePath}
 	case call.ToolName == "Bash":
+		named := session.NamedDocs(call.ToolInput.Command, call.Cwd)
+		if len(named) == 0 {
+			return
+		}
 		began, ok := started(call.TranscriptPath, call.ToolUseID)
 		if !ok {
 			return
 		}
-		for _, path := range session.NamedDocs(call.ToolInput.Command, call.Cwd) {
+		for _, path := range named {
 			if fi, err := os.Stat(path); err == nil && fi.Mode().IsRegular() && !fi.ModTime().Before(began) {
 				saved = append(saved, path)
 			}

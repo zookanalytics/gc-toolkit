@@ -154,6 +154,22 @@ func TestTheDocsReminderFollowsAPolecatsSaveOfDocsACommitCanTake(t *testing.T) {
 	}
 }
 
+// A Bash command that names no Markdown file reads no transcript, since every
+// Bash call of a polecat runs the hook and most name none.
+func TestTheDocsReminderReadsNoTranscriptForABashCallThatNamesNoDocs(t *testing.T) {
+	read := false
+	started := func(transcript, id string) (time.Time, bool) {
+		read = true
+		return claudecode.CallStarted(transcript, id)
+	}
+	var out bytes.Buffer
+	docsReminder(bashPayload(t, "go test ./... && git status --short", ""), "gc-toolkit/gc-toolkit.polecat",
+		git.Committable, started, &out)
+	if read || out.Len() != 0 {
+		t.Errorf("read the transcript: %v, printed %q; want no read and nothing printed", read, out.String())
+	}
+}
+
 // The verb exits 0 and prints nothing for a payload it cannot read, since a
 // PostToolUse hook's exit 2 puts its stderr in front of the agent.
 func TestTheDocsReminderVerbExitsZeroOnAnyPayload(t *testing.T) {
