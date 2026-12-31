@@ -541,11 +541,10 @@ Before you run it:
   `gc bd dep list <bead> --direction=up --type blocks`. End first the wait of a
   bead that does not need the work the successor carries:
   `gc bd dep remove <waiter> <bead>`.
-- A successor in another rig's store holds no wait from this store, so while a
-  bead waits on the closing bead the script refuses the close. Give each waiter
-  that needs the work a human gate that names the successor (the waits skill),
-  then end its wait on the closing bead as above. The refusal prints both
-  commands.
+- The script moves no wait onto a successor in another rig's store, so while a
+  bead waits on the closing bead it refuses the close. Make each waiter that
+  needs the work wait on the successor (the waits skill), then end its wait on
+  the closing bead as above. The refusal prints both commands.
 - Check that no work on the bead is under way: it is unassigned, has no branch
   or PR that a pool still works on, and is not a step or workflow bead.
   Check it yourself, because `gc doctor` skips a bead closed this way and

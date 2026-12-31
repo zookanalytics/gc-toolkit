@@ -1465,7 +1465,8 @@ rc=0; run --origin al-zx --successor bt-zx-s --kind re-homed || rc=$?
 eq "$rc" 7 "(az) a re-home into another store refuses while a bead waits on it (exit 7)"
 eq "$(snap alpha al-zx)|$(snap alpha al-zx-w)" "$BO|$BW" "…and writes nothing"
 has "$(cat "$TMP/err")" "holds nothing" "…because an edge across stores holds nothing"
-has "$(cat "$TMP/err")" "human-gate.sh --subject <bead> --key waits-on.bt-zx-s" "…it names the gate that holds a waiter that needs the work"
+has "$(cat "$TMP/err")" "gctk bead wait <bead> --for bt-zx-s" "…it names the wait that holds a waiter that needs the work"
+hasnt "$(cat "$TMP/err")" "human-gate.sh" "…and names no human gate for it"
 has "$(cat "$TMP/err")" "dep remove <bead> al-zx, then re-run this close" "…and the wait to end before a re-run"
 rc=0; run --origin al-zx --successor bt-zx-s --kind re-homed --check || rc=$?
 eq "$rc" 1 "…--check refuses it too"

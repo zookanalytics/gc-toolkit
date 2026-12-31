@@ -1158,8 +1158,9 @@ echo "── each example of gctk bead wait hands gctk the pack's scripts, with 
 # run through the pack's run-cancel.sh, names the scripts directory the wait
 # was handed, which gctk finds only where GCTK_SCRIPTS_DIR points. So each
 # example hands it the directory: the waits skill's through gc <binding>
-# scripts-dir, a sitting's as the CONV its entry sets. Each runs as written, its placeholders filled, in a fresh shell that
-# exports no GCTK_SCRIPTS_DIR, under a gctk that records the directory it got.
+# scripts-dir, a sitting's as the CONV its entry sets. Each runs as written,
+# its placeholders filled, in a fresh shell that exports no GCTK_SCRIPTS_DIR,
+# under a gctk that records the directory it got.
 cat >"$CH/bin/gctk-scripts" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "${GCTK_SCRIPTS_DIR:-<none>}" >"$CHAIN_DIR/scripts-handed"

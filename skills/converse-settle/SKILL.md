@@ -408,8 +408,8 @@ holds, and any PR that a gate the ruling answers releases. Pass one of these:
   conversation as the evidence, or `duplicate`, `folded`, `re-homed` or
   `fixed-upstream`, with `--successor <bead>`. Under those four kinds the
   anchor's close, made once the PR reads closed, moves what waits on the anchor
-  onto the successor. A successor in another rig's store holds no wait from this
-  one, so before the sign-off judge each bead that waits on the anchor, as the
+  onto the successor. The close moves no wait onto a successor in another rig's
+  store, so before the sign-off judge each bead that waits on the anchor, as the
   `work` skill's close says, or the anchor's close is refused and it stays open.
 
 To retire the subject's PR:
