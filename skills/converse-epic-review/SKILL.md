@@ -36,7 +36,28 @@ gc bd show "$SUBJECT" --json | jq -r '.[0] | "type=\(.issue_type) parent=\(.pare
 ## Read the contract and the evidence
 
 Do this at the prep. The worker that built the work never judges it, so read
-the work itself, never a worker's account of it.
+the work itself, never a worker's account of it. An evaluation of the epic is
+no such account: the agent that made it built none of the work it read, and it
+proposes and never rules, so its reads may stand.
+
+Start from the newest evaluation of the epic that closed after the epic's last
+close, the latest close of a bead under it, its Deliveries' Stories included.
+An evaluation older than the epic's last ruling (`epic_ruling_at`) is not one
+to start from, because that review's block supersedes it. An evaluation is a
+task that tracks the epic. Its account, the reads below answered, is in the
+epic's comment thread, and its proposed ruling is in the epic's notes, both of
+which the first read below prints. The reads of the work below print when each
+bead under the epic closed, and this lists each evaluation with when it closed.
+It prints `no evaluation tracks it` when there is none, so a run that prints
+nothing has not answered: run it again before you weigh the evaluations.
+`gc bd dep list "$EPIC" --direction=up -t tracks --json | jq -r '[.[] | select(.metadata.task_kind == "epic-evaluation") | "\(.id) [\(.status)] \(.closed_at // "-") \(.title)"] | if length == 0 then "no evaluation tracks it" else .[] end'`
+
+From an evaluation, read again only what changed since the commit its account
+names, such as a bead under the epic whose state is not the one its account
+read, a proposal recorded after it, or a change landed after it that a check or
+a measure reads. Read too what it left out or could not run, and any check whose
+reading you doubt. With no evaluation to start from, make every read below
+yourself.
 
 Read the epic's contract and its notes, its history newest last: the filer's
 note on whose words each field is, each review's block with the commits its
@@ -79,15 +100,16 @@ said, and write the change you propose for each gap:
 - each proposal recorded since the last review, and anything the evidence below
   contradicts.
 
-Read the work under the epic, then each Delivery's Stories with the commit and
-the PR each one landed. Read what sits under a bead from its parent-child edges,
-as bd's close does, because the `--parent` filter of `gc bd list` also returns a
-bead moved out from under its parent. Each read prints `nothing sits under it`
-when the bead has no work, so a run that prints nothing has not answered: run it
-again before you weigh that bead's work.
+Read the work under the epic, then each Delivery's Stories, each with when it
+closed, and each Story with the commit and the PR it landed. Read what sits
+under a bead from its parent-child edges, as bd's close does, because the
+`--parent` filter of `gc bd list` also returns a bead moved out from under its
+parent. Each read prints `nothing sits under it` when the bead has no work, so a
+run that prints nothing has not answered: run it again before you weigh that
+bead's work.
 ```bash
-gc bd dep list "$EPIC" --direction=up -t parent-child --json | jq -r '[.[] | "\(.id) [\(.issue_type) \(.status)] \(.title)"] | if length == 0 then "nothing sits under it" else .[] end'
-gc bd dep list <delivery> --direction=up -t parent-child --json | jq -r '[.[] | "\(.id) [\(.status)] \(.metadata.merged_sha // "-") \(.metadata.pr_url // "-") \(.title)"] | if length == 0 then "nothing sits under it" else .[] end'
+gc bd dep list "$EPIC" --direction=up -t parent-child --json | jq -r '[.[] | "\(.id) [\(.issue_type) \(.status)] \(.closed_at // "-") \(.title)"] | if length == 0 then "nothing sits under it" else .[] end'
+gc bd dep list <delivery> --direction=up -t parent-child --json | jq -r '[.[] | "\(.id) [\(.status)] \(.closed_at // "-") \(.metadata.merged_sha // "-") \(.metadata.pr_url // "-") \(.title)"] | if length == 0 then "nothing sits under it" else .[] end'
 ```
 Then read or run what the epic has of these:
 
@@ -147,9 +169,12 @@ close, and what each costs. In the body above it, give what you read: the
 contract with whose words each field is and what the test of its signal found,
 the measures with their commits, the grades the operator owes, each landed
 Delivery's aim against what it showed, and the open work. Quote each change you
-propose, as your proposal: a yes covers only the words you quoted. Ask each
-judgment the ruling needs as its own question, with what waits on it, and on a
-close, ask what becomes of each piece of open work.
+propose, as your proposal: a yes covers only the words you quoted. Put each of
+the evaluation's proposals to the operator the same way, its proposed ruling
+among them, quoted as the evaluator's proposal, with whether you recommend it: a
+proposal left unasked is not taken. Ask each judgment the ruling needs as its
+own question, with what waits on it, and on a close, ask what becomes of each
+piece of open work.
 
 ## A PR in flight under the epic
 
@@ -210,12 +235,12 @@ Once the operator rules, make these writes in this order. Notes are
 append-only, so never pass `--notes`.
 
 **1. Record the review on the epic.** The block says what prompted the review,
-the ruling, and the contract after it with whose words each field is. It names
-each landed Delivery the checkpoint closes, or `none`, and each judgment still
-owed with its gate and the work that waits on it. While reviews run by hand, it
-also says what was mechanical, what took judgment and what the contract lacked.
-The block is written before anything else, and its write's exit decides whether
-it landed:
+the evaluation the review ruled from or none, the ruling, and the contract after
+it with whose words each field is. It names each landed Delivery the checkpoint
+closes, or `none`, and each judgment still owed with its gate and the work that
+waits on it. While reviews run by hand, it also says what was mechanical, what
+took judgment and what the contract lacked. The block is written before
+anything else, and its write's exit decides whether it landed:
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
@@ -224,6 +249,7 @@ TODAY=$(date -u +%Y-%m-%d) \
   && RECORD="## Epic review, $TODAY
 $(cat <<'BLOCK'
 Prompted by: <what called this review: the epic's filing, the operator's call, a judgment an agent asked for, or each landed Delivery's id>
+Evaluation: <the evaluation it ruled from and what it read again, or none>
 Ruling: <continue, shift or close>. <why; on a close, the outcome>
 Contract: <each field as it reads after the ruling, and whose words it is: the operator's, or whose proposal and whether this ruling took it>
 Measures: <each measure, its value, the commit it was run at, and the method, or none>
@@ -366,6 +392,8 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 "$GCTK" bead park "$EPIC" "<the ruling, and what releases the park>"
 ```
+A ruling that leaves the epic with no open work and no park parks it, with what
+releases it, because an epic with nothing open asks for a ruling again at once.
 A ruling that unparks the epic releases it from its park instead, by write 3's
 release step with `"$EPIC"` as the bead. When another bead still waits on that
 park, only the epic's edge comes off: `gc bd dep remove "$EPIC" <park>`.

@@ -2083,6 +2083,7 @@ for sh_ in $shells; do
     rc=$(run_chain "$run" "$CH/block")
     if [ "$rc" -eq 0 ] && head -n 1 "$CH/notes" | grep -qE '^## Epic review, [0-9]{4}-[0-9]{2}-[0-9]{2}$' \
         && grep -qxF 'Ruling: x. x' "$CH/notes" && grep -qxF 'Contract lacked: x' "$CH/notes" \
+        && grep -qxF 'Evaluation: x' "$CH/notes" \
         && grep -q '^writer gctk bead note tk-e ' "$CH/log"; then
         ok "($sh_) converse-epic-review: the record lands on the epic under its dated heading"
     else

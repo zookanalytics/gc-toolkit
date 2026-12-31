@@ -197,6 +197,10 @@ pin skills/converse-epic-review/SKILL.md 'Judge the contract as it reads, whoeve
 pin skills/converse-epic-review/SKILL.md 'Would it still read true if a different design landed?' "...and tests each field against the outcome the epic seeks"
 pin skills/converse-epic-review/SKILL.md 'Could it still come out wrong once the work lands?' "...and tests its signal"
 pin skills/converse-epic-review/SKILL.md 'Quote each change you propose, as your proposal' "...and its framing quotes each change it proposes"
+pin skills/converse-epic-review/SKILL.md 'Start from the newest evaluation of the epic that closed after the epic'"'"'s last close' "...starts from an evaluation recorded since the epic's last close"
+pin skills/converse-epic-review/SKILL.md 'quoted as the evaluator'"'"'s proposal' "...and puts each of the evaluation's proposals to the operator as the evaluator's"
+pin skills/converse-epic-review/SKILL.md 'Evaluation: <the evaluation it ruled from and what it read again, or none>' "...and its record names the evaluation it ruled from"
+pin skills/converse-epic-review/SKILL.md 'A ruling that leaves the epic with no open work and no park parks it' "...and parks an epic its ruling leaves with nothing open"
 pin skills/converse-settle/SKILL.md '`converse-epic-review` skill'"'"'s writes record it' "the settle step sends a review of an epic to the review's writes"
 
 echo "passed: $PASS  failed: $FAIL"
