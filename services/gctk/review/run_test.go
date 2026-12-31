@@ -822,10 +822,13 @@ func TestAnAskThatWaitsLandsWithItsWaitInOneCreate(t *testing.T) {
 // rig's store holds it or the PR's store does. A bead of the PR bead's prefix
 // is refused when the store does not hold it.
 func TestAnAskThatWaitsOnABeadItsEdgeWouldNotHoldIsRefused(t *testing.T) {
-	for _, c := range []struct{ name, wait, why string }{
-		{"a bead in another rig's store", "rb-other", "rb-other does not carry the id prefix tk,"},
-		{"a bead of another prefix that the PR's store holds", "rb-held", "rb-held does not carry the id prefix tk,"},
-		{"a bead of the PR's prefix that the store does not hold", "tk-gone", "the store holds no bead tk-gone"},
+	for _, c := range []struct {
+		name, wait, why string
+		later           bool
+	}{
+		{"a bead in another rig's store", "rb-other", "rb-other does not carry the id prefix tk,", true},
+		{"a bead of another prefix that the PR's store holds", "rb-held", "rb-held does not carry the id prefix tk,", true},
+		{"a bead of the PR's prefix that the store does not hold", "tk-gone", "the store holds no bead tk-gone", false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			w := newWorld(t)
@@ -835,6 +838,9 @@ func TestAnAskThatWaitsOnABeadItsEdgeWouldNotHoldIsRefused(t *testing.T) {
 			var refused *review.Refusal
 			if !errors.As(err, &refused) || !strings.Contains(err.Error(), c.wait) || !strings.Contains(err.Error(), c.why) || strings.Contains(err.Error(), "tk-other") {
 				t.Fatalf("a wait on %s: %v; want a refusal that names %s alone, saying %q", c.wait, err, c.wait, c.why)
+			}
+			if later := "file the ask with no wait on " + c.wait + " once it has closed"; strings.Contains(err.Error(), later) != c.later {
+				t.Errorf("a wait on %s: %v; want the way on %q named %v", c.wait, err, later, c.later)
 			}
 			if n := len(w.store.Creates()); n != 0 {
 				t.Fatalf("the refused ask reached the store in %d creates", n)

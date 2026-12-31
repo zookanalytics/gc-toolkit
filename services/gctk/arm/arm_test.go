@@ -208,6 +208,7 @@ func TestArmRefusals(t *testing.T) {
 		{"a target with no formula to pour", arm.Request{ID: "plain", Target: "rig/rig.raw", Reason: "r"}, "names no formula to pour, so an arm has nothing to start"},
 		{"a target the config does not name", arm.Request{ID: "plain", Target: "rig/rig.none", Reason: "r"}, "name one with --on"},
 		{"a wait edge into another store", arm.Request{ID: "foreign", Target: pool, Reason: "r"}, "xx-1"},
+		{"a wait edge into another store, with the wait that holds it", arm.Request{ID: "foreign", Target: pool, Reason: "r"}, "gc bd dep remove foreign xx-1), then make the wait with gctk bead wait foreign --for xx-1"},
 		{"no target", arm.Request{ID: "plain", Reason: "r"}, "names the pool or agent"},
 	} {
 		_, err := w.arms.Arm(tc.req)

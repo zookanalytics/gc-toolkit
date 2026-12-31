@@ -172,6 +172,7 @@ func TestCreateRefuses(t *testing.T) {
 			return needsReview("tk-w")
 		}, "not to the caller"},
 		{"work in another store", func(*fake.Store, *Promises) Request { return needsReview("gc-w") }, "another store"},
+		{"work in another store, with the way on", func(*fake.Store, *Promises) Request { return needsReview("gc-w") }, "end at the hand-off"},
 		{"work the store does not hold", func(*fake.Store, *Promises) Request { return needsReview("tk-gone") }, "holds no tk-gone"},
 		{"work that has closed", func(s *fake.Store, _ *Promises) Request {
 			s.Put(fake.Bead{ID: "tk-w", Status: "closed", IssueType: "task"})

@@ -266,12 +266,29 @@ func FileAsk(l *ledger.Ledger, req AskRequest, index func(at string) (Index, err
 	id, err = l.Create(f)
 	var refused *ledger.NotHeld
 	if errors.As(err, &refused) {
-		return "", false, &Refusal{Bead: req.Bead, Why: refused.Error()}
+		why := refused.Error()
+		if far := elsewhere(owner.ID, waits); len(far) > 0 {
+			why += ". An ask's wait lands in the create that files it, so no run takes the ask first, and only a bead " + owner.ID + "'s store holds can carry it: file the ask with no wait on " + strings.Join(far, " or ") + " once it has closed"
+		}
+		return "", false, &Refusal{Bead: req.Bead, Why: why}
 	}
 	if err != nil {
 		return "", false, err
 	}
 	return id, true, nil
+}
+
+// elsewhere is each of waits whose id prefix, the text before its first dash,
+// is not bead's, which bd keeps as an edge into another store.
+func elsewhere(bead string, waits []string) []string {
+	own, _, _ := strings.Cut(bead, "-")
+	var far []string
+	for _, w := range waits {
+		if p, _, _ := strings.Cut(w, "-"); p != own {
+			far = append(far, w)
+		}
+	}
+	return far
 }
 
 // waitsOf is each bead req names for the ask to wait on, once each and in the
