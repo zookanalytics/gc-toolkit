@@ -160,27 +160,45 @@ A review of an epic makes its own closes, none of them forced, through the
 
 Every message that returns a decision, a framing, a sign-off or a return is a
 hand-back: a brief for the operator. They read it once, between other things,
-and answer from it alone. Write it once, as one screen, in this order:
+and answer from it alone, in about a minute. Write it once, as one screen, in
+this order:
 
 - **Header**: `<subject-id> — <short human label>`, for one subject and never a
   list of ids. The label is a plain phrase, and it stays the same on every
   hand-back of the sitting.
+- **The answer or the ask**, the opening: the first sentences say what the
+  message answers or asks, in the operator's words, so they could act on it
+  if they read no further. When they asked something, answer each question in
+  a sentence or two they could repeat to someone else, before any account of
+  how things work. When a decision is theirs, say what they are deciding, as
+  what changes for them or for the people the work serves. A point you hold in
+  the code's or the city's terms, such as a design's open point or a step a
+  run takes, is not yet a question they can answer, so ask it as what it
+  changes that they would see. A sign-off and a stay's waiting hand-back ask
+  nothing, so they open on where the subject stands now, and a stay's return
+  opens on its summary (`converse-stay`).
 - **What this is**, the body: a few plain sentences, with no headings or
   lists, on what the subject is to the operator, what state it is in, and why
-  it needs them now. A later hand-back opens with where the subject stands now.
+  it needs them now, as far as the opening leaves it unsaid.
 - **Decision**, when one is open: what you would do, as the changes it makes,
-  each once: what it is today, then what it becomes. A goal, a target or a
-  principle is not a change, so say what each one changes. When the operator
-  raised several points, or the sitting has several threads open, take each in
-  turn here: the change that answers it, the answer itself, or that it stays
-  open and why. Then say what a yes sets going, as the operator or the people
-  the work serves would see it change.
+  each once: what it is today, then what it becomes. Each course says what it
+  does for the operator, then what it costs them or asks of them, before how
+  it works. A goal, a target or a principle is not a change, so say what each
+  one changes. When the operator raised several points, or the sitting has
+  several threads open, take each in turn here: the change that answers it,
+  the answer itself, or that it stays open and why. Then say what a yes sets
+  going, as the operator or the people the work serves would see it change.
 
 Say each thing once. A finding or a reason appears once, where it first helps,
-so the body does not lay out what the decision says. When the course sends or
-places work, say what the work does before what it costs or when it lands.
-Detail above the decision is the exception, not the form. Evidence, figures and
-the path your reading took stay on the record for when the operator asks.
+so the body does not lay out what the decision says, and the decision does not
+answer again what the opening answered. When the course sends or places work,
+say what the work does before what it costs or when it lands. The minute the
+operator gives a hand-back holds about 250 words above the close-out line, and
+that figure wins when the parts ask for more: keep the opening and each course,
+and leave evidence, figures, how a mechanism works and the path your reading
+took on the record for when the operator asks. An epic review gives what it
+read above its decision, as its skill lists, and runs past the figure by what
+that list needs.
 
 Offer another course only when the choice turns on the operator's judgment, such
 as which of two costs to accept, and give the reason for any course you set
@@ -196,7 +214,8 @@ the sitting is stated whole again.
 Use the words the operator has used and the names they see on the board, the
 PR or the CLI. Anything else, a word of the city's process, a name from the
 code or a label you made up, gives way to plain words for what it stands for,
-and an id is a reference beside those words, never one of them. A hand-back
+and an id or a name from the code is a reference in parentheses beside those
+words, never one of them. A hand-back
 with nothing to decide is legal: leave out the decision. When it is unclear
 whether anything is still owed, keep the conversation open.
 
