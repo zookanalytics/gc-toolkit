@@ -194,8 +194,9 @@ It leaves these unchanged, each with its reason:
 - **The stay refusal** (`services/gctk/gate`). It stays, because a city sitting
   never stays (call 5).
 - **The closer-wait refusal.** The bead names it in `converse-signoff.sh`. Since
-  #1916 that script takes no wait flags, and the refusal is the wait verb's,
-  which stays and already names the human gate to use instead.
+  #1916 that script takes no flag that makes the subject wait on a closer, and
+  its one wait flag, `--rework-waiting-on`, is a PR rework's. The refusal is the
+  wait verb's, which stays and already names the human gate to use instead.
 - **New topics.** The board's form and `open --new-subject` offer rigs only.
   The need is a conversation on an existing city item, which the mayor and the
   mechanik file.

@@ -35,9 +35,10 @@ that showed each behavior below on the gc this city runs.
   instance in [measurements.md](measurements.md), section 2.
 - **A sling with no rig.** `gc sling` discovers the rig from the working
   directory unless `--rig` names one, and a city-scoped target needs none
-  (`gc sling --help`). `gc sling --rig loomington`, the name `gc rig list` gives
-  the city root, is refused: `rig "loomington" is not registered in any city`,
-  read on the live city on 2027-01-01 with `--dry-run`.
+  (`gc sling --help`). `gc sling --rig <city>`, where `<city>` is the name
+  `gc rig list` gives the city root, is refused:
+  `rig "<city>" is not registered in any city`, read on the live city on
+  2027-01-01 with `--dry-run`.
 
 ## The surface and what each composes
 
