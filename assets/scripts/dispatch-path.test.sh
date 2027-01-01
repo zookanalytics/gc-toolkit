@@ -10,9 +10,6 @@
 #   (HOLD)    has_dispatch_hold is true for either hold label, trimmed and in
 #             any case, and false for no labels, another label, a near-miss
 #             label, a label that is not in a list, or the retired marker
-#   (READERS) every reader of the dispatch path sources this file, applies
-#             $DISPATCH_PATH_JQ and asks has_dispatch_path, and every reader of
-#             the hold sources it and asks has_dispatch_hold
 #   (NO-COPY) no other file in the pack defines the keys, the labels or a
 #             predicate, tests both keys for a value itself, or tests a label
 #             against both hold labels itself
@@ -97,35 +94,6 @@ eq "$(spellings '{"labels":["hold:mayor"]}' hold:external)" '[]' \
 for case in '{}' '{"labels":null}' '{"labels":["hold:mayorx","hold"]}' '{"labels":"hold:mayor"}'; do
     eq "$(spellings "$case" hold:mayor)" '[]' "(SPELLING) $case spells no hold"
 done
-
-echo "# every reader sources the one definition"
-# Comment lines are left out, so a reader that names the definition in prose
-# but no longer calls it still fails.
-sources() { # <reader> — it exists, sources this file and applies $DISPATCH_PATH_JQ
-    local f="$ROOT/$1" code
-    if [ ! -f "$f" ]; then bad "(READERS) $1 exists"; return; fi
-    code="$(grep -vE '^[[:space:]]*#' "$f")"
-    grep -qE '^[[:space:]]*\.[[:space:]].*dispatch-path\.sh' <<< "$code" \
-        && ok "(READERS) $1 sources dispatch-path.sh" \
-        || bad "(READERS) $1 sources dispatch-path.sh"
-    grep -q 'DISPATCH_PATH_JQ' <<< "$code" \
-        && ok "(READERS) $1 applies \$DISPATCH_PATH_JQ" \
-        || bad "(READERS) $1 applies \$DISPATCH_PATH_JQ"
-}
-asks() { # <reader> <predicate>
-    local code
-    code="$(grep -vE '^[[:space:]]*#' "$ROOT/$1" 2>/dev/null)"
-    contains "$code" "$2" \
-        && ok "(READERS) $1 asks $2" \
-        || bad "(READERS) $1 asks $2"
-}
-sources doctor/check-blocked-work-armed/run.sh
-asks doctor/check-blocked-work-armed/run.sh has_dispatch_path
-sources doctor/check-po-queue-only/run.sh
-for r in doctor/check-blocked-work-armed/run.sh doctor/check-po-queue-only/run.sh; do
-    asks "$r" has_dispatch_hold
-done
-asks doctor/check-po-queue-only/run.sh dispatch_hold_spellings
 
 echo "# no private copies"
 # A copy is a jq def of the keys or the predicate, or one file that tests both

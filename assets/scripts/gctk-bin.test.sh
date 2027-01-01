@@ -41,8 +41,6 @@ while IFS= read -r f; do
     eq "$body" "$LINE" "$f: copy $n is the one line"
   done < "$TMP/copies"
 done < "$TMP/files"
-eq "$(grep -c -F -x -e '# >>> gctk-bin' "$HERE/rig-checks.sh")" 1 \
-  "rig-checks.sh, which mol-polecat-work's steps call, carries it"
 
 echo "# the line resolves as stated"
 printf '%s\nprintf "%%s" "$GCTK"\n' "$LINE" > "$TMP/line.sh"

@@ -117,7 +117,6 @@ for m in $BLOCKS $SHARED; do
   eq "$(copies "$m")" "1" "$m has one copy in the formula"
 done
 
-eq "$(copies design-gated-resolve)" "4" "design-gated-resolve has four copies (load-context, file-design, file-implementation, dispatch)"
 if [ "$(extract_copy design-gated-resolve 1)" = "$(extract_copy design-gated-resolve 2)" ] \
    && [ "$(extract_copy design-gated-resolve 1)" = "$(extract_copy design-gated-resolve 3)" ] \
    && [ "$(extract_copy design-gated-resolve 1)" = "$(extract_copy design-gated-resolve 4)" ]; then

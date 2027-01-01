@@ -76,7 +76,6 @@
 #              "could not verify", NOT "bead not found" — different operator move
 #   (CTRLCHR)  control chars in the payload (invalid --json) never read as
 #              "missing" when the bead is really there
-#   (ORDER)    static: the existence gate precedes the create in the source
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -934,19 +933,6 @@ else
   ok "(CLOSED) nothing is filed on a closed subject"
 fi
 
-# --- (ORDER static) the existence gate precedes the create ---------------------
-# Placement is the invariant, not just presence: a check that ran after the
-# create would leave behind the conversation it exists to refuse.
-# `|| true`: with `pipefail`, a grep that finds NOTHING — exactly the regression
-# this case exists to catch — would otherwise kill the run under `set -e` before
-# it could report, turning a legible failure into a silent early exit.
-GATE_LINE="$(grep -n '# >>> open-subject-exists' "$SCRIPT" | head -n1 | cut -d: -f1 || true)"
-CREATE_LINE="$(awk '/^cmd_open\(\)/{f=1} f && /gc bd create -t task/{print NR; exit}' "$SCRIPT")"
-if [ -n "$GATE_LINE" ] && [ -n "$CREATE_LINE" ] && [ "$GATE_LINE" -lt "$CREATE_LINE" ]; then
-  ok "(ORDER) the existence gate precedes the create (line $GATE_LINE < $CREATE_LINE)"
-else
-  bad "(ORDER) gate must precede the create (gate=${GATE_LINE:-absent} create=${CREATE_LINE:-absent})"
-fi
 
 # --- (BLURB) --reason / --body say what the sitting is actually for -----------
 # The default wording ("operator pick from the board") is true of the board

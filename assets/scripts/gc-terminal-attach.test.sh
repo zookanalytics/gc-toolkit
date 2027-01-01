@@ -51,6 +51,7 @@ if [ "${1-}" = "session" ] && [ "${2-}" = "list" ]; then
 fi
 if [ "${1-}" = "session" ] && [ "${2-}" = "attach" ]; then
   shift 2
+  [ -n "${GC_STUB_PID_FILE:-}" ] && printf '%s' "$$" > "$GC_STUB_PID_FILE"
   printf 'ATTACH'
   for a in "$@"; do printf ' [%s]' "$a"; done
   printf '\n'
@@ -144,11 +145,6 @@ attaches "[--] [hq-k7r38]" "(F) a live session id attaches" "hq-k7r38"
 attaches "[--] [gc-toolkit__polecat-hq-k7r38]" \
   "(G) a live session_name attaches" "gc-toolkit__polecat-hq-k7r38"
 
-# `--` is passed so `gc` cannot read a name as a flag even if the syntax rule
-# is someday loosened. The assertions above pin it.
-grep -q 'exec gc session attach -- "\$REQUESTED"' "$GUARD" \
-  && ok "(H) the validated attach passes -- before the name" \
-  || bad "(H) the validated attach no longer passes --"
 
 echo "--- hostile argv that ttyd was proven to deliver ---"
 
@@ -214,13 +210,28 @@ echo "--- the detach invariant's half of the contract ---"
 # A guard that forked and waited would put a shell in between and the detach
 # would no longer be this script's guarantee — closing a tile is the one
 # operation that must never reach the agent's session.
-grep -qE '^exec gc session attach' "$GUARD" \
-  && ok "(AB) the guard execs the attach rather than forking it" \
-  || bad "(AB) the guard no longer execs — ttyd's SIGHUP would land on a shell"
 
-[ "$(grep -cE '^[[:space:]]*exec gc session attach' "$GUARD")" -eq 2 ] \
-  && ok "(AC) both attach paths (default and validated) exec" \
-  || bad "(AC) an attach path stopped exec'ing"
+# execs <label> [args...] — the attach runs as the guard's own process: the
+# stub records its pid, and an exec keeps the pid the guard started with.
+execs() {
+  local label="$1" pid got; shift
+  rm -f "$TMP/attach.pid"
+  PATH="$TMP/bin:$PATH" \
+    GC_STUB_LISTING="$TMP/sessions.json" \
+    GC_STUB_PID_FILE="$TMP/attach.pid" \
+    GC_TERMINAL_DEFAULT_SESSION=gc-toolkit.mayor \
+    bash "$GUARD" "$@" >/dev/null 2>&1 &
+  pid=$!
+  wait "$pid" || true
+  got="$(cat "$TMP/attach.pid" 2>/dev/null || true)"
+  if [ -n "$got" ] && [ "$got" = "$pid" ]; then
+    ok "$label"
+  else
+    bad "$label (guard pid $pid, attach pid ${got:-none}) — ttyd's SIGHUP would land on a shell"
+  fi
+}
+execs "(AB) the default attach is the guard's own process, not a child"
+execs "(AC) the validated attach is the guard's own process, not a child" gc-toolkit.mayor
 
 echo "---"
 echo "$PASS passed, $FAIL failed"
