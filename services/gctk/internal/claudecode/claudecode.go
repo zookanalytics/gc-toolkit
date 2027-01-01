@@ -1,6 +1,8 @@
-// Package claudecode is gctk's adapter for Claude Code: it asks Claude Code
+// Package claudecode is gctk's adapter for Claude Code. It asks Claude Code
 // where a session keeps its auto memory, and copies none of the rules Claude
-// Code places memory by (docs/gctk-architecture.md, "The adapters").
+// Code places memory by. It also reads when a session's tool call started, from
+// the transcript Claude Code writes for the session (docs/gctk-architecture.md,
+// "The adapters").
 package claudecode
 
 import (
