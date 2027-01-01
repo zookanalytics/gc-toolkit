@@ -159,12 +159,17 @@ func run(c *Call) error {
 			return c.catOr(c.getenv("STUB_RIGS"), `{"rigs":[]}`)
 		}
 	case "config":
-		if first(args) == "show" {
+		switch first(args) {
+		case "show":
 			if c.getenv("STUB_CONFIG") == "" {
 				c.out(noConfig + "\n")
 				return nil
 			}
 			return c.catOr(c.getenv("STUB_CONFIG"), noConfig)
+		case "explain":
+			if provider, ok := providerArg(args[1:]); ok && contains(args, "--json") {
+				return c.configExplain(provider)
+			}
 		}
 	case "convoy":
 		switch first(args) {
@@ -215,6 +220,35 @@ func run(c *Call) error {
 		return nil
 	}
 	return c.unsupported("gc stub: unsupported '" + sub + "'")
+}
+
+// configExplain answers `gc config explain --provider <name> --json` with the
+// file <name>.json in the directory STUB_PROVIDERS names. A provider with no
+// such file is one the city's config does not hold, which gc refuses at exit 1.
+func (c *Call) configExplain(provider string) error {
+	dir := c.getenv("STUB_PROVIDERS")
+	if dir != "" && provider != "" && !strings.ContainsRune(provider, '/') {
+		if data, err := os.ReadFile(filepath.Join(dir, provider+".json")); err == nil {
+			c.out(string(data))
+			return nil
+		}
+	}
+	c.out(commandFailed + "\n")
+	return c.fail(1, fmt.Sprintf("gc config explain: no provider %q in resolved config", provider))
+}
+
+// providerArg is the value of --provider, given as its own argument or as
+// --provider=<name>.
+func providerArg(args []string) (string, bool) {
+	for i, a := range args {
+		if a == "--provider" && i+1 < len(args) {
+			return args[i+1], true
+		}
+		if v, ok := strings.CutPrefix(a, "--provider="); ok {
+			return v, true
+		}
+	}
+	return "", false
 }
 
 // serviceList answers `gc service list` as gc answers it where it finds no

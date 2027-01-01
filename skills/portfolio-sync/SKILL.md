@@ -141,7 +141,7 @@ the count and the age you opened with.
 
 Bring the ideas you would act on as one piece after the portfolio, with a
 recommendation for each. Place one with your prompt's lever for a held bead.
-A close runs the `work` skill's close, as the `backlog-refinement` skill's
+A close runs the `gc-toolkit.work` skill's close, as the `gc-toolkit.backlog-refinement` skill's
 section 6 says. When the operator keeps an idea set aside, note their
 ruling as a decision:
 

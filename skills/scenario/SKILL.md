@@ -46,7 +46,7 @@ reached the agent:
   commit a run reads, and whose worktree holds no suite.
 
 Its PR summary says why it carries none, and its lesson closes unproved once
-the fix lands, as the learning-distill skill's Pattern states says.
+the fix lands, as the `gc-toolkit.learning-distill` skill's Pattern states says.
 
 ## Find the record
 
@@ -336,6 +336,12 @@ none, and then the provider's default is the model:
 ```bash
 jq -r .resolved.option_defaults.model <<<"$(gc config explain --provider <the provider> --json)"
 ```
+
+**The class's effort.** `promptfoo/launch.sh` gives each run its class's
+effort from the city's config, and its header says how, so an eval passes
+nothing for it. A check is not keyed by effort (`checkKey` in
+`services/gctk/scenario/checks.go`), so a change of a class's effort makes
+none of its scenarios due.
 
 **The store and the tags.** Each eval of a fix's proving run writes to the
 city's store, where the suite's checks read the scenario's record. Its tags are

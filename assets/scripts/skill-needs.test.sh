@@ -1581,9 +1581,9 @@ NEEDS
 
 # The converse action skills are loaded by name from the action table in the
 # converse prompt, never chosen by description, so they are not competitors.
-grep -E '^\| \*\*' "$PROMPT" | grep -oE '`converse-[a-z-]+`' | tr -d '`' | sort -u >"$TMP/by-name"
+grep -E '^\| \*\*' "$PROMPT" | grep -oE '`gc-toolkit\.converse-[a-z-]+`' | tr -d '`' | sed 's/^gc-toolkit\.//' | sort -u >"$TMP/by-name"
 [ -s "$TMP/by-name" ] && ok "the action table names the skills it loads by name ($(tr '\n' ' ' <"$TMP/by-name"))" \
-    || bad "the action table names the skills it loads by name" "no \`converse-…\` names in $PROMPT"
+    || bad "the action table names the skills it loads by name" "no \`gc-toolkit.converse-…\` names in $PROMPT"
 while read -r s; do
     [ -r "$SKILLS/$s/SKILL.md" ] && ok "$s: the skill the action table names exists" \
         || bad "$s: the skill the action table names exists" "no $SKILLS/$s/SKILL.md"

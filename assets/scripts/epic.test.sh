@@ -201,8 +201,7 @@ done <<'READS'
 gc bd show "$EPIC" --json | jq -r '.[0].metadata | to_entries[] | select(.key | startswith("epic_"))
 gc bd history "$EPIC" --events --json
 gc bd list -t epic --status open,in_progress,blocked,deferred,hooked,pinned --limit 0 --json
-gc bd dep list "$EPIC" --direction=up -t parent-child --json | jq -r '[.[] | "\(.id) [\(.issue_type) \(.status)] \(.closed_at // "-") \(.title)"]
-gc bd dep list <delivery> --direction=up -t parent-child --json
+epic members "$EPIC"
 git show --stat <merged_sha>
 gc bd show <story>
 gh pr view <pr_url> --json url,title,state,body

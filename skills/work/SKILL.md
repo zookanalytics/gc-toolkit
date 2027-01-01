@@ -9,7 +9,7 @@ compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 Use this skill to file new work, send a bead to a pool or a named agent, stand
 up an integration effort, take a recommended formula, stop or redirect work
 already sent, or close a bead that needs no work. The pool or agent you send a
-bead to does the work. The `choose-formula` skill chooses the formula a pool
+bead to does the work. The `gc-toolkit.choose-formula` skill chooses the formula a pool
 does it on.
 
 Commands call the gc-toolkit pack's scripts as
@@ -75,7 +75,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 "$GCTK" bead hold-for-placement <id> --reason "<why it waits for placement>"
 ```
 
-Filing starts nothing: afterwards, send the bead, make it wait (the waits
+Filing starts nothing: afterwards, send the bead, make it wait (the `gc-toolkit.waits`
 skill), or leave it held for the operator to place.
 
 - **File it in the store of the pool that will work it.** A pool reads only its
@@ -183,13 +183,13 @@ own bead show: `gc bd dep list <design bead> --direction=up --type blocks`.
 gc bd create "File the work the design <design bead> names, once it is approved" -t task --parent <the parent of the design> -d "Need: the design <design bead> names units of work to build once the operator approves it in its PR. Nothing else files them.
 Who: the operator, whose approval of the design is the decision that files them.
 Evidence: <the path of the design doc> as it landed on the default branch, and the PR of <design bead>.
-Outcome: each unit the design names is filed the way the work skill says in File a Delivery and File new work, and goes or waits in the order the design gives.
+Outcome: each unit the design names is filed the way the gc-toolkit.work skill says in File a Delivery and File new work, and goes or waits in the order the design gives.
 Constraints: the design as merged, which the operator approved in its PR. A PR that closed unmerged approved nothing, so file nothing.
 Open: none." --json
 ```
 
 Make it wait on the design's bead, so that it starts on `mol-polecat-report`,
-which changes no file, once that bead closes on the merge (the waits skill):
+which changes no file, once that bead closes on the merge (the `gc-toolkit.waits` skill):
 
 ```bash
 # >>> gctk-bin
@@ -200,7 +200,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <the filing bea
 
 A design can move onto an integration branch after its filing bead is written.
 The effort's landing bead and its summary task then wait on the filing bead
-(the waits skill), and each unit the filing bead files joins the effort by
+(the `gc-toolkit.waits` skill), and each unit the filing bead files joins the effort by
 `integration-effort.md`'s "Add a bead to an existing effort". Without those
 waits, the effort's PR can open with the design alone.
 
@@ -271,10 +271,10 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 
 When work you must do depends on the operator's answer, file a human gate on
 that work under the key `epic-review.<epic>`, whose message names the epic and
-quotes the change with its evidence, and arm the work behind it, as the `waits`
+quotes the change with its evidence, and arm the work behind it, as the `gc-toolkit.waits`
 skill waits on a person. When nothing waits on the answer but what you found
 contradicts the contract, open a conversation on the epic whose body quotes the
-change and its evidence (the `waits` skill, "Ask the operator for a
+change and its evidence (the `gc-toolkit.waits` skill, "Ask the operator for a
 conversation").
 
 ## Send a bead to a pool or a named agent
@@ -291,7 +291,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead send <bead> --to <rig>/<pool> --on <formula> --reason "<why it goes there>"
 ```
 
-- **To a pool**, choose the formula with the `choose-formula` skill, or leave
+- **To a pool**, choose the formula with the `gc-toolkit.choose-formula` skill, or leave
   out `--on` for the pool's default. While nothing holds the bead, the send
   starts the run at once. While a wait holds it, the send sets it to start by
   itself once the wait lands, so never release a wait only to send a bead. A
@@ -338,13 +338,13 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --under
   formula, since two sends start two workers on one branch. To send it
   elsewhere, release it first (Stop or redirect work already sent, below), then
   send it. A bead that owns a pull request gets more work as an ask on that
-  pull request, through the prs skill. Never send a pool the bead itself, with
+  pull request, through the `gc-toolkit.prs` skill. Never send a pool the bead itself, with
   `--no-formula` or a `gc.routed_to` written by hand: a pool takes work only as
   a formula's run.
 
 ### In a sitting, decide which bead is the work
 
-The converse-settle step sends the work and signs off by the case that fits:
+The gc-toolkit.converse-settle step sends the work and signs off by the case that fits:
 
 - **The subject is the work.** The subject itself is sent on its formula:
   `GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead send <subject> --to <rig>/<pool> --on <formula> --reason "<the ruling>"`.
@@ -352,7 +352,7 @@ The converse-settle step sends the work and signs off by the case that fits:
   recommendation, and you send nothing yourself (Take a recommendation, below).
 - **A new bead is the work, and the subject waits for it.** File the work and
   send it. The subject waits on it, to be checked and closed once it lands
-  (the waits skill, "Have a bead checked and closed once other work lands").
+  (the `gc-toolkit.waits` skill, "Have a bead checked and closed once other work lands").
 - **New work decomposes an epic subject.** File it as the subject's member,
   with `--parent <subject>`, and send it. The epic makes no wait on it: the
   epic already waits on its members, and bd refuses a `blocks` edge from a
@@ -365,7 +365,7 @@ The converse-settle step sends the work and signs off by the case that fits:
 Stand one up when several beads must reach the default branch as one PR the
 operator reviews. A design that names work to build and that work are such
 beads, unless the design goes into the default branch by itself (the
-`choose-formula` skill, "Where a design lands"). A lone bead needs none: slung
+`gc-toolkit.choose-formula` skill, "Where a design lands"). A lone bead needs none: slung
 to a pool, it opens its own PR.
 
 The procedure is the recipe in `integration-effort.md`, beside this file, which
@@ -415,7 +415,7 @@ line says why, such as another worker that works the branch, a polecat, which
 brings it current where it works it.
 
 To make a bead wait until the branch is current, make it wait on the ask or the
-request the call printed (the waits skill). A line that reads `current` says
+request the call printed (the `gc-toolkit.waits` skill). A line that reads `current` says
 the branch already holds its upstream, so nothing needs to wait.
 
 When you work the branch yourself, in a checkout of it, add `--here`. It merges
@@ -446,7 +446,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead accept <question>
 - **In a sitting:** pass `--accept` on the sign-off, or on the `--answer` call
   of a turn that does not sign off. It answers the recommendation's question
   through `gctk bead accept` after the ruling's other writes succeed,
-  including its answer to every other gate (the converse-settle step). Pass a
+  including its answer to every other gate (the gc-toolkit.converse-settle step). Pass a
   var the operator settles for the formula beside it as `--var <key>=<value>`;
   the formula's own description names the vars it takes.
 
@@ -495,7 +495,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead takeaway <bead> "<wh
 
 When the work already has an open pull request, retire the pull request instead
 of stopping the bead, and send more work on its branch as an ask on the pull
-request, both through the prs skill.
+request, both through the `gc-toolkit.prs` skill.
 
 ## Close a bead that needs no work
 
@@ -540,12 +540,12 @@ Before you run it:
   `gc bd dep remove <waiter> <bead>`.
 - The script moves no wait onto a successor in another rig's store, so while a
   bead waits on the closing bead it refuses the close. Make each waiter that
-  needs the work wait on the successor (the waits skill), then end its wait on
+  needs the work wait on the successor (the `gc-toolkit.waits` skill), then end its wait on
   the closing bead as above. The refusal prints both commands.
 - Check that no work on the bead is under way: it is unassigned, has no branch
   or PR that a pool still works on, and is not a step or workflow bead.
   Check it yourself, because `gc doctor` skips a bead closed this way and
-  nothing checks it again. Retire a bead with an open PR instead (the prs
+  nothing checks it again. Retire a bead with an open PR instead (the `gc-toolkit.prs`
   skill), which closes the PR too: a bare `gc bd close` on a bead whose
   `merge_result` is not a closed state leaves its PR unlanded.
 - Disarm an armed bead, so that a wait cleared before the close cannot send
@@ -560,11 +560,11 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
   after the sign-off, which answers the gates the ruling settles.
 
 When a person rules that work a human gate holds will not go on, one call does
-all of this in order (the waits skill):
+all of this in order (the `gc-toolkit.waits` skill):
 `"$(gc <binding> scripts-dir)/stand-down.sh" <bead> --key <situation-key> --ruling "<the ruling, one sentence>"`.
 In a sitting it runs before the sign-off, with `--successor <conversation>`
-(the converse-settle step).
+(the gc-toolkit.converse-settle step).
 
 A bead that needs no work only once another bead lands is not closed now. Have
-it checked and closed once that bead lands (the waits skill): the check runs
+it checked and closed once that bead lands (the `gc-toolkit.waits` skill): the check runs
 then, and closes the bead or asks a person.
