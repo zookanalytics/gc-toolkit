@@ -430,11 +430,12 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   conversation, holds for the operator, answers each gate the operator rules on
   through its conversation's reply, and signs off by resolving those gates and
   closing the conversation, which ends its session. When a ruling sends work,
-  the sitting and the operator choose whether it ends at that hand-off or stays
-  until the work returns
+  a sitting on a rig's bead and the operator choose whether it ends at that
+  hand-off or stays until the work returns
   ([human-engagement.md](human-engagement.md#a-sitting-that-stays-for-the-return)).
-  A stay comes back at the operator's next decision about its work, never
-  after it. For work with no PR, the return is due when the work closes. For
+  A sitting on a bead in the city's own store ends at its hand-off and never
+  stays. A stay comes back at the operator's next decision about its work,
+  never after it. For work with no PR, the return is due when the work closes. For
   work on a PR, whether it opens one or reworks the PR under discussion, the
   next decision is the approval. The sitting comes back through its own task:
   its conversation waits while the work is out, and Gas City sleeps the sitting
