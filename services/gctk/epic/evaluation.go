@@ -203,10 +203,9 @@ type world struct {
 	// rows is each epic's rows that read the ruling ask.
 	rows map[string][]string
 	// nodes is each epic's walk: the epic and each Delivery beneath it,
-	// through Deliveries, and epic is the epic each node belongs to.
+	// through Deliveries.
 	nodes map[string][]string
-	epic  map[string]string
-	// closed is each epic's closed members at any node.
+	// closed is each epic's closed members at any node, each once.
 	closed map[string][]listing.Bead
 	// evaluations is each epic's evaluations, by the tracks edge each
 	// carries, and isEvaluation every evaluation's id.
@@ -220,8 +219,7 @@ type world struct {
 // epic and Delivery, and every open evaluation.
 func newWorld(ls *listing.Listing) (*world, []string, error) {
 	w := &world{beads: map[string]listing.Bead{}, children: map[string][]string{}, rows: map[string][]string{}, nodes: map[string][]string{},
-		epic: map[string]string{}, closed: map[string][]listing.Bead{}, evaluations: map[string][]*ledger.Record{},
-		isEvaluation: map[string]bool{}}
+		closed: map[string][]listing.Bead{}, evaluations: map[string][]*ledger.Record{}, isEvaluation: map[string]bool{}}
 	var asked []string
 	for _, b := range ls.Live() {
 		w.beads[b.ID] = b
@@ -325,39 +323,27 @@ func RuledOn(id string, beads map[string]listing.Bead, reading *standing.Reading
 // Deliveries, live and closed, and keeps the closed members at each node, as
 // the board reads the closed members of each epic and of each closed epic
 // beneath one. The walk stops at a member that is an epic of its own, one
-// with a hypothesis, which has its own evaluation.
+// with a hypothesis, which has its own evaluation. Each epic walks its own
+// beads, because a bead with parent-child edges into two epics' walks belongs
+// to both, and its close counts under each.
 func (w *world) readMembers(ls *listing.Listing) error {
-	var next []string
 	for _, epic := range sortedKeys(w.rows) {
-		next = append(next, w.node(epic, epic)...)
-	}
-	for len(next) > 0 {
-		slices.Sort(next)
-		rows, err := ls.ClosedUnder(next)
-		if err != nil {
-			return fmt.Errorf("the closed members of the epics did not read: %w", err)
-		}
-		walked := next
-		next = nil
-		seen := map[string]bool{}
-		for _, b := range rows {
-			if seen[b.ID] {
-				continue
+		kept := map[string]bool{}
+		for next := w.node(epic, epic); len(next) > 0; {
+			rows, err := ls.ClosedUnder(next)
+			if err != nil {
+				return fmt.Errorf("the closed members of epic %s did not read: %w", epic, err)
 			}
-			seen[b.ID] = true
-			epic := ""
-			for _, p := range parentsOf(b) {
-				if slices.Contains(walked, p) {
-					epic = w.epic[p]
-					break
+			next = nil
+			for _, b := range rows {
+				if kept[b.ID] {
+					continue
 				}
-			}
-			if epic == "" {
-				continue
-			}
-			w.closed[epic] = append(w.closed[epic], b)
-			if isDeliveryBead(b) && w.epic[b.ID] == "" {
-				next = append(next, w.node(b.ID, epic)...)
+				kept[b.ID] = true
+				w.closed[epic] = append(w.closed[epic], b)
+				if isDeliveryBead(b) {
+					next = append(next, w.node(b.ID, epic)...)
+				}
 			}
 		}
 	}
@@ -371,10 +357,9 @@ func (w *world) node(id, epic string) []string {
 	for next := []string{id}; len(next) > 0; {
 		var more []string
 		for _, cur := range next {
-			if w.epic[cur] != "" {
+			if slices.Contains(w.nodes[epic], cur) {
 				continue
 			}
-			w.epic[cur] = epic
 			w.nodes[epic] = append(w.nodes[epic], cur)
 			added = append(added, cur)
 			for _, c := range w.children[cur] {

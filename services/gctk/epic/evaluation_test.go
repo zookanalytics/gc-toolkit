@@ -443,6 +443,56 @@ func TestTheLaterOfAnEvaluationAndARulingJudgesTheEpic(t *testing.T) {
 	}
 }
 
+// A bead can sit in the walks of two epics that wait for a ruling, by a
+// parent-child edge into each, as bd's dep add writes a second one. A close
+// under it is then a close under each epic, so an evaluation of either that
+// closed before it is stale, and the pass evaluates that epic again. The bead
+// is a closed member with an edge onto each epic, or a Delivery with an edge
+// onto each, whose member closes after the other epic's evaluation. For the
+// Delivery, the doctor epic gets one of its own, filed as bd's create files
+// one under it, with one of the epic's members under it too, so that a row of
+// the doctor epic's own waits for the ruling while the shared Delivery's row
+// stands for the suite's epic.
+func TestABeadUnderTwoEpicsClosesUnderEach(t *testing.T) {
+	const (
+		suiteEval = "tk-6x82jy8"
+		evaluated = "2027-01-01T02:00:00Z"
+		closed    = "2027-01-01T03:00:00Z"
+	)
+	for _, c := range []struct {
+		name, epic string
+		write      func(w *rigStore)
+	}{
+		{"a member under each epic", suiteEpic, func(w *rigStore) {
+			w.edge("tk-keyqvmb", gcbd.EdgeParentChild, suiteEpic)
+			w.edit("tk-keyqvmb", func(b *fake.Bead) { b.ClosedAt = closed })
+			w.edit(suiteEval, func(b *fake.Bead) { b.ClosedAt = evaluated })
+		}},
+		{"a Delivery under each epic", doctorEpic, func(w *rigStore) {
+			own, err := w.store.Create("Delivery: the doctor epic's own", "--type", "epic", "--parent", doctorEpic)
+			if err != nil {
+				w.t.Fatal(err)
+			}
+			w.edge("tk-mecvxq2.4", gcbd.EdgeParentChild, own)
+			w.edge(delivery, gcbd.EdgeParentChild, doctorEpic)
+			w.edit("tk-a5mwcic.2.7", func(b *fake.Bead) { b.ClosedAt = closed })
+			w.edit(trialEval, func(b *fake.Bead) { b.ClosedAt = evaluated })
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := newRigStore(t)
+			c.write(w)
+			lines, _ := w.sweep(false)
+			if got := lines[c.epic].LastClose; got != closed {
+				t.Errorf("the last close under %s reads %q; want %s, the close under the bead it shares", c.epic, got, closed)
+			}
+			if !slices.Contains(w.evaluationsFiled(), c.epic) {
+				t.Errorf("the pass filed no evaluation of %s, evaluated before that close: %+v", c.epic, lines[c.epic])
+			}
+		})
+	}
+}
+
 // An open conversation on the epic, one of its Deliveries or one of their
 // members keeps the epic from its evaluation: one that tracks it, as the helm
 // files a conversation on a bead (a task assigned to human with its tracks
