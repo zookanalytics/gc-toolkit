@@ -564,12 +564,8 @@ func (r *take) write() (string, error) {
 		}
 		if _, err := t.Waits.Hold(r.bead, f); err != nil {
 			edgeMissed = true
-			db := ""
-			if t.DB != "" {
-				db = " --db " + t.DB
-			}
-			t.say("could not hold %s on %s in rig %s: %v. The headline stands, but nothing holds %s on %s. Make the wait by hand, which writes only what did not land: gctk bead park %s --waiting-on %s%s",
-				r.bead, f.ID, f.Rig, err, r.bead, f.ID, r.bead, f.ID, db)
+			t.say("could not hold %s on %s in rig %s: %v. The headline stands, but nothing holds %s on %s. Once the cause is fixed, run this takeaway again: the wait writes only what did not land, and the headline is written again as a new note",
+				r.bead, f.ID, f.Rig, err, r.bead, f.ID)
 			continue
 		}
 		t.say("waiting-on edge: %s depends on %s, bd's cross-repository dependency on %s in rig %s", r.bead, f.Ref(), f.ID, f.Rig)

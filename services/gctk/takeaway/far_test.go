@@ -109,19 +109,26 @@ func TestAWaitInAnotherStoreRunAgainWritesNothingNew(t *testing.T) {
 }
 
 // A dependency that does not land never costs the headline, and fails the verb
-// with the command that makes the wait by hand (XSTOREFAIL).
+// with the repair: the takeaway run again, which a bead in flight takes as
+// well, as tk-a is with its live run. Run again once the cause is gone, it
+// makes the wait (XSTOREFAIL).
 func TestADependencyThatDoesNotLandFailsTheVerbAfterTheHeadline(t *testing.T) {
 	w := newWorld(t)
 	other := w.reachOther()
 	other.ShipErr = errors.New("bd ship refused")
-	code, _, err := w.take(Request{Bead: "tk-a", Text: "held", WaitingOn: []string{"ot-far"}})
+	req := Request{Bead: "tk-a", Text: "held", WaitingOn: []string{"ot-far"}}
+	code, _, err := w.take(req)
 	if code != 4 || w.row("tk-a").Notes != Note("host", stamp, "held") {
 		t.Fatalf("(XSTOREFAIL) exits %d with notes %q, want 4 and the headline", code, w.row("tk-a").Notes)
 	}
-	if !w.saidAny("could not hold tk-a on ot-far in rig other") || !w.saidAny("gctk bead park tk-a --waiting-on ot-far") {
+	if !w.saidAny("could not hold tk-a on ot-far in rig other") || !w.saidAny("Once the cause is fixed, run this takeaway again") {
 		t.Errorf("(XSTOREFAIL) the failed wait and its repair are unsaid: %q", w.said)
 	}
 	has(t, errText(err), "a --waiting-on wait on tk-a did not land", "(XSTOREFAIL) the error")
+	other.ShipErr = nil
+	if code, _, err := w.take(req); code != 0 || len(w.lines("DEP-ADD tk-a external:other:ot-far")) != 1 {
+		t.Errorf("(XSTOREFAIL) the takeaway run again exits %d (%v) and writes %q, want the dependency", code, err, w.log)
+	}
 }
 
 // A route counts a wait in another store that has not closed as work on a
