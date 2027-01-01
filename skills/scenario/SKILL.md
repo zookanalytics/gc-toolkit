@@ -227,10 +227,11 @@ a scenario under `promptfoo/scenarios/` and change what is the scenario's own:
 - `vars.tools`: `none` ("Tools", below).
 - `vars.files`, for any other fix: each file the fix changes. Its run without
   the fix reads the class's render, skills, files and steps at the fix's base
-  commit ("Run it"). For a fix to a formula step, that is the formula's file,
-  such as `formulas/mol-polecat-work.toml`. That includes a rule of more than one paragraph, and a rule whose
-  anchor the render does not hold, such as a review-rubric amendment, whose
-  anchor is in `skills/review-correctness/rubric-ledger.md`.
+  commit ("Run it"). Such a fix includes a rule of more than one paragraph,
+  and a rule whose anchor the render does not hold, such as a review-rubric
+  amendment, whose anchor is in `skills/review-correctness/rubric-ledger.md`.
+  For a fix to a formula step, the file it changes is the formula's, such as
+  `formulas/mol-polecat-work.toml`.
 - `metadata.public`: each public source that holds a run of eight words the
   scenario shares with what you read ("Check the scenario before the push").
 - no model: each run takes the model Gas City resolves for the class.
@@ -374,10 +375,10 @@ PROMPTFOO_CONFIG_DIR="$GC_CITY_PATH/.gc/scenarios" SCENARIO_REF=<the commit of t
 The side with the fix is the same call with `--filter-providers '^with$'` and a
 results file of its own. When the scenario names its files (`vars.files`), the
 side without the fix also takes `SCENARIO_WITHOUT=<the base commit of the fix>`,
-so it reads the class's render, skills, files and steps there. When the criteria send
-both sides to 15, run each again with `--repeat 10`. A run that errored, such
-as on a refused login, is not graded and still owes its run, so run its side
-again with `--repeat` set to the runs it owes.
+so it reads the class's render, skills, files and steps there. When the
+criteria send both sides to 15, run each again with `--repeat 10`. A run that
+errored, such as on a refused login, is not graded and still owes its run, so
+run its side again with `--repeat` set to the runs it owes.
 
 **Count them.** Count each side's runs from the results files of one attempt:
 

@@ -21,10 +21,10 @@
 # that changes a class's output cannot go unpassed unnoticed.
 #
 # The "without" arm reads the class's render, each skill, each file and each
-# step at SCENARIO_WITHOUT when that is set, a fix's base commit. Otherwise it takes
-# the lesson's anchored rule out of the render at SCENARIO_REF: its anchor
-# comment, which can span lines up to "-->", and the bullet after it, up to the
-# next blank line.
+# step at SCENARIO_WITHOUT when that is set, a fix's base commit. Otherwise it
+# takes the lesson's anchored rule out of the render at SCENARIO_REF: its
+# anchor comment, which can span lines up to "-->", and the bullet after it, up
+# to the next blank line.
 #
 # A scenario states its tools in its tools variable. The run gives the agent
 # none, and refuses a scenario that states any other.
