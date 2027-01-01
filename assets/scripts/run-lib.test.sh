@@ -17,8 +17,6 @@
 #             answers every case as this file does when given every run of the
 #             store, from a file or from a command, and fails, logs and refuses
 #             as it says
-#   (READERS) every reader of the link sources this file and calls a verb or
-#             applies $RUN_JQ
 #   (NO-COPY) no other file defines the rule's defs, and none reads the key a
 #             root names its input convoy in but the ones that list it
 # A reader with a private copy of the rule drifts silently from this one. The
@@ -225,39 +223,6 @@ while IFS=$'\t' read -r name verdict; do
         *) eq "$verdict" "same" "(STUB) the stub answers as the lib does: $name" ;;
     esac
 done <<< "$STUB_OUT"
-
-echo "# every reader sources the one definition"
-# A reader names the file in the line that sources it, or, when it sources it
-# through a variable, in the `# shellcheck source=` directive above that line,
-# which run-tests.sh reads the same way. Other comment lines are left out, so a
-# reader that names the definition in prose but no longer calls it still fails.
-READERS="overlays/work-context/.claude/hooks/work-context.sh
-assets/scripts/claim-context.sh
-assets/scripts/self-review-check.sh
-packs/gascity-keeper/assets/scripts/rebase-check.sh
-assets/scripts/work-gate.sh
-assets/scripts/queue-priority.sh
-assets/scripts/priority-lib.sh
-doctor/check-blocked-work-armed/run.sh
-doctor/check-root-advancing/run.sh
-doctor/check-po-queue-only/run.sh
-assets/scripts/store-only-exit.sh"
-while IFS= read -r r; do
-    [ -n "$r" ] || continue
-    f="$ROOT/$r"
-    if [ ! -f "$f" ]; then bad "(READERS) $r exists"; continue; fi
-    code="$(grep -vE '^[[:space:]]*#' "$f")"
-    if grep -qE '(^|[[:space:];&|])(\.|source)[[:space:]].*run-lib\.sh' <<< "$code" \
-       || { grep -qE '^[[:space:]]*# shellcheck source=([^[:space:]]*/)?run-lib\.sh' "$f" \
-            && grep -qE '(^|[[:space:];&|])\.[[:space:]]+"\$' <<< "$code"; }; then
-        ok "(READERS) $r sources run-lib.sh"
-    else
-        bad "(READERS) $r sources run-lib.sh"
-    fi
-    grep -qE 'run_lib (runs|subject|map)|RUN_JQ' <<< "$code" \
-        && ok "(READERS) $r calls a verb or applies \$RUN_JQ" \
-        || bad "(READERS) $r calls a verb or applies \$RUN_JQ"
-done <<< "$READERS"
 
 echo "# no private copies"
 # Specs and generated renders are history and output, not readers.

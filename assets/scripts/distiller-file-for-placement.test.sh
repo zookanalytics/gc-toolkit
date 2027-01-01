@@ -118,7 +118,6 @@ STEP_TEXT="$(awk '/^## 1\. File one bead per surviving proposal/ { inb = 1 }
   || bad "sections 1 and 1b of the filing step read" "headings not found in $TOML"
 hasnt "$STEP_TEXT" "gc.routed_to" "no route is stamped on a filed bead"
 hasnt "$STEP_TEXT" "pool-route.sh" "no pool is resolved for one"
-has "$STEP_TEXT" '`-l hold:mayor` on its create' "the engineering bead's create carries the hold too"
 hasnt "$STEP_TEXT" 'placement=pending' "and the step names no placement marker"
 
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"

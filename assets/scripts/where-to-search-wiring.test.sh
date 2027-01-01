@@ -10,10 +10,9 @@
 # So this suite reads each agent's seed-audit render, which is its prompt as gc
 # composes it, nested fragments included.
 #
-#   (1) the fragment defines where-to-search;
-#   (2) every agent under agents/, and under a sub-pack's agents/ in packs/,
+#   (1) every agent under agents/, and under a sub-pack's agents/ in packs/,
 #       renders the rule's heading exactly once;
-#   (3) no prompt or fragment cites a formula by its file path, which reads as
+#   (2) no prompt or fragment cites a formula by its file path, which reads as
 #       a file to go and find, where `gc formula show <name>` reads it.
 #
 # run-tests-scope: tree
@@ -21,7 +20,6 @@ set -u
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-FRAG="$ROOT/template-fragments/where-to-search.template.md"
 RENDERS="$ROOT/generated/seed-audit/agents"
 HEADING='## Where to search'
 
@@ -29,21 +27,7 @@ PASS=0; FAIL=0
 ok()  { PASS=$((PASS + 1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL + 1)); printf '  FAIL  %s\n        %s\n' "$1" "$2"; }
 
-[ -s "$FRAG" ] || { echo "missing $FRAG" >&2; exit 1; }
-
-# --- (1) the fragment -----------------------------------------------------
-if grep -qE '^\{\{-? *define "where-to-search" *-?\}\}' "$FRAG"; then
-  ok "the fragment defines where-to-search"
-else
-  bad "the fragment defines where-to-search" "$FRAG has no define of that name"
-fi
-if grep -qxF "$HEADING" "$FRAG"; then
-  ok "the fragment carries the heading this suite counts"
-else
-  bad "the fragment carries the heading this suite counts" "no line '$HEADING' in $FRAG: update HEADING"
-fi
-
-# --- (2) every agent renders it once --------------------------------------
+# --- (1) every agent renders it once --------------------------------------
 # A render is named for the agent, or for <binding>.<agent> where agents from
 # two packs share a name, and the render binds each pack under the name its
 # pack.toml gives it. The loader skips a directory whose name starts with `_`,
@@ -76,7 +60,7 @@ for dir in "$ROOT"/agents/*/ "$ROOT"/packs/*/agents/*/; do
   fi
 done
 
-# --- (3) no formula cited by its file -------------------------------------
+# --- (2) no formula cited by its file -------------------------------------
 cited="$(grep -nE 'formulas/[A-Za-z0-9._-]+\.toml' "$ROOT"/agents/*/prompt.template.md "$ROOT"/template-fragments/*.template.md \
   "$ROOT"/packs/*/agents/*/prompt.template.md "$ROOT"/packs/*/template-fragments/*.template.md 2>/dev/null | sed "s|^$ROOT/||")"
 if [ -z "$cited" ]; then

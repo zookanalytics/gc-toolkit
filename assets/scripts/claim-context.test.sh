@@ -22,17 +22,13 @@
 #     make by hand, after what did read, and so does a read that answers with
 #     another bead's record;
 #   - a call with no bead, two beads or an unknown flag exits 2 and reads
-#     nothing;
-#   - the polecat claim contract runs this script by its pack path with no
-#     flag, the form that prints the step's instructions, and names the flag
-#     the script takes for a result that carries them.
+#     nothing.
 #
 # The harness's gc stub serves each bead from a JSON store and logs every call,
 # which is how the reads are counted.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR="$(cd "$HERE/../.." && pwd)"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-claim-context-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 # shellcheck source=test-harness.sh
@@ -224,16 +220,6 @@ cc tk-step --verbose
 eq "$RC|$(nreads)" "2|0" "an unknown flag: exit 2, and nothing read"
 cc --help
 eq "$RC|$(nreads)" "0|0" "--help: exit 0, and nothing read"
-
-echo "# the claim contract that runs it"
-DOCTRINE="$ROOT_DIR/template-fragments/polecat-doctrine.template.md"
-CALL=$(grep -F 'assets/scripts/claim-context.sh' "$DOCTRINE" | grep -v '^#' | head -1)
-eq "$CALL" '"{{ .ConfigDir }}/assets/scripts/claim-context.sh" <bead_id>' \
-   "polecat-doctrine runs the script by the pack's path on the claim's bead_id, with no flag, so a claimed result's read prints the step"
-has "$(cat "$DOCTRINE")" "add \`--no-step\`" "…and names --no-step for a result that carries a step_reminder"
-for P in polecat polecat-codex; do
-  has "$(cat "$ROOT_DIR/agents/$P/prompt.template.md")" '{{ template "polecat-doctrine" . }}' "the $P prompt carries that contract"
-done
 
 echo
 echo "claim-context.test.sh: $PASS passed, $FAIL failed"

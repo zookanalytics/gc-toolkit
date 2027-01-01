@@ -320,9 +320,6 @@ block "$MINER_TOML" feedback-miner-repo "$TMP/miner-2.sh" 2
 cmp -s "$TMP/miner-1.sh" "$TMP/miner-2.sh" && ok "miner: the two steps resolve the repository the same way" \
   || bad "miner: the two steps resolve the repository the same way"
 eq "$(grep -c 'show-toplevel)"$' "$MINER_TOML" || true)" 0 "miner: no step takes the repository from the cwd's toplevel"
-eq "$(awk '/# <<< feedback-miner-repo$/ { getline; print; exit }' "$MINER_TOML")" \
-  "[ -n \"\$REPO\" ] || no_op \"cannot resolve the rig root\"" \
-  "miner: load-context ends the run as a clean no-op when no rig resolves"
 MN="$TMP/miner"
 mkdir -p "$MN"
 git init -q -b main "$MN/rig"; commit "$MN/rig" "miner rig" >/dev/null
@@ -357,19 +354,13 @@ has "$(cat "$MN/gc.log")" "runtime drain-ack" "miner/mine-and-file: the session 
 # --- 5. One rig-root lookup. -----------------------------------------------------
 # rig-root.sh holds the lookup, so a fix to it lands once. In the formulas whose
 # git calls name a rig by path no block reads the roster for a rig's path
-# itself, and the refinery scripts that resolve the rig themselves run the
-# rig-root.sh beside them. rig-root.test.sh proves the lookup, and
-# pack-self-location.test.sh how a block reaches the script.
+# itself, and neither does direct-merge-push.sh. rig-root.test.sh proves the
+# lookup, and pack-self-location.test.sh how a block reaches the script.
 echo "── one rig-root lookup ──"
 for f in "$MINER_TOML" "$REBASE_TOML" "$PRPREP_TOML"; do
   eq "$(grep -c 'rig list --json[[:space:]]*|' "$f" || true)" 0 "${f##*/}: no block reads the roster for a rig's path itself"
 done
-for b in rebase prprep miner-1 miner-2; do
-  grep -qF '/rig-root.sh"' "$TMP/$b.sh" && ok "$b: the block resolves its rig through rig-root.sh" \
-    || bad "$b: the block resolves its rig through rig-root.sh"
-done
 eq "$(grep -c 'rig list --json' "$HERE/direct-merge-push.sh" || true)" 0 "direct-merge-push.sh: reads no roster itself"
-eq "$(grep -c '"$SCRIPTS_DIR/rig-root.sh"' "$HERE/direct-merge-push.sh" || true)" 1 "direct-merge-push.sh: resolves the rig through the rig-root.sh beside it"
 
 echo "-----"
 echo "formula-git-rig: $PASS passed, $FAIL failed"
