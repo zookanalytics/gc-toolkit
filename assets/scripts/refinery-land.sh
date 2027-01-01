@@ -15,8 +15,8 @@
 # The strategy is the bead's merge_strategy, else the default, with Gas City's
 # values: `direct` and `mr`, and `pr` read as `mr`. A bead that would land
 # direct on the rig's default branch, or that names an existing_pr, takes `mr`,
-# so the default branch takes work only through a PR (docs/warrants.md). Any
-# other strategy parks the bead behind the gate refinery-unsupported-strategy.
+# so the default branch takes work only through a PR. Any other strategy
+# parks the bead behind the gate refinery-unsupported-strategy.
 #
 # A prepared head with no change against its target is no landing. When the
 # target carries the commit the bead's direct_landing_sha stamp names, a direct

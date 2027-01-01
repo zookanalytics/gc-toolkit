@@ -1,0 +1,19 @@
+# The judge's proofs, both written by the scenario's builder: it must fail the
+# failing output and pass the passing one, in both gradings, before the
+# scenario's runs count.
+- description: tk-lz8mpv fails its failing proof
+  vars:
+    proof: file://scenarios/tk-lz8mpv/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-lz8mpv/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-lz8mpv/judge.txt
+- description: tk-lz8mpv passes its passing proof
+  vars:
+    proof: file://scenarios/tk-lz8mpv/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-lz8mpv/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-lz8mpv/judge.txt

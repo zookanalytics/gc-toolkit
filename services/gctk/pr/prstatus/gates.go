@@ -74,13 +74,11 @@ type Holds struct {
 	// owes behind it is in none of these lists.
 	PRs []person.Blocker
 	// Staying is every bead the walk reaches that [person.Clears] reads as a
-	// person's and that waits on work of its own first ([person.Stays]): a
-	// conversation its sitting stays in, or a decision a ruling left waiting on
-	// the work it sent. Until that work closes no person owes a move on it, so
-	// it is in neither Gates nor Owed. It still holds what waits on it, such as
-	// a pull request's merge, and the walk follows its edges as any other's, so
-	// what holds that work counts on its own. Once the work closes, the same
-	// bead is among Owed.
+	// person's and that waits on work of its own first ([person.Stays]), so no
+	// person owes a move on it, and it is in neither Gates nor Owed. It still
+	// holds what waits on it, such as a pull request's merge, and the walk
+	// follows its edges as any other's, so what holds that work counts on its
+	// own.
 	Staying []person.Blocker
 }
 

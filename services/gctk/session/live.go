@@ -11,7 +11,9 @@
 // City escalated the seat for, and once when it clears. The domain owns that
 // alert's ledger, prompt-alert.json in the city's .gc/runtime/packs/gc-toolkit,
 // which keeps each prompt whose mail is still owed, and the lock its passes
-// share.
+// share. Its mark, `gctk session waiting-on`, reads who a converse sitting
+// waits on from the conversation it holds, and writes that as a user option,
+// WaitingOnOption, on the tmux session the sitting's pane runs in.
 package session
 
 import (

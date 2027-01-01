@@ -169,14 +169,14 @@ that PR free to merge. A PR the ruling retires:
 ```bash
 "$CONV/converse-signoff.sh" --conversation "$CONVERSATION" --answer <the gate on its anchor> \
   --ruling "<the ruling, one line>; it retires PR #<number> (<its anchor>)" --pr-anchor <its anchor> \
-  --retire <kind> --outcome "<where the epic stands now, at most 140 characters, or 95 when it leaves the subject's PR standing>" --no-wait
+  --retire <kind> --outcome "<where the epic stands now, at most 140 characters, or 95 when it leaves the subject's PR standing>"
   # and --successor <the bead that carries the work now>, unless the kind is not-needed
 ```
 A PR the ruling leaves standing:
 ```bash
 "$CONV/converse-signoff.sh" --conversation "$CONVERSATION" --answer <the gate on its anchor> \
   --ruling "<the ruling, one line>; PR #<number> (<its anchor>) stands" --no-rework \
-  --outcome "<where the epic stands now, at most 95 characters>" --no-wait
+  --outcome "<where the epic stands now, at most 95 characters>"
 ```
 Until a call exits 0, its part of the ruling is not in place: repair what it
 printed and run the same call again. A call that leaves a PR standing prints a
@@ -283,7 +283,7 @@ Each gate on a PR's anchor takes its own call, as the section above gives it:
 ```bash
 "$CONV/converse-signoff.sh" --conversation "$CONVERSATION" --answer <gate> \
   --ruling "<the ruling, one line>" \
-  --outcome "<where the epic stands now, at most 140 characters, or 95 when it leaves the subject's PR standing>" --no-wait
+  --outcome "<where the epic stands now, at most 140 characters, or 95 when it leaves the subject's PR standing>"
   # --answer <gate> once for each gate on a landed Delivery
   # and, when the subject is a PR's anchor, that PR's answer (the section above)
 ```
@@ -430,13 +430,11 @@ because its edge to the park blocks the close. The close gate passes the epic
 once write 2 has recorded the close ruling with its outcome.
 
 **Last, whatever the ruling, sign off** as the settle step says, once nothing
-important is pending: `--ruled yes --ruling "<the ruling, one line>" --no-wait`,
-with an outcome of at most 140 characters, or 95 when it leaves the subject's
-PR standing. Add `--leave <gate>` for each gate write 2 left owed: the sign-off
+important is pending: `--ruled yes --ruling "<the ruling, one line>"`, with an
+outcome of at most 140 characters, or 95 when it leaves the subject's PR
+standing. Add `--leave <gate>` for each gate write 2 left owed: the sign-off
 answers every gate the conversation replies to that no `--leave` names, which
-would release the work still waiting on that judgment. When a gate left owed
-holds the subject, leave out `--no-wait` too, because the subject is then parked
-for a person.
+would release the work still waiting on that judgment.
 
 A close or shift can change what the epic's rig works on and in what order,
 beyond the epic itself, and the rig's po weighs that with the operator. So on a

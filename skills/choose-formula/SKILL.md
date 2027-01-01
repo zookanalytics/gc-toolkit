@@ -1,6 +1,6 @@
 ---
 name: choose-formula
-description: Use when you choose the formula to route work on, or to name in a recommendation, such as which formula fits a fix, a feature, a design or spec pass, an investigation or other work that changes no repo, or a demo, which formulas a rig offers and when each fits, the inputs one takes, or what a send that names no formula runs. Not for sending the work: use work or waits, and for an open pull request, prs.
+description: Use when you choose the formula to route work on, or to name in a recommendation, such as which formula fits a fix, a feature, a design or spec pass, an investigation or other work that changes no repo, or a demo, where a design that names work to build lands, which formulas a rig offers and when each fits, the inputs one takes, or what a send that names no formula runs. Not for sending the work: use work or waits, and for an open pull request, prs.
 compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 ---
 
@@ -24,6 +24,16 @@ Before you read any formula, say what the work is done as and what binds it:
   that must land before it starts, which the `waits` skill makes it wait on.
 - **The approval boundary:** what a person must approve before the work goes
   on, and who, such as a design the operator wants to see before it is built.
+- **Where a design lands:** a design that names work to build once it is
+  approved lands on an integration branch with that work, and one PR carries
+  both to the default branch. It goes into the default branch by itself only
+  when a unit it names cannot be built or judged until an earlier unit is in
+  use from the default branch. A unit that is only wanted sooner, or that an
+  earlier unit would only inform, is no such case. A design that goes in by
+  itself has its units filed once it is approved, and each lands through a PR
+  of its own (the `work` skill, "File a Delivery"). A unit in another
+  repository lands there through a PR of its own, since an integration branch
+  belongs to one repository.
 
 ## Work no formula carries
 
@@ -82,7 +92,10 @@ before its build is part of its done, so a formula that would build first does
 not fit it.
 
 The choice is the formula, the variables the work sets, and why the formula
-fits, in a sentence. When the choice goes to the operator, give them all three.
+fits, in a sentence. For a design that names work to build, that sentence also
+says where the design lands, and when it goes into the default branch by
+itself, which unit needs an earlier one in use. When the choice goes to the
+operator, give them all three.
 
 ## Send it on the formula you chose
 

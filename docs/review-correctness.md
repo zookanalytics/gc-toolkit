@@ -63,6 +63,14 @@ nothing.
 runs it alone, the review runs `make test-affected` plain for the Go tests and
 the web checks, and the suites run again with them.
 
+A targeted suite runs as `tools/run-tests.sh --only <the suite's path>`, as
+AGENTS.md says. A new case runs against the pre-change code, or against a
+mutant of the head, through `tools/mutant.sh`, as
+[testing.md](testing.md#proving-a-case-fails-without-its-change) says. When the
+PR's target is not main, name its base as
+`--base "$(git merge-base HEAD origin/<the PR's target>)"`. Neither runs through
+the gate, so the reviewed commit's record stays as it is.
+
 ## Pack content every rig runs
 
 gc-toolkit is the pack every rig in the city runs, and also a rig of its own.

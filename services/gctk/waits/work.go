@@ -145,6 +145,42 @@ func WorkFrom(l *ledger.Ledger, bead string, up []*ledger.Record, own string) (W
 	return w, nil
 }
 
+// Claims is how the city names the bead the calling session claimed last, as
+// gascity.Runtime's CurrentClaim reads it from `gc hook current --id-only`:
+// empty for a call from no session and from one that has claimed nothing, and
+// an error when gc's answer names neither a bead nor none.
+type Claims interface {
+	CurrentClaim() (string, error)
+}
+
+// CallersRun is the run the caller is part of, which WorkOf leaves out as own:
+// the root its session's current claim was poured under, which the claim names
+// when it is a step of a run, as for a formula's step that asks about its run's
+// own subject. A caller with no claim, or whose claim is no step of a run in
+// l's store, is in no run here. A claim the city does not read returns its
+// error, and a read of the claim's row that fails returns its
+// *ledger.ReadError, so a caller whose run cannot be told is never taken for
+// one in no run.
+func CallersRun(l *ledger.Ledger, c Claims) (string, error) {
+	id, err := c.CurrentClaim()
+	if err != nil {
+		return "", err
+	}
+	if id == "" {
+		return "", nil
+	}
+	rows, err := l.Find(ledger.ByID(id).WithClosed())
+	if err != nil {
+		return "", err
+	}
+	for _, r := range rows {
+		if r.ID == id {
+			return str(rootBeadKey, r), nil
+		}
+	}
+	return "", nil
+}
+
 // tell reads the steps of the live run r once, open and closed, and tells what
 // the run is to its bead: a first reaction, which works none of it, when a step
 // carries the first reaction's mark, and otherwise its work, with the marks its

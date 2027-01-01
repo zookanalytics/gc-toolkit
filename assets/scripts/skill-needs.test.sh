@@ -481,23 +481,22 @@ lacks "…in the body or in the description every agent reads" \
     "the description carries the rule to every role, so it states both cases"
 have "the settle step files an epic subject's decomposition as its member" \
     'created with `--parent "$SUBJECT"`' "$SETTLE"
-have "…and gives that member no --waiting-on" \
-    'it gets no `--waiting-on`' "$SETTLE"
+have "…and makes the epic no wait on that member, which bd refuses" \
+    'and the epic makes no wait on it' "$SETTLE"
 tr -s '[:space:]' ' ' <"$SETTLE" >"$TMP/settle-squeezed"
 have "…but a sitting that stays promises it" \
     'A sitting that stays for it promises it.' "$TMP/settle-squeezed"
-# The sign-off arms a subject's validating closer only when nothing else sends
-# the subject on, and refuses a --close-brief anywhere else, so the settle skill
-# gives the brief only where a closer is armed and names each case where none
-# is, as the sign-off's own cases do.
-have "the settle skill names each subject the sign-off arms no closer for" \
-    'It arms none for an epic, whose members carry it, for the anchor of a PR (the subject carries a `merge_result`), which the refinery closes on its merge, and for a subject that is assigned, at a status other than open, or still routed or armed for another dispatch.' "$TMP/settle-squeezed"
-have "…and leaves the brief out there, since the sign-off refuses it" \
-    'There, leave the brief out: the sign-off refuses it with nothing written, and says why it arms no closer.' "$TMP/settle-squeezed"
-have "…and its sign-off block gives the brief on that condition" \
-    'beside a --waiting-on on work, unless the sign-off arms no closer for the subject (below)' "$SETTLE"
-have "the continue skill's answer gives the brief on the same condition" \
-    'beside a --waiting-on on work, unless the sign-off arms no closer for the subject (converse-settle)' "$CONTINUE"
+# The sitting makes the subject's wait on work it sends in the send's own
+# block, so the wait holds the subject before any gate is answered, and the
+# sign-off names none.
+have "the settle skill makes the subject wait on the work it sends, in the send's block" \
+    '&& GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead wait "$SUBJECT" --for "$WORK" --then close --brief' "$SETTLE"
+have "…has an epic subject wait on a dependency it sent by a park, since the wait refuses an epic" \
+    '`"$GCTK" bead park "$SUBJECT" --waiting-on "$WORK"`' "$SETTLE"
+have "…and withdraws the subject's arm before that wait, whose closer's arm the disarm would take off too" \
+    'Withdraw before the wait, and never once it stands' "$TMP/settle-squeezed"
+have "the continue skill sends a ruling's work with the subject's wait on it" \
+    'send it then, with the subject'"'"'s wait on it' "$CONTINUE"
 lacks "…and no sentence says a wait the store refuses only warns" 'A wait the store refuses only warns' "$TMP/settle-squeezed" \
     "the sign-off stops when takeaway cannot wire a wait"
 lacks "…and keeps no blanket rule against filing under the subject" \
@@ -517,11 +516,10 @@ have "…only by the operator's decision that aims it" \
     "A Delivery is filed only by the decision that aims it, and that decision is the" "$WORK_SKILL"
 have "…and says the parent lookup climbs past a closed parent" \
     'This prints that parent, or the nearest open bead above it once' "$WORK_SKILL"
-# The merge that carries a design's approval starts only the work that waits on
-# the design's bead. So the run that writes a design whose units are built once
-# it is approved files, in that pass, the bead that files them, and makes it
-# wait on the design's bead to start on a formula that changes no file. The
-# filing skill, which a design's run loads to place the design, points there.
+# The work skill's "File a Delivery" says when a design's own run files the bead
+# that files its units, and gives the wait that starts that bead once the
+# design's bead closes. The filing skill, which a design's run loads to place
+# the design, points there.
 have "…and has a design's own run file the bead that files its units" \
     'File the work the design <design bead> names, once it is approved' "$WORK_SKILL"
 have "…which waits on the design's bead and starts once that bead closes" \
@@ -529,13 +527,13 @@ have "…which waits on the design's bead and starts once that bead closes" \
 FILING_JOINED="$TMP/filing-squeezed"
 tr -s '[:space:]' ' ' <"$SKILLS/filing-documentation/SKILL.md" >"$FILING_JOINED"
 have "the filing skill sends a design that names units to that section" \
-    'the run that writes it also files a bead that files those units once the approval lands, with the calls the work skill gives in "File a Delivery".' "$FILING_JOINED"
+    'the work skill'"'"'s "File a Delivery" says whether the run that writes it also files a bead that files those units once the approval lands, and gives the calls.' "$FILING_JOINED"
 have "the settle step says the same of the subject's parent" \
     "It is the subject's own parent, or the nearest open" "$SETTLE"
 have "the settle step gives the wait it names, as work the operator routed" '"$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed' "$SETTLE"
 have "the settle skill gives the disposal writer's call" 'bead-rehome.sh" --origin "$SUBJECT"' "$SETTLE"
-have "the settle skill gives the retire call, through the sign-off" '--ruled yes --ruling "<the ruling, one line>" --no-wait --retire not-needed' "$SETTLE"
-have "…as the prs skill does" '--ruled yes --ruling "<the ruling, one line>" --no-wait --retire not-needed' "$PRS_SKILL"
+have "the settle skill gives the retire call, through the sign-off" '--ruled yes --ruling "<the ruling, one line>" --retire not-needed' "$SETTLE"
+have "…as the prs skill does" '--ruled yes --ruling "<the ruling, one line>" --retire not-needed' "$PRS_SKILL"
 # A gate can hold a merge, so a sitting answers every gate through the sign-off
 # writer, which carries out what the ruling does to the PR first.
 have "the continue step answers a ruling on a turn that does not sign off through the writer" 'converse-signoff.sh" --conversation "$CONVERSATION" --answer <gate>' "$CONTINUE"
@@ -554,7 +552,7 @@ have "…and a pool route" 'gc bd update "$SUBJECT" --unset-metadata gc.routed_t
 have "the work skill takes a recommendation through Accept's writer, on the question the operator approved" '"$GCTK" bead accept <question>' "$WORK_SKILL"
 lacks "…and writes no recommendation record of its own" 'gc.recommendation' "$WORK_SKILL" \
     "a write of the record of its own bypasses Accept's lock and token, and starts the recommendation twice"
-have "the settle step takes a subject's recommendation through the sign-off" '--ruled yes --no-wait --accept' "$SETTLE"
+have "the settle step takes a subject's recommendation through the sign-off" '--ruled yes --accept' "$SETTLE"
 have "the continue skill gives the call that opens a conversation" 'gc-helm.sh" open <bead>' "$CONTINUE"
 have "the prs skill gives the PR post calls the return uses" 'pr-post.sh" reply --host github.com' "$PRS_SKILL"
 # A sitting that sends work agrees with the operator whether it ends at its
@@ -744,7 +742,7 @@ have "…the third: a departure they have to rule on" \
 have "…and waits for the operator whichever line it closed with" \
     'Wait for the operator**, whichever line the summary closed with.' "$TMP/stay-squeezed"
 have "the stay skill gives the return its sign-off" \
-    'Sign off with the stay'"'"'s call less `--stay` and less any `--rework`, whose ask has closed, and with `--no-wait` in place of its waits and brief.' "$TMP/stay-squeezed"
+    'Sign off with the stay'"'"'s call less `--stay` and less any `--rework`, whose ask has closed.' "$TMP/stay-squeezed"
 have "…with --no-rework added when the work has a PR, which the return holds, in a sentence of its own" \
     'When the work has a PR, add `--no-rework`.' "$TMP/stay-squeezed"
 have "…which leaves out the --pr-anchor of a rework that picked its PR" \
@@ -899,7 +897,7 @@ awk '/^\[/ { exit }
      /^description = """/ { f = 1; sub(/^description = """/, ""); if ($0 != "") print; next }
      f && /^"""/ { exit }
      f { print }' "$DESIGN_FORMULA" >"$TMP/design-description"
-have "the design-convoy formula's own description says which work it fits" 'high-blast-radius' "$TMP/design-description"
+have "the design-convoy formula's own description says which work it fits" 'It is for a design that names work to build' "$TMP/design-description"
 lacks "the design-convoy doc carries no formula choice for an agent" 'When to reach for it' "$DESIGN_DOC" \
     "which work a formula fits is its own description, which the choose-formula skill reads"
 # The effort recipe pushes the effort's branch, and converse sittings, which
@@ -1164,16 +1162,19 @@ converse-epic-review: closing a bead the ruling closes|$EPIC_REVIEW|finalize-gat
 converse-epic-review: retiring a bead that served only this hypothesis|$EPIC_REVIEW|gc.work_outcome=no-op
 SPECS
 echo "── each example of gctk bead wait or gctk bead send hands gctk the pack's scripts, with none exported ──"
-# The wait files a human gate through the pack's human-gate.sh when the bead it
-# waits on is in another rig, the send settles a bead's priority through the
-# pack's queue-priority.sh before it slings it, and gctk finds those scripts
-# only where GCTK_SCRIPTS_DIR points. So each example hands it the directory: the waits
-# skill's through gc <binding> scripts-dir, a sitting's as the CONV its entry
-# sets. Each runs as written, its placeholders filled, in a fresh shell that
-# exports no GCTK_SCRIPTS_DIR, under a gctk that records the directory it got.
+# A command the wait prints for its caller to run, such as a stop that ends a
+# run through the pack's run-cancel.sh, names the scripts directory the wait
+# was handed. The send settles a bead's priority through the pack's
+# queue-priority.sh before it slings it. Each takes the pack's scripts
+# directory only from GCTK_SCRIPTS_DIR. So each example hands it the directory:
+# the waits skill's through gc <binding> scripts-dir, a sitting's as the CONV
+# its entry sets. Each runs as written, its placeholders filled, in a fresh
+# shell that exports no GCTK_SCRIPTS_DIR, under a gctk that records the
+# directory each of its calls got, so a block that calls gctk twice passes only
+# when both did.
 cat >"$CH/bin/gctk-scripts" <<'STUB'
 #!/usr/bin/env bash
-printf '%s\n' "${GCTK_SCRIPTS_DIR:-<none>}" >"$CHAIN_DIR/scripts-handed"
+printf '%s\n' "${GCTK_SCRIPTS_DIR:-<none>}" >>"$CHAIN_DIR/scripts-handed"
 STUB
 chmod +x "$CH/bin/gctk-scripts"
 while IFS='|' read -r label file marker; do
@@ -1188,7 +1189,7 @@ while IFS='|' read -r label file marker; do
         rm -f "$CH/scripts-handed"
         (cd "$TMP/away" && env -u GCTK_SCRIPTS_DIR -u BASH_ENV -u ENV CHAIN_DIR="$CH" GCTK_BIN="$CH/bin/gctk-scripts" \
             CONV="$CH/pack/assets/scripts" SUBJECT=tk-x CHANGE=tk-c PATH="$CH/bin:$PATH" $run "$CH/block" </dev/null >/dev/null 2>&1)
-        got=$(cat "$CH/scripts-handed" 2>/dev/null)
+        got=$(sort -u "$CH/scripts-handed" 2>/dev/null)
         [ "$got" = "$CH/pack/assets/scripts" ] && ok "($sh_) $label: hands gctk the pack's scripts" \
             || bad "($sh_) $label: hands gctk the pack's scripts" "gctk got '${got:-nothing, since it did not run}'"
     done
@@ -1197,6 +1198,7 @@ waits: a bead that starts once other work lands|$SKILLS/waits/SKILL.md|--then st
 waits: a bead checked and closed once other work lands|$SKILLS/waits/SKILL.md|--then close --brief
 converse-settle: a follow-up that waits on another bead|$SETTLE|bead wait <follow-up>
 converse-edit: the subject that waits on the change|$REPO/skills/converse-edit/SKILL.md|bead wait "\$SUBJECT"
+converse-settle: the subject that waits on the work it sent|$SETTLE|bead wait "\$SUBJECT" --for "\$WORK"
 work: a bead sent to a pool or a named agent|$WORK_SKILL|bead send <bead> --to <rig>/<pool> --on <formula>
 backlog-refinement: the request sent on|$SKILLS/backlog-refinement/SKILL.md|bead send <bead> --to <rig>/<binding>.polecat
 converse-settle: the work a sitting files and sends|$SETTLE|bead send "\$WORK" --to <rig>/<pool>
@@ -1211,18 +1213,14 @@ echo "── the stay example, and each call the skills derive from it, passes t
 # it, then run through the real sign-off under a gc that answers nothing. A form
 # the parser takes reaches the conversation read and stops there (exit 1). One
 # it refuses exits 2 before that read.
-have "the stay example's rework form takes --rework --no-wait in place of the wait and its brief" \
-    '# --rework --no-wait in place of --waiting-on and --close-brief when the work is the PR'"'"'s rework' "$STAY"
-have "…and its accept form --no-wait --accept" \
-    '# --no-wait --accept in place of --waiting-on and --close-brief when the ruling takes the subject'"'"'s recommendation' "$STAY"
+have "the stay example's rework form adds --rework" \
+    '# --rework when the work is the PR'"'"'s rework, and the other flags as converse-settle'"'"'s sign-off takes them' "$STAY"
+have "…and its accept form --accept" \
+    '# --accept when the ruling takes the subject'"'"'s recommendation' "$STAY"
 have "…and converse-settle's sign-off, whose other flags it takes, picks the PR a rework acts on with --pr-anchor" \
     '# --pr-anchor <bead> names the PR --rework or --retire acts on, when it reaches more than one' "$SETTLE"
-have "the stay example says when it takes no brief" \
-    '# no --close-brief for a subject the sign-off arms no closer for, such as an epic or a PR'"'"'s anchor' "$STAY"
-have "…which the sign-off refuses there, naming the case" \
-    'such as an epic or the anchor of a PR, where it refuses the brief and names the case' "$TMP/stay-squeezed"
-have "…and a recovery takes a brief only when one is held on its work" \
-    'The subject'"'"'s latest close brief is its `--close-brief` when the brief'"'"'s heading holds it on work that `WORK` names, and that work is then its `--waiting-on`.' "$TMP/stay-squeezed"
+have "the stay's call names no wait of the subject's, which the send made" \
+    'The call names no wait of the subject'"'"'s. The subject waits on work you sent from its send' "$TMP/stay-squeezed"
 SV="$TMP/stay-forms"
 mkdir -p "$SV/bin" "$SV/pack"
 printf '#!/bin/sh\nexit 1\n' >"$SV/bin/gc"
@@ -1245,11 +1243,10 @@ else
         rm -f "$SV/stay"
         (cd "$TMP/away" && env -u BASH_ENV -u ENV STAY_ARGV="$SV/stay" CONV="$SV/pack" CONVERSATION=tk-v \
             $run "$SV/block" </dev/null >/dev/null 2>&1)
-        drop_args "$SV/stay" --close-brief >"$SV/stay-no-brief"
-        { drop_args "$SV/stay" --waiting-on --close-brief; printf '%s\n' --rework --no-wait; } >"$SV/rework"
+        { cat "$SV/stay"; printf '%s\n' --rework; } >"$SV/rework"
         { cat "$SV/rework"; printf '%s\n' --pr-anchor x; } >"$SV/rework-pick"
-        { drop_args "$SV/stay" --waiting-on --close-brief; printf '%s\n' --no-wait --accept; } >"$SV/accept"
-        { drop_args "$SV/stay" --stay --waiting-on --close-brief; printf '%s\n' --no-wait --no-rework; } >"$SV/return"
+        { cat "$SV/stay"; printf '%s\n' --accept; } >"$SV/accept"
+        { drop_args "$SV/stay" --stay; printf '%s\n' --no-rework; } >"$SV/return"
         for f in rework rework-pick; do
             drop_args "$SV/$f" --stay --pr-anchor | sed 's/^--rework$/--no-rework/' >"$SV/$f-return"
         done
@@ -1266,11 +1263,10 @@ else
             esac
         done <<FORMS
 stay|the stay example's call passes the sign-off's parser
-stay-no-brief|…as does its form with no brief, for a subject the sign-off arms no closer for
-rework|…as does its rework form, with --rework --no-wait in place of --waiting-on and --close-brief, which a ruling on a visit runs again
+rework|…as does its rework form, with --rework added, which a ruling on a visit runs again
 rework-pick|…and that form with the --pr-anchor that picks its PR when the ruling reaches more than one
-accept|…as does its accept form, with --no-wait --accept in place of --waiting-on and --close-brief
-return|…the return's call, the stay's less --stay with --no-wait in place of its waits and brief, and --no-rework for the PR it holds
+accept|…as does its accept form, with --accept added
+return|…the return's call, the stay's less --stay, and --no-rework for the PR it holds
 rework-return|…the return of a rework stay, with --no-rework in place of its --rework
 rework-pick-return|…and the return of one that picked its PR, which leaves out its --pr-anchor
 accept-return|…and the return of an accept stay, less --stay, with --no-rework for the subject's PR
@@ -1452,7 +1448,8 @@ echo "── a sitting iterating on a document writes one scaffold and names it 
 have "the action table sends a sitting iterating on a document to its skill" '**Iterate on a document**' "$PROMPT"
 have "…by name" '`converse-iterate-document` |' "$PROMPT"
 have "the ruling line names the block the worker starts from" 'to the scaffold in the notes of <bead>, the block headed ## Current state (<date>)' "$ITERATE"
-have "…and the sign-off files the rework" '--no-wait --rework' "$ITERATE"
+tr -s '[:space:]' ' ' <"$ITERATE" >"$TMP/iterate-squeezed"
+have "…and the sign-off files the rework" 'the block headed ## Current state (<date>)" \ --rework ```' "$TMP/iterate-squeezed"
 have "a self-review that starts fresh finds the block through the worker's notes" "so your work bead's notes name this block" "$ITERATE"
 have "a block on another bead leaves the next sitting its name" "name that bead in the subject's record" "$ITERATE"
 fenced_block "$ITERATE" 'bead note --notify "$SUBJECT" "$SCAFFOLD"' | fill_block >"$CH/block"
@@ -1544,6 +1541,16 @@ for sh_ in $shells; do
         ok "($sh_) converse-settle: what the task's description quotes stays as written, and the task is sent"
     else
         bad "($sh_) converse-settle: what the task's description quotes stays as written, and the task is sent" "exit $rc, calls: $(tr '\n' ';' <"$CH/log")"
+    fi
+    # Nothing works a bead until it is sent, so a wait made before the send
+    # stands before the work can land. When a ruling sends several pieces, the
+    # closer the first wait arms then cannot start before the last wait.
+    wait_at=$(grep -nxF -- 'writer gctk bead wait tk-x --for tk-new --then close --brief x' "$CH/log" | head -1 | cut -d: -f1)
+    send_at=$(grep -nxF -- 'writer gctk bead send tk-new --to x/x --on x --reason x' "$CH/log" | head -1 | cut -d: -f1)
+    if [ -n "$wait_at" ] && [ -n "$send_at" ] && [ "$wait_at" -lt "$send_at" ]; then
+        ok "($sh_) converse-settle: the subject waits on the task before it is sent"
+    else
+        bad "($sh_) converse-settle: the subject waits on the task before it is sent" "calls: $(tr '\n' ';' <"$CH/log")"
     fi
     rc=$(run_chain "$run" "$CH/brief-block")
     if [ "$rc" -eq 0 ] && head -n 1 "$CH/notes" | grep -qE '^## Rework brief \([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\)$' \
@@ -1829,22 +1836,18 @@ echo "── every answer to a gate settles the subject's dispatch path first �
 # The hold leaves the subject's arm and route in place, and the writer leaves
 # them too, so an answer that clears the subject's last blocker releases the
 # subject to them. The sign-off and a turn's --answer settle that path by one
-# procedure, the read and the withdrawal the settle skill gives, run before the
-# answer. The continue skill points at that procedure and keeps no copy.
-DP_READ_MARK='"arm: '
+# procedure, the withdrawal the settle skill gives, run before the answer. The
+# continue skill points at that procedure and keeps no copy.
 DP_WITHDRAW_MARK='carries no arm and no pool route"'
 DP_POINTER="settle the subject's dispatch path, as \`converse-settle\` gives it"
-for pair in "$DP_READ_MARK|read" "$DP_WITHDRAW_MARK|withdrawal"; do
-    mark=${pair%|*}; what=${pair##*|}
-    fenced_block "$SETTLE" "$mark" >"$TMP/dp-settle"
-    fenced_block "$CONTINUE" "$mark" >"$TMP/dp-continue"
-    if [ -s "$TMP/dp-settle" ] && [ ! -s "$TMP/dp-continue" ]; then
-        ok "the settle skill holds the dispatch path's $what, and the continue skill keeps no copy"
-    else
-        bad "the settle skill holds the dispatch path's $what, and the continue skill keeps no copy" \
-            "settle: $(wc -l <"$TMP/dp-settle") lines, continue: $(wc -l <"$TMP/dp-continue") lines"
-    fi
-done
+fenced_block "$SETTLE" "$DP_WITHDRAW_MARK" >"$TMP/dp-settle"
+fenced_block "$CONTINUE" "$DP_WITHDRAW_MARK" >"$TMP/dp-continue"
+if [ -s "$TMP/dp-settle" ] && [ ! -s "$TMP/dp-continue" ]; then
+    ok "the settle skill holds the dispatch path's withdrawal, and the continue skill keeps no copy"
+else
+    bad "the settle skill holds the dispatch path's withdrawal, and the continue skill keeps no copy" \
+        "settle: $(wc -l <"$TMP/dp-settle") lines, continue: $(wc -l <"$TMP/dp-continue") lines"
+fi
 withdraw_at=$(grep -nF "$DP_POINTER" "$CONTINUE" | head -1 | cut -d: -f1)
 answer_at=$(grep -nF 'converse-signoff.sh" --conversation "$CONVERSATION" --answer <gate>' "$CONTINUE" | head -1 | cut -d: -f1)
 if [ -n "$withdraw_at" ] && [ -n "$answer_at" ] && [ "$withdraw_at" -lt "$answer_at" ]; then
@@ -2056,7 +2059,7 @@ have "…so each call under the review's own ruling gives that PR's answer, writ
 have "…which write 2's call gives beside the Deliveries' gates" \
     "# and, when the subject is a PR's anchor, that PR's answer (the section above)" "$EPIC_REVIEW"
 have "…keeping its outcome to 95 characters when it leaves that PR standing, since the writer adds that it still needs an Approve" \
-    "at most 140 characters, or 95 when it leaves the subject's PR standing>\" --no-wait" "$EPIC_REVIEW"
+    "at most 140 characters, or 95 when it leaves the subject's PR standing>\"" "$EPIC_REVIEW"
 have "…the same ruling and answer each time, which the first call carries out and the later ones find done" \
     'Each gives the same ruling, word for word, and the same answer, so the first carries out a rework or a retirement, and the calls after it find it done.' "$EPIC_REVIEW_JOINED"
 have "…with the subject's gate left to the sign-off, unless a close retires the PR, when write 5 answers it before the closes" \
@@ -2066,7 +2069,7 @@ have "…and a re-home into another rig's store files the new bead before the fi
 have "…while a call under another PR's ruling leaves the subject's PR standing, and what it prints about that PR is not passed on" \
     "A call under another PR's ruling leaves it standing, and what that call prints about the subject's PR is no answer for it, so pass on only its lines about the PR it names." "$EPIC_REVIEW_JOINED"
 have "…so a retirement on its own call keeps its outcome to 95 characters too when it leaves the subject's PR standing" \
-    "--retire <kind> --outcome \"<where the epic stands now, at most 140 characters, or 95 when it leaves the subject's PR standing>\" --no-wait" "$EPIC_REVIEW"
+    "--retire <kind> --outcome \"<where the epic stands now, at most 140 characters, or 95 when it leaves the subject's PR standing>\"" "$EPIC_REVIEW"
 have "every close runs through the close gate" \
     '"$CONV/finalize-gate.sh" check <bead> && gc bd close <bead> --reason' "$EPIC_REVIEW"
 lacks "…and none is forced" '--force' "$EPIC_REVIEW" \

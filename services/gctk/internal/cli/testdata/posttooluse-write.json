@@ -1,0 +1,30 @@
+{
+  "session_id": "9c30c1ca-89e2-4352-a7ce-6244c3e53cc8",
+  "transcript_path": "/home/agent/.claude/projects/-work/9c30c1ca-89e2-4352-a7ce-6244c3e53cc8.jsonl",
+  "cwd": "/work",
+  "prompt_id": "a508ce07-8540-4e1b-93dc-6932b96ae1f3",
+  "permission_mode": "acceptEdits",
+  "effort": {
+    "level": "medium"
+  },
+  "model": "claude-haiku-5-5",
+  "context_window": {
+    "context_window_size": 1000000
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Write",
+  "tool_input": {
+    "file_path": "/work/notes.md",
+    "content": "hello world\n"
+  },
+  "tool_response": {
+    "type": "create",
+    "filePath": "/work/notes.md",
+    "content": "hello world\n",
+    "structuredPatch": [],
+    "originalFile": null,
+    "userModified": false
+  },
+  "tool_use_id": "toolu_01C4zyar1g93qhn9Ywdq6EbN",
+  "duration_ms": 10
+}

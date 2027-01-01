@@ -1,12 +1,11 @@
 Formula: mol-design-convoy
 Description: Executable design-convoy pattern — a dispatch molecule that stands an
 integration effort up on its subject, the initiative converse reaches by
-recommendation, then drains. It is for an initiative whose design must be
-settled before or beside its build, on work large or high-blast-radius enough
-that one holistic review of design and implementation beats scattered PRs.
-Slung `--on` a single subject from the recommend-to-Accept path, it makes the
-subject the effort's landing bead: it cuts `integration/<subject-id>` and records
-it on the subject, then files a design child whose doc lands on that branch, an
+recommendation, then drains. It is for a design that names work to build once
+it is approved, settled before or beside that build. Slung `--on` a single
+subject from the recommend-to-Accept path, it makes the subject the effort's
+landing bead: it cuts `integration/<subject-id>` and records it on the
+subject, then files a design child whose doc lands on that branch, an
 implementation child held behind the design's approval, and the summary task
 that writes the subject's PR summary once the children have landed. Only once
 every wait among them is written does it arm the subject's hand-off to the

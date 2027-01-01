@@ -24,7 +24,9 @@ answer that gate at once, so a later dismiss leaves nothing they ruled on open:
 1. Reply to the gate and name what the answer releases (`converse-settle`,
    Answer the gates).
 2. Then settle the subject's dispatch path, as `converse-settle` gives it.
-3. Then answer through the sign-off's writer with `--answer`, never with a bare
+3. When the ruling sends work, send it then, with the subject's wait on it
+   (`converse-settle`, Send the work).
+4. Then answer through the sign-off's writer with `--answer`, never with a bare
    gate resolve. A gate can hold a merge, so the writer puts the ruling's
    consequences in place before it resolves the gate. The writer resolves only
    the gates it names, leaves the conversation open, and exits non-zero when it
@@ -37,8 +39,6 @@ answer that gate at once, so a later dismiss leaves nothing they ruled on open:
   --outcome "<where the subject stands now, at most 140 characters, or 95 when the ruling leaves an open PR standing>"
   # when the ruling reaches an open PR, add --rework, --no-rework or --retire <kind> (converse-settle)
   # when it takes the subject's recommendation, --answer its gate and add --accept (converse-settle)
-  # --waiting-on <bead> for each bead this turn routed work into, or --no-wait
-  # --close-brief "<what that work's landing settles here, and what to check once it has>" beside a --waiting-on on work, unless the sign-off arms no closer for the subject (converse-settle)
 ```
 
 Once the answer exits 0, carry out a ruling that sends the subject on, as the

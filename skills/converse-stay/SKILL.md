@@ -61,9 +61,9 @@ The stay's `--stay` takes one line that sums those items up, which the entry
 prints as `AGREED`.
 
 First run the end up to its sign-off (`converse-settle`): record the outcome,
-send the work, reply to the gates the ruling settles and name what each answer
-releases, and settle the subject's dispatch path. The stay then takes one of
-these forms:
+settle the subject's dispatch path, send the work with the subject's wait on
+it, and reply to the gates the ruling settles and name what each answer
+releases. The stay then takes one of these forms:
 
 - **The stay's own call sends the work.** A ruling that sends the PR under
   discussion back goes out through the call's `--rework`. A ruling that takes
@@ -107,12 +107,10 @@ call exits non-zero, it stopped short, and you have not stayed:
 ```bash
 if "$CONV/converse-signoff.sh" --conversation "$CONVERSATION" \
      --outcome "staying — <what this conversation waits for, at most 140 characters>" \
-     --ruled yes --ruling "<the ruling, one line>" --waiting-on <the work> \
-     --close-brief "<what that work's landing settles here, and what to check once it has>" \
+     --ruled yes --ruling "<the ruling, one line>" \
      --stay "<what the operator agreed, which the return checks the work against, one line>"
-     # no --close-brief for a subject the sign-off arms no closer for, such as an epic or a PR's anchor
-     # --rework --no-wait in place of --waiting-on and --close-brief when the work is the PR's rework, and the other flags as converse-settle's sign-off takes them
-     # --no-wait --accept in place of --waiting-on and --close-brief when the ruling takes the subject's recommendation
+     # --rework when the work is the PR's rework, and the other flags as converse-settle's sign-off takes them
+     # --accept when the ruling takes the subject's recommendation
 then
   "$CONV/converse-entry.sh"  # staying: waiting while the work is out, returned once it is back
 else
@@ -121,15 +119,8 @@ else
 fi
 ```
 
-`--waiting-on` is the subject's wait, as in a sign-off that ends: the work the
-subject waits on, with its close brief where the sign-off arms the subject's
-validating closer (`converse-settle`). Give `--close-brief` only there: leave
-it out for a subject the sign-off arms no closer for, such as an epic or the
-anchor of a PR, where it refuses the brief and names the case. A ruling that
-sends the subject itself signs off with `--no-wait`. An epic's own member
-takes no `--waiting-on` either, because bd refuses the epic's edge onto its
-own member: sign off with `--no-wait`, or a `--waiting-on` for only the
-dependencies you also sent, and promise the member. The conversation waits on
+The call names no wait of the subject's. The subject waits on work you sent
+from its send (`converse-settle`, Send the work), and the conversation waits on
 its gate alone.
 
 The stay's call refuses these stays, each before any write:
@@ -238,10 +229,6 @@ when you can give the whole call. Take the case that fits:
     `--rework`, and a recommendation it took, which makes its `--accept`.
   - `WORK` names the work the stay comes back for. When the call sent neither
     a rework nor a recommendation, it is work you sent and promised.
-  - The subject's latest close brief is its `--close-brief` when the brief's
-    heading holds it on work that `WORK` names, and that work is then its
-    `--waiting-on`. When no brief is held on that work, the stay gave none,
-    because the sign-off armed the subject no closer.
 - **The record does not give the whole call**, as when either of these is
   empty:
   - `WORK`
@@ -286,7 +273,7 @@ the stay came back for, and `AGREED`.
 The return discusses the result with the operator. It works on nothing, takes
 no check's send-back, and passes and fails nothing, because the return is not
 one of the work's checks. The subject closes as it would after a hand-off, such
-as through the validating closer the stay armed.
+as through the validating closer its wait armed.
 
 Start where the return stands:
 
@@ -342,8 +329,8 @@ When the entry's `returned` line says the work closed:
 Then carry out what the operator rules:
 
 - **They settle it. The sitting ends.** Sign off with the stay's call less
-  `--stay` and less any `--rework`, whose ask has closed, and with `--no-wait`
-  in place of its waits and brief. When the work has a PR, add `--no-rework`.
+  `--stay` and less any `--rework`, whose ask has closed. When the work has a
+  PR, add `--no-rework`.
   Leave out the `--pr-anchor` that named the PR the rework went to: the
   sign-off takes one only beside `--rework` or `--retire`, and `--no-rework`
   leaves every PR the ruling reaches standing. Leave out each `--check` and

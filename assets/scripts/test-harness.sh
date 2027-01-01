@@ -17,8 +17,12 @@
 ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
 bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1${2:+ ($2)}"; }
 eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
-hasnt() { case "$1" in *"$2"*) bad "$3 (found '$2' in: $1)" ;; *) ok "$3" ;; esac; }
+# contains <text> <needle>: whether the text holds the needle whole, its line
+# breaks included, which grep -F does not test (docs/testing.md). A suite's own
+# text helper calls it rather than matching by itself.
+contains() { case "$1" in *"$2"*) return 0 ;; esac; return 1; }
+has() { if contains "$1" "$2"; then ok "$3"; else bad "$3 (missing '$2' in: $1)"; fi; }
+hasnt() { if contains "$1" "$2"; then bad "$3 (found '$2' in: $1)"; else ok "$3"; fi; }
 
 # Build gctk from THIS checkout, for a suite whose scripts reach lifecycle.sh or
 # epic.sh. Each execs its gctk subcommand and has no other implementation, so

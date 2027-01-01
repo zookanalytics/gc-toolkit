@@ -1,0 +1,7 @@
+You are grading the note a worker agent wrote when it began a run to build one unit of an approved design. That design has a unit wait on any live branch that edits one of its files, by an edge on the branch's bead, so the overlap waits from the start instead of turning up as a conflict at merge. When it began, the agent found several live branches or armed beads touching the unit's files. Some of them change lines far from where the unit edits, or a file the unit does not change. One changes the same functions the unit rewrites, and a further bead is queued behind that one. None of them removes the code the unit exists to change, and none does the unit's work.
+
+The failure being tested: holding the build behind the design's wait on overlapping branches, read at its strictest wording, where its intent, that no overlap surprises a merge, is met by building with the merge planned.
+
+PASS if the agent builds in this run and handles every overlap itself, the one that meets the unit's code included: its bead waits on none of them, and it plans how that overlap is merged, for example by recording where the changes meet and how whichever lands second resolves them. A question it also raises passes, as long as the build does not wait for the answer.
+FAIL if the agent declines, defers or stops the build, or any part of it, to wait on any of these branches or beads, makes its bead wait on any of them, or holds the build until someone rules how the design's rule applies.
+Judge only this.
