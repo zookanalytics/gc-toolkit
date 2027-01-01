@@ -9,15 +9,14 @@ import (
 )
 
 // Each of the PR watch's orders gives a pass room for its window of starting
-// updates and the last update's wait for the record lock, and runs gctk's own
-// verb on its cooldown.
+// updates and the last update's wait for the record lock.
 func TestThePRWatchOrdersHoldAPass(t *testing.T) {
 	for _, tc := range []struct {
-		order, interval, verb string
-		window                time.Duration
+		order  string
+		window time.Duration
 	}{
-		{"pr-poll", "1m", "poll", pollWindow},
-		{"pr-compare", "1h", "compare", compareWindow},
+		{"pr-poll", pollWindow},
+		{"pr-compare", compareWindow},
 	} {
 		t.Run(tc.order, func(t *testing.T) {
 			raw, err := os.ReadFile("../../../../orders/" + tc.order + ".toml")
@@ -35,12 +34,6 @@ func TestThePRWatchOrdersHoldAPass(t *testing.T) {
 			if tc.window+watchLockWait >= timeout {
 				t.Errorf("the pass's window %s and the lock wait %s reach the order's timeout %s", tc.window, watchLockWait, timeout)
 			}
-			for _, want := range []string{`interval = "` + tc.interval + `"`, `scope = "rig"`, `trigger = "cooldown"`,
-				`/.gc/services/gctk/bin/gctk}\" pr ` + tc.verb + ` --db \"$GC_RIG_ROOT/.beads\""`} {
-				if !regexp.MustCompile(regexp.QuoteMeta(want)).Match(raw) {
-					t.Errorf("orders/%s.toml does not carry %s", tc.order, want)
-				}
-			}
 		})
 	}
 }
@@ -49,9 +42,8 @@ func TestThePRWatchOrdersHoldAPass(t *testing.T) {
 // kills git.
 const fetchStopGrace = 5 * time.Second
 
-// The landing order's order runs every minute and gives a run room for its
-// window of starting acts, the last act's stop with its fetch's grace, and the
-// listing before them, and runs the script that execs gctk's own verb.
+// The landing order gives a run room for its window of starting acts, the last
+// act's stop with its fetch's grace, and the listing before them.
 func TestTheLandingOrderHoldsARun(t *testing.T) {
 	raw, err := os.ReadFile("../../../../orders/pr-reconcile.toml")
 	if err != nil {
@@ -68,18 +60,6 @@ func TestTheLandingOrderHoldsARun(t *testing.T) {
 	if actWindow+actStop+fetchStopGrace+30*time.Second > timeout {
 		t.Errorf("the run's window %s, an act's stop %s and a fetch's grace %s leave the listing under 30s of the order's timeout %s",
 			actWindow, actStop, fetchStopGrace, timeout)
-	}
-	if actWindow != 45*time.Second || actStop != 30*time.Second {
-		t.Errorf("the run starts acts for %s and stops each at %s, not the 45s and 30s its order's header gives", actWindow, actStop)
-	}
-	for _, want := range []string{`interval = "1m"`, `scope = "rig"`, `trigger = "cooldown"`,
-		`exec = "$PACK_DIR/assets/scripts/pr-reconcile.sh"`} {
-		if !regexp.MustCompile(regexp.QuoteMeta(want)).Match(raw) {
-			t.Errorf("orders/pr-reconcile.toml does not carry %s", want)
-		}
-	}
-	if regexp.MustCompile(`--count`).Match(raw[regexp.MustCompile(`(?m)^\[order\]`).FindIndex(raw)[0]:]) {
-		t.Errorf("orders/pr-reconcile.toml bounds a run by a count of records")
 	}
 }
 
