@@ -171,17 +171,17 @@ run_case() {
 }
 
 assert_call() {
-  if grep -qF -- "$2" "$CALLS" 2>/dev/null; then ok "$1"; else
+  if contains "$(cat "$CALLS" 2>/dev/null)" "$2"; then ok "$1"; else
     bad "$1"; sed 's/^/       /' "$CALLS" 2>/dev/null
   fi
 }
 refute_call() {
-  if grep -qF -- "$2" "$CALLS" 2>/dev/null; then
+  if contains "$(cat "$CALLS" 2>/dev/null)" "$2"; then
     bad "$1"; sed 's/^/       /' "$CALLS"
   else ok "$1"; fi
 }
 assert_out() {
-  if grep -qF -- "$2" "$TMP/out" 2>/dev/null; then ok "$1"; else
+  if contains "$(cat "$TMP/out" 2>/dev/null)" "$2"; then ok "$1"; else
     bad "$1"; sed 's/^/       /' "$TMP/out" 2>/dev/null
   fi
 }

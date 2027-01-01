@@ -41,12 +41,9 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-work-gate-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1${2:+ ($2)}"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3" "got '$1' want '$2'"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3" "'$2' not in '$1'" ;; esac; }
-no()  { case "$1" in *"$2"*) bad "$3" "'$2' unexpectedly in '$1'" ;; *) ok "$3" ;; esac; }
 
 command -v jq >/dev/null 2>&1 || { echo "jq is required for this test" >&2; exit 1; }
 unset "${!GC_@}" "${!BEADS_@}" 2>/dev/null || true
@@ -235,9 +232,9 @@ eq "$(asked)" '' "merge_result: nothing asked"
 
 eq "$(run "$(row '{"status":"closed","assignee":"","metadata":{}}')")" "$DONE_NOBODY" "closed and unowned: cancels with nothing asked"
 has "$(cat "$TMP/update")" 'Closed before claim; run cancelled with nothing asked' "closed: the note has its own label"
-no "$(cat "$TMP/update")" 'Duplicate dispatch' "closed: the note does not call it a duplicate"
+hasnt "$(cat "$TMP/update")" 'Duplicate dispatch' "closed: the note does not call it a duplicate"
 has "$(cat "$TMP/cancel")" 'closed before claim: tk-work already closed' "closed: the reason names the close"
-no "$(cat "$TMP/cancel")" 'duplicate dispatch' "closed: the reason does not call it a duplicate"
+hasnt "$(cat "$TMP/cancel")" 'duplicate dispatch' "closed: the reason does not call it a duplicate"
 eq "$(asked)" '' "closed: nothing asked"
 for self in "$SELF_NAME" "$REFINERY"; do
   eq "$(run "$(row "{\"status\":\"closed\",\"assignee\":\"$self\",\"metadata\":{}}")")" "$DONE_NOBODY" "closed under '$self': cancels with nothing asked"
@@ -251,10 +248,10 @@ has "$(cat "$TMP/cancel")" 'close reason: duplicate of tk-twin: landed there fir
 LONG="$(printf 'r%.0s' $(seq 1 260))"
 run "$(row "{\"status\":\"closed\",\"close_reason\":\"$LONG\",\"metadata\":{}}")" >/dev/null
 has "$(cat "$TMP/cancel")" "close reason: $(printf 'r%.0s' $(seq 1 200)))" "closed: a long close reason is cut to 200 characters"
-no "$(cat "$TMP/cancel")" "$(printf 'r%.0s' $(seq 1 201))" "closed: nothing past the 200th character survives"
+hasnt "$(cat "$TMP/cancel")" "$(printf 'r%.0s' $(seq 1 201))" "closed: nothing past the 200th character survives"
 run "$(row '{"status":"closed","metadata":{"merge_result":"merged"}}')" >/dev/null
 has "$(cat "$TMP/cancel")" 'merge_result=merged' "closed with a merge_result: the stamp is the reason"
-no "$(cat "$TMP/cancel")" 'closed before claim' "closed with a merge_result: the stamp wins over the bare close"
+hasnt "$(cat "$TMP/cancel")" 'closed before claim' "closed with a merge_result: the stamp wins over the bare close"
 
 eq "$(FAKE_SESSIONS="$SESS_OTHER" run "$(row '{"status":"in_progress","assignee":"hq-other","metadata":{}}')")" "$DONE_NOBODY" "in_progress under a live owner: cancels with nothing asked"
 has "$(cat "$TMP/update")" 'Duplicate dispatch refused; run cancelled' "live owner: the note names the duplicate"
@@ -276,7 +273,7 @@ has "$(cat "$TMP/gate")" '--subject tk-work --key polecat-parked-work' "parked: 
 has "$(cat "$TMP/gate")" 'tk-work is deferred' "parked: the gate names the status"
 has "$(cat "$TMP/gate")" 'Nothing re-slings it when it is released' "parked: the gate says the release needs a re-sling"
 has "$(cat "$TMP/gate")" 'gc sling <pool> tk-work --on mol-polecat-work' "parked: and names it"
-no "$(cat "$TMP/gate")" '--quiet-window' "parked: the gate declares no quiet window"
+hasnt "$(cat "$TMP/gate")" '--quiet-window' "parked: the gate declares no quiet window"
 has "$(cat "$TMP/update")" 'Parked work bead; run cancelled for a person' "parked: the note names the park"
 has "$(cat "$TMP/cancel")" 'parked work bead: tk-work parked (status deferred)' "parked: the reason names the status"
 
@@ -284,7 +281,7 @@ NOTFOUND='{"error":"no issues found matching the provided IDs","schema_version":
 eq "$(FAKE_SHOW_OUT="$NOTFOUND" run '')" "1|UPDATE;FINDING;CANCEL;DRAIN;" "a bead the store does not have: files a finding, cancels"
 has "$(cat "$TMP/finding")" '--scope polecat-findings --key polecat-unreadable-work.tk-work' "no such bead: the finding has its own key, per bead"
 has "$(cat "$TMP/finding")" 'Could not read work bead tk-work' "no such bead: the finding says so"
-no "$(cat "$TMP/finding")" 'Duplicate dispatch' "no such bead: the finding claims no duplicate"
+hasnt "$(cat "$TMP/finding")" 'Duplicate dispatch' "no such bead: the finding claims no duplicate"
 eq "$(cat "$TMP/gate")" '' "no such bead: no gate, since a bead nobody can read cannot be blocked"
 has "$(cat "$TMP/cancel")" 'unreadable work bead: tk-work unreadable' "no such bead: the reason names it"
 
@@ -316,7 +313,7 @@ has "$(cat "$TMP/out")" 'tk-step could not be read, so it is not given back' "a 
 # Gas City counts only claims under this session's names, so a step another
 # session holds by the drain is left to it, with nothing written to it.
 eq "$(STEP_ROW="$(jq -c '.assignee = "rig/rig.polecat-busy"' <<<"$STEP_ROW")" FAKE_SHOW_OUT='' run '')" "1|DRAIN;" "a step another session holds: left to it, no note on it, and the drain goes ahead"
-no "$(cat "$TMP/out")" 'given back' "a step another session holds: no give-back is reported"
+hasnt "$(cat "$TMP/out")" 'given back' "a step another session holds: no give-back is reported"
 eq "$(jq -r '.[0] | .status + " " + .assignee' "$TMP/step.json")" "in_progress rig/rig.polecat-busy" "a step another session holds: it stays that session's"
 
 # A read that fails once and answers on the retry is an answer.
@@ -344,7 +341,7 @@ eq "$OUT" "$DONE_NOBODY" "the refusal note refused: the cancel and drain still r
 has "$(cat "$TMP/out")" 'The refusal note did not land on tk-work' "the refused note is reported"
 has "$(cat "$TMP/cancel")" 'already closed' "the cancel reason still records it"
 run "$(row '{"status":"closed","assignee":"","metadata":{}}')" >/dev/null
-no "$(cat "$TMP/out")" 'did not land' "a note that landed reports nothing"
+hasnt "$(cat "$TMP/out")" 'did not land' "a note that landed reports nothing"
 
 # --- 6. Another run. -------------------------------------------------------------
 run_of() { # <root> <convoy> [<formula>] [<live>]

@@ -26,10 +26,9 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 LIB="$HERE/dispatch-path.sh"
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
 
 command -v jq >/dev/null 2>&1 || { echo "jq is required for this test" >&2; exit 1; }
 
@@ -116,7 +115,7 @@ sources() { # <reader> — it exists, sources this file and applies $DISPATCH_PA
 asks() { # <reader> <predicate>
     local code
     code="$(grep -vE '^[[:space:]]*#' "$ROOT/$1" 2>/dev/null)"
-    grep -q "$2" <<< "$code" \
+    contains "$code" "$2" \
         && ok "(READERS) $1 asks $2" \
         || bad "(READERS) $1 asks $2"
 }

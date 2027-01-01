@@ -18,11 +18,13 @@ SUT="$HERE/demo-repo-artifact.sh"
 command -v jq  >/dev/null 2>&1 || { echo "jq is required for this test" >&2; exit 2; }
 command -v git >/dev/null 2>&1 || { echo "git is required for this test" >&2; exit 2; }
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 FAIL=0
 ok()    { if eval "$2"; then printf 'ok   - %s\n' "$1"; else printf 'FAIL - %s\n' "$1"; FAIL=1; fi; }
 eq()    { if [ "$1" = "$2" ]; then printf 'ok   - %s\n' "$3"; else printf 'FAIL - %s\n     want: %s\n     got:  %s\n' "$3" "$2" "$1"; FAIL=1; fi; }
-has()   { case "$2" in *"$1"*) printf 'ok   - %s\n' "$3" ;; *) printf 'FAIL - %s\n     wanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1 ;; esac; }
-hasnt() { case "$2" in *"$1"*) printf 'FAIL - %s\n     unwanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1 ;; *) printf 'ok   - %s\n' "$3" ;; esac; }
+has()   { if contains "$2" "$1"; then printf 'ok   - %s\n' "$3"; else printf 'FAIL - %s\n     wanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1; fi; }
+hasnt() { if contains "$2" "$1"; then printf 'FAIL - %s\n     unwanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1; else printf 'ok   - %s\n' "$3"; fi; }
 
 TMPD="$(mktemp -d "${TMPDIR:-/tmp}/demo-repo-artifact-test.XXXXXX")"
 trap 'rm -rf "$TMPD"' EXIT

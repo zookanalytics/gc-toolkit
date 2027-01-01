@@ -163,14 +163,11 @@ unset _leak
 # cannot land on the live service's binary even if the strip above is defeated.
 SAFE_NAME="helm-selftest-$$"
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()      { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad()     { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()      { [ "$1" = "$2" ] && ok "$3" || bad "$3 (got '$1' want '$2')"; }
 present() { [ -e "$1" ] && ok "$2" || bad "$2 (missing: $1)"; }
 absent()  { [ ! -e "$1" ] && ok "$2" || bad "$2 (still present: $1)"; }
-has()     { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (got: $1)" ;; esac; }
-hasnt()   { case "$1" in *"$2"*) bad "$3 (unexpectedly got: $1)" ;; *) ok "$3" ;; esac; }
 
 [ -f "$SVC" ]   && ok "gc-helm-svc.sh present"   || bad "gc-helm-svc.sh missing at $SVC"
 [ -f "$BUILD" ] && ok "gc-build.sh present"     || bad "gc-build.sh missing at $BUILD"

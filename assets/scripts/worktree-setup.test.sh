@@ -130,10 +130,9 @@ export GIT_CONFIG_COUNT=3 GIT_CONFIG_KEY_0=commit.gpgsign GIT_CONFIG_VALUE_0=fal
   GIT_CONFIG_KEY_1=tag.gpgsign GIT_CONFIG_VALUE_1=false \
   GIT_CONFIG_KEY_2=core.excludesFile GIT_CONFIG_VALUE_2=/dev/null
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { [ "$1" = "$2" ] && ok "$3" || bad "$3 (got '$1' want '$2')"; }
 present() { [ -e "$1" ] && ok "$2" || bad "$2 (missing $1)"; }
 absent()  { [ -e "$1" ] && bad "$2 (present $1)" || ok "$2"; }
 
@@ -182,8 +181,6 @@ advance_remote() {
 tip()       { git -C "$TMP/remote.git" rev-parse main; }
 head_of()   { git -C "$1" rev-parse HEAD; }
 branch_of() { git -C "$1" symbolic-ref -q --short HEAD || echo DETACHED; }
-has()       { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 ('$1' lacks '$2')" ;; esac; }
-lacks()     { case "$1" in *"$2"*) bad "$3 ('$1' has '$2')" ;; *) ok "$3" ;; esac; }
 # the run's exit status, captured so an expected failure does not end the suite
 rc_of()     { local rc=0; sh "$SCRIPT" "$@" >>"$TMP/run.log" 2>&1 || rc=$?; echo "$rc"; }
 # gitpath <home> <name> — the absolute path git gives a file in the home's git dir
@@ -449,7 +446,7 @@ git -C "$HR" config core.hooksPath "$TMP/hooks"
 P="$TMP/n"; mkdir -p "$P"; W="$P/agentN"
 ERR=$(sync_in "$HR" "$W" agentN)
 eq "$(last_line "$ERR")" "exit 1"            "(n) the hook failure fails the first run"
-lacks "$ERR" "the add runs again"            "(n) with no second add, since the failed one left a worktree"
+hasnt "$ERR" "the add runs again"            "(n) with no second add, since the failed one left a worktree"
 present "$W/.git"                            "(n) git kept the worktree the failed add made"
 absent  "$W/.beads/redirect"                 "(n) the failed run left no bead redirect"
 eq "$(marker_in "$W")" "no"                  "(n) the failed run left no exclude marker"
@@ -590,7 +587,7 @@ EOF
 $PERSON_FILES
 EOF
     for GC_FILE in .claude/settings.json .claude/hooks/work-context.sh .codex/hooks.json .gc-skill-ownership.json; do
-        lacks "$ADDED" "$GC_FILE" "(r) while gc's $GC_FILE stays unstaged (${CO##*/})"
+        hasnt "$ADDED" "$GC_FILE" "(r) while gc's $GC_FILE stays unstaged (${CO##*/})"
     done
     while IFS= read -r F; do rm -f "$CO/$F"; done <<EOF
 $PERSON_FILES
@@ -608,7 +605,7 @@ for CO in "$W" "$SKR"; do
     ADDED=$(git -C "$CO" add -A --dry-run)
     has "$ADDED" "add '.agents/skills/README.md'"   "(r) git add -A stages the file (${CO##*/})"
     has "$ADDED" "add '.agents/skills/alias-skill'" "(r) and the link (${CO##*/})"
-    lacks "$ADDED" "gc-toolkit.work" "(r) and none of gc's links (${CO##*/})"
+    hasnt "$ADDED" "gc-toolkit.work" "(r) and none of gc's links (${CO##*/})"
 done
 mkdir -p "$W/.agents/skills/new-skill"; echo mine > "$W/.agents/skills/new-skill/SKILL.md"
 has "$(git -C "$W" status --porcelain)" "?? .agents/skills/new-skill/" "(r) a skill directory a person adds still shows"
@@ -621,7 +618,7 @@ has "$(git -C "$W" status --porcelain)" "?? .agents/skills/tracked-skill/notes.m
 gc_link "$W" gc-toolkit.work local-skill later-skill
 has "$(git -C "$W" status --porcelain)" "?? .agents/skills/later-skill" "(r) a link gc adds later shows before the next run"
 eq "$(rc_of "$SKR" "$W" agentR)" "0"        "(r) the next run succeeds"
-lacks "$(git -C "$W" status --porcelain)" "later-skill" "(r) and hides it"
+hasnt "$(git -C "$W" status --porcelain)" "later-skill" "(r) and hides it"
 # A manifest name git would read as a pattern is never written, so it cannot
 # hide what a person keeps there. Nor is a name that ends in a newline, which
 # would reach the file as the name before it.
@@ -725,7 +722,7 @@ eq "$(git -C "$W" status --porcelain)" ""    "(u) which read the manifest, so gi
 echo mine > "$W/notes.txt"
 ERR=$(sync_in "$UR" "$W" agentU)
 has "$ERR" "files git does not track (notes.txt)" "(u) a person's file beside it does"
-lacks "$ERR" "gc-linked"                     "(u) and the report leaves gc's link out"
+hasnt "$ERR" "gc-linked"                     "(u) and the report leaves gc's link out"
 
 # --- (v) a git operation a session left stopped partway fails the start, its
 #         state kept for a person to finish or abort: a rebase stopped at an
@@ -1065,7 +1062,7 @@ for H in "$W" "$WU" "$WR"; do git -C "$HR" worktree remove --force "$H"; done
 git -C "$HR" reflog expire --expire-unreachable=now --all
 CONFIG_INODE=$(inode_of "$HR/.git/config")
 ERR=$(sync_in "$HR" "$W" agentAH)
-lacks "$ERR" "exit "                         "(ah) once pruned, the home on the old tip is made again and starts"
+hasnt "$ERR" "exit "                         "(ah) once pruned, the home on the old tip is made again and starts"
 eq "$(head_of "$W"):$(branch_of "$W")" "$NEW:$BR" "(ah) on its own branch, cut at the new tip"
 eq "$(git -C "$W" rev-parse --abbrev-ref '@{upstream}' 2>&1)" "origin/main" "(ah) which still tracks origin/main"
 eq "$(calls "$W" agentAH report):$(calls "$W" agentAH cleared)" "0:2" \

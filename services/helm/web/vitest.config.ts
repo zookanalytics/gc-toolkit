@@ -9,6 +9,13 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     restoreMocks: true,
+    // The limit on a case's time is there to end a case that hangs. The cases
+    // wait for the page on the wall clock, so a loaded host stretches a sound
+    // case many times past its time at rest. On a host that gives the tests a
+    // thirtieth of a core, the slowest case takes 12 to 18 s. Set too low, the
+    // limit fails sound work on a loaded host. Set too high, it holds a hung
+    // case's file that much longer before the case fails.
+    testTimeout: 60_000,
   },
   // Vitest loads each test file through Vite's transform, which enforces
   // server.fs.deny. Vite's default deny list includes '**/.git/**', so a

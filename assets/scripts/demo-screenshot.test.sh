@@ -36,10 +36,12 @@ RENDERER="$HERE/demo-screenshot.mjs"
 [ -x "$SUT" ] || { echo "not found or not executable: $SUT" >&2; exit 2; }
 [ -f "$RENDERER" ] || { echo "not found: $RENDERER" >&2; exit 2; }
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 FAIL=0
 ok()    { if eval "$2"; then printf 'ok   - %s\n' "$1"; else printf 'FAIL - %s\n' "$1"; FAIL=1; fi; }
-has()   { case "$2" in *"$1"*) printf 'ok   - %s\n' "$3" ;; *) printf 'FAIL - %s\n     wanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1 ;; esac; }
-hasnt() { case "$2" in *"$1"*) printf 'FAIL - %s\n     unwanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1 ;; *) printf 'ok   - %s\n' "$3" ;; esac; }
+has()   { if contains "$2" "$1"; then printf 'ok   - %s\n' "$3"; else printf 'FAIL - %s\n     wanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1; fi; }
+hasnt() { if contains "$2" "$1"; then printf 'FAIL - %s\n     unwanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1; else printf 'ok   - %s\n' "$3"; fi; }
 eq()    { if [ "$1" = "$2" ]; then printf 'ok   - %s\n' "$3"; else printf 'FAIL - %s\n     want: %s\n     got:  %s\n' "$3" "$2" "$1"; FAIL=1; fi; }
 
 TMPD="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/demo-screenshot-test.XXXXXX")" && pwd -P)"

@@ -30,11 +30,13 @@ done
 command -v jq >/dev/null 2>&1 || { echo "jq is required" >&2; exit 2; }
 command -v git >/dev/null 2>&1 || { echo "git is required" >&2; exit 2; }
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS + 1)); printf 'ok   - %s\n' "$1"; }
 bad() { FAIL=$((FAIL + 1)); printf 'FAIL - %s\n       %s\n' "$1" "${2:-}"; }
-has() { case "$2" in *"$3"*) ok "$1" ;; *) bad "$1" "missing '$3' in: $2" ;; esac; }
-hasnt() { case "$2" in *"$3"*) bad "$1" "found '$3' in: $2" ;; *) ok "$1" ;; esac; }
+has() { if contains "$2" "$3"; then ok "$1"; else bad "$1" "missing '$3' in: $2"; fi; }
+hasnt() { if contains "$2" "$3"; then bad "$1" "found '$3' in: $2"; else ok "$1"; fi; }
 
 TMPD="$(mktemp -d "${TMPDIR:-/tmp}/pr-sitting-comment-wiring.XXXXXX")"
 trap 'rm -rf "$TMPD"' EXIT
