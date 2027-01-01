@@ -33,17 +33,12 @@ skill is for a fix in words.
 
 ## A fix no scenario can test
 
-A run reads the class's render, the `SKILL.md` of each skill its task names and
-each file its task names, at a commit of the pack's repository. So a fix in
-words carries no scenario and runs nothing when no run could read it as it
-reached the agent:
-
-- a fix that changes a formula step the agent read, because the step reached
-  the agent as its own bead's text, poured from the formula with the run's
-  values in place of its variables, and no file at a commit holds that text,
-  so both sides of a run read the step as the task gives it;
-- a fix in another repository, such as words another rig owns, which is at no
-  commit a run reads, and whose worktree holds no suite.
+A run reads the class's render, the `SKILL.md` of each skill its task names,
+each file its task names and each formula step its task names, at a commit of
+the pack's repository. So a fix in words carries no scenario and runs nothing
+when no run could read it as it reached the agent: a fix in another repository,
+such as words another rig owns, which is at no commit a run reads, and whose
+worktree holds no suite.
 
 Its PR summary says why it carries none, and its lesson closes unproved once
 the fix lands, as the `gc-toolkit.learning-distill` skill's Pattern states says.
@@ -143,9 +138,19 @@ answered.
   fills it in from the commit it reads. PATH names the file itself and not a
   link to it, such as a skill's reference to a fragment, because the run reads
   a link as the path it holds. On the side without the fix, a file the fix's
-  base commit lacks stands for nothing. A formula step the agent received
-  stays in the task as the agent read it, since no file holds the step as it
-  reached the agent ("A fix no scenario can test").
+  base commit lacks stands for nothing.
+- A line `<<step:STEP_REF k=v ...>>` stands for a formula step's text where
+  the agent read it as its bead, such as the instructions a claim printed.
+  STEP_REF is the step's id in `gc formula show <formula> --json`, which the
+  bead carries as `gc.step_ref`, such as `mol-polecat-work.self-review`. The
+  run renders the step from the formula at the commit it reads, with each
+  `k=v` as a variable, and a value with spaces written as `k="make lint"`.
+  Give every value the pour filled, because the render fills only the values
+  the line gives and the formula's own defaults, and not the rig's
+  `formula_vars`. Read the values from the bead, or from the rig's
+  `formula_vars` in `gc config show --json`. Keep what wrapped the step where
+  the agent read it, such as the header a claim printed, as written. On the
+  side without the fix, a step the base formula lacks stands for nothing.
 
 The task ends with the words the agent was answering, rewritten, or with one
 of these neutral asks. An ask that names a step of the failing path pushes the
@@ -221,8 +226,9 @@ a scenario under `promptfoo/scenarios/` and change what is the scenario's own:
   names it, whose render is `generated/seed-audit/agents/<role>.render.md`.
 - `vars.tools`: `none` ("Tools", below).
 - `vars.files`, for any other fix: each file the fix changes. Its run without
-  the fix reads the class's render, skills and files at the fix's base commit
-  ("Run it"). That includes a rule of more than one paragraph, and a rule whose
+  the fix reads the class's render, skills, files and steps at the fix's base
+  commit ("Run it"). For a fix to a formula step, that is the formula's file,
+  such as `formulas/mol-polecat-work.toml`. That includes a rule of more than one paragraph, and a rule whose
   anchor the render does not hold, such as a review-rubric amendment, whose
   anchor is in `skills/review-correctness/rubric-ledger.md`.
 - `metadata.public`: each public source that holds a run of eight words the
@@ -368,7 +374,7 @@ PROMPTFOO_CONFIG_DIR="$GC_CITY_PATH/.gc/scenarios" SCENARIO_REF=<the commit of t
 The side with the fix is the same call with `--filter-providers '^with$'` and a
 results file of its own. When the scenario names its files (`vars.files`), the
 side without the fix also takes `SCENARIO_WITHOUT=<the base commit of the fix>`,
-so it reads the class's render, skills and files there. When the criteria send
+so it reads the class's render, skills, files and steps there. When the criteria send
 both sides to 15, run each again with `--repeat 10`. A run that errored, such
 as on a refused login, is not graded and still owes its run, so run its side
 again with `--repeat` set to the runs it owes.

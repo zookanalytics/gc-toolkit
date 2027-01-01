@@ -20,8 +20,8 @@
 # run with no tools gives it nothing to act on, refuses the run, so an option
 # that changes a class's output cannot go unpassed unnoticed.
 #
-# The "without" arm reads the class's render, each skill and each file at
-# SCENARIO_WITHOUT when that is set, a fix's base commit. Otherwise it takes
+# The "without" arm reads the class's render, each skill, each file and each
+# step at SCENARIO_WITHOUT when that is set, a fix's base commit. Otherwise it takes
 # the lesson's anchored rule out of the render at SCENARIO_REF: its anchor
 # comment, which can span lines up to "-->", and the bullet after it, up to the
 # next blank line.
