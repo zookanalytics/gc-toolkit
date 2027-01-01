@@ -190,7 +190,7 @@ echo "# the skills give this create and name the keys"
 # pin <file> <text> <name>: <text> sits in <file>, its line breaks read as
 # spaces so a sentence that wraps still matches.
 pin() {
-    if grep -qF -- "$2" < <(tr '\n' ' ' < "$ROOT/$1" | tr -s ' '); then ok "$3"; else bad "$3 (no '$2' in $1)"; fi
+    if contains "$(tr '\n' ' ' < "$ROOT/$1" | tr -s ' ')" "$2"; then ok "$3"; else bad "$3 (no '$2' in $1)"; fi
 }
 pin skills/work/SKILL.md '"$(gc <binding> scripts-dir)/epic.sh" create' "the work skill files an epic through epic.sh"
 for f in --hypothesis --handle --boundaries; do
@@ -217,7 +217,7 @@ EVAL=skills/epic-evaluation/SKILL.md
 REVIEW=skills/converse-epic-review/SKILL.md
 # unpin <file> <text> <name>: <text> is nowhere in <file>, read as pin reads it.
 unpin() {
-    if grep -qF -- "$2" < <(tr '\n' ' ' < "$ROOT/$1" | tr -s ' '); then bad "$3 ('$2' is in $1)"; else ok "$3"; fi
+    if contains "$(tr '\n' ' ' < "$ROOT/$1" | tr -s ' ')" "$2"; then bad "$3 ('$2' is in $1)"; else ok "$3"; fi
 }
 pin $EVAL 'Answer every item, one for one and in its order' "every evaluation answers the checklist's items one for one, in their order"
 pin $EVAL 'An item you could not read or run is answered `could not run this`, with why.' "...answering one it could not read or run with could not run this"

@@ -1,45 +1,4 @@
-# lifecycle.toml — the pack's declared state: the holds an anchor carries,
-# and the metadata-key registry.
-
-# The hold markers: the metadata a live bead carries to say it is not moving.
-# I1 holds that a hold is a wait edge to a live bead in the same store, so
-# each key below records a hold the graph cannot answer, and a live bead
-# carrying one owes such a blocker. A hold is a KEY, never a sentence: prose is
-# where a conclusion is recorded beside the edge, and reading it for holds
-# would make prose a hold carrier again.
-[holds]
-# Present with a non-empty value, and the bead is held, whatever it says.
-marker_keys = ["triage.hold", "blocked_reason"]
-# A marker its own writer can answer, as
-# `<marker>=[<status>,...:]<settled-key>[=<value>]`: <marker> holds while
-# <settled-key> is absent or empty on the same bead. Where the pair names a
-# value, it also holds while <settled-key> reads anything else, and where the
-# pair names statuses, it also holds on a bead at any other status. Nothing here
-# clears a marker: the sentence stands, and the second key records beside it
-# what answers it. A pair that does not parse is dropped, so its marker holds.
-#
-# blocked_reason is also the pending record's reason: the merge a bead awaits,
-# or the exception that holds it. The record writes it only on a bead whose
-# marker, pr_reconcile_pending, is true. A run of the landing order decides a
-# record whose marker is true while its bead is open, blocked or closed (plan()
-# in services/gctk/pr/landing.go, with record.Read), and I1 holds no closed
-# bead to an edge. So the pair answers the reason on an open or blocked bead
-# whose marker is true, where the reason waits on the order's next run and not
-# on a bead. On any other status, such as after a claim or a deferral, or at
-# any other value, no run reads the record, so the reason holds and the bead
-# owes its edge, as it does once the order clears the marker. The order clears
-# an exception's marker only after it files the exception's human gate, and the
-# edge an exception or a refinery park owes is the human gate filed with it.
-settled_keys = ["blocked_reason=open,blocked:pr_reconcile_pending=true"]
-# merge_hold is not a marker_key: an operator's freeze is theirs to lift, and a
-# hold that must show as an edge asserts it through blocked_reason beside it,
-# declared above, which carries the wait's sentence.
-# The terminal end of a wait is a bead of this issue type: the bead others
-# block ON, which by construction can hold no `blocks` edge of its own. A human
-# gate is filed blocking the bead that waits (human-gate.sh, or the native
-# `bd gate create --type=human --blocks`), and a park is a plain gate a bead's
-# own edge points at, so a gate is exempt from I1, whatever it carries.
-terminal_wait_type = "gate"
+# lifecycle.toml — the pack's declared state: the metadata-key registry.
 
 # The metadata-key registry: every key the pack writes that no gctk domain
 # owns, grouped and defined. It also defines keys the pack only reads. A key a
@@ -56,9 +15,7 @@ terminal_wait_type = "gate"
 # stamping, each with its remedy. Each key's definition names five
 # things a reader needs and only two of which the value shows: what WRITES it,
 # what READS it, what its ABSENCE means, how it is CLEARED, and its value TYPE.
-# Prose is spent where a reader cannot recover those from the group and the
-# sections above; a key whose mechanics already sit in [holds] is defined there
-# and only registered here.
+# Prose is spent where a reader cannot recover those from the group.
 #
 # Four field-vocabulary rules the whole registry rests on, each settled against
 # the code that reads it:
@@ -101,6 +58,7 @@ keys = [
   "branch", "target", "merged_target", "merged_sha", "merge_strategy",
   "merge_result", "rejection_reason", "blocked_reason", "work_dir",
   "branch_ready", "halt_reason", "auto_push", "fold_target", "direct_landing_sha",
+  "pr_reconcile_pending",
 ]
 # A bead's PR summary, the account of what its change does, and the PR's
 # pr_url, pr_number, existing_pr and pr_provenance_since are the pr domain's
@@ -167,10 +125,11 @@ keys = [
 #   record why the bead is blocked: the merge it awaits, or the exception that
 #   holds it. Written by the refinery's parks (refinery-prep.sh,
 #   refinery-land.sh, refinery-publish.sh) and the pending record's writers
-#   (gctk pr record, gctk pr reconcile); it is also a [holds] marker, so a live
-#   bead carrying it owes a blocks edge, save on an open or blocked bead whose
-#   pr_reconcile_pending is true, a record the landing order's next run reads
-#   ([holds] settled_keys). Freeform.
+#   (gctk pr record, gctk pr reconcile). It is also a hold marker
+#   (docs/lifecycle-composition.md), so a live bead carrying it owes a blocks
+#   edge, save on an open or blocked bead whose pr_reconcile_pending is true, a
+#   record the landing order's next run reads (docs/state-machine.md).
+#   Freeform.
 # work_dir — the polecat's per-bead git worktree, an absolute path, written by
 #   workspace-setup so a later session can find the work in flight. Absent
 #   means no worktree is recorded. The hand-off clears it once it removes the
@@ -200,6 +159,10 @@ keys = [
 #   transition that records the landing, and by the write that promotes the
 #   bead to merge_strategy=mr after a push refused for branch protection. An
 #   oid.
+# pr_reconcile_pending — the pending record's marker, `true` while a
+#   reconciliation of the record is still owed. services/gctk/pr/record
+#   declares and defines it, and it is registered here because shell clears it
+#   too.
 
 [metadata.gates]
 # A review run's result on the bead that owns a PR, review_results, and the
@@ -265,20 +228,26 @@ keys = [
 ]
 
 [metadata.holds]
-keys = ["merge_hold", "rebase_hold", "hold_reason"]
+keys = ["merge_hold", "rebase_hold", "hold_reason", "triage.hold"]
 # merge_hold and rebase_hold are OPERATOR freezes, written by hand and never by
 # the pack, which only reads them. Each is boolean-ish: empty, `false`, `0` or
 # `null` is not held, anything else is. The landing order's evaluator holds a
 # PR's merge on its anchor's merge_hold or rebase_hold, and files no conflict
-# ask while a hold set by hand holds the bead. Neither is a [holds] marker_key,
-# so a bare freeze owes no blocks edge; a hold that must show as an edge asserts
-# it through blocked_reason beside it. The pack never clears either.
+# ask while a hold set by hand holds the bead. Neither is a hold marker
+# (docs/lifecycle-composition.md), so a bare freeze owes no blocks edge; a hold
+# that must show as an edge asserts it through blocked_reason beside it. The
+# pack never clears either.
 # hold_reason is a freeform sentence recording why a bead or step was parked in
-# place. It is not one of the [holds] marker_keys, so unlike blocked_reason it
-# owes no blocks edge; it is read only as a "held on purpose" signal.
+# place. It is not a hold marker, so unlike blocked_reason it owes no blocks
+# edge; it is read only as a "held on purpose" signal.
 # doctor/check-root-advancing reads a molecule whose root or member carries it
 # as parked on purpose. No pack script writes it; an operator or the refinery
 # stamps it by hand when parking a branch. Never cleared. Freeform.
+# triage.hold is a freeform sentence saying why a bead is held. No pack agent
+# writes it, and some live beads carry it. It is a hold marker, so a live bead
+# carrying it owes a blocks edge. The converse-recheck-premise skill reads a
+# non-empty value on a sitting's subject as a live hold, and an empty one as
+# cleared. Absent means no such hold. The pack never clears it. Freeform.
 
 [metadata.priority]
 # The priority flow (docs/steering.md): a bead's priority is the priority of the

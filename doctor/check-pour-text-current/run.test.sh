@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Hermetic test for doctor/check-pour-text-current (I9). Real
-# throwaway git repos plus a stub `gc` on PATH; no live city, Dolt, network.
+# throwaway git repos, each with a bare origin beside it, plus a stub `gc` on
+# PATH; no live city, Dolt, network.
 # Exercised: every ERROR arm with a positive control each; the fail-open case
-# (a stale remote-tracking ref makes the naive behind-count read 0, so it must
-# warn as a floor, never pass), both when nothing fetched past the threshold
-# and after a real `git fetch` that failed, with a real fetch that worked as
-# its control; the self-heal window in both directions; a run poured before its
-# formula last changed, which is no finding; the quiet path; the fail-closed
-# arms (every unreadable probe warns, never passes).
+# (a remote-tracking ref behind origin's tip makes the naive behind-count read
+# 0, so it must warn as a floor, never pass), for a landing no fetch has taken,
+# for one a stale ref lock keeps a real `git fetch` from taking, and for an
+# origin that cannot be read; a real failed fetch of another branch, which
+# empties FETCH_HEAD and is no finding; the self-heal window in both
+# directions, and under a floor; a run poured before its formula last changed,
+# which is no finding; the quiet path; the fail-closed arms (every unreadable
+# probe warns, never passes).
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -15,12 +18,10 @@ CHECK="$HERE/run.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-check-pour-text-current-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=../../assets/scripts/test-harness.sh
+. "$HERE/../../assets/scripts/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
-hasnt() { case "$1" in *"$2"*) bad "$3 (found '$2' in: $1)" ;; *) ok "$3" ;; esac; }
+ne()  { if [ "$1" != "$2" ]; then ok "$3"; else bad "$3 (got '$1')"; fi; }
 
 mkdir -p "$TMP/bin" "$TMP/beads"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
@@ -41,8 +42,10 @@ PAST_WINDOW=7200         # 2h   — a lag that has stopped self-healing
 LIVE=3600                # 1h   — a run plausibly still going
 OLD=172800               # 48h  — a formula long since landed
 
-# mkrepo <path> <formula-age> — a checkout whose HEAD equals its remote ref,
-# with one formula committed <formula-age> seconds ago.
+# mkrepo <path> <formula-age> — a checkout whose HEAD and remote-tracking ref
+# are origin's tip, with one formula committed <formula-age> seconds ago. Its
+# origin is a bare repository at <path>-origin.git, and the push that fills it
+# moves the checkout's ref, as a fetch would.
 mkrepo() {
     local path="$1" formula_age="$2"
     mkdir -p "$path/formulas"
@@ -51,15 +54,13 @@ mkrepo() {
     git -C "$path" add -A 2>/dev/null
     GIT_COMMITTER_DATE="$(iso_at "$formula_age")" GIT_AUTHOR_DATE="$(iso_at "$formula_age")" \
         git -C "$path" commit -q -m "formula" 2>/dev/null
-    git -C "$path" update-ref refs/remotes/origin/main HEAD
-    # Stands in for a fetch that worked, which lists what it fetched. An empty
-    # FETCH_HEAD is a fetch that failed (FAILEDFETCH).
-    printf '%s\t\tbranch '\''main'\'' of origin\n' "$(git -C "$path" rev-parse HEAD)" \
-        > "$path/.git/FETCH_HEAD"
+    git init -q --bare -b main "$path-origin.git" 2>/dev/null
+    git -C "$path" remote add origin "$path-origin.git"
+    git -C "$path" push -q origin main 2>/dev/null
 }
 
-# advance_remote <path> <n> <age> — add n commits to the REMOTE ref only,
-# dated <age> seconds ago, leaving HEAD behind by n.
+# advance_remote <path> <n> <age> — land n commits on origin, dated <age>
+# seconds ago, with the checkout's ref on them and HEAD left behind by n.
 advance_remote() {
     local path="$1" n="$2" age="$3" i saved
     saved=$(git -C "$path" rev-parse HEAD)
@@ -69,13 +70,23 @@ advance_remote() {
         GIT_COMMITTER_DATE="$(iso_at "$age")" GIT_AUTHOR_DATE="$(iso_at "$age")" \
             git -C "$path" commit -q -m "landed $i" 2>/dev/null
     done
-    git -C "$path" update-ref refs/remotes/origin/main HEAD
+    git -C "$path" push -q origin main 2>/dev/null
     git -C "$path" reset -q --hard "$saved"
 }
 
-# age_fetch <path> <seconds-ago> — pretend the last `git fetch` was then.
-age_fetch() { touch -d "@$(( NOW - $2 ))" "$1/.git/FETCH_HEAD" 2>/dev/null \
-           || touch -t "$(date -r "$(( NOW - $2 ))" +%Y%m%d%H%M.%S)" "$1/.git/FETCH_HEAD"; }
+# land <path> — a commit lands on origin from another clone, so the checkout's
+# ref stays behind origin's tip until a fetch takes it.
+land() {
+    local other="$1-other"
+    git clone -q "$1-origin.git" "$other" 2>/dev/null
+    printf 'landed elsewhere\n' >> "$other/formulas/mol-test.toml"
+    git -C "$other" commit -q -am "landed elsewhere" 2>/dev/null
+    git -C "$other" push -q origin main 2>/dev/null
+}
+
+# tip_of <path> -> the first ten characters of origin's tip, as the check
+# names it.
+tip_of() { git -C "$1-origin.git" rev-parse main | cut -c1-10; }
 
 # root <id> <status> <age-seconds> <formula-path> — one molecule-root row.
 root() {
@@ -137,9 +148,9 @@ eq "$RC" "0" "(CURRENT) a checkout at its remote tip exits 0"
 has "$OUT" "executed pack is current across 1 checkout" "(CURRENT) …and says so"
 hasnt "$OUT" "behind" "(CURRENT) …naming no lag"
 
-# (LAGGED) behind, past the self-heal window, with a FRESH fetch — the
-# behind-count is trustworthy and the lag is real.
-B="$TMP/b"; mkrepo "$B" "$OLD"; advance_remote "$B" 2 "$PAST_WINDOW"; touch "$B/.git/FETCH_HEAD"
+# (LAGGED) behind, past the self-heal window, with the ref at origin's tip —
+# the behind-count is trustworthy and the lag is real.
+B="$TMP/b"; mkrepo "$B" "$OLD"; advance_remote "$B" 2 "$PAST_WINDOW"
 rigs_json "{\"name\":\"beta\",\"path\":\"$B\",\"hq\":false}"
 run lagged
 eq "$RC" "2" "(LAGGED) a lag past the self-heal window is an ERROR"
@@ -148,85 +159,92 @@ has "$OUT" "past the" "(LAGGED) …and that it is past the window"
 
 # (LAGWINDOW) behind, but the oldest unmerged commit is INSIDE the window —
 # the reconciler's ordinary duty cycle, not a finding.
-C="$TMP/c"; mkrepo "$C" "$OLD"; advance_remote "$C" 1 "$INSIDE_WINDOW"; touch "$C/.git/FETCH_HEAD"
+C="$TMP/c"; mkrepo "$C" "$OLD"; advance_remote "$C" 1 "$INSIDE_WINDOW"
 rigs_json "{\"name\":\"gamma\",\"path\":\"$C\",\"hq\":false}"
 run lagwindow
 eq "$RC" "0" "(LAGWINDOW) a lag inside the reconciler's window is NOT a finding"
 has "$OUT" "self-healing" "(LAGWINDOW) …and is noted as self-healing"
 
-# (UNFETCHED) the fail-open control: behind reads 0, and that 0 is worthless
-# because the ref it was measured against has not moved either.
-D="$TMP/d"; mkrepo "$D" "$OLD"; age_fetch "$D" "$PAST_WINDOW"
+# (LEAD) the fail-open control: a landing no fetch has taken leaves the ref
+# behind origin's tip, so behind reads 0, and that 0 is worthless.
+D="$TMP/d"; mkrepo "$D" "$OLD"; land "$D"
+D_REF=$(git -C "$D" rev-parse origin/main)
 rigs_json "{\"name\":\"delta\",\"path\":\"$D\",\"hq\":false}"
-run unfetched
-eq "$RC" "1" "(UNFETCHED) behind=0 with a stale remote ref WARNS instead of passing"
-has "$OUT" "has not been refreshed" "(UNFETCHED) …saying the ref is stale"
-has "$OUT" "a floor" "(UNFETCHED) …and that the behind-count is a floor, not the lag"
+run lead
+eq "$RC" "1" "(LEAD) behind=0 with a ref behind origin's tip WARNS instead of passing"
+has "$OUT" "but origin's main is $(tip_of "$D")" "(LEAD) …naming origin's tip"
+has "$OUT" "a floor" "(LEAD) …and that the behind-count is a floor, not the lag"
 # The doctor order records only the first line, so it must name the checkout.
 has "$(printf '%s\n' "$OUT" | head -n1)" "1 checkout(s) not refreshed from origin" \
-    "(UNFETCHED) …in a first line that names it rather than calling the pack current"
+    "(LEAD) …in a first line that names it rather than calling the pack current"
+eq "$(git -C "$D" rev-parse origin/main)" "$D_REF" "(LEAD) …and leaves the ref where it was, since the check never fetches"
 
-# (FLOOR) behind AND unfetched: the true lag cannot be measured from here.
-E="$TMP/e"; mkrepo "$E" "$OLD"; advance_remote "$E" 3 "$PAST_WINDOW"; age_fetch "$E" "$PAST_WINDOW"
+# (LEADWINDOW) a lag inside the window under a floor: HEAD is behind the ref by
+# a young commit, and origin holds one more. The floor warns, and the lag it
+# counts is dated and noted as self-healing, not an error.
+E="$TMP/e"; mkrepo "$E" "$OLD"; advance_remote "$E" 1 "$INSIDE_WINDOW"; land "$E"
 rigs_json "{\"name\":\"eps\",\"path\":\"$E\",\"hq\":false}"
-run floor
-eq "$RC" "2" "(FLOOR) behind + stale ref is an ERROR"
-has "$OUT" "remote ref is itself stale" "(FLOOR) …and says the number is a lower bound"
+run leadwindow
+eq "$RC" "1" "(LEADWINDOW) a young lag under a floor WARNS, and is no ERROR"
+has "$OUT" "a floor" "(LEADWINDOW) …saying the behind-count is a floor"
+has "$OUT" "self-healing" "(LEADWINDOW) …and noting the lag it counts as self-healing"
 
-# The next three run a real `git fetch`, because what a fetch leaves in
-# FETCH_HEAD is the evidence, and `touch` cannot show what a failed one leaves.
-# fetch_size <path> -> FETCH_HEAD's size in bytes.
+# (UNREACHABLE) an origin that cannot be read: whether the ref is origin's tip
+# is unknown, so behind=0 must warn as a floor.
+K="$TMP/k"; mkrepo "$K" "$OLD"; git -C "$K" remote set-url origin "$TMP/absent.git"
+rigs_json "{\"name\":\"lambda\",\"path\":\"$K\",\"hq\":false}"
+run unreachable
+eq "$RC" "1" "(UNREACHABLE) behind=0 with origin unreadable WARNS instead of passing"
+has "$OUT" "without listing that branch" "(UNREACHABLE) …saying origin's tip could not be read"
+has "$OUT" "a floor" "(UNREACHABLE) …and that the behind-count is a floor, not the lag"
+has "$(printf '%s\n' "$OUT" | head -n1)" "1 checkout(s) not refreshed from origin" \
+    "(UNREACHABLE) …in a first line that names it rather than calling the pack current"
+
+# (UNREACHABLEFLOOR) behind past the window with origin unreadable: the
+# commits the floor counts are dated all the same, so the lag is an ERROR.
+L="$TMP/l"; mkrepo "$L" "$OLD"; advance_remote "$L" 2 "$PAST_WINDOW"
+git -C "$L" remote set-url origin "$TMP/absent.git"
+rigs_json "{\"name\":\"mu\",\"path\":\"$L\",\"hq\":false}"
+run unreachablefloor
+eq "$RC" "2" "(UNREACHABLEFLOOR) behind past the window with origin unreadable is an ERROR"
+has "$OUT" "past the" "(UNREACHABLEFLOOR) …dated past the window"
+has "$OUT" "without listing that branch" "(UNREACHABLEFLOOR) …beside the floor's warning"
+
+# The next two run a real `git fetch`, because what a fetch leaves behind is
+# the evidence. fetch_size <path> -> FETCH_HEAD's size in bytes.
 fetch_size() { wc -c < "$1/.git/FETCH_HEAD" | tr -d ' '; }
 
-# (GOODFETCH) the control for FAILEDFETCH: a real fetch that worked, over a
-# FETCH_HEAD aged past the window, leaves the file listing what it fetched.
-J="$TMP/j"; mkrepo "$J" "$OLD"
-git clone -q --bare "$J" "$TMP/j-origin.git" 2>/dev/null
-git -C "$J" remote add origin "$TMP/j-origin.git"; age_fetch "$J" "$PAST_WINDOW"
-FETCH_RC=0; git -C "$J" fetch -q origin 2>/dev/null || FETCH_RC=$?
-eq "$FETCH_RC" "0" "(GOODFETCH) the fixture's fetch worked"
-rigs_json "{\"name\":\"kappa\",\"path\":\"$J\",\"hq\":false}"
-run goodfetch
-eq "$RC" "0" "(GOODFETCH) a checkout whose last fetch worked passes"
-hasnt "$OUT" "not refreshed" "(GOODFETCH) …naming no unrefreshed checkout"
-
-# (FAILEDFETCH) a fetch that keeps failing: a real fetch from an origin that is
-# gone exits 128 and empties FETCH_HEAD with a fresh mtime, so its age alone
-# reads as fresh, and the ref did not move, so behind reads 0.
-K="$TMP/k"; mkrepo "$K" "$OLD"
-git -C "$K" remote add origin "$TMP/absent.git"; age_fetch "$K" "$PAST_WINDOW"
-FETCH_RC=0; git -C "$K" fetch -q origin 2>/dev/null || FETCH_RC=$?
-eq "$FETCH_RC" "128" "(FAILEDFETCH) the fixture's fetch failed"
-eq "$(fetch_size "$K")" "0" "(FAILEDFETCH) …and left FETCH_HEAD empty"
-rigs_json "{\"name\":\"lambda\",\"path\":\"$K\",\"hq\":false}"
-run failedfetch
-eq "$RC" "1" "(FAILEDFETCH) behind=0 after a failed fetch WARNS instead of passing"
-has "$OUT" "failed or has not finished" "(FAILEDFETCH) …saying the last fetch failed"
-has "$OUT" "a floor" "(FAILEDFETCH) …and that the behind-count is a floor, not the lag"
+# (LOCK) a stale ref lock, as a fetch killed mid-update leaves one: a real fetch
+# reaches origin and lists what it fetched in FETCH_HEAD, then fails to move
+# the ref, so the ref stays behind origin's tip while the last fetch looks as
+# if it worked.
+M="$TMP/m"; mkrepo "$M" "$OLD"; land "$M"
+: > "$M/.git/refs/remotes/origin/main.lock"
+FETCH_RC=0; git -C "$M" fetch -q origin 2>/dev/null || FETCH_RC=$?
+ne "$FETCH_RC" "0" "(LOCK) the fixture's fetch failed"
+ne "$(fetch_size "$M")" "0" "(LOCK) …after listing what it fetched in FETCH_HEAD"
+ne "$(git -C "$M" rev-parse origin/main | cut -c1-10)" "$(tip_of "$M")" "(LOCK) …and left the ref behind origin's tip"
+rigs_json "{\"name\":\"nu\",\"path\":\"$M\",\"hq\":false}"
+run lock
+eq "$RC" "1" "(LOCK) a ref the lock holds behind origin's tip WARNS instead of passing"
 has "$(printf '%s\n' "$OUT" | head -n1)" "1 checkout(s) not refreshed from origin" \
-    "(FAILEDFETCH) …in a first line that names it rather than calling the pack current"
+    "(LOCK) …in a first line that names it"
 
-# (FAILEDFLOOR) behind AND a failed fetch: the count is measured against the
-# ref the last fetch that worked left, so it is a lower bound, not the lag.
-L="$TMP/l"; mkrepo "$L" "$OLD"; advance_remote "$L" 2 "$PAST_WINDOW"
-git -C "$L" remote add origin "$TMP/absent.git"
-git -C "$L" fetch -q origin 2>/dev/null
-eq "$(fetch_size "$L")" "0" "(FAILEDFLOOR) the fixture's failed fetch left FETCH_HEAD empty"
-rigs_json "{\"name\":\"mu\",\"path\":\"$L\",\"hq\":false}"
-run failedfloor
-eq "$RC" "2" "(FAILEDFLOOR) behind + a failed fetch is an ERROR"
-has "$OUT" "remote ref is itself stale" "(FAILEDFLOOR) …and says the number is a lower bound"
-
-# (NOFETCHHEAD) no FETCH_HEAD at all — unreadable, so warn, never pass.
-F="$TMP/f"; mkrepo "$F" "$OLD"; rm -f "$F/.git/FETCH_HEAD"
-rigs_json "{\"name\":\"zeta\",\"path\":\"$F\",\"hq\":false}"
-run nofetchhead
-eq "$RC" "1" "(NOFETCHHEAD) a missing FETCH_HEAD warns"
-has "$OUT" "unverifiable" "(NOFETCHHEAD) …and says the count is unverifiable"
+# (OTHERBRANCH) a real fetch of a branch origin lacks exits 128 and leaves
+# FETCH_HEAD empty, while the ref is origin's tip. Another tool's fetch in the
+# rig root is no finding.
+N="$TMP/n"; mkrepo "$N" "$OLD"
+FETCH_RC=0; git -C "$N" fetch -q origin no-such-branch 2>/dev/null || FETCH_RC=$?
+eq "$FETCH_RC" "128" "(OTHERBRANCH) the fixture's fetch failed"
+eq "$(fetch_size "$N")" "0" "(OTHERBRANCH) …and left FETCH_HEAD empty"
+rigs_json "{\"name\":\"xi\",\"path\":\"$N\",\"hq\":false}"
+run otherbranch
+eq "$RC" "0" "(OTHERBRANCH) an empty FETCH_HEAD, with the ref at origin's tip, reads OK"
+hasnt "$OUT" "not refreshed" "(OTHERBRANCH) …naming no unrefreshed checkout"
 
 # (HQ) the HQ rig is excluded from currency by construction (the reconciler
 # selects .hq != true) but must be named, not silently dropped.
-G="$TMP/g"; mkrepo "$G" "$OLD"; advance_remote "$G" 5 "$PAST_WINDOW"; touch "$G/.git/FETCH_HEAD"
+G="$TMP/g"; mkrepo "$G" "$OLD"; advance_remote "$G" 5 "$PAST_WINDOW"
 rigs_json "{\"name\":\"hq\",\"path\":\"$G\",\"hq\":true},{\"name\":\"alpha\",\"path\":\"$A\",\"hq\":false}"
 run hq
 eq "$RC" "0" "(HQ) an HQ rig behind its remote is not a currency finding"

@@ -85,9 +85,11 @@ it.
 These producers file the same bead contract:
 
 1. **Self-report.** Working agents (polecat, converse) carry the
-   `file-feedback-observations` fragment, and the mechanik reads the same
-   recipe from the `records` skill, which carries the fragment as a
-   reference. When a turn brings corrective feedback about standing
+   `file-feedback-observations` fragment, which says when a turn brings
+   feedback to file, and the mechanik's prompt carries a trigger of its own.
+   Each sends the filing to the `records` skill, whose
+   `references/file-an-observation.md` gives the call that files the
+   observation. When a turn brings corrective feedback about standing
    behavior, the agent fixes the instance first, then files one
    observation bead with `obs.source=self`. A pool session such as a
    polecat has no one at its terminal, so every turn there is text the
@@ -297,10 +299,8 @@ pays for. Three gates — defined in full in the `learning-distill` rubric,
   verification gap, a race, a missing mechanical check) does not become a
   prompt bullet — a bullet an agent can forget fails silently, since the
   agent who forgets the behavior is the one who skips the bullet. It routes
-  instead to an **engineering work bead** for a mechanism at the moment the
-  agent fails (the promotion-time twin of the retirement pass's
-  *hardenable?* question). Only a concrete behavior keyed to a concrete
-  trigger promotes as prose.
+  instead to an **engineering work bead**. Only a concrete behavior keyed to a
+  concrete trigger promotes as prose.
 - **Lever fit (Gate 3).** A candidate that clears Gate 2 is a concrete
   behavior keyed to a trigger, but that does not yet make a static entry the
   right *lever* for it. A `convention` bullet or a `work-quality` entry
@@ -397,12 +397,30 @@ before/after pairs, read during a review through the correctness method's link
 to it rather than injected into any prompt. For lessons that are a shape rather
 than a statement.
 
-Every adopted entry carries an anchor comment. In the four fragment carriers
-it sits immediately above the entry. For `review-rubric` it sits in the
-ledger, on a line that ends with the dimension it amends:
+Every adopted entry carries an anchor. In a carrier under
+`template-fragments/` the anchor is the line immediately above the entry: an
+HTML marker that names the rule, then on the same line a Go template comment
+that holds the entry's sources and dates.
 
 ```
-<!-- rule:<pattern-bead> src:<refs> adopted:<date> -->
+<!-- rule:<pattern-bead> -->{{/* src:<refs> adopted:<date> */}}
+```
+
+The render keeps the marker and drops the template comment, so a prompt
+carries each rule's id and not its provenance. The marker stays for the
+readers that find a rule in a rendered prompt, `promptfoo/launch.sh` and
+`services/gctk/scenario`. An entry with no pattern bead has the template
+comment alone, on its own line as `{{/* src:<refs> adopted:<date> */ -}}`,
+whose `-` trims the newline so the whole line leaves the render. A carrier's
+notes are template comments too, and
+`assets/scripts/learning-recurrence.test.sh` holds the carriers to this form.
+A template comment that does not parse fails every prompt that composes its
+file, and `make lint` names the file and line. For `review-rubric` the anchor
+is one HTML comment in the ledger, on a line that ends with the dimension it
+amends, since nothing renders a skill file:
+
+```
+<!-- rule:<pattern-bead> src:<refs> adopted:<date> --> <dimension>
 ```
 
 The `rule:<pattern-bead>` field is what makes recurrence attributable; an

@@ -9,11 +9,9 @@ SUT="$HERE/rig-map.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-rig-map-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
 
 mkdir -p "$TMP/bin"
 export FAKE_GC_LOG="$TMP/gc.log" FAKE_PIDFILE="$TMP/gc.pid"

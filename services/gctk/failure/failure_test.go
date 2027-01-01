@@ -101,8 +101,7 @@ func TestTheKeyNamesTheFailure(t *testing.T) {
 		"a target is spelled repo-relative":                     {func() (string, error) { return k.Target("./assets//scripts/pr-facts.test.sh/") }, "assets/scripts/pr-facts.test.sh"},
 		"a trailing :line:col is dropped from a target":         {func() (string, error) { return k.Target("internal/api/genclient:12:5") }, "internal/api/genclient"},
 		"an absolute path inside the checkout is made relative": {func() (string, error) { return k.Target(top + "/sub/x.sh") }, "sub/x.sh"},
-		"a lint key is the linter alone, lower-cased":           {func() (string, error) { return k.Lint("ShellCheck", "assets/x.sh") }, "shellcheck"},
-		"--lint with no path keys the linter":                   {func() (string, error) { return k.Lint("shellcheck") }, "shellcheck"},
+		"a lint key is the linter alone, lower-cased":           {func() (string, error) { return k.Lint("ShellCheck") }, "shellcheck"},
 		"a two-word linter is joined into one word":             {func() (string, error) { return k.Lint("go  vet") }, "go-vet"},
 		"a learned-rule finding keys on the rule":               {func() (string, error) { return k.Lint("doc-filing") }, "doc-filing"},
 	} {
@@ -112,9 +111,9 @@ func TestTheKeyNamesTheFailure(t *testing.T) {
 		}
 	}
 	for name, refused := range map[string]func() (string, error){
-		"a suite path is refused as a test function": func() (string, error) { return k.Test("assets/scripts/x.test.sh") },
-		"a word that is no test function is refused": func() (string, error) { return k.Test("flaky") },
-		"a placeholder is refused as a lint path":    func() (string, error) { return k.Lint("shellcheck", "<path>") },
+		"a suite path is refused as a test function":     func() (string, error) { return k.Test("assets/scripts/x.test.sh") },
+		"a word that is no test function is refused":     func() (string, error) { return k.Test("flaky") },
+		"an unsubstituted placeholder is never a linter": func() (string, error) { return k.Lint("<the linter>") },
 		"an unsubstituted placeholder is never a target": func() (string, error) {
 			return k.Target("<the failing package>")
 		},

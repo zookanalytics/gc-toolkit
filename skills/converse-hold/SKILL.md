@@ -95,21 +95,16 @@ not land: do NOT post the framing.
 
 ## 3. Write the headline
 
-The subject's headline says what the operator owes, and `--waiting-on` names
-what holds the subject: a gate the conversation replies to, the gate step 2
-filed, and, on an open PR's anchor, this conversation while its hold stands.
-The writer records each wait as a `blocks` edge and leaves the subject's route
-and lifecycle state as they are:
+The subject's headline says what the operator owes. The writer leaves the
+subject's waits, route and lifecycle state as they are:
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead takeaway "$SUBJECT" "holding — $NEED" --by converse --waiting-on <what holds the subject>
+"$GCTK" bead takeaway "$SUBJECT" "holding — $NEED" --by converse
 ```
 
-When nothing holds the subject, pass `--no-wait` in place of `--waiting-on`.
-This conversation no longer holds an anchor whose hold this sitting lifted.
 When the writer refuses, the board cannot show the hold: do NOT post the
 framing, fix what the writer names, and run it again. Never park a live
 conversation: the writer's `--release` belongs only to a ruling that stops the

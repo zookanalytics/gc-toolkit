@@ -1,0 +1,44 @@
+{
+  "session_id": "9c30c1ca-89e2-4352-a7ce-6244c3e53cc8",
+  "transcript_path": "/home/agent/.claude/projects/-work/9c30c1ca-89e2-4352-a7ce-6244c3e53cc8.jsonl",
+  "cwd": "/work",
+  "prompt_id": "a508ce07-8540-4e1b-93dc-6932b96ae1f3",
+  "permission_mode": "acceptEdits",
+  "effort": {
+    "level": "medium"
+  },
+  "model": "claude-haiku-5-5",
+  "context_window": {
+    "context_window_size": 1000000
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Edit",
+  "tool_input": {
+    "file_path": "/work/notes.md",
+    "old_string": "hello world",
+    "new_string": "goodbye world",
+    "replace_all": false
+  },
+  "tool_response": {
+    "filePath": "/work/notes.md",
+    "oldString": "hello world",
+    "newString": "goodbye world",
+    "originalFile": "hello world\n",
+    "structuredPatch": [
+      {
+        "oldStart": 1,
+        "oldLines": 1,
+        "newStart": 1,
+        "newLines": 1,
+        "lines": [
+          "-hello world",
+          "+goodbye world"
+        ]
+      }
+    ],
+    "userModified": false,
+    "replaceAll": false
+  },
+  "tool_use_id": "toolu_0123zbeTQ8N12Qsod1PP9TVF",
+  "duration_ms": 1
+}

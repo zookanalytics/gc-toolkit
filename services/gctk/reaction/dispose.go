@@ -3,7 +3,6 @@ package reaction
 import (
 	"encoding/json"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -19,11 +18,11 @@ import (
 )
 
 // Dispose is one exit a reaction takes on its subject, Bead: the exit, why it
-// was chosen, the subject's headline, the run that reacted, who disposed it, and
-// the exit's own flags. Set names each flag the call set, by its name, so a
-// flag set to an empty value is still refused by an exit that takes none.
+// was chosen, the subject's headline, who disposed it, and the exit's own
+// flags. Set names each flag the call set, by its name, so a flag set to an
+// empty value is still refused by an exit that takes none.
 type Dispose struct {
-	Bead, Disposition, Reason, Takeaway, Run, By string
+	Bead, Disposition, Reason, Takeaway, By string
 
 	Route, ThenRoute, Assign, ThenAssign, Emergency string
 	Blocker, RecommendedFormula, Question, Sentence string
@@ -44,14 +43,10 @@ var ExitFlags = map[string][]string{
 }
 
 // commonFlags is the flags every exit takes.
-var commonFlags = []string{"disposition", "reason", "takeaway", "run", "by", "db"}
+var commonFlags = []string{"disposition", "reason", "takeaway", "by", "db"}
 
 // Exits is the exits, in the order the usage names them.
 var Exits = []string{Actionable, Recommend, Blocked, Close, Ruling}
-
-// runID is the shape of a run's root id, one word the check finds among the
-// words of a gate's message.
-var runID = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
 
 // Validate refuses a call for what it asks, before anything is read or
 // written, and fills in the pool an actionable or a close exit routes to when
@@ -103,14 +98,6 @@ func Validate(rt gascity.Runtime, rig string, d *Dispose) error {
 	}
 	if d.Takeaway == "" {
 		return usage("--takeaway is required: it is the subject's one-line headline")
-	}
-	if d.Set["run"] {
-		if !runID.MatchString(d.Run) {
-			return usage("--run needs the root of the reaction's run, one bead id of [A-Za-z0-9._-] (got %q)", d.Run)
-		}
-		if d.Run == d.Bead {
-			return usage("--run %s is the subject itself; the run is the reaction poured on %s, so pass the root_bead_id the claim of its react step returned", d.Run, d.Bead)
-		}
 	}
 	if d.Set["emergency"] && strings.TrimSpace(d.Emergency) == "" {
 		return usage("--emergency needs the name of the check that fails on main: a check run's name or a commit status's context")
@@ -251,11 +238,15 @@ func (d Disposed) String() string {
 
 // Dispose takes the exit d names on its subject, a call Validate passed. It
 // reads the subject's status before its first write and writes nothing to a
-// subject that is not open (NotOpen). A call that asks for what cannot land,
-// such as a hand-off to an agent whose hook would not offer the bead, is a
-// *UsageError, with nothing written. Any other error, a route gc sling refuses
-// among them, stops the exit part way, and its message says what landed and
-// how to finish it.
+// subject that is not open (NotOpen). The reaction's run is the one its
+// session's current claim names (waits.CallersRun): its sling recorded how the
+// subject arrived, and a gate the exit files names it. A caller with no claim,
+// or whose claim is no step of a run, disposes from no run, and a claim that
+// does not read stops the exit with nothing written. A call that asks
+// for what cannot land, such as a hand-off to an agent whose hook would not
+// offer the bead, is a *UsageError, with nothing written. Any other error, a
+// route gc sling refuses among them, stops the exit part way, and its message
+// says what landed and how to finish it.
 func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	out := Disposed{Bead: d.Bead, Disposition: d.Disposition}
 	if d.By == "" {
@@ -285,19 +276,23 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	if status := subject.Status(); status != "" && status != "open" {
 		return out, fmt.Errorf("%w: %s is %s, and an exit writes only to an open subject, so nothing was written and there is nothing for this reaction to dispose", errNotOpen, d.Bead, status)
 	}
+	run, err := waits.CallersRun(r.Ledger, r.Runtime)
+	if err != nil {
+		return out, fmt.Errorf("could not read the claim this session holds (%v), so which run reacted to %s, and how %s arrived from it, cannot be told. Nothing was written; re-run this command once gc and the store answer", err, d.Bead, d.Bead)
+	}
 	// A subject that arrived held came into the placement queue held by its
 	// filer, and its placement is the po's and the operator's. The reaction's
 	// sling records that on the run's root, so a hold someone lifts while the
 	// reaction reads the bead does not make it read as new work here.
-	arrived, err := r.arrivedHeld(d.Run)
+	arrived, err := r.arrivedHeld(run)
 	if err != nil {
-		return out, fmt.Errorf("could not read how %s arrived from its run %s (%v), so whether its placement is the sitting's cannot be told. Nothing was written; re-run this command once the store answers", d.Bead, d.Run, err)
+		return out, fmt.Errorf("could not read how %s arrived from its run %s (%v), so whether its placement is the sitting's cannot be told. Nothing was written; re-run this command once the store answers", d.Bead, run, err)
 	}
 	// An exit on an arrival only adds to it. Whatever sent it on while this
 	// reaction read it, such as a placement, an Accept or a person's sling,
 	// stays as it is, and the exit lands its headline alone.
 	if arrived {
-		by, err := r.sentBy(subject, d.Run)
+		by, err := r.sentBy(subject, run)
 		if err != nil {
 			return out, fmt.Errorf("could not read the runs that work %s (%v), so whether it was sent on while this reaction read it cannot be told. Nothing was written; re-run this command once the store answers", d.Bead, err)
 		}
@@ -518,7 +513,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 
 	gate := ""
 	if d.Disposition == Ruling || d.Disposition == Recommend {
-		if gate, err = r.fileGate(d); err != nil {
+		if gate, err = r.fileGate(d, run); err != nil {
 			return out, err
 		}
 		out.Target = gate
@@ -608,12 +603,12 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 
 	// A named agent is handed the bead once it can act on it: the blocked exit
 	// arms the hand-off, which the deferred-dispatch order makes in the agent's
-	// form once nothing holds the bead, and nudges the agent then. A hand-off of
-	// a subject that arrived held lifts it out of the queue first, since the
-	// deferred-dispatch pass fires no arm on a held bead and Gas City serves a
-	// held bead to no hook. An arrival handed over at once takes the refinery's
-	// assignee from this exit, which for any other subject rides the takeaway's
-	// release, and the mechanik's route is the hand-off's own sling.
+	// form once nothing holds the bead. A hand-off of a subject that arrived
+	// held lifts it out of the queue first, since the deferred-dispatch pass
+	// fires no arm on a held bead and Gas City serves a held bead to no hook.
+	// An arrival handed over at once takes the refinery's assignee from this
+	// exit, which for any other subject rides the takeaway's release, and the
+	// mechanik's route is the hand-off's own sling.
 	if d.Disposition == Blocked && d.ThenAssign != "" {
 		if arrived {
 			if err := r.lift(d, "the hand-off to "+d.ThenAssign+" armed for when its wait lifts"); err != nil {
@@ -756,29 +751,14 @@ func (r *Reactions) closeExit(d *Dispose, waiting []string, out Disposed, held b
 // handOver hands the subject to the named agent who, in its form, on an exit
 // that leaves it nothing to wait on. The mechanik takes Gas City's own route, a
 // sling that pours nothing and files no convoy; the refinery takes the assignee
-// the exit already wrote. A route or an assignee alone gives a running agent no
-// turn, so the agent is nudged when bd reports the subject ready, read after
-// the hand-off lands. A nudge that did not go out once the hand-off landed is
-// the caller's to send, and its error names it: on a subject that arrived held,
-// a re-run of the exit finds the hand-off and lands its headline alone
-// (Dispose).
+// the exit already wrote. The exit sends the agent no reminder, because Gas
+// City's nudge-on-route order reminds it of the route or the assignee
+// (docs/deferred-dispatch.md).
 func (r *Reactions) handOver(d *Dispose, who, form string) error {
-	how, what := "assigned", "assignee"
 	if form == arm.FormRoute {
-		how, what = "routed", "route"
 		res := r.Runtime.Sling(gascity.Sling{Rig: r.Rig, Target: who, Bead: d.Bead, NoFormula: true})
 		if f := res.Failure(); f != "" {
 			return fmt.Errorf("the %s exit on %s did not land: gc sling did not hand it to %s (%s), so the agent's hook does not offer it. The headline and the release stand, so clear the cause and re-run this command: a re-run resumes rather than refusing", d.Disposition, d.Bead, who, f)
-		}
-	}
-	nudge := fmt.Sprintf("gc session nudge %s %q", who, d.Bead+" is "+how+" to you and ready")
-	ready, err := r.Ledger.ReadyIDs()
-	if err != nil {
-		return fmt.Errorf("the %s exit on %s did not land. It is %s to %s, but whether bd reports it ready could not be read (%v), so whether the agent is owed a nudge now is unknown. The headline and the %s stand. Once the store answers, nudge the agent if gc bd ready --limit 0%s lists %s: %s", d.Disposition, d.Bead, how, who, err, what, r.Ledger.ScopeSuffix(), d.Bead, nudge)
-	}
-	if slices.Contains(ready, d.Bead) {
-		if res := r.Runtime.Nudge(who, d.Bead+" is "+how+" to you and ready"); res.Failure() != "" {
-			return fmt.Errorf("the %s exit on %s did not land. It is %s to %s, but gc session nudge did not reach the agent (%s), so a running agent gets no turn for it. The headline and the %s stand. Once the cause clears, nudge the agent: %s", d.Disposition, d.Bead, how, who, res.Failure(), what, nudge)
 		}
 	}
 	r.say("handed %s to %s", d.Bead, who)

@@ -620,11 +620,13 @@ func (w *world) reactions() *rx.Reactions {
 
 // reacting puts a first reaction's live run on tk-new as its sling pours it on
 // a held bead, with the run's step claimed by the reaction's session and
-// carrying the first reaction's mark.
+// carrying the first reaction's mark. The step is the session's current claim,
+// as gc hook current --id-only names it.
 func (w *world) reacting() {
 	liveRun(w.store, "tk-new", "tk-react", "mol-first-reaction")
 	w.store.Put(fake.Bead{ID: "tk-react-step", Status: "in_progress", Assignee: "reaction-session",
 		Metadata: map[string]string{"gc.root_bead_id": "tk-react", "gc.step_ref": "mol-first-reaction.react", "first_reaction": "true"}})
+	w.rt.Claim = "tk-react-step"
 }
 
 // A placement and a first reaction's exit both hold the bead's acceptance
@@ -661,10 +663,10 @@ func TestAReactionExitLeavesAPlacementThatRacedIt(t *testing.T) {
 	<-paused
 	r := w.reactions()
 	w.reacting()
-	if refused, err := r.Check("tk-new", "tk-react"); err != nil || refused != nil {
-		t.Fatalf("the reaction's check: %v, %v; want it to react", refused, err)
+	if run, refused, err := r.Check("tk-new"); err != nil || refused != nil || run != "tk-react" {
+		t.Fatalf("the reaction's check: %q, %v, %v; want it to react from its run", run, refused, err)
 	}
-	exit := &rx.Dispose{Bead: "tk-new", Disposition: rx.Close, Route: pool, Run: "tk-react",
+	exit := &rx.Dispose{Bead: "tk-new", Disposition: rx.Close, Route: pool,
 		Takeaway: "done already", Reason: "fixed on main"}
 	if _, err := r.Dispose(exit); err == nil || !strings.Contains(err.Error(), "holds its acceptance lock") {
 		t.Errorf("the exit while the placement runs: %v; want it refused for the lock", err)
@@ -759,13 +761,13 @@ func TestAPlacementDuringAFirstReactionGoesThrough(t *testing.T) {
 				}
 
 				r := w.reactions()
-				if refused, err := r.Check("tk-new", "tk-react"); err != nil || refused == nil || refused.Code != placed.refusal ||
+				if _, refused, err := r.Check("tk-new"); err != nil || refused == nil || refused.Code != placed.refusal ||
 					!strings.Contains(refused.Why, placed.refusedFor) {
 					t.Errorf("the check of a run that had not started reading: %+v, %v; want refusal %d for %q", refused, err, placed.refusal, placed.refusedFor)
 				}
 
 				before, edges := len(w.lines()), w.row("tk-new").Edges
-				exit.Bead, exit.Run, exit.Takeaway, exit.Reason = "tk-new", "tk-react", "reaction exit", "fixture"
+				exit.Bead, exit.Takeaway, exit.Reason = "tk-new", "reaction exit", "fixture"
 				if _, err := r.Dispose(&exit); err != nil {
 					t.Fatalf("the %s exit of a run that had started reading: %v", exit.Disposition, err)
 				}

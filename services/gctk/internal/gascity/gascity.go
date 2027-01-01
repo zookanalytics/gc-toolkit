@@ -74,6 +74,12 @@ type Runtime interface {
 	// Rigs reads the rigs the city names, its HQ among them. A read that does
 	// not answer is an error.
 	Rigs() ([]Rig, error)
+	// CurrentClaim runs one `gc hook current --id-only`: the bead the calling
+	// session claimed last. It is empty when gc names none, as for a call from
+	// no session or from one that has claimed nothing. Any other answer that
+	// names no bead, such as a session gc cannot load, is an error, since the
+	// claim could not be read.
+	CurrentClaim() (string, error)
 	// Within returns the runtime with every command it runs stopped once ctx
 	// ends, for an act a caller bounds.
 	Within(ctx context.Context) Runtime
@@ -584,6 +590,32 @@ func (c *City) providerModel(provider string) (string, error) {
 // gastownhall/gascity 192fa2d394). Its standard input reads nothing.
 func (c *City) Wake(session string) Result {
 	return c.run(c.bin, "session", "wake", session)
+}
+
+// CurrentClaim reads the claim gc stamps on the session GC_SESSION_ID names
+// (cmd/gc/cmd_hook_current.go, at gastownhall/gascity fcd6c055e8f4). gc exits 1
+// for a call with no session and for a session that has claimed nothing, and
+// also when it cannot open the session store or load the session's bead, so
+// only its words tell a call it names no claim for from a read that failed
+// (namesNoClaim). Its standard input reads nothing.
+func (c *City) CurrentClaim() (string, error) {
+	r := c.run(c.bin, "hook", "current", "--id-only")
+	if f := strings.Fields(r.Output); r.Code == 0 && len(f) > 0 {
+		return f[len(f)-1], nil
+	}
+	if r.Code == 1 && namesNoClaim(r.Tail()) {
+		return "", nil
+	}
+	return "", fmt.Errorf("gc hook current did not read the claim (%s)", r.why())
+}
+
+// namesNoClaim is whether line is gc hook current's answer for a call with no
+// session identity or for a session that has claimed nothing, in the words
+// cmdHookCurrent and doHookCurrent print (cmd/gc/cmd_hook_current.go, at
+// gastownhall/gascity fcd6c055e8f4).
+func namesNoClaim(line string) bool {
+	rest, ok := strings.CutPrefix(line, "gc hook current: ")
+	return ok && (strings.HasPrefix(rest, "no session identity") || strings.Contains(rest, " has no current claim"))
 }
 
 // Nudge runs the nudge in gctk's own process group, with gc's default

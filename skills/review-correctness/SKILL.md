@@ -51,10 +51,10 @@ gate. The `test` line is the test evidence:
   diff.
 
 You may also run one targeted suite for a gap you suspect, and each new case
-against the pre-change code, as Testing asks. Run those plain, each as
-`bash -c '<suite>'`, because a gate call with another command replaces the
-reviewed commit's record. A suite that fails on the base too is context in the
-verdict, not this change's defect.
+against the pre-change code, as Testing asks. Run those as the rig's guidance
+says, else plain as `bash -c '<suite>'`, because a gate call with another
+command replaces the reviewed commit's record. A suite that fails on the base
+too is context in the verdict, not this change's defect.
 
 ### What to check
 
@@ -109,7 +109,8 @@ finding, raised under the angle that names its cause.
   covered, does a regression pin the bug that was fixed? A new case pins its
   change only if it fails when the change is reverted, so run each new case
   against the pre-change code, and confirm that a failure-path case's stub can
-  produce the failure it names.
+  produce the failure it names. A case that cannot build without the change
+  runs against the head with the behavior it pins removed.
 - **Readiness** — back-compat and migration, fail-closed where fail-closed
   was intended, docs the change just made false.
 - **Comments** — a comment carries the code's non-obvious why. Narration of

@@ -39,13 +39,8 @@ TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-decline-wiring-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
 # shellcheck source=test-harness.sh
-. "$HERE/test-harness.sh"   # tomllib_python only; the assertions below are this suite's own
+. "$HERE/test-harness.sh"   # its assertions and tomllib_python
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
-hasnt() { case "$1" in *"$2"*) bad "$3 (found '$2' in: $1)" ;; *) ok "$3" ;; esac; }
 
 command -v jq >/dev/null 2>&1 || { echo "jq is required for this test" >&2; exit 1; }
 
@@ -140,7 +135,7 @@ grep -q 'stand-down\.sh' "$ROOT/template-fragments/polecat-doctrine.template.md"
 skill_has() { # <skill> <text> <label>: a phrase may wrap across lines there
   local text
   text=$(tr '\n' ' ' < "$ROOT/skills/$1/SKILL.md" | tr -s ' ')
-  case "$text" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2')" ;; esac
+  if contains "$text" "$2"; then ok "$3"; else bad "$3 (missing '$2')"; fi
 }
 skill_has waits '/stand-down.sh" <bead> --key <situation-key> --ruling "' "the waits skill gives the stand-down's command"
 skill_has waits 'Never answer the gate first and close the bead afterwards' "the waits skill rules out answering the gate first"

@@ -48,6 +48,8 @@ SETTINGS="$REPO/$OVERLAY/.claude/settings.json"
 STEER_REL=".claude/hooks/converse-compact.md"
 STEER="$REPO/$OVERLAY/$STEER_REL"
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS + 1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL + 1)); printf '  FAIL  %s\n        %s\n' "$1" "$2"; }
@@ -243,7 +245,7 @@ BYTES="$(wc -c <"$STEER" | tr -d ' ')"
     || bad "the steer is under the 10,000 characters Claude Code keeps of a hook's output" "$BYTES bytes"
 tr -s '[:space:]' ' ' <"$STEER" >"$TMP/steer"
 asks() { # asks <what> <text>
-    if grep -qF -- "$2" "$TMP/steer"; then ok "the steer asks for $1"; else bad "the steer asks for $1" "missing: $2"; fi
+    if contains "$(cat "$TMP/steer")" "$2"; then ok "the steer asks for $1"; else bad "the steer asks for $1" "missing: $2"; fi
 }
 asks "the operator's words the record does not hold yet, word for word" \
     'What the operator said that the record does not hold yet. Quote word for word'

@@ -50,11 +50,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0; SKIP=0
-ok()   { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad()  { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
 skip() { SKIP=$((SKIP + 1)); echo "skip - $1"; }
-eq()   { [ "$1" = "$2" ] && ok "$3" || bad "$3 (got '$1' want '$2')"; }
 
 WAIT_SECS="${GC_TMUX_TEST_WAIT_SECS:-15}"
 wait_for() {            # wait_for <predicate> [args…]

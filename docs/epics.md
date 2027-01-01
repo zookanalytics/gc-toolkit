@@ -191,7 +191,7 @@ mid-flight pieces, the convoys the engine groups work into — is the workflow's
 described in [architecture.md](architecture.md); an epic does not redefine it.
 
 A spec that spans more than one unit is not a unit-spec. It is an epic-level
-elaboration artifact, and the units it describes are filed and land separately.
+elaboration artifact, and each unit it describes is filed as a bead of its own.
 
 ## Elaboration is progressive
 
