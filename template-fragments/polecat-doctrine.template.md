@@ -284,7 +284,7 @@ claimed bead everything else.
 
 ## Notes are APPENDED, never replaced
 
-Put a note on a bead with `gctk bead note` (the `records` skill), which only
+Put a note on a bead with `gctk bead note` (the `gc-toolkit.records` skill), which only
 appends. Never pass `--notes` to a bd write: it REPLACES, silently erasing the
 dispatch note — routing diagnosis, added requirements, reviewer corrections — at
 the exact moment the bead is handed to the people who need it, and nothing

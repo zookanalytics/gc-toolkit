@@ -334,7 +334,7 @@ The reason names the grade.
 
 Put it to a human gate on the PR's bead with `review-run.sh question`, rule it
 question, and name the gate. Write the gate's message to the template in the
-`waits` skill's `approval.md`: an approval when one answer settles the
+`gc-toolkit.waits` skill's `approval.md`: an approval when one answer settles the
 question, and a choice when it offers answers to choose among. Name in the
 message what the question asks about:
 

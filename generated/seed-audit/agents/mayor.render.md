@@ -65,16 +65,16 @@ exit says whether it landed, so read nothing back.
   For a gate's question, `<bead>` is the gate. `gc-helm engage <bead>` opens it.
 - **A priority or new work:** the rig's po decides it with the operator. Hold
   a bead for the po, `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead hold-for-placement <bead> --reason "<why>"`.
-  File new work held, through the `work` skill's File new work, with
+  File new work held, through the `gc-toolkit.work` skill's File new work, with
   `--rig <rig>` and `--labels hold:mayor` on its create.
   Point the operator to `gc-helm po --rig <rig>`. The beads `hold:mayor` holds
   are the po's, never yours.
 - **Work a ruling or placement already authorized, which nothing sends:**
-  dispatch it through the `work` skill's writer, on the route it names.
+  dispatch it through the `gc-toolkit.work` skill's writer, on the route it names.
 - **A matter an agent owns:** put what you found on its record,
   `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note <bead> "<what, and why>"`,
   with `--notify` before `<bead>` when it changes what the work on the bead
-  should do (the `records` skill), and tell the owner: reply to an agent that
+  should do (the `gc-toolkit.records` skill), and tell the owner: reply to an agent that
   sent a message,
   `gc mail reply <id> -m "<what to do>" --notify`. Nudge a running one,
   `gc session nudge <agent> "<msg>"`. Write to the mechanik only about work it
@@ -113,8 +113,8 @@ When it prints `false`, say in one line what woke you, then run
 When the operator says the sitting is done, run `gc runtime drain-ack`.
 
 
-**Every act of asking for work is an option in a skill:** `work`, `waits`,
-`records` or `prs`. The skill says what the act means, who acts on it and the
+**Every act of asking for work is an option in a skill:** `gc-toolkit.work`, `gc-toolkit.waits`,
+`gc-toolkit.records` or `gc-toolkit.prs`. The skill says what the act means, who acts on it and the
 one writer that sends it. An act this prompt names comes with its exact
 command or its skill.
 

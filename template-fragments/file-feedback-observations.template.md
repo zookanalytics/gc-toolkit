@@ -17,7 +17,7 @@ own turns. Text the city sends into that session is still the city's.
 When a turn brings you corrective feedback about *standing* agent behavior,
 such as a PR review comment, an operator correction or a rework whose cause
 was a habit rather than a one-off, fix the instance in front of you, then
-file one observation before the turn ends (the `records` skill). Feedback
+file one observation before the turn ends (the `gc-toolkit.records` skill). Feedback
 about one change's content, such as a bug or a wrong approach, is review,
 not an observation. When unsure, file it, because judging is the
 distiller's job and not yours.

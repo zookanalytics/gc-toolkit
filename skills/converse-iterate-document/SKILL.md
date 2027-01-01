@@ -9,7 +9,7 @@ A worker sent on a short ruling makes every call the ruling left open, the
 operator redlines those calls at the next gate, and each round costs a whole
 re-review. So settle the calls here with the operator, item by item. The
 document then changes in one of two ways. The operator can rule that you edit
-it with them, and `converse-edit` carries that change, on an open PR's branch
+it with them, and `gc-toolkit.converse-edit` carries that change, on an open PR's branch
 too. Otherwise you send one rework that carries the decisions, for a worker to
 write the text from. The block of notes that carries the decisions for a worker
 is the scaffold.
@@ -18,7 +18,7 @@ This applies when the operator wants a document's content changed and more than
 one call stands between its text and what they want. The document can be a
 design, a spec, a docs page, a prompt or a skill, on an open PR or not written
 yet. A ruling that asks for one plain change needs none of this: it goes
-straight to the sign-off (`converse-settle`).
+straight to the sign-off (`gc-toolkit.converse-settle`).
 
 The actions keep their own skills. The hold still records what the operator
 owes before the first framing, each hand-back is still recorded before you post
@@ -36,7 +36,7 @@ think their direction is wrong, and propose what would serve it better, so the
 document beats what either of you would write alone and still carries their
 direction.
 
-- **Start from a brief of the document,** made as `converse-prep` says, with
+- **Start from a brief of the document,** made as `gc-toolkit.converse-prep` says, with
   the operator's ask as its charge.
 - **Put up one item a turn, with your recommendation.** The operator rules on
   it, and you move on. Items of one kind can go up together as a table to
@@ -49,16 +49,16 @@ direction.
   When one lookup settles a claim, check it yourself. Otherwise, send it to a
   subagent charged with breaking it. Its findings are the answer you bring.
   Either way, a claim about another system is checked at a named commit.
-- **Record each ruling on the subject when it lands (`converse-settle`, Record),** opening with
+- **Record each ruling on the subject when it lands (`gc-toolkit.converse-settle`, Record),** opening with
   `$(date -u +%Y-%m-%d)`: the direction it sets and why. A quote of the operator
   there is the evidence of what they ruled, not text for the document. What a
   check found goes in the subject's comment thread, as an account of the work
-  (the `records` skill), and not in its notes.
+  (the `gc-toolkit.records` skill), and not in its notes.
 
 ## Where the big picture lives between sittings
 
 It lives on the subject's notes: the dated rulings, and the newest
-`## Current state` block, which the next sitting primes from (`converse-prep`). When a
+`## Current state` block, which the next sitting primes from (`gc-toolkit.converse-prep`). When a
 sitting stops with items still open, write that block with them under
 `Open questions`. A spec cannot hold it, because a spec moves only when a change
 to it lands. A spec gains the decisions as a line of the scaffold, or as a step
@@ -68,7 +68,7 @@ the repo.
 ## Edit it with the operator
 
 When the operator rules that you make the change with them, load
-`converse-edit` and make it in this sitting: the items you settled are its
+`gc-toolkit.converse-edit` and make it in this sitting: the items you settled are its
 steps, each committed once they agree to it. No scaffold is written, because
 the change carries the decisions.
 
@@ -168,7 +168,7 @@ and the date the write printed:
   --rework
 ```
 
-The `converse-settle` step carries the rest of that call, such as
+The `gc-toolkit.converse-settle` step carries the rest of that call, such as
 `--pr-anchor <the bead the block is on>` when the ruling reaches more than one
 PR. Send it only when no rework is running on the branch: a running worker may
 never read a newer block, and two workers on one branch collide at the push.
@@ -178,7 +178,7 @@ lists a running rework among the open blockers.
 With no PR open, `--rework` has nothing to act on. A subject that is the work
 keeps the block in its own notes, and work on a new bead names the block in its
 description the same way the ruling line does. Send either one as the
-`converse-settle` step says.
+`gc-toolkit.converse-settle` step says.
 
 A further round is another block and one more rework, and the newest block is
 the one in force. Start each further round from a fresh brief.

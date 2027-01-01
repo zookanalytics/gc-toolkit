@@ -476,7 +476,7 @@ claimed bead everything else.
 
 ## Notes are APPENDED, never replaced
 
-Put a note on a bead with `gctk bead note` (the `records` skill), which only
+Put a note on a bead with `gctk bead note` (the `gc-toolkit.records` skill), which only
 appends. Never pass `--notes` to a bd write: it REPLACES, silently erasing the
 dispatch note — routing diagnosis, added requirements, reviewer corrections — at
 the exact moment the bead is handed to the people who need it, and nothing
@@ -626,7 +626,7 @@ a bead comment. Authoritative "what's true now" belongs in
 in `specs/<bead-id>/` (docs/file-structure.md). Bead comments are
 operational state, not the record. For the full procedure — tier
 decision, bead-keyed naming, frontmatter — use the
-`filing-documentation` skill.
+`gc-toolkit.filing-documentation` skill.
 
 
 ## Done means gone
@@ -715,7 +715,7 @@ own turns. Text the city sends into that session is still the city's.
 When a turn brings you corrective feedback about *standing* agent behavior,
 such as a PR review comment, an operator correction or a rework whose cause
 was a habit rather than a one-off, fix the instance in front of you, then
-file one observation before the turn ends (the `records` skill). Feedback
+file one observation before the turn ends (the `gc-toolkit.records` skill). Feedback
 about one change's content, such as a bug or a wrong approach, is review,
 not an observation. When unsure, file it, because judging is the
 distiller's job and not yours.

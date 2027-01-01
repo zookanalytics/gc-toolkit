@@ -17,7 +17,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead send <bead> --to <ri
 ```
 
 A named agent takes `--to <qualified-name>` and no `--on`. The witness takes
-mail. The `work` skill gives each agent's command.
+mail. The `gc-toolkit.work` skill gives each agent's command.
 
 `<binding>` is the name the city imports the gc-toolkit pack under, which gc puts
 in front of its skills: `gc-toolkit` in `gc-toolkit.work`. A script called through
@@ -26,14 +26,14 @@ agent comes from.
 
 A converse sitting is neither a pool nor a named agent: a conversation waits in
 the operator's queue, assigned to `human`, and `gc-helm engage` spawns the sitting
-when the operator engages it from the board. The `work` skill has the rest of
+when the operator engages it from the board. The `gc-toolkit.work` skill has the rest of
 sending work.
 
 ## Dispatched work is file-and-forget
 
 The default after a send is file-and-forget: the bead is the contract, and
 nothing here reads it again. A follow-up that is BLOCKED on another bead waits on
-it, and starts by itself once it lands (the `waits` skill):
+it, and starts by itself once it lands (the `gc-toolkit.waits` skill):
 
 ```
 # >>> gctk-bin
@@ -42,7 +42,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <blocker> --then start --route <rig>/<pool> --reason "<why it waits>"
 ```
 
-When the work skill's intake rule leaves the follow-up for the operator to
+When the `gc-toolkit.work` skill's intake rule leaves the follow-up for the operator to
 place, the command refuses and prints the call to run instead: the call above
 with `--then placement` in place of `--then start --route <rig>/<pool>`, which
 has the follow-up wait for their placement.

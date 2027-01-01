@@ -46,7 +46,7 @@ reached the agent:
   commit a run reads, and whose worktree holds no suite.
 
 Its PR summary says why it carries none, and its lesson closes unproved once
-the fix lands, as the learning-distill skill's Pattern states says.
+the fix lands, as the `gc-toolkit.learning-distill` skill's Pattern states says.
 
 ## Find the record
 

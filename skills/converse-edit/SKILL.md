@@ -15,7 +15,7 @@ entry's output, at the top of every call below, and `CHANGE` and `TREE`, with
 `PR` and `BRANCH` for an open PR, too once the calls below have printed them.
 
 A write below that records the operator's ruling states it as a decision, in
-the parts its template gives, and the `records` skill says when their exact
+the parts its template gives, and the `gc-toolkit.records` skill says when their exact
 words belong in it. When they accepted a recommendation, what was decided is
 the recommendation as it was put to them.
 
@@ -31,7 +31,7 @@ make the change, and only a change whose next step is their reaction:
 
 The ruling licenses the edit, so you never edit on your own judgment, and the
 line is how you judge what to propose. Work whose spec can be written down and
-sent goes to a pool on a formula (the converse-settle step): you hold the
+sent goes to a pool on a formula (the gc-toolkit.converse-settle step): you hold the
 operator while you work, so work that needs no reaction would spend their
 attention for nothing. When the operator asks for an edit outside the line, say
 so and recommend sending it, and their ruling decides.
@@ -201,15 +201,15 @@ back into this sitting.
 ## File the change and hold it, before the first edit
 
 First read who holds the subject: its assignee, its route and a run in flight,
-which the prime showed (`converse-prep`) and
+which the prime showed (`gc-toolkit.converse-prep`) and
 `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read "$SUBJECT"`
 shows again. When a pool, a run or the refinery already holds it, tell the operator,
-and their ruling decides whether that work stops (the `work` skill, stopping
+and their ruling decides whether that work stops (the `gc-toolkit.work` skill, stopping
 work already sent) before you file anything. That reading informs the operator
 and never picks the bead.
 
 Every change is a bead you file in your own rig's store, as you file work for a
-pool (the `work` skill, filing new work): beside the subject, or as its member
+pool (the `gc-toolkit.work` skill, filing new work): beside the subject, or as its member
 when the subject is an epic. Its target goes in the create: the rig's default
 branch, or the integration branch of an effort the change belongs to. It
 carries no route and no `hold:mayor`, because the operator routed it here. Its
@@ -247,7 +247,7 @@ holds the change.
 From the filing on, the subject waits on the change, so no pool takes the
 subject while you edit, and a dismiss leaves it waiting on the change. First
 withdraw the subject's arm and pool route, because a ruling that has the
-sitting make the change keeps no course of the subject's (the converse-settle
+sitting make the change keeps no course of the subject's (the gc-toolkit.converse-settle
 step, Settle the subject's dispatch path). The disarm runs whatever the
 subject carries, since it exits 0 once no arm remains. The block prints its
 last line only once each write has exited 0:
@@ -268,7 +268,7 @@ An epic subject takes no wait: it already waits on its member, bd refuses the
 edge, and its members carry its close.
 
 Any other subject waits on the change, and is checked and closed once the
-change lands (the `waits` skill). Write the brief as the claim the closer
+change lands (the `gc-toolkit.waits` skill). Write the brief as the claim the closer
 tests: what the change's landing settles on the subject, and what to check once
 it has:
 
@@ -409,7 +409,7 @@ address and the operator cannot open the copy, so stop it with
 `( cd "$TREE" && "$GC_CITY_PATH/.gc/services/gctk/bin/gctk" rig serve --stop )`.
 A rig that declares no serve command offers no copy at all, and the block says
 so. Either way the look cannot be shown live. Tell the operator, and recommend
-sending the change on a formula (the converse-settle step), and the operator's
+sending the change on a formula (the gc-toolkit.converse-settle step), and the operator's
 ruling decides. A small fix agreed here, whose next step is not a look, is still
 inside the line.
 
@@ -524,7 +524,7 @@ answer it:
   target in, and a sitting never brings a branch current (After the hand-off).
   Remove your edge the same way, because it would hold that resume until the
   conversation closes, and tell the operator what the rejection reason says.
-  Their ruling decides whether the change goes to the pool (the `work` skill).
+  Their ruling decides whether the change goes to the pool (the `gc-toolkit.work` skill).
 - **The hold is missing.** `gc hook current` names another bead when this
   session does not hold its conversation, and the entry's claim takes it again.
   When the missing `blocks` edge onto the conversation is the only reason, add
@@ -573,7 +573,7 @@ git -C "${GC_DIR:-$PWD}" worktree remove "$TREE" && git -C "${GC_DIR:-$PWD}" bra
 
 Once the change has closed, the subject's wait on it holds nothing. Send the
 subject on, close it, or leave it waiting on other work, as the operator ruled,
-through the sign-off's cases (the converse-settle step).
+through the sign-off's cases (the gc-toolkit.converse-settle step).
 
 An edit of an open PR's branch files no bead, so its drop closes nothing. Stop
 the copy of the UI as letting go does. Once the operator rules that what the
@@ -589,13 +589,13 @@ own.
   edit.
 - **A restart** runs your home's sync, which leaves the tree alone, and the
   entry reads `interrupted` with the hold standing, which re-opens the sitting
-  at its hold (`converse-continue`). The conversation's record names
+  at its hold (`gc-toolkit.converse-continue`). The conversation's record names
   the change: run Work's setup again, and it re-enters the tree. An open PR's
   tree is found again by the tree block of An open PR's branch.
 - **A sitting that must end with the change in flight**, because the operator
   asks to end it before they rule, commits what the tree holds, records on the
   conversation where the change stands, and hands the conversation back
-  (`converse-settle`, ending early). The conversation stays open, so the change stays
+  (`gc-toolkit.converse-settle`, ending early). The conversation stays open, so the change stays
   held, and the next sitting resumes it from the record. A sitting on another
   model has another home, and it enters the tree where the change records it:
 
@@ -622,7 +622,7 @@ or drop has stopped its copy of the UI. Stop it now:
 `( cd "$TREE" && "$GC_CITY_PATH/.gc/services/gctk/bin/gctk" rig serve --stop )`.
 
 The sign-off names no wait, since the subject's wait on the change stands from
-the filing (Make the subject wait on the change, above). The converse-settle
+the filing (Make the subject wait on the change, above). The gc-toolkit.converse-settle
 step carries the rest of the call:
 
 ```bash

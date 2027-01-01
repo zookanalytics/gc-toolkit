@@ -10,7 +10,7 @@ summary once the effort's beads have landed.
 
 A converse sitting does not run the recipe: step 2 is a push from the rig's
 checkout, and a sitting pushes only the branch of a change the operator rules
-it make, through Work's hand-off. The work skill says where a sitting sends an
+it make, through Work's hand-off. The `gc-toolkit.work` skill says where a sitting sends an
 effort instead.
 
 File every bead of the effort in its rig's store, and pass `--rig <rig>`, the
@@ -19,10 +19,10 @@ session's `gc bd` otherwise writes to the city store, where the rig's polecat
 pool never sees the bead, and bd blocks nothing on an edge between two stores.
 `<rig>/<binding>.refinery` and `<rig>/<binding>.polecat` are the rig's refinery
 and polecat pool as `gc agent list` prints them, and `<binding>` is the name
-the city imports the pack under, as in the work skill.
+the city imports the pack under, as in the `gc-toolkit.work` skill.
 
 Fill in each placeholder and run the steps in order. The landing bead and each
-bead of the effort take a description on the template in the work skill's File
+bead of the effort take a description on the template in the `gc-toolkit.work` skill's File
 new work. Steps 2 to 6 stop when a write fails.
 
 ```bash
@@ -86,7 +86,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead send "$LANDING" --to
   --reason "the refinery takes the effort's landing bead once its beads have landed" \
   || { echo "$LANDING is not sent to the refinery; dispatching nothing" >&2; exit 1; }
 
-# 7. Send each bead of the effort on the formula the choose-formula skill picks
+# 7. Send each bead of the effort on the formula the `gc-toolkit.choose-formula` skill picks
 # for it, and send a stage with --merge mr. A bead that waits on other work is
 # set to start by itself on that formula once that lands. A start set for
 # later carries no merge strategy, so the send refuses --merge on a stage that
@@ -128,7 +128,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait "$SUMMARY" --fo
 ```
 
 Once the refinery has taken the landing bead, send work for its branch to the
-PR as an ask on the landing bead, which the PR's review run takes (the prs
+PR as an ask on the landing bead, which the PR's review run takes (the `gc-toolkit.prs`
 skill, "Send it back for rework").
 
 ## Share an input among the effort's beads
@@ -136,17 +136,17 @@ skill, "Send it back for rework").
 When several beads need one input before any can produce mergeable work, such
 as a decisions doc or a spec, file it as the effort's first bead. It lands on
 the branch like any bead. In step 7, make each bead that needs it wait on it and
-start by itself once it lands (the waits skill, with `--operator-routed` as in
+start by itself once it lands (the `gc-toolkit.waits` skill, with `--operator-routed` as in
 step 7), rather than send them.
 
 ## Bring the effort's branch current
 
 A bead of the effort that builds on work reaching the default branch after the
 branch was cut needs the branch brought current first. Bring it current as any
-branch is, by the work skill's "Bring a branch current", naming the effort's
+branch is, by the `gc-toolkit.work` skill's "Bring a branch current", naming the effort's
 landing bead and, with `--waiting-on`, the outside work it needs. Then make
 that bead wait on the request the call printed, and start by itself once the
-request closes (the waits skill, with `--operator-routed` as in step 7). The
+request closes (the `gc-toolkit.waits` skill, with `--operator-routed` as in step 7). The
 merge onto the branch is no bead of the effort.
 
 ## Set an effort's priority or park it

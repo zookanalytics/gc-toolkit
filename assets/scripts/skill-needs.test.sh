@@ -461,7 +461,7 @@ lacks() {
 have() {
     if contains "$(cat "$3")" "$2"; then ok "$1"; else bad "$1" "missing: $2"; fi
 }
-have "the action table points asking for work at the skills" '`work`, `waits`, `records`, `prs`' "$PROMPT"
+have "the action table points asking for work at the skills" '`gc-toolkit.work`, `gc-toolkit.waits`, `gc-toolkit.records`, `gc-toolkit.prs`' "$PROMPT"
 have "the record step gives the note it writes" '"$GCTK" bead note "$SUBJECT" "The operator ruled in conversation $CONVERSATION: <what was decided>. <why>. It answered <the question or the recommendation>.' "$SETTLE"
 have "…and the comment that carries the sitting's account" 'gc bd comment "$SUBJECT" --file' "$SETTLE"
 have "…and the note of a current-state block" '"$GCTK" bead note "$SUBJECT" "## Current state' "$SETTLE"
@@ -530,7 +530,7 @@ have "…which waits on the design's bead and starts once that bead closes" \
 FILING_JOINED="$TMP/filing-squeezed"
 tr -s '[:space:]' ' ' <"$SKILLS/filing-documentation/SKILL.md" >"$FILING_JOINED"
 have "the filing skill sends a design that names units to that section" \
-    'the work skill'"'"'s "File a Delivery" says whether the run that writes it also files a bead that files those units once the approval lands, and gives the calls.' "$FILING_JOINED"
+    'the `gc-toolkit.work` skill'"'"'s "File a Delivery" says whether the run that writes it also files a bead that files those units once the approval lands, and gives the calls.' "$FILING_JOINED"
 have "the settle step says the same of the subject's parent" \
     "It is the subject's own parent, or the nearest open" "$SETTLE"
 have "the settle step gives the wait it names, as work the operator routed" '"$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed' "$SETTLE"
@@ -546,7 +546,7 @@ lacks "…and never through a bare gate resolve" 'gc bd gate resolve <gate>' "$C
 # blocker releases it to them. Before the answer, a ruling that sends the
 # subject elsewhere withdraws both, by the settle skill's one block, which the
 # dispatch-path section below runs.
-have "…and first settles the dispatch path by the settle skill's block" "settle the subject's dispatch path, as \`converse-settle\` gives it" "$CONTINUE"
+have "…and first settles the dispatch path by the settle skill's block" "settle the subject's dispatch path, as \`gc-toolkit.converse-settle\` gives it" "$CONTINUE"
 have "the settle skill withdraws an arm the ruling does not keep" '"$GCTK" bead disarm "$SUBJECT" --reason "$WHY"' "$SETTLE"
 have "…and a pool route" 'gc bd update "$SUBJECT" --unset-metadata gc.routed_to' "$SETTLE"
 # One writer starts a recommendation, under the bead's acceptance lock and a
@@ -571,7 +571,7 @@ tr -s '[:space:]' ' ' <"$PROMPT" >"$TMP/prompt-stay"
 have "the prompt says a stay comes back for one piece of work, before the operator's next decision, to discuss the result whatever it finds" \
     'A stay comes back for one piece of work, before the operator'"'"'s next decision about it, and always to discuss the result with them, whatever it finds.' "$TMP/prompt-stay"
 have "…says which piece and when it would come back, in the operator's terms, from the skills' table" \
-    'Say which piece it is for, and when it would come back, in the operator'"'"'s terms, as the table of when a stay comes back gives (`converse-hold`, `converse-settle`).' "$TMP/prompt-stay"
+    'Say which piece it is for, and when it would come back, in the operator'"'"'s terms, as the table of when a stay comes back gives (`gc-toolkit.converse-hold`, `gc-toolkit.converse-settle`).' "$TMP/prompt-stay"
 have "…says trouble on the work does not bring the sitting back" \
     'Trouble on the work, such as a failed check or a question filed on it, does not bring the sitting back' "$TMP/prompt-stay"
 have "…and that other work the ruling sends brings no return of its own" \
@@ -602,7 +602,7 @@ for f in "$HOLD" "$SETTLE" "$STAY"; do
             'The city has finished with a PR when only the operator'"'"'s part is left on it. It has not finished while any work of its own is open there, such as a send-back, a review run, a check still running, or a head its review has not passed. The landing order resolves the stay'"'"'s gate at that moment, on the PR'"'"'s own status (`prstatus.Own`).' "$TMP/$skill-stay-table"
     else
         have "$skill: …where the city has finished with a PR once only the operator's part is left, as converse-stay defines it" \
-            'The city has finished with a PR when only the operator'"'"'s part is left on it, as `converse-stay`'"'"'s When a stay comes back defines.' "$TMP/$skill-stay-table"
+            'The city has finished with a PR when only the operator'"'"'s part is left on it, as `gc-toolkit.converse-stay`'"'"'s When a stay comes back defines.' "$TMP/$skill-stay-table"
     fi
 done
 tr -s '[:space:]' ' ' <"$HOLD" >"$TMP/hold-stay"
@@ -633,7 +633,7 @@ have "…and runs it again after each compaction of its context" \
 have "…and says a full context ends nothing, because the provider compacts it and the sitting carries on" \
     'A full context ends nothing either: your provider compacts the thread into a summary, and the sitting carries on with its conversation. After a compaction, run the entry again before anything else' "$TMP/prompt-stay"
 have "…and hands the conversation back to the operator's queue only when the operator asks to end the sitting before they rule" \
-    'When the operator asks to end the sitting before they rule, hand the conversation back to their queue (`converse-settle`, Ending early).' "$TMP/prompt-stay"
+    'When the operator asks to end the sitting before they rule, hand the conversation back to their queue (`gc-toolkit.converse-settle`, Ending early).' "$TMP/prompt-stay"
 tr -s '[:space:]' ' ' <"$SETTLE" >"$TMP/settle-early"
 have "the settle skill ends a sitting early when the operator asks to end it before they rule" \
     'When the operator asks to end the sitting before they rule, such as asking to put the conversation back in their queue or for a handoff, end the sitting early:' "$TMP/settle-early"
@@ -705,7 +705,7 @@ have "…and trouble on the work does not bring the sitting back" \
 have "the stay skill gives the stay's first form, whose own call sends the work and promises it" \
     'The stay'"'"'s own call sends the work.** A ruling that sends the PR under discussion back goes out through the call'"'"'s `--rework`. A ruling that takes the subject'"'"'s recommendation goes out through its `--accept`.' "$TMP/stay-squeezed"
 have "…and its second, where the sitting sends the work, promises it, then stays" \
-    'You send the work.** New work, the subject you sling, and another PR you send back through the `prs` skill are sent before the sign-off. Once the send is made, promise the work, and then stay.' "$TMP/stay-squeezed"
+    'You send the work.** New work, the subject you sling, and another PR you send back through the `gc-toolkit.prs` skill are sent before the sign-off. Once the send is made, promise the work, and then stay.' "$TMP/stay-squeezed"
 have "…with the promise's command, which names the gate's type where the sitting types it" \
     '"$GCTK" gate create --type gctk:needs-review --await-id <work-bead-id> --blocks "$CONVERSATION"' "$STAY"
 have "…which a call that sends nothing needs, since it refuses with no open gate, each condition its own item" \
@@ -722,11 +722,11 @@ have "a ruling on a visit that adds to the piece is an ask on it, whose gate is 
 have "…for the PR under discussion, the stay's call again in its rework form, which keeps the gate" \
     'run the stay'"'"'s call again in its rework form, which files the ask and keeps the gate' "$TMP/stay-squeezed"
 have "…for another PR, the ask the prs skill gives" \
-    'For another PR, such as new work'"'"'s, file the ask on its anchor as the `prs` skill'"'"'s send-back gives, and run nothing else.' "$TMP/stay-squeezed"
+    'For another PR, such as new work'"'"'s, file the ask on its anchor as the `gc-toolkit.prs` skill'"'"'s send-back gives, and run nothing else.' "$TMP/stay-squeezed"
 have "…and one that sends other work promises nothing, which brings it no return" \
     'and promise nothing, because the stay waits for one piece at a time and the promise refuses a second' "$TMP/stay-squeezed"
 have "the return records what the operator owes first" \
-    'Record what the operator owes, first**, as `converse-hold` gives (Record the hold).' "$TMP/stay-squeezed"
+    'Record what the operator owes, first**, as `gc-toolkit.converse-hold` gives (Record the hold).' "$TMP/stay-squeezed"
 have "…reads the PR at the head the entry's returned line names and at the head it has now" \
     'Read the work'"'"'s PR at the head the entry'"'"'s `returned` line names and at the head it has now' "$TMP/stay-squeezed"
 have "…and reports on a newer head only once the city has finished with the PR at that head" \
@@ -751,7 +751,7 @@ have "…with --no-rework added when the work has a PR, which the return holds, 
 have "…which leaves out the --pr-anchor of a rework that picked its PR" \
     'Leave out the `--pr-anchor` that named the PR the rework went to' "$TMP/stay-squeezed"
 have "…or settles, lifts the settled PR's hold, and stays for another piece" \
-    'Lift the hold on the PR they settled (`converse-hold`), then promise the next piece and stay (Stay, above).' "$TMP/stay-squeezed"
+    'Lift the hold on the PR they settled (`gc-toolkit.converse-hold`), then promise the next piece and stay (Stay, above).' "$TMP/stay-squeezed"
 have "…and the return passes and fails nothing" \
     'It works on nothing, takes no check'"'"'s send-back, and passes and fails nothing' "$TMP/stay-squeezed"
 # Context that runs low during a return changes which session finishes the
@@ -774,21 +774,21 @@ have "…and the return starts from a hand-over an earlier session left" \
 # return whose check is not finished back to the stay's skill.
 tr -s '[:space:]' ' ' <"$CONTINUE" >"$TMP/continue-stay"
 have "the continue skill sends a restart during a return back to finish it, when the thread shows the return unposted" \
-    'Your thread shows a return whose summary you have not posted.** Finish the return from where it stopped (`converse-stay`, The return).' "$TMP/continue-stay"
+    'Your thread shows a return whose summary you have not posted.** Finish the return from where it stopped (`gc-toolkit.converse-stay`, The return).' "$TMP/continue-stay"
 have "…and when the notes carry a return hand-over after their newest hold, each case its own" \
-    'The conversation'"'"'s notes carry a `## Return hand-over` after their newest `holding:` line.** Finish the return from that hand-over (`converse-stay`, The return).' "$TMP/continue-stay"
+    'The conversation'"'"'s notes carry a `## Return hand-over` after their newest `holding:` line.** Finish the return from that hand-over (`gc-toolkit.converse-stay`, The return).' "$TMP/continue-stay"
 # The roles that route work point at the four skills through one fragment, so
 # the pointer is written once: each prompt includes it and keeps no copy of its
 # own. The skill descriptions every agent sees say when to load each skill, so
 # no prompt restates that, and no prompt singles out one formula.
 ASK="$REPO/template-fragments/ask-for-work.template.md"
 tr '\n' ' ' <"$ASK" >"$TMP/ask-joined"
-have "one fragment names the four skills" '`work`, `waits`, `records` or `prs`' "$TMP/ask-joined"
+have "one fragment names the four skills" '`gc-toolkit.work`, `gc-toolkit.waits`, `gc-toolkit.records` or `gc-toolkit.prs`' "$TMP/ask-joined"
 for f in "$PROMPT" "$MECHANIK"; do
     role=$(basename "$(dirname "$f")")
     have "$role: the prompt includes that fragment" '{{ template "ask-for-work" . }}' "$f"
     tr '\n' ' ' <"$f" >"$TMP/joined-$role"
-    lacks "$role: …and keeps no copy of its own" '`records` or `prs`' "$TMP/joined-$role" \
+    lacks "$role: …and keeps no copy of its own" '`gc-toolkit.records` or `gc-toolkit.prs`' "$TMP/joined-$role" \
         "the ask-for-work fragment says it once for every prompt that includes it"
 done
 lacks "the mechanik prompt does not single out a design-first initiative" 'design-first initiative' "$MECHANIK" \
@@ -1217,7 +1217,7 @@ echo "── the stay example, and each call the skills derive from it, passes t
 # the parser takes reaches the conversation read and stops there (exit 1). One
 # it refuses exits 2 before that read.
 have "the stay example's rework form adds --rework" \
-    '# --rework when the work is the PR'"'"'s rework, and the other flags as converse-settle'"'"'s sign-off takes them' "$STAY"
+    '# --rework when the work is the PR'"'"'s rework, and the other flags as gc-toolkit.converse-settle'"'"'s sign-off takes them' "$STAY"
 have "…and its accept form --accept" \
     '# --accept when the ruling takes the subject'"'"'s recommendation' "$STAY"
 have "…and converse-settle's sign-off, whose other flags it takes, picks the PR a rework acts on with --pr-anchor" \
@@ -1449,7 +1449,7 @@ CASES
 fi
 echo "── a sitting iterating on a document writes one scaffold and names it in the ruling ──"
 have "the action table sends a sitting iterating on a document to its skill" '**Iterate on a document**' "$PROMPT"
-have "…by name" '`converse-iterate-document` |' "$PROMPT"
+have "…by name" '`gc-toolkit.converse-iterate-document` |' "$PROMPT"
 have "the ruling line names the block the worker starts from" 'to the scaffold in the notes of <bead>, the block headed ## Current state (<date>)' "$ITERATE"
 tr -s '[:space:]' ' ' <"$ITERATE" >"$TMP/iterate-squeezed"
 have "…and the sign-off files the rework" 'the block headed ## Current state (<date>)" \ --rework ```' "$TMP/iterate-squeezed"
@@ -1508,16 +1508,16 @@ have "…puts first in the decision, each as its concrete result, what they woul
 have "…and sends the work once they have decided" \
     'Send the work once they have decided, not while they are still thinking it through.' "$TMP/settle-order"
 have "the continue skill writes a turn's work order the settle skill's way, before anything files it" \
-    'Write the order of work or a rework that a turn'"'"'s ruling sends as `converse-settle` gives it (Send the work), before you or the answer files it.' "$TMP/continue-order"
+    'Write the order of work or a rework that a turn'"'"'s ruling sends as `gc-toolkit.converse-settle` gives it (Send the work), before you or the answer files it.' "$TMP/continue-order"
 have "the prompt makes the work a sitting sends its own to get right, with what the operator would most want to stop first" \
-    'What the operator says is direction to reason through, and their go means they trust the course, so the work you send is yours to get right. They usually engage at the big picture, so put first in the decision what they would most want to stop: anything the course removes, any change of scope and anything it asks of another rig (`converse-settle`).' "$TMP/prompt-order"
+    'What the operator says is direction to reason through, and their go means they trust the course, so the work you send is yours to get right. They usually engage at the big picture, so put first in the decision what they would most want to stop: anything the course removes, any change of scope and anything it asks of another rig (`gc-toolkit.converse-settle`).' "$TMP/prompt-order"
 echo "── a sitting writes the order of the work it sends in its own voice ──"
 # The order, a task's description or a rework's brief, is one statement in the
 # sitting's own voice that carries each point the operator raised. A rework's
 # ruling line reaches the rework as the operator's ruling, so it names the brief
 # or states their decision, and nothing they did not decide.
 have "the order is written in the sitting's own voice, with each point the operator raised carried into it" \
-    'Write the order in your own voice, on the `work` skill'"'"'s filing template (File new work), with each point the operator raised carried into it.' "$TMP/settle-order"
+    'Write the order in your own voice, on the `gc-toolkit.work` skill'"'"'s filing template (File new work), with each point the operator raised carried into it.' "$TMP/settle-order"
 have "…quoting their words where they carry the point, and never the sitting's reading as their ruling" \
     'Quote their words where their words carry the point, and never write your reading as their ruling.' "$TMP/settle-order"
 have "…in a task's description, in this rig's store or another's, and in a rework's brief" \
@@ -1582,7 +1582,7 @@ echo "── a sitting makes a change the operator rules it make through Work's 
 # skill by name and the skill calls both writers that way.
 EDIT="$REPO/skills/converse-edit/SKILL.md"
 have "the action table sends a sitting the operator rules make a change to its skill" '**Make a change with the operator**' "$PROMPT"
-have "…by name" '`converse-edit` |' "$PROMPT"
+have "…by name" '`gc-toolkit.converse-edit` |' "$PROMPT"
 have "the edit skill holds the change on the conversation" 'gc bd dep add "$CHANGE" "$CONVERSATION" --type=blocks' "$EDIT"
 have "…cuts its tree through Work's setup under --held-by" '"$CONV/work-setup.sh" --bead "$CHANGE" --held-by "$CONVERSATION"' "$EDIT"
 have "…and hands it off through Work's hand-off under --held-by" '"$CONV/work-submit.sh" --bead "$CHANGE" --held-by "$CONVERSATION"' "$EDIT"
@@ -1842,7 +1842,7 @@ echo "── every answer to a gate settles the subject's dispatch path first �
 # procedure, the withdrawal the settle skill gives, run before the answer. The
 # continue skill points at that procedure and keeps no copy.
 DP_WITHDRAW_MARK='carries no arm and no pool route"'
-DP_POINTER="settle the subject's dispatch path, as \`converse-settle\` gives it"
+DP_POINTER="settle the subject's dispatch path, as \`gc-toolkit.converse-settle\` gives it"
 fenced_block "$SETTLE" "$DP_WITHDRAW_MARK" >"$TMP/dp-settle"
 fenced_block "$CONTINUE" "$DP_WITHDRAW_MARK" >"$TMP/dp-continue"
 if [ -s "$TMP/dp-settle" ] && [ ! -s "$TMP/dp-continue" ]; then
@@ -1999,12 +1999,12 @@ echo "── a review of an epic gates what waits on its ruling, records it, and
 # other beads, so a release closes it only once nothing else waits on it, and
 # never closes a blocker that is not a park's own gate.
 have "the action table sends a sitting that reviews an epic to its skill" '**Review an epic**' "$PROMPT"
-have "…by name" '`converse-epic-review` |' "$PROMPT"
+have "…by name" '`gc-toolkit.converse-epic-review` |' "$PROMPT"
 have "the prompt sends a review's closes to its skill, none of them forced" \
-    'A review of an epic makes its own closes, none of them forced, through the `converse-epic-review` skill.' "$PROMPT_JOINED"
+    'A review of an epic makes its own closes, none of them forced, through the `gc-toolkit.converse-epic-review` skill.' "$PROMPT_JOINED"
 tr -s '[:space:]' ' ' <"$SETTLE" >"$TMP/settle-squeezed"
 have "…and an epic ruled close is the disposition writer's exception, which that skill closes" \
-    'An epic ruled close is the `converse-epic-review` skill'"'"'s to close.' "$TMP/settle-squeezed"
+    'An epic ruled close is the `gc-toolkit.converse-epic-review` skill'"'"'s to close.' "$TMP/settle-squeezed"
 EPIC_REVIEW_JOINED="$TMP/epic-review-squeezed"
 tr -s '[:space:]' ' ' <"$EPIC_REVIEW" >"$EPIC_REVIEW_JOINED"
 have "the hold gates each landed Delivery's close" \
@@ -2160,9 +2160,9 @@ NEEDS
 
 # The converse action skills are loaded by name from the action table in the
 # converse prompt, never chosen by description, so they are not competitors.
-grep -E '^\| \*\*' "$PROMPT" | grep -oE '`converse-[a-z-]+`' | tr -d '`' | sort -u >"$TMP/by-name"
+grep -E '^\| \*\*' "$PROMPT" | grep -oE '`gc-toolkit\.converse-[a-z-]+`' | tr -d '`' | sed 's/^gc-toolkit\.//' | sort -u >"$TMP/by-name"
 [ -s "$TMP/by-name" ] && ok "the action table names the skills it loads by name ($(tr '\n' ' ' <"$TMP/by-name"))" \
-    || bad "the action table names the skills it loads by name" "no \`converse-…\` names in $PROMPT"
+    || bad "the action table names the skills it loads by name" "no \`gc-toolkit.converse-…\` names in $PROMPT"
 while read -r s; do
     [ -r "$SKILLS/$s/SKILL.md" ] && ok "$s: the skill the action table names exists" \
         || bad "$s: the skill the action table names exists" "no $SKILLS/$s/SKILL.md"

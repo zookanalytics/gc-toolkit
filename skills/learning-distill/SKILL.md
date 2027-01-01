@@ -462,7 +462,7 @@ never one of them.
 already carries the fix: add the evidence to its notes and make the pattern
 wait on it. Otherwise file one engineering bead per fix, with the hold and the
 edge the distiller formula's file-and-dispatch step gives it. Its body is the
-work skill's filing template (File new work), and for a fix these fill it:
+`gc-toolkit.work` skill's filing template (File new work), and for a fix these fill it:
 
 - **Failure**, its need and evidence: what went wrong, with each event's
   provenance.
@@ -486,7 +486,7 @@ work skill's filing template (File new work), and for a fix these fill it:
   occurred now comes out right. A change that catches the failure, hides it or
   handles only that case meets either and leaves the cause in place. It names
   no mechanism and offers no list of them. Its builder proves the fix on the
-  occurrence as the scenario skill (`gc-toolkit.scenario`) says, and the
+  occurrence as the `gc-toolkit.scenario` skill says, and the
   lesson closes on that proof
   ([Pattern states](#pattern-states--every-run-leaves-each-pattern-decided)).
 
@@ -555,7 +555,7 @@ of three states. The distiller formula gives the command for each.
     the default branch as its `merged_target`. A fix in words lands with its
     scenarios, which the formula finds on origin/main, and its PR summary
     (`gctk pr summary <the fix>`) gives each try's counts and the lesson's
-    result, proved or unproved under the scenario skill's criteria.
+    result, proved or unproved under the `gc-toolkit.scenario` skill's criteria.
     The close reason gives that result with the counts and the models. A fix
     that a program makes, such as a guard, a check or a lint, proves itself
     instead by a test the summary shows failing at the fix's base and passing

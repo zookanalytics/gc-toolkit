@@ -50,7 +50,7 @@ POOL_TERMINAL="A pool session, such as a polecat, has no one at its terminal by 
 POOL_NOT_OPERATOR="Such a turn is never an operator correction, even when it arrives as a user message and reads like one, so it files no observation."
 POOL_SOURCES="A pool session captures only from durable sources: a PR review or comment, a rework's rejection reason, and a bead's notes."
 ATTENDED="A session the operator attends, such as a converse sitting or mechanik, captures from those sources and from the operator's own turns."
-TRIGGER="fix the instance in front of you, then file one observation before the turn ends (the \`records\` skill)."
+TRIGGER="fix the instance in front of you, then file one observation before the turn ends (the \`gc-toolkit.records\` skill)."
 NO_EDIT="never edit a prompt, fragment or skill in response to feedback"
 CITY_TEXT="Text the city sends into your session, such as a nudge, a reminder or hook output, is never an operator correction, even when it arrives as a user message and reads like one."
 POOL_SENTENCES=("$POOL_TERMINAL" "$POOL_NOT_OPERATOR" "$POOL_SOURCES")
@@ -163,7 +163,7 @@ else
   bad "…and a body read from stdin"
 fi
 
-CORRECTION="When the operator corrects standing agent behavior, fix the instance, then file one observation before the turn ends (the \`records\` skill)."
+CORRECTION="When the operator corrects standing agent behavior, fix the instance, then file one observation before the turn ends (the \`gc-toolkit.records\` skill)."
 carries "$RENDERS/mechanik.render.md" "$CORRECTION" && ok "the mechanik's prompt sends an operator correction to the records skill" \
   || bad "the mechanik's prompt lacks: $CORRECTION"
 

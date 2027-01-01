@@ -21,8 +21,8 @@ one has closed. Every review judges the contract as it reads now: nothing marks
 an epic as reviewed, and a past ruling never stands in for that judgment.
 
 The ruling is the operator's. This skill adds to the prep, the hold, the record
-and the sign-off, which still run from `converse-prep`, `converse-hold` and
-`converse-settle`.
+and the sign-off, which still run from `gc-toolkit.converse-prep`, `gc-toolkit.converse-hold` and
+`gc-toolkit.converse-settle`.
 
 Each tool call starts a fresh shell, so set `CONV`, `CONVERSATION`, `SUBJECT`
 and `EPIC` literally at the top of every call below. `EPIC` is the subject,
@@ -302,7 +302,7 @@ gc bd create "Delivery: <what it lands>" -t epic --parent "$EPIC" \
   -d "Aim: <the portion of the epic's hypothesis its landing tests>
 Done when: <what lands>" --json
 ```
-A Delivery goes to no pool, because its Stories are the work, and the `work`
+A Delivery goes to no pool, because its Stories are the work, and the `gc-toolkit.work`
 skill files them under it.
 
 Then set the epic's priority and park as the ruling names them. An epic under a
@@ -329,14 +329,14 @@ whose anchor no gate holds yet gets one first, filed the way the hold files
 one. Each item goes one of three ways:
 
 - **Work that serves another hypothesis moves to the epic that owns it**, filed
-  first when there is none (the `work` skill). In the same store the bead takes
+  first when there is none (the `gc-toolkit.work` skill). In the same store the bead takes
   a new parent, that epic's open Delivery whose aim covers it or else the epic
   itself, and a run or PR in flight goes on under it:
   `gc bd update <bead> --parent <delivery-or-epic>`. An edge holds only within
   one store, so work whose epic is in another rig's store is filed again there,
   and this bead closes as re-homed onto the new one. A bead here that waits on
   it can wait on nothing there, so first give each that needs the work a human
-  gate that names the new bead and end its wait on this one, as the `work`
+  gate that names the new bead and end its wait on this one, as the `gc-toolkit.work`
   skill's close says: the writer refuses the close while one still waits, a
   retired PR's anchor included. With a PR in flight, that
   close is the PR's retirement on its own call, with
@@ -362,7 +362,7 @@ so its Stories move one by one.
   `gc bd update <bead> --parent ""`. That is a decision about the item, never
   the default for whatever is left.
 - **Work that served only this hypothesis is retired.** Retire a PR in flight on
-  its own call, with `--retire not-needed`. Any other bead closes as the `work`
+  its own call, with `--retire not-needed`. Any other bead closes as the `gc-toolkit.work`
   skill closes a bead that needs no work: stop a run in flight and disarm an arm
   first, then record the no-op and run the disposition writer, with this
   conversation as the evidence that ruled it out:

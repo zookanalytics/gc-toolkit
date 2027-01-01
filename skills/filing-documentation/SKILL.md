@@ -35,7 +35,7 @@ A design that changes the architecture, such as moving a responsibility from
 one part to another, updates that document together with the design, not in
 later work, so load that skill before you write the design.
 
-When a design names units of work to build once it is approved, the work
+When a design names units of work to build once it is approved, the `gc-toolkit.work`
 skill's "File a Delivery" says whether the run that writes it also files a bead
 that files those units once the approval lands, and gives the calls.
 
