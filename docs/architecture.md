@@ -247,15 +247,16 @@ the refinery and takes steps 6 to 9 like any bead bound for main.
 
 A town build, a change to the town repo past the mechanik's share, takes steps
 1 to 3 with the town pool, a pool of the city, as its pool. In place of steps 4
-to 8, its worker lands the change itself through the town landing, with no PR,
-review or refinery, and the landing closes the bead as landed and verified. A
-change that takes effect only once a person runs something, such as a setup
-step's re-run, gets a human gate on its bead instead, giving the run's command,
-and the bead closes once the operator answers it. The town landing and the
-mechanik's own commits both put town changes in the live city root, the checkout
-of the town repo the city runs from, and push them from it to the town repo's
-origin, so the town repo's default branch has one history, which the root holds
-first and its origin takes in the same step.
+to 8, its worker puts the finished change to the operator as a question on the
+bead, and nothing of it lands before their yes. Their yes lands it through the
+town landing, with no PR, review or refinery, and the landing closes the bead as
+landed and verified. A change that takes effect only once a person runs
+something, such as a setup step's re-run, asks the operator instead to run one
+command on the host, which lands the change and then makes the run. The town
+landing and the mechanik's own commits both put town changes in the live city
+root, the checkout of the town repo the city runs from, and push them from it to
+the town repo's origin, so the town repo's default branch has one history, which
+the root holds first and its origin takes in the same step.
 
 A converse sitting can take steps 4 and 5 itself, on the operator's ruling in
 the sitting, for a change whose next step is the operator's reaction. On a PR

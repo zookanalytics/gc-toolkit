@@ -1,6 +1,6 @@
 ---
 name: Gas City search for the town worker pool, its landing and the route reminder's reach
-description: The search behind each piece of surface the town worker pool's units add (tk-pnmylw2.1, design.md beside this file), from the pool and its formula to the town landing in the live city root, and the record for the one Gas City behavior that design changes, the route reminder's nudge for mail, with the reason Gas City gives, the measurement and the fix at the source. Read it when you build one of those units, or review a change that adds city-scoped surface or lands a change in a city's live root. It cites Gas City at gastownhall/gascity upstream main b463ed37e5, Gas Town at gastownhall/gascity-packs main d2eca32560b1, and the route reminder at the gascity rig's fork main bfa3e9c20c.
+description: The search behind each piece of surface the town worker pool's units add (tk-pnmylw2.1, design.md beside this file), from the pool and its formula to the question that holds a finished change for the operator's yes and the town landing in the live city root, and the record for the one Gas City behavior that design changes, the route reminder's nudge for mail, with the reason Gas City gives, the measurement and the fix at the source. Read it when you build one of those units, or review a change that adds city-scoped surface or lands a change in a city's live root. It cites Gas City at gastownhall/gascity upstream main b463ed37e5, Gas Town at gastownhall/gascity-packs main d2eca32560b1, and the route reminder at the gascity rig's fork main bfa3e9c20c.
 ---
 
 # Gas City search: the town worker pool, its landing and the route reminder's reach
@@ -109,10 +109,12 @@ as core ships them. Two of its steps do not fit a town change:
   rig's store the sling takes the rig's default branch, as it must for the rig's
   own work, so the town tree refuses a pour whose `base_branch` is not the town
   repo's default branch and names the `--var` that carries it.
-- Its `commit-and-push` pushes to the origin and closes the bead, and nothing in
-  Gas City then moves the live root to the pushed commit (No refresh of a
-  checkout, above), so the running city would lag its origin. The town formula
-  replaces that step with the town landing (below).
+- Its `commit-and-push` pushes to the origin and closes the bead with no
+  person's yes, and nothing in Gas City then moves the live root to the pushed
+  commit (No refresh of a checkout, above), so the running city would lag its
+  origin. The town formula replaces that step with the town question (below),
+  and the landing the operator's yes starts runs on a one-step formula of the
+  pool's, `mol-town-land`.
 
 ### The town tree
 
@@ -129,6 +131,30 @@ root's HEAD, in gctk as the tree step's verb, and it overrides core's
 placeholder `workspace-setup` as the pack's work formula overrides it (the
 warrant "The work formula's overrides" in [warrants.md](../../docs/warrants.md)).
 
+### The town question
+
+Searched for: a Gas City or bd primitive that holds a finished change for a
+person's yes before it lands. Gas City's answer for a change that waits on
+review is a pull request and a refinery, core's `mol-polecat-work` and Gas
+Town's refinery, which the operator ruled out for town changes on 2026-12-31 and
+kept out on 2027-01-01. Core's direct-commit formula lands with no yes
+(`commit-and-push`, above). bd's human gate asks a person and holds the bead it
+blocks until they answer it (the help of `bd gate` in `cmd/bd/gate.go`,
+`steveyegge/beads` v1.5.1, the version upstream b463ed37e5 requires). So the
+question composes what each gives:
+
+- git's own commit and branch push, which keep the finished change off the
+  default branch and readable on the origin;
+- bd's human gate on the build's bead, which is the question and holds the bead;
+- the pack's recommendation and Accept (`gctk bead recommend` and
+  `gctk bead accept`), whose start act slings a formula on the operator's yes,
+  so the yes pours `mol-town-land` and no agent decides that the change lands.
+
+It is a pack noun, and its warrant lands in
+[warrants.md](../../docs/warrants.md) with unit 2. No formula in Gas City lands
+a held change on a person's yes, so `mol-town-land` is the pack's own, one step
+that runs the town landing.
+
 ### The town landing
 
 Searched for: a Gas City or bd primitive that lands a commit in a city's live
@@ -139,6 +165,9 @@ the check that a config loads. So the landing is a pack noun that composes:
 
 - git's own moves, `git merge --ff-only --no-overwrite-ignore` and
   `git reset --keep`, which refuse rather than overwrite a change in the root;
+- git's `cherry-pick` and `patch-id --stable`, which replay the commit the
+  question showed on a root that has moved since and tell whether the replay's
+  patch is the one shown;
 - Gas City's `gc config show --validate`, on a copy of the city built as the
   pack's checkout reconcile builds one for a rig's incoming tree
   (`assets/scripts/reconcile-rig-checkouts.sh`). The check comes before the root
@@ -152,20 +181,23 @@ Its warrant lands in [warrants.md](../../docs/warrants.md) with unit 1. Its exit
 is Gas City landing a commit in a city's live root for its direct-commit
 formula, which is the operator's send upstream.
 
-### The run a landed town change needs
+### The run a town change needs
 
-Searched for: a Gas City or bd primitive that asks a person to act once a change
-is live. Of bd's gate kinds, the human gate is the one that asks a person, and
-it asks from the moment it is filed. The others resolve by themselves and ask no
-one: `timer`, `gh:run`, `gh:pr` and `bead` (the help of `bd gate` in
-`cmd/bd/gate.go`, `steveyegge/beads` v1.5.1, the version upstream b463ed37e5
-requires). The landing makes a change live in the step that lands it, so it
-files the human gate once it has moved the root, and no gate needs to wait for
-the root. bd keeps no field for a command a person must run, and Gas City reads
-none, so the run's command is a metadata key of the pack's on the town bead,
-which only the landing reads. bd closes no bead when its gate is answered, so
-the bead's close is the pack's validating closer, `mol-validate-close`, armed
-behind the gate as a store-only exit arms it (`assets/scripts/store-only-exit.sh`).
+Searched for: a Gas City or bd primitive that has a person make a run once a
+change is live. Of bd's gate kinds, the human gate is the one that asks a
+person. The others resolve by themselves and ask no one: `timer`, `gh:run`,
+`gh:pr` and `bead` (the help of `bd gate`, above). A setup step asks before each
+disruptive act on a TTY and skips it in a headless run (the town repo's
+`setup/README.md`), so the run needs a terminal the operator answers at, and the
+search found no primitive of Gas City's or bd's that hands a person a command to
+run there. So the question of a change with a run is the human gate assigned to
+the operator, as the waits skill assigns an action only a named person can
+perform, and the act it asks for is one command, the town landing, which makes
+the run once it has landed the change. bd keeps no field for a command a person
+must run, and Gas City reads none, so the run's command is a metadata key of
+the pack's on the town bead, which only the question and the landing read. bd
+closes no bead when its gate is answered, so the landing closes the bead once
+the run exits 0.
 
 ### A city-scoped pool as a route
 
