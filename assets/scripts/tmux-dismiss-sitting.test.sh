@@ -73,13 +73,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0; SKIP=0
-ok()    { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad()   { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
 skip()  { SKIP=$((SKIP + 1)); echo "skip - $1"; }
-eq()    { [ "$1" = "$2" ] && ok "$3" || bad "$3 (got '$1' want '$2')"; }
-has()   { [[ "$1" == *"$2"* ]] && ok "$3" || bad "$3 (in: $1)"; }
-hasnt() { [[ "$1" == *"$2"* ]] && bad "$3 (in: $1)" || ok "$3"; }
 
 # The LIVE half runs on the tmux server, backgrounded, so its observables are
 # written after the key press returns. Poll for each one under one wall-clock
@@ -94,7 +91,7 @@ wait_for() {            # wait_for <predicate> [args…]
     done
 }
 calls_ge() { local n; n=$(grep -c '^ARGS=' "$2" 2>/dev/null); [ "${n:-0}" -ge "$1" ]; }   # calls_ge N FILE
-msg_has()  { grep -qF -- "$1" < <(tmux -L "$SOCKET" show-messages 2>/dev/null); }
+msg_has()  { contains "$(tmux -L "$SOCKET" show-messages 2>/dev/null)" "$1"; }
 
 [ -f "$SCRIPT" ] && ok "tmux-dismiss-sitting.sh present" || { bad "missing at $SCRIPT"; exit 1; }
 [ -x "$SCRIPT" ] && ok "tmux-dismiss-sitting.sh executable" || bad "tmux-dismiss-sitting.sh not executable"

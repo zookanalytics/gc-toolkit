@@ -173,18 +173,15 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0; SKIP=0
-ok()   { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad()  { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
 skip() { SKIP=$((SKIP + 1)); echo "skip - $1"; }
-eq()   { [ "$1" = "$2" ] && ok "$3" || bad "$3 (got '$1' want '$2')"; }
 # Substring tests via bash pattern matching rather than grep: a needle here can
 # legitimately span LINES (a multi-line topic is the whole point of MULTILINE),
 # and `grep -F` would quietly degrade that to "any one of these lines appears".
 # The needle is quoted inside the pattern, so it stays literal — the hostile
 # message below is full of glob characters.
-has()  { [[ "$1" == *"$2"* ]] && ok "$3" || bad "$3 (in: $1)"; }
-hasnt() { [[ "$1" == *"$2"* ]] && bad "$3 (in: $1)" || ok "$3"; }
 
 # Everything the intake does runs on the tmux server, backgrounded (run-shell
 # -b): the calls log and the outcome say are written AFTER the driver returns.
@@ -209,13 +206,11 @@ wait_for() {            # wait_for <predicate> [args…] — poll until it exits
 # a `display-message -d` with a positive delay (the handler's only operator
 # channel). The in-flight notice waits for a key press (`-d 0`), so it is not
 # one, and a wait for the outcome cannot stop at it. A call is one operator-intake
-# invocation the stub logs. msg_has reads the live server through process
-# substitution, never a pipe into grep -q, so a match is not lost to SIGPIPE
-# under `set -o pipefail`.
+# invocation the stub logs.
 calls_ge() { local n; n=$(grep -c '=== call ===' "$2" 2>/dev/null); [ "${n:-0}" -ge "$1" ]; }             # calls_ge N FILE
 says_ge()  { local n; n=$(grep -c 'display-message .*-d [1-9]' "$2" 2>/dev/null); [ "${n:-0}" -ge "$1" ]; } # says_ge N FILE
 lines_ge() { local n; n=$(grep -c '' "$2" 2>/dev/null); [ "${n:-0}" -ge "$1" ]; }                          # lines_ge N FILE
-msg_has()  { grep -q "$1" < <(tmux -L "$SOCKET" show-messages 2>/dev/null); }
+msg_has()  { contains "$(tmux -L "$SOCKET" show-messages 2>/dev/null)" "$1"; }
 
 [ -f "$SCRIPT" ] && ok "tmux-intake-prompt.sh present" || { bad "missing at $SCRIPT"; exit 1; }
 [ -x "$SCRIPT" ] && ok "tmux-intake-prompt.sh executable" || bad "tmux-intake-prompt.sh not executable"

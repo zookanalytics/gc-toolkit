@@ -21,12 +21,14 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$HERE/../.."
 SUT="$REPO/assets/scripts/converse-entry.sh"
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS + 1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL + 1)); printf '  FAIL  %s\n        %s\n' "$1" "${2:-}"; }
 is()  { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1" "got '$2', want '$3'"; fi; }
-has() { case "$2" in *"$3"*) ok "$1" ;; *) bad "$1" "no '$3' in: $2" ;; esac; }
-hasnt() { case "$2" in *"$3"*) bad "$1" "'$3' found in: $2" ;; *) ok "$1" ;; esac; }
+has() { if contains "$2" "$3"; then ok "$1"; else bad "$1" "no '$3' in: $2"; fi; }
+hasnt() { if contains "$2" "$3"; then bad "$1" "'$3' found in: $2"; else ok "$1"; fi; }
 
 [ -r "$SUT" ] || { printf 'converse-entry: cannot read %s\n' "$SUT" >&2; exit 1; }
 command -v jq >/dev/null 2>&1 || { printf 'converse-entry: jq is required\n' >&2; exit 1; }
