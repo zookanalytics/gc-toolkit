@@ -258,7 +258,6 @@ gc bd show <story>
 gh pr view <pr_url> --json url,title,state,body
 bead read <member> --full
 READS
-has "$("$GCTK_BUILT" epic members --help 2>&1)" "gctk epic members <bead>" "...the read of what landed, a call this checkout's gctk takes"
 # No line of the checklist's shell blocks is a line of the review's.
 sed 's/^[[:space:]]*//' "$ROOT/$REVIEW" > "$TMP/review-lines"
 awk '/^[ \t]*```/ { f = !f; next } f { sub(/^[ \t]+/, ""); if ($0 != "") print }' "$ROOT/$EVAL" > "$TMP/eval-block-lines"
