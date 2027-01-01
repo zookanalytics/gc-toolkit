@@ -1941,11 +1941,11 @@ operator's *own* unsent words.
   views of the rig's work. Needs you is one entry per need, such as a
   question, a pull request waiting on the operator's review or a ruling, with
   the beads the need holds beneath it. It leads with how many needs count, and
-  how many of each kind, and folds apart the needs about parked work or work
-  held for the Product Owner. The Work queue is the work in the order it is
-  expected to land. The Epics tab shows both for each epic and each
-  Delivery, and the Needs you and Work queue tabs show them across the rig,
-  each object drawn and ordered one way wherever it appears.
+  how many of each kind, and folds apart the needs that do not count. The Work
+  queue is the work in the order it is expected to land. The Epics tab shows
+  both for each epic and each Delivery, and the Needs you and Work queue tabs
+  show them across the rig, each object drawn and ordered one way wherever it
+  appears.
   `helm-svc board --json` prints each rig's document for agents, from the
   reader behind the page's answer. `gc-helm.sh` keeps the write verbs (`open`,
   `engage`, `dismiss`) that have no Go equivalent, gctk holds the steering

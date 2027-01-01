@@ -184,7 +184,9 @@ keys = ["anchor_bead", "task_kind"]
 #   cleared. A bead id.
 # task_kind — the bead's role, the one field a reader decides a kind from (I12);
 #   every writer of a kind also sets the matching label. Its vocabulary across
-#   the pack: `rework` (work on a PR's branch for its anchor), and
+#   the pack: `rework` (work on a PR's branch for its anchor),
+#   `epic-evaluation` (a task that evaluates the epic it tracks, by the
+#   checklist in skills/epic-evaluation), and
 #   `observation`/`feedback-pattern`/`prompt-update` (the learning loop). Set
 #   once at creation; not cleared.
 [metadata.self_review]

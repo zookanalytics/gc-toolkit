@@ -49,7 +49,7 @@ no group.
 ## The asks
 
 A bead that waits on you is often itself what you owe: an ask. It reads under
-Waiting on you, and the board's Needs you view counts it by its kind.
+Waiting on you, and the board's Needs you view lists it by its kind.
 
 | The board shows | `gctk bead stands` prints | What it means | What you can do |
 |---|---|---|---|
@@ -58,7 +58,7 @@ Waiting on you, and the board's Needs you view counts it by its kind.
 | Pull request, with its status | `pull-request` | The bead's pull request reads `needs-review` or `needs-attention` ([pull-request-states.md](pull-request-states.md#the-labels-on-a-pull-request)). One that needs your attention only for a question, a conversation or another ask that holds it is not an ask of its own, and neither is one that another open pull request holds, [below](#where-a-beads-words-meet-its-pull-requests). | Review it, or clear what stops it, as [pull-request-states.md](pull-request-states.md#the-labels-on-a-pull-request) says. |
 | Human-needed | `human-needed` | Any other bead that carries bd's `human` label, which marks a bead that needs a person, whatever it is routed, armed or assigned to. `bd human list` lists it too. | Act on it, or open a conversation about it with Discuss, in the row's Details. |
 | Assigned to you | `assigned-to-you` | Any other bead only you can clear, such as a task in your queue, one assigned to `human`. | Act on it, or open a conversation about it with Discuss, in the row's Details. |
-| Needs a ruling, or landed — waits for its Epic Checkpoint | `ruling` | An epic whose members have all closed, or a Delivery whose Stories have all closed. Each waits for your review of the epic. | Call the epic's review ([epics.md](epics.md#reviewing-an-epic)) by starting the conversation from its row. |
+| Needs a ruling, or landed — waits for its Epic Checkpoint | `ruling` | An epic whose members have all closed, or a Delivery whose Stories have all closed. Each waits for your review of the epic, and once an evaluation of the epic proposes a ruling, the row shows the proposal. While a review of the epic is open, the row reads that conversation's words, and while the city runs the evaluation, "Evaluation running". | Call the epic's review ([epics.md](epics.md#reviewing-an-epic)) by starting the conversation from its row. |
 
 Work held for the Product Owner, which carries `hold:mayor`, asks nothing of
 you, whatever it would ask, such as a review of its pull request. It waits for

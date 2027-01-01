@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/epic"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/handback"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/listing"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
@@ -78,19 +79,21 @@ func graph() *testRead {
 // gives as that bead's blockers. noFacts holds each bead whose pull request a
 // reader could not answer for, and answers the evaluator's answer for each pull
 // request on the pending record. prs, when a test gives one, is a prstatus
-// store over the same beads, which answers prstatus's reads instead, and runs
-// are the live runs.
+// store over the same beads, which answers prstatus's reads instead, runs are
+// the live runs, and evaluations is where each ruling row's epic stands with
+// its evaluation (epic.Over), by the row.
 type testRead struct {
-	rig        string
-	open       []bead
-	closed     []bead
-	holds      map[string]waits.Holds
-	holding    map[string]prstatus.Holds
-	noFacts    map[string]bool
-	answers    map[string]pr.Answer
-	prs        prstatus.Store
-	runs       []waits.Run
-	handedBack []bead
+	rig         string
+	open        []bead
+	closed      []bead
+	holds       map[string]waits.Holds
+	holding     map[string]prstatus.Holds
+	noFacts     map[string]bool
+	answers     map[string]pr.Answer
+	prs         prstatus.Store
+	runs        []waits.Run
+	handedBack  []bead
+	evaluations map[string]epic.Reading
 }
 
 // storeOf is standing's read of a test's beads, as the listing gives it from
@@ -238,7 +241,7 @@ func parentsOf(b bead) []string { return parents(b) }
 // it.
 func boardOf(t *testing.T, r *testRead) Document {
 	t.Helper()
-	g := &gathered{rig: r.rig, open: r.open, closed: r.closed, handedBack: r.handedBack}
+	g := &gathered{rig: r.rig, open: r.open, closed: r.closed, handedBack: r.handedBack, evaluations: r.evaluations}
 	reading, err := standing.Read(rowIDs(g), storeOf{r})
 	if err != nil {
 		t.Fatal(err)
@@ -1731,6 +1734,140 @@ func TestAPullRequestAnotherHoldsReadsWaitingOnIt(t *testing.T) {
 			}
 		})
 	}
+}
+
+// rulingRig is a rig whose epic tk-e waits on its landed Delivery tk-e.1 for
+// a ruling: the Delivery's one story has closed, and the epic's own story tk-e.2
+// is open. ev is where the epic stands with its evaluation, as the sweep reads
+// it (epic.Over), and none when it is zero. extra is what else the rig holds.
+func rulingRig(ev epic.Reading, extra ...bead) *testRead {
+	parent := func(p string) []listing.Edge { return []listing.Edge{{ID: p, Type: "parent-child"}} }
+	r := &testRead{rig: "gc-toolkit", holds: map[string]waits.Holds{}, holding: map[string]prstatus.Holds{}, noFacts: map[string]bool{},
+		evaluations: map[string]epic.Reading{},
+		closed: []bead{{ID: "tk-e.1.1", Title: "landed story", Status: "closed", Priority: 2, IssueType: "task",
+			Edges: parent("tk-e.1"), CreatedAt: "2026-01-03", WorkOutcome: "shipped"}}}
+	for _, b := range append([]bead{
+		{ID: "tk-e", Title: "Epic", Status: "open", Priority: 1, IssueType: "epic", Epic: listing.Epic{Hypothesis: "it works"}, CreatedAt: "2026-01-01"},
+		{ID: "tk-e.1", Title: "Delivery: one", Status: "open", Priority: 1, IssueType: "epic", Description: "Aim: land one\nDone when: it lands",
+			Edges: parent("tk-e"), CreatedAt: "2026-01-02"},
+		{ID: "tk-e.2", Title: "open story", Status: "open", Priority: 2, IssueType: "task", Edges: parent("tk-e"), CreatedAt: "2026-01-04"},
+	}, extra...) {
+		r.open = append(r.open, b)
+		r.holds[b.ID] = waits.Holds{ID: b.ID, Status: waits.Clear}
+	}
+	if ev.State != "" {
+		ev.Epic, ev.Rows = "tk-e", []string{"tk-e.1"}
+		r.evaluations["tk-e.1"] = ev
+	}
+	return r
+}
+
+// review is an open conversation on subject, as the helm files one on a bead:
+// a task assigned to human, or to the sitting that holds it, with its tracks
+// edge onto the bead.
+func review(assignee, subject string) bead {
+	return bead{ID: "tk-c", Title: "review the epic", Status: "open", Priority: 2, IssueType: "task", Assignee: assignee,
+		CreatedAt: "2026-01-05", Edges: []listing.Edge{{ID: subject, Type: "tracks"}}}
+}
+
+// TestARulingByItsEvaluation holds a ruling row to where its epic stands with
+// its evaluation and to the reviews open on it. The row shows the proposed
+// ruling once an evaluation since the epic's last close records one. While the
+// city runs the evaluation, the ruling is the city's move and leaves the
+// count, and an evaluation that stalled, or none, leaves it to count as
+// before. While a review of the epic is open, on the epic or on one of its
+// Deliveries, the ruling counts on the review's row, once, and a conversation
+// on other work under the epic carries nothing.
+func TestARulingByItsEvaluation(t *testing.T) {
+	const proposal = "proposed ruling close, since the hypothesis held on every landed story"
+	evaluation := bead{ID: "tk-ev", Title: "Evaluate epic tk-e: Epic", Status: "open", Priority: 2, IssueType: "task",
+		RoutedTo: "gc-toolkit/gc-toolkit.polecat", CreatedAt: "2026-01-05", Edges: []listing.Edge{{ID: "tk-e", Type: "tracks"}}}
+	on := func(ns []Need, id string) bool {
+		return slices.ContainsFunc(ns, func(n Need) bool { return n.ID == id })
+	}
+	// check holds the ruling row to its words and note, and Needs you to the
+	// needs it counts, the ruling's epic counting each once.
+	check := func(t *testing.T, doc Document, signal, note string, counted ...string) {
+		t.Helper()
+		r := doc.Rows["tk-e.1"]
+		if r.Ask != AskRuling || r.Group != GroupWaitingOnYou || r.Signal != signal || r.Note != note {
+			t.Errorf("tk-e.1 asks %q in %q and reads %q, %q; want a ruling waiting on you that reads %q, %q",
+				r.Ask, r.Group, r.Signal, r.Note, signal, note)
+		}
+		n := doc.NeedsYou
+		var got []string
+		for _, x := range n.Counted {
+			got = append(got, x.ID)
+		}
+		slices.Sort(got)
+		if n.Count != len(counted) || !slices.Equal(got, counted) {
+			t.Errorf("Needs you counts %d: %v; want %v", n.Count, got, counted)
+		}
+		if ruling := slices.Contains(counted, "tk-e.1"); on(n.NotCounted, "tk-e.1") == ruling {
+			t.Errorf("Needs you lists tk-e.1 uncounted: %v; want %v", on(n.NotCounted, "tk-e.1"), !ruling)
+		}
+		if c := doc.Rows["tk-e"].Counts; c == nil || c.Needs != len(counted) {
+			t.Errorf("tk-e counts %+v; want its %d needs, each once", c, len(counted))
+		}
+	}
+
+	t.Run("its proposal is its second line once an evaluation since its last close records one", func(t *testing.T) {
+		aim := boardOf(t, rulingRig(epic.Reading{})).Rows["tk-e.1"].Line2
+		doc := boardOf(t, rulingRig(epic.Reading{State: epic.StateEvaluated, Evaluation: "tk-ev0", Proposal: proposal}))
+		if got := doc.Rows["tk-e.1"].Line2; got != proposal || aim == proposal || aim == "" {
+			t.Errorf("tk-e.1's line 2 reads %q, and %q with no evaluation; want the proposal, and the Delivery's aim", got, aim)
+		}
+		check(t, doc, signalLandedDelivery, "", "tk-e.1")
+	})
+
+	t.Run("while the city runs its evaluation it is the city's move", func(t *testing.T) {
+		doc := boardOf(t, rulingRig(epic.Reading{State: epic.StateRunning, Evaluation: "tk-ev"}, evaluation))
+		check(t, doc, signalEvaluationRunning, "tk-ev")
+	})
+
+	for _, state := range []epic.State{"", epic.StateDue, epic.StateUnsent, epic.StateStalled, epic.StateUnread} {
+		t.Run("one whose epic reads "+cmp.Or(string(state), "nothing")+" counts as with no evaluation", func(t *testing.T) {
+			ev := epic.Reading{State: state}
+			if state == epic.StateUnsent || state == epic.StateStalled {
+				ev.Evaluation = "tk-ev"
+			}
+			doc := boardOf(t, rulingRig(ev, evaluation))
+			check(t, doc, signalLandedDelivery, "", "tk-e.1")
+		})
+	}
+
+	for _, c := range []struct{ name, assignee, subject, signal string }{
+		{"a review waiting for you on the Delivery", "human", "tk-e.1", string(NeedKindWaitsForYou)},
+		{"a review a sitting holds on the Delivery", "gc-toolkit/gc-toolkit.tk-c", "tk-e.1", string(NeedKindInConversation)},
+		{"a review on the epic", "human", "tk-e", string(NeedKindWaitsForYou)},
+	} {
+		t.Run(c.name+" counts the ruling once, on its own row", func(t *testing.T) {
+			doc := boardOf(t, rulingRig(epic.Reading{State: epic.StateConversation}, review(c.assignee, c.subject)))
+			check(t, doc, c.signal, "tk-c", "tk-c")
+		})
+	}
+
+	t.Run("a review carries the ruling while its evaluation runs too", func(t *testing.T) {
+		doc := boardOf(t, rulingRig(epic.Reading{State: epic.StateRunning, Evaluation: "tk-ev"}, evaluation, review("human", "tk-e.1")))
+		check(t, doc, string(NeedKindWaitsForYou), "tk-c", "tk-c")
+	})
+
+	t.Run("a conversation on other work under the epic carries nothing", func(t *testing.T) {
+		doc := boardOf(t, rulingRig(epic.Reading{State: epic.StateConversation}, review("human", "tk-e.2")))
+		check(t, doc, signalLandedDelivery, "", "tk-c", "tk-e.1")
+	})
+
+	t.Run("a park on the epic takes its review out of the count with its ruling", func(t *testing.T) {
+		park := bead{ID: "tk-park", Title: "parked", Status: "open", Priority: 2, IssueType: "gate", CreatedAt: "2026-01-02"}
+		r := rulingRig(epic.Reading{State: epic.StateParked}, park, review("human", "tk-e.1"))
+		r.holds["tk-e"] = waits.Holds{ID: "tk-e", Status: waits.Blocked,
+			Waits: []waits.Wait{{ID: "tk-park", Type: "blocks", Title: "parked", Status: "open", IssueType: "gate"}}}
+		r.holding["tk-e"] = prstatus.Holds{}
+		doc := boardOf(t, r)
+		if n := doc.NeedsYou; n.Count != 0 || !on(n.NotCounted, "tk-e.1") || !on(n.NotCounted, "tk-c") {
+			t.Errorf("Needs you counts %d, %+v, and leaves out %+v; want tk-e.1 and tk-c both left out", n.Count, n.Counted, n.NotCounted)
+		}
+	})
 }
 
 // A bead that waits on a bead in another rig's store by bd's cross-repository

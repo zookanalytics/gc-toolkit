@@ -231,7 +231,12 @@ a review at its [portfolio sync](../skills/portfolio-sync/SKILL.md) for each
 epic due one, such as one whose Delivery has landed, one with no open work or
 one that has stalled, and the operator calls it. Work that does not depend on
 the ruling goes on meanwhile. No status marks an epic as reviewed, so every
-review judges the contract as it reads then. The
+review judges the contract as it reads then. A review starts from an evaluation
+of the epic recorded since the last of its work closed, by an agent that built
+none of it, and puts each of the evaluation's proposals to the operator as the
+evaluator's. With none, the sitting gathers the evidence itself, by the
+checklist an evaluation answers, which the
+[`epic-evaluation`](../skills/epic-evaluation/SKILL.md) skill holds. The
 [`converse-epic-review`](../skills/converse-epic-review/SKILL.md) skill is the
 procedure.
 
@@ -247,8 +252,8 @@ Delivery's landing: the landed Delivery's row on the helm board asks for it,
 among the rows the operator owes, and the operator calls the sitting from
 there. The pack checks that an epic closes only on the close ruling with its
 outcome or on a disposition ([epic-stewardship.md](epic-stewardship.md)). The
-machinery a checkpoint may grow is
-[direction](epic-stewardship.md#direction-the-checkpoints-machinery).
+flow that brings an epic to its review already evaluated is
+[direction](epic-stewardship.md#direction-an-epic-evaluated-before-its-review).
 
 **Epic, Delivery, Story.** A Delivery is a bounded step toward an epic's
 hypothesis: a group of Stories, worked in parallel where they can be, whose
@@ -316,7 +321,9 @@ every epic and Delivery ([steering.md](steering.md#pr-finishing-work)).
 closed. It closes at the Epic Checkpoint that follows its landing, as one of the
 ruling's writes, never on its own when its last Story closes. Between its landing
 and its checkpoint it stays open, and its row on the board reads
-`landed — waits for its Epic Checkpoint`, among the rows the operator owes.
+`landed — waits for its Epic Checkpoint`, among the rows the operator owes,
+except where [bead-standing.md](bead-standing.md#the-asks) gives a ruling row
+other words.
 
 Until its checkpoint it takes only work its aim covers, such as a follow-up that
 finishes one of its Stories, and a follow-up still open at the checkpoint is
