@@ -81,6 +81,21 @@ func (c *Call) fail(status int, msg string) error {
 	return exit(status)
 }
 
+// unsupported refuses a call the fake does not answer, at exit 2 with msg on
+// stderr. When RUN_TESTS_UNSUPPORTED names a file, it first adds the call there
+// as "gc <args>", one line each, because a script that discards the call's
+// status and stderr leaves no other trace that the fake answered nothing. A
+// line it cannot add is reported on stderr, and the call is refused all the
+// same.
+func (c *Call) unsupported(msg string) error {
+	if path := c.getenv("RUN_TESTS_UNSUPPORTED"); path != "" {
+		if err := appendFile(path, "gc "+strings.Join(c.Args, " ")+"\n"); err != nil {
+			fmt.Fprintln(c.Stderr, err.Error())
+		}
+	}
+	return c.fail(2, msg)
+}
+
 func (c *Call) out(s string) { _, _ = io.WriteString(c.Stdout, s) }
 
 // required is a setting the harness always exports, read the way the stub's
@@ -190,12 +205,25 @@ func run(c *Call) error {
 		return c.sling(st.beads, args)
 	case "bd":
 		return c.bd(s, d, args)
+	case "service":
+		if first(args) == "list" {
+			return c.serviceList(args[1:])
+		}
 	}
 	if sub == "gc-toolkit" && first(args) == "scripts-dir" && c.getenv("STUB_PACK") != "" {
 		c.out(c.getenv("STUB_PACK") + "/assets/scripts\n")
 		return nil
 	}
-	return c.fail(2, "gc stub: unsupported '"+sub+"'")
+	return c.unsupported("gc stub: unsupported '" + sub + "'")
+}
+
+// serviceList answers `gc service list` as gc answers it where it finds no
+// city, so a script that reads the city from the listing finds none.
+func (c *Call) serviceList(args []string) error {
+	if contains(args, "--json") {
+		c.out(commandFailed + "\n")
+	}
+	return c.fail(1, "gc service list: not in a city directory (no city.toml or .gc/ found)")
 }
 
 // hook runs the program STUB_HOOK names before the fake answers a call whose
@@ -225,6 +253,10 @@ func (c *Call) hook() error {
 
 // noConfig is `gc config show --json` for a city whose config names no agent.
 const noConfig = `{"ok":true,"config":{"Agents":[]}}`
+
+// commandFailed is the object gc prints under --json for a command that
+// failed, beside its words on stderr.
+const commandFailed = `{"schema_version":"1","ok":false,"error":{"code":"command_failed","message":"command failed; see stderr for diagnostics","exit_code":1}}`
 
 // afterWrite runs the program STUB_AFTER_WRITE names once a bd call that writes
 // the store has landed, so a test can run another process, such as the
@@ -423,7 +455,7 @@ func (c *Call) workflow(s string, args []string) error {
 		}
 		return nil
 	}
-	return c.fail(2, "gc stub: unsupported 'workflow "+verb+"'")
+	return c.unsupported("gc stub: unsupported 'workflow " + verb + "'")
 }
 
 func contains(list []string, s string) bool {
