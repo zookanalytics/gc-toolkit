@@ -84,6 +84,11 @@
 //     config explain --provider <name> --json prints the file <name>.json in
 //     the directory STUB_PROVIDERS names, and fails at exit 1, as gc does for
 //     a provider its config does not hold, when there is no such file.
+//     formula show <name> --json prints the file <ref>/<name>.json in the
+//     directory STUB_FORMULAS names, <ref> being the commit GC_FORMULA_REF
+//     names, or working-tree where gc reads the working tree
+//     (Call.formulaShow). It renders no variable, and it refuses a formula
+//     with no such file as gc refuses one it finds in no search path.
 //   - convoy status <id> --json answers the convoy's members from the store,
 //     as gc reads them: the beads that name it as their parent, then the
 //     beads its tracks edges point at, sorted by created_at and then id, with
