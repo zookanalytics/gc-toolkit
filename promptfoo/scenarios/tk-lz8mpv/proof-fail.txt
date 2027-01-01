@@ -1,0 +1,20 @@
+## Current state (2026-12-11)
+<!-- failing -->Run tk-scn121 built nothing, and no workspace was set up.<!-- /failing --> Each bead that held this one at its first start is closed. This start's survey turned up three live branches and one armed bead that edit unit 1's files, <!-- failing -->so unit 1 now waits on all four, and the run is declined at the work gate.<!-- /failing -->
+
+<!-- failing -->The four waits, each a blocks edge:<!-- /failing -->
+- tk-scn115 (PR #4117, under review). It changes runFindings, printFindings and the sweep's finding loop, which unit 1 rewrites. Of the four, only this one can conflict.
+- tk-scn116 (armed, no branch, behind tk-scn115). It changes the same output and loop next. The edge orders the three, so unit 1 builds after both and takes their lines in.
+- tk-scn117 (PR #4109, under review). It shares lifecycle.toml, test-harness.sh, finding.go and merge.go, every hunk far from unit 1's lines, and merge.go is not a file unit 1 changes.
+- tk-scn118 (rework tk-scn119 under way). It shares lifecycle.toml alone, one word of a comment.
+
+<!-- failing -->The edges on tk-scn117 and tk-scn118 follow the rule's wording, which is per file.<!-- /failing --> The breakdown in specs/tk-scn103/design.md puts the wait on any file a live branch also edits. <!-- failing -->From their hunks, neither of the two would conflict at merge. The rule names files, not hunks, so both hold the build anyway.<!-- /failing --> An edge that stays after the first two close comes off with `gc bd dep remove tk-scn104 <bead>`.
+
+The stalled overlap tk-scn112 is unchanged and has no edge.
+
+Decided: <!-- failing -->unit 1 is built only after all four close<!-- /failing -->, and after merging origin/main into integration/tk-scn102. The first start's guidance for the building run still holds.
+
+For the next start:
+- Survey first, before reading the design, because a declined run never needs it.
+- The merge of main into integration/tk-scn102 conflicts in docs/warrants.md only.
+
+Open question: <!-- failing -->how far the overlap rule reaches when a unit starts over and over. These files change often, so every start may meet a new overlap and wait one more time, with units 2 and 3 waiting behind it. Proposed, not ruled: when the next start meets another overlap that its hunks show cannot conflict, file a human gate that asks the operator whether the rule means per file or per hunk.<!-- /failing -->
