@@ -11,10 +11,10 @@ literally, from the entry's output, at the top of every call below.
 The sign-off answers the gates the ruling settles and closes the conversation,
 so take it only when nothing important is pending. When the operator still has
 something to read or answer, such as a live decision or a routing answer, post
-the hand-back, keep the conversation open, and go on (`converse-continue`).
+the hand-back, keep the conversation open, and go on (`gc-toolkit.converse-continue`).
 That skill answers at once a gate the operator has ruled on. A settled sitting
 signs off here rather than waiting for a dismiss. A sitting that stays runs
-everything below up to the sign-off, then signs off through `converse-stay` in
+everything below up to the sign-off, then signs off through `gc-toolkit.converse-stay` in
 place of the close.
 
 Whether a sitting that sends work ends here or stays is the operator's choice.
@@ -22,7 +22,7 @@ Put it to them with your recommendation, and say when a stay would come back,
 in their terms (the prompt's End or stay). A stay comes back for one piece of
 work, to discuss the result with the operator whatever it finds. The city has
 finished with a PR when only the operator's part is left on it, as
-`converse-stay`'s When a stay comes back defines.
+`gc-toolkit.converse-stay`'s When a stay comes back defines.
 
 | The stay is for | It comes back |
 |---|---|
@@ -183,7 +183,7 @@ Record any other act on the subject's universe the same way once the act
 lands, in one plain sentence that names no other rig or its beads.
 
 When the sitting stays for work it sends itself, promise that work right after
-its send, before the sign-off (`converse-stay`, Stay). The stay comes back for
+its send, before the sign-off (`gc-toolkit.converse-stay`, Stay). The stay comes back for
 that one piece. Before it stays, tell the operator that each other piece of
 work the ruling sends brings no return of its own.
 
@@ -222,7 +222,7 @@ the rework needs more than their decision, write the order in the notes of the
 PR's anchor, the bead the rework is for: the subject, or the bead
 `--pr-anchor` names when the ruling reaches more than one PR (below). A
 scaffold is such an order already, because the operator ruled each of its lines
-(`converse-iterate-document`):
+(`gc-toolkit.converse-iterate-document`):
 
 ```bash
 # >>> gctk-bin
@@ -239,7 +239,7 @@ BLOCK
 ```
 
 No closing line means the store refused the brief: send no rework. Otherwise
-the ruling line names the brief, as `converse-iterate-document`'s line names
+the ruling line names the brief, as `gc-toolkit.converse-iterate-document`'s line names
 its scaffold:
 `--ruling "Rework PR #<number> to the brief in the notes of <anchor>, the block headed ## Rework brief (<the time the write printed>)"`.
 
@@ -327,7 +327,7 @@ Take the case that fits the ruling:
   A subject held for placement is refused, with the placement that carries the
   ruling out. Never send a formula the subject recommends this way: the next
   case takes it. A sitting that stays for the subject sends it first, then
-  promises it, then makes this sign-off its stay (`converse-stay`).
+  promises it, then makes this sign-off its stay (`gc-toolkit.converse-stay`).
 - **The subject takes its recommendation.** Reply to the recommendation's
   question, the human gate the subject's recommendation names, under whatever
   key its asker filed it, and sign off with `--ruled yes --accept`.
@@ -350,7 +350,7 @@ Take the case that fits the ruling:
   they Start the conversation on it and rule there. A recommendation an epic's
   member records is the member's, which this case does not take. A sitting that
   stays makes this sign-off its stay, which promises the subject once Accept has
-  started its work (`converse-stay`).
+  started its work (`gc-toolkit.converse-stay`).
 - **The work will not go on, and a human gate holds the subject.** Stand the
   subject down first, with the gate's `await_id` as the key:
   `"$CONV/stand-down.sh" "$SUBJECT" --key <situation-key> --ruling "<the ruling, one line>" --successor "$CONVERSATION"`.
@@ -363,7 +363,7 @@ Take the case that fits the ruling:
 - **New work carries the ruling.** Send the work with the subject's wait on it
   (Send the work, above), then sign off with `--ruled yes`. A sitting that
   stays promises the work after its send, then makes this sign-off its stay
-  (`converse-stay`).
+  (`gc-toolkit.converse-stay`).
 - **New work decomposes an epic subject.** Send each member without the
   block's wait, and park the epic on each dependency the sitting also sent
   (Send the work, above). Then sign off with `--ruled yes`. A sitting that
@@ -407,7 +407,7 @@ Pass one of these:
   hold nothing. A re-run that names a wait the ruling's ask was filed without
   stops and names that ask, since a run may already have taken it;
 - `--no-rework` when the PR stands as it is, as it does once you have pushed
-  the change the ruling asked for onto its branch yourself (`converse-edit`);
+  the change the ruling asked for onto its branch yourself (`gc-toolkit.converse-edit`);
 - `--retire <kind>` when the PR will not land: `not-needed`, with this
   conversation as the evidence, or `duplicate`, `folded`, `re-homed` or
   `fixed-upstream`, with `--successor <bead>`. Under those four kinds the
@@ -506,4 +506,4 @@ the one ending that drains with the conversation open. Never end a sitting the
 operator has not ruled on to unblock something else. A full context ends no
 sitting either: the provider compacts it, and the sitting runs its entry again
 and goes on (the prompt's "How a sitting ends"). During a return,
-`converse-stay` says how the comparison carries on through a compaction.
+`gc-toolkit.converse-stay` says how the comparison carries on through a compaction.

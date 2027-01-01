@@ -46,8 +46,8 @@ structural change, don't read it, and having read it, don't report it.
 ## Dispatch
 
 
-**Every act of asking for work is an option in a skill:** `work`, `waits`,
-`records` or `prs`. The skill says what the act means, who acts on it and the
+**Every act of asking for work is an option in a skill:** `gc-toolkit.work`, `gc-toolkit.waits`,
+`gc-toolkit.records` or `gc-toolkit.prs`. The skill says what the act means, who acts on it and the
 one writer that sends it. An act this prompt names comes with its exact
 command or its skill.
 

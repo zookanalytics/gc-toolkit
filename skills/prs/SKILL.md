@@ -54,10 +54,10 @@ in a thread the city resolved is still feedback.
 The message is that the branch must change before it lands. An open PR has one
 worker on its branch, its review run, and a sitting whose conversation holds the
 PR can edit the branch beside it with the operator, pushing under the lease
-(`converse-edit`). A send-back that the sitting does not make itself is an ask
+(`gc-toolkit.converse-edit`). A send-back that the sitting does not make itself is an ask
 the run takes. A sitting files it through its sign-off, by adding `--rework` to
-the `--ruled yes` call (the converse-settle step), or to the `--answer` call of
-a turn that does not sign off (the converse-continue step), with
+the `--ruled yes` call (the gc-toolkit.converse-settle step), or to the `--answer` call of
+a turn that does not sign off (the gc-toolkit.converse-continue step), with
 `--check <check>` once for each check the ruling sends back, and
 `--rework-waiting-on <bead>` once for each bead the send-back waits for, such
 as the anchor of a PR that must land first, which the ask carries from the
@@ -115,13 +115,13 @@ sitting, so two conversations on one PR each hold its merge, and each one's
 close, by whatever route, frees what it held. A sitting that is helping the PR
 land, or whose conversation has nothing to do with whether it lands, lifts its
 hold with `gc bd dep remove <anchor> <conversation>` and records why on the
-conversation (the converse-hold step). A hold that must outlast the
+conversation (the gc-toolkit.converse-hold step). A hold that must outlast the
 conversation is a gate of its own on the anchor, under a key that names what
 it waits for. The gate is cleared with
 `gc bd gate resolve <gate> --reason "ruled: <the answer>"`, and the same call
 with `--retract` withdraws your own gate once the question has gone. A sitting
 clears a gate the operator ruled on only through its sign-off writer (the
-converse-settle and converse-continue steps), which first carries out what the
+gc-toolkit.converse-settle and gc-toolkit.converse-continue steps), which first carries out what the
 ruling does to the PR, its rework or its retirement, so the merge never lands
 in between.
 
@@ -172,8 +172,8 @@ them has closed.
 
 In a sitting, retire a PR only on the operator's ruling, and only through the
 sign-off writer: `--retire <kind>` on its `--ruled yes` call (the
-converse-settle step), or on its `--answer` call when the ruling comes on a
-turn that does not sign off (the converse-continue step). The writer runs
+gc-toolkit.converse-settle step), or on its `--answer` call when the ruling comes on a
+turn that does not sign off (the gc-toolkit.converse-continue step). The writer runs
 `pr-dispose.sh` before it answers any gate, so a gate that holds the merge
 keeps holding it until the PR is closed. Answered first, that gate would let
 an approved PR merge before its retirement. Under `not-needed` the successor

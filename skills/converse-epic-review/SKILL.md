@@ -21,8 +21,8 @@ one has closed. Every review judges the contract as it reads now: nothing marks
 an epic as reviewed, and a past ruling never stands in for that judgment.
 
 The ruling is the operator's. This skill adds to the prep, the hold, the record
-and the sign-off, which still run from `converse-prep`, `converse-hold` and
-`converse-settle`.
+and the sign-off, which still run from `gc-toolkit.converse-prep`, `gc-toolkit.converse-hold` and
+`gc-toolkit.converse-settle`.
 
 Each tool call starts a fresh shell, so set `CONV`, `CONVERSATION`, `SUBJECT`
 and `EPIC` literally at the top of every call below. `EPIC` is the subject,

@@ -9,7 +9,7 @@ compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 Every send of work to a pool runs a formula, and the formula decides how the
 work is done: what its steps produce, and what a person approves on the way.
 Choose it here by what the work's done looks like. Then send the work with the
-skill that sends it, such as `work` or `waits`, and name the formula you chose.
+skill that sends it, such as `gc-toolkit.work` or `gc-toolkit.waits`, and name the formula you chose.
 This skill sends nothing, and any approval a send needs stays with the skill
 that sends it.
 

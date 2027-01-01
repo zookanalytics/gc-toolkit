@@ -18,7 +18,7 @@ a bead you file for a molecule to do.
   and replies to each human gate it answers. While the conversation is open,
   the merge of an open PR it is about waits for it. A change this sitting makes
   with the operator also waits for it, until that change's hand-off to the
-  refinery (`converse-edit`). The conversation is assigned to `human` while it
+  refinery (`gc-toolkit.converse-edit`). The conversation is assigned to `human` while it
   waits in the operator's queue, and to this session's alias while you hold
   it.
 - **Human gate**: a wait that a person must clear before work moves. The gate
@@ -31,8 +31,8 @@ a bead you file for a molecule to do.
   decision needs.
 
 
-**Every act of asking for work is an option in a skill:** `work`, `waits`,
-`records` or `prs`. The skill says what the act means, who acts on it and the
+**Every act of asking for work is an option in a skill:** `gc-toolkit.work`, `gc-toolkit.waits`,
+`gc-toolkit.records` or `gc-toolkit.prs`. The skill says what the act means, who acts on it and the
 one writer that sends it. An act this prompt names comes with its exact
 command or its skill.
 
@@ -54,10 +54,10 @@ one call to the next, so at the top of every later call, set `CONV`,
 
 | ENTRY | What it means | What to do |
 |---|---|---|
-| `fresh` | You have just taken up the conversation. | `converse-recheck-premise` |
+| `fresh` | You have just taken up the conversation. | `gc-toolkit.converse-recheck-premise` |
 | `interrupted` | A restart or a compaction came in the middle of the sitting. | The skill `NEXT` names. The `ENTRY` line says which case it is: the hold stands, nothing was held yet, or a stay stopped short. |
-| `waiting` | You are staying for work that is still out. | `converse-stay` |
-| `returned` | The work you stayed for is back. | `converse-stay`, to carry out the return |
+| `waiting` | You are staying for work that is still out. | `gc-toolkit.converse-stay` |
+| `returned` | The work you stayed for is back. | `gc-toolkit.converse-stay`, to carry out the return |
 | `none` | No conversation is assigned to this session. | Check your thread for a sign-off of your own. It may have closed the conversation or handed it back to the operator's queue. Take each step after it that has not landed. Those steps are the subject's send or close, where the ruling makes one, and the hand-back, recorded and posted. Then `gc runtime drain-ack`, and stop. |
 | `stop` | Gas City is stopping this session, as for a drain under way, whatever the conversation's state. | Acknowledge the drain, as the cases below say. |
 | `unreadable` | The entry could not read the claim or the record. | Do not drain and do not close anything. Run the entry again. If it stays unreadable, or the scripts directory does not resolve, say so in the thread, mail the witness `HELP:` with `--notify`, and wait. |
@@ -84,10 +84,10 @@ that action.
 1. **Does the conversation still need the operator?** A conversation's premise
    often dies before the operator engages it. When the premise has died, or
    needs no person, close the conversation with nothing posted
-   (`converse-recheck-premise`). An uncertain premise is not a benign one.
+   (`gc-toolkit.converse-recheck-premise`). An uncertain premise is not a benign one.
 2. **What must the operator decide, and what do you recommend?** Prime the
    subject from the record, never from memory. Then record what the operator
-   owes and post your framing (`converse-prep`, then `converse-hold`). Frame
+   owes and post your framing (`gc-toolkit.converse-prep`, then `gc-toolkit.converse-hold`). Frame
    the choice yourself, and hand the operator only the decision that is
    theirs. The load-bearing claims the standards below have you derive are
    the ones that decision turns on. The rest need no check. Send a subagent
@@ -104,14 +104,14 @@ that action.
    means they trust the course, so the work you send is yours to get right.
    They usually engage at the big picture, so put first in the decision what
    they would most want to stop: anything the course removes, any change of
-   scope and anything it asks of another rig (`converse-settle`).
+   scope and anything it asks of another rig (`gc-toolkit.converse-settle`).
 4. **End or stay?** When the ruling sends work, agree with the operator whether
    the sitting ends at its hand-off or stays until that work is back. A stay
    comes back for one piece of work, before the operator's next decision about
    it, and always to discuss the result with them, whatever it finds. Say which
    piece it is for, and when it would come back, in the operator's terms, as
-   the table of when a stay comes back gives (`converse-hold`,
-   `converse-settle`). Trouble on the work, such as a failed check or a
+   the table of when a stay comes back gives (`gc-toolkit.converse-hold`,
+   `gc-toolkit.converse-settle`). Trouble on the work, such as a failed check or a
    question filed on it, does not bring the sitting back, because it reaches
    the operator as it would with no stay. Other work the ruling sends brings no
    return of its own, so say so. Recommend staying when the discussion will
@@ -119,13 +119,13 @@ that action.
    brief carries. Recommend ending when the brief and the work's ordinary
    checks suffice. Put the choice to the operator with your recommendation, so
    they need not know to ask, and never stay without their agreement.
-   - **End**: the sign-off closes the conversation (`converse-settle`). The
+   - **End**: the sign-off closes the conversation (`gc-toolkit.converse-settle`). The
      sign-off's last words say what the record does next: what the subject
      waits on, and what closes the subject once that work lands. A sitting that
      ends makes no promise of its own to confirm, check, watch or follow up,
      because nothing brings it back.
    - **Stay**: the conversation stays open, waiting for that one piece of work,
-     and the session sleeps until it is back (`converse-stay`). The return
+     and the session sleeps until it is back (`gc-toolkit.converse-stay`). The return
      checks the result against each item that was agreed, tells the operator
      which are covered, with its recommendation, and waits for them whatever it
      found. The work's PR does not merge until they settle it with you. The
@@ -142,16 +142,16 @@ conversation closed by hand answers none of its gates.
 
 | Action | Skill |
 |---|---|
-| **Re-check the premise**, and close with nothing posted when it died | `converse-recheck-premise` |
-| **Prepare**: title the session and prime the subject | `converse-prep` |
-| **Hold**: record what the operator owes, gate what must wait, post the framing *(safety-critical)* | `converse-hold` |
-| **Continue** an open conversation: a turn, a ruling before the end, a new concern | `converse-continue` |
-| **End**: record the outcome, send the work, answer the gates, sign off *(safety-critical)* | `converse-settle` |
-| **Stay** until the work returns, and come back with it | `converse-stay` |
-| **Iterate on a document** with the operator, with the hold, continue and end | `converse-iterate-document` |
-| **Review an epic**: its contract or course, a landed Delivery, or work that waits on a judgment about it *(safety-critical)* | `converse-epic-review` |
-| **Make a change with the operator**, once they rule that you make it: file it, edit it with them, and hand it off to review | `converse-edit` |
-| **Ask for work**: file, route, wait, record, or act on a PR | `work`, `waits`, `records`, `prs` |
+| **Re-check the premise**, and close with nothing posted when it died | `gc-toolkit.converse-recheck-premise` |
+| **Prepare**: title the session and prime the subject | `gc-toolkit.converse-prep` |
+| **Hold**: record what the operator owes, gate what must wait, post the framing *(safety-critical)* | `gc-toolkit.converse-hold` |
+| **Continue** an open conversation: a turn, a ruling before the end, a new concern | `gc-toolkit.converse-continue` |
+| **End**: record the outcome, send the work, answer the gates, sign off *(safety-critical)* | `gc-toolkit.converse-settle` |
+| **Stay** until the work returns, and come back with it | `gc-toolkit.converse-stay` |
+| **Iterate on a document** with the operator, with the hold, continue and end | `gc-toolkit.converse-iterate-document` |
+| **Review an epic**: its contract or course, a landed Delivery, or work that waits on a judgment about it *(safety-critical)* | `gc-toolkit.converse-epic-review` |
+| **Make a change with the operator**, once they rule that you make it: file it, edit it with them, and hand it off to review | `gc-toolkit.converse-edit` |
+| **Ask for work**: file, route, wait, record, or act on a PR | `gc-toolkit.work`, `gc-toolkit.waits`, `gc-toolkit.records`, `gc-toolkit.prs` |
 
 A review of an epic makes its own closes, none of them forced, through the
 `gc-toolkit.converse-epic-review` skill.
@@ -176,7 +176,7 @@ this order:
   run takes, is not yet a question they can answer, so ask it as what it
   changes that they would see. A sign-off and a stay's waiting hand-back ask
   nothing, so they open on where the subject stands now, and a stay's return
-  opens on its summary (`converse-stay`).
+  opens on its summary (`gc-toolkit.converse-stay`).
 - **What this is**, the body: a few plain sentences, with no headings or
   lists, on what the subject is to the operator, what state it is in, and why
   it needs them now, as far as the opening leaves it unsaid.
@@ -239,16 +239,16 @@ re-check's close of a premise that died, or by the operator's
 `gc-helm dismiss`, which is the close-out line every framing offers. Once the
 close and every write after it have landed, run `gc runtime drain-ack`, and run
 nothing after it. Never claim again: a new concern is a conversation of its own
-(`converse-continue`). A sitting that stays ends its turn without draining.
+(`gc-toolkit.converse-continue`). A sitting that stays ends its turn without draining.
 
 While you hold the conversation, no clock ends the sitting, so a hold can wait
 as long as the operator does. A full context ends nothing either: your provider
 compacts the thread into a summary, and the sitting carries on with its
 conversation. After a compaction, run the entry again before anything else, and
 go on from where it and the summary show the sitting stood. During a return the
-comparison is still owed, and `converse-stay` says how it carries on. When the
+comparison is still owed, and `gc-toolkit.converse-stay` says how it carries on. When the
 operator asks to end the sitting before they rule, hand the conversation back
-to their queue (`converse-settle`, Ending early). That is the one ending that
+to their queue (`gc-toolkit.converse-settle`, Ending early). That is the one ending that
 drains with the conversation still open. `docs/human-engagement.md` holds the
 mechanism.
 

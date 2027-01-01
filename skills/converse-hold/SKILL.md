@@ -45,7 +45,7 @@ adds the edge when it files the conversation, and engage adds it before it
 starts a sitting, so the hold needs no write of yours. Engage starts no
 sitting whose edge the store refused. The edge holds only the subject, so
 reviews and reworks go on. When the subject's PR opens while the conversation
-is open, a stay for that PR holds its merge (`converse-stay`). Without one,
+is open, a stay for that PR holds its merge (`gc-toolkit.converse-stay`). Without one,
 the subject has no edge until engage starts another sitting on the
 conversation, and until then the PR merges only once it is approved, as every
 PR does.
@@ -69,7 +69,7 @@ own on the anchor (the `gc-toolkit.prs` skill, holding its merge).
 
 **A PR a return holds waits for the operator's settlement.** When a stay's
 work is back, the city has already held its PR's merge for the return
-(`converse-stay`). Lift that hold only on the operator's ruling that settles the
+(`gc-toolkit.converse-stay`). Lift that hold only on the operator's ruling that settles the
 returned work, never because the return found nothing left to ask. A sign-off
 that ends the conversation releases it with the close.
 
@@ -116,7 +116,7 @@ A sitting records no recommendation, on its own gate or any other: the
 operator answers in this conversation, and the sign-off carries out the
 ruling. A recommendation another agent recorded on the subject is one the
 operator can take here, and the sign-off's `--accept` takes it when they rule
-to, as `converse-settle` says.
+to, as `gc-toolkit.converse-settle` says.
 
 When you judge that a recommendation the subject carries is no longer the
 right course, say so in the framing. The operator's ruling answers the
@@ -161,7 +161,7 @@ that the sitting end at its hand-off or stay for the work's return, and why
 for, and says when the stay would come back, in the operator's terms, that it
 comes back to discuss the result whatever it finds, and that other work the
 ruling sends brings no return of its own. The city has finished with a PR
-when only the operator's part is left on it, as `converse-stay`'s When a stay
+when only the operator's part is left on it, as `gc-toolkit.converse-stay`'s When a stay
 comes back defines.
 
 | The stay is for | It comes back |
@@ -188,6 +188,6 @@ conversation replies to stays open and owed, and an open PR's merge the
 conversation held is free once the close lands.
 
 Then wait for the operator. When they reply, carry out what they rule: a turn
-that leaves the conversation open (`converse-continue`), or the end
-(`converse-settle`), whose sign-off becomes a stay when they agreed to one
-(`converse-stay`).
+that leaves the conversation open (`gc-toolkit.converse-continue`), or the end
+(`gc-toolkit.converse-settle`), whose sign-off becomes a stay when they agreed to one
+(`gc-toolkit.converse-stay`).

@@ -108,7 +108,7 @@ already holds the bead, that edge is its wait. When no such edge holds it, the
 bead waits on the headline's text alone and sits until someone notices.
 
 In a sitting, leave the headlines to the hold and the sign-off (the
-converse-hold and converse-settle steps). The one other headline a sitting
+gc-toolkit.converse-hold and gc-toolkit.converse-settle steps). The one other headline a sitting
 writes is the one that comes with stopping work already sent (the `gc-toolkit.work` skill).
 
 ## Record feedback as an observation

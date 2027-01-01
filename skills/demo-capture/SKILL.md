@@ -250,7 +250,7 @@ command does.
 
 `mol-rig-demo` runs that call as a pool workflow against any rig. It turns the
 scenario into a script (a ready one, or one written from a bead with
-`gc-demo-script`), captures, delivers the clip to a PR or records its path, and
+`gc-toolkit.gc-demo-script`), captures, delivers the clip to a PR or records its path, and
 closes the bead it was poured on. `gc formula show mol-rig-demo` prints the
 pour line and every input. A pour names at most one app target (`serve_dir`,
 `serve_cmd`, or `base_url`), and a page script whose pour names none takes the

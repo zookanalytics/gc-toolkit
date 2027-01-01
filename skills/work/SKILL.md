@@ -344,7 +344,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --under
 
 ### In a sitting, decide which bead is the work
 
-The converse-settle step sends the work and signs off by the case that fits:
+The gc-toolkit.converse-settle step sends the work and signs off by the case that fits:
 
 - **The subject is the work.** The subject itself is sent on its formula:
   `GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead send <subject> --to <rig>/<pool> --on <formula> --reason "<the ruling>"`.
@@ -446,7 +446,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead accept <question>
 - **In a sitting:** pass `--accept` on the sign-off, or on the `--answer` call
   of a turn that does not sign off. It answers the recommendation's question
   through `gctk bead accept` after the ruling's other writes succeed,
-  including its answer to every other gate (the converse-settle step). Pass a
+  including its answer to every other gate (the gc-toolkit.converse-settle step). Pass a
   var the operator settles for the formula beside it as `--var <key>=<value>`;
   the formula's own description names the vars it takes.
 
@@ -563,7 +563,7 @@ When a person rules that work a human gate holds will not go on, one call does
 all of this in order (the `gc-toolkit.waits` skill):
 `"$(gc <binding> scripts-dir)/stand-down.sh" <bead> --key <situation-key> --ruling "<the ruling, one sentence>"`.
 In a sitting it runs before the sign-off, with `--successor <conversation>`
-(the converse-settle step).
+(the gc-toolkit.converse-settle step).
 
 A bead that needs no work only once another bead lands is not closed now. Have
 it checked and closed once that bead lands (the `gc-toolkit.waits` skill): the check runs
