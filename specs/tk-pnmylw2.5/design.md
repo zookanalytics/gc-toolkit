@@ -184,11 +184,18 @@ It needs nothing else to land first. It changes:
   takes the conversation. It drops the refusal and the hint that say converse templates are rig-scoped. Its
   engage test's refusal case becomes a city-store subject that engages, beside
   a roster with no city instance, which still refuses. `open` changes nothing.
-- **The acceptance's sling** (`services/gctk/internal/cli/bead_recommend.go`).
-  For a bead in the city store it names no rig, because `gc sling` refuses the
-  city root's name as a rig (gas-city-search.md). Today an Accept that routes or
-  starts a city-store bead fails at its sling, whether a sitting or the board
-  takes it.
+- **The acceptance's start** (`startAct` in
+  `services/gctk/recommendation/act.go`). Recording a start on a bead in the
+  city store is refused, and the refusal names the answer or the close to
+  record instead. A start is the one act whose Accept slings, and no target
+  exists for it on a city-store bead. Its sling names no target agent, so
+  `gc sling` infers one from the rig whose prefix the bead carries, and the
+  city store is no rig. `--rig` with the city root's name is refused too
+  (gas-city-search.md). Today such a start is recorded, and its Accept fails at
+  the sling and reopens the question, whether a sitting or the board takes it.
+  The cause is left in place: the city runs no agent that takes a formula
+  start, so no target can be named. The second stage reads whether the town
+  pool becomes that target.
 - **The sitting's skills.** `converse-settle` says that a city subject done once
   other work lands waits on a human gate that names that work, since
   `gctk bead wait --then close` refuses a store that runs no polecat pool
@@ -260,7 +267,9 @@ sitting reads:
 When it starts, it reads the town pool's verbs as built. Where a verb does not
 take a call from a sitting's tree, the stage changes that verb, which is then
 pack code in gctk. The town design's tree step checks a pour's base, and a
-sitting has no pour, so the tree verb is the one to read first.
+sitting has no pour, so the tree verb is the one to read first. It also reads
+whether the town pool takes a formula start on a city-store bead as its target,
+and where it does, the stage lifts the first stage's refusal of a city start.
 
 ## 4. The landing path
 
@@ -321,11 +330,11 @@ turn in the mechanik's standing conversation.
 The first stage adds no agent, state, metadata key or bead kind, and no pack
 noun, so it lands no warrant. It grows existing surface: the converse templates'
 city instance, engage's spawn name, the capability test's city answer and the
-acceptance's sling. [gas-city-search.md](gas-city-search.md) names the Gas City
+acceptance's refusal of a city start. [gas-city-search.md](gas-city-search.md) names the Gas City
 primitive each composes. The changes to `gc-helm.sh` and
 `converse-capability.sh` are fixes in place. Each corrects what one function
 decides for the city root, with the roster it already reads, and adds no verb,
-mode, key or read. The acceptance's fix is in gctk, where that code is. The
+mode, key or read. The acceptance's refusal is in gctk, where that code is. The
 move of engage into gctk (tk-ssm8qns.15, open with no branch, read 2027-01-01)
 carries the city case once it starts, and unit 5 notes that on it.
 
@@ -343,7 +352,7 @@ task tk-pnmylw2.7. Units 1 to 4 are the first stage.
 |---|---|---|---|
 | 1. The converse templates serve the city | the four `agents/converse-*/agent.toml` with no scope, a `work_dir` and a `pre_start` that test `.Rig`, and the field comments on `converse-claude-opus` | a scratch city in which `gc agent list` shows a city and a rig instance of each, a city instance started from the city root has its home under `.gc/agents/` with no worktree, and a rig instance started by its qualified name from a rig has its rig worktree as now; and the suites that read the templates, such as `pool-nudge-wiring.test.sh` | |
 | 2. Engage holds a city-store conversation | `converse-capability.sh`'s city answer, engage's spawn by qualified name, the refusal and hint gone, their tests, and the Debt entry of `docs/architecture.md` that says no sitting holds a city-store conversation removed | `gc-helm-engage.test.sh` and `converse-capability.test.sh` cases in which a city-store bead, a city-store gate and a queued city-store conversation engage, a roster with no city instance still refuses, a rig engage spawns by its qualified name, and `open --new-subject --rig <the city>` files its subject and conversation in the city store; and a scratch city in which `gc-helm engage` on a city-store bead, run once from the city root and once from a rig's checkout, files the conversation in the city store, starts the city instance's template under an alias with no rig, and the sitting's claim takes it, and the mail wake reaches that sitting | 1 |
-| 3. An Accept slings a city-store bead | the acceptance's sling with no rig for a bead in the city store | a gctk test in which an Accept that routes a city-store bead slings with no `--rig`, and one on a rig's bead names its rig as now | |
+| 3. A start is not recorded on a city-store bead | `startAct`'s refusal of a start on a bead in the city store, naming the answer or the close to record instead | a gctk test in which `gctk bead recommend --act start` on a city-store bead is refused and records nothing, an answer and a close on the same bead record, and a start on a rig's bead records and its Accept slings under its rig as now | |
 | 4. A city sitting rules and ends at its hand-off | the `converse-settle` and `converse-edit` lines of section 3, and the reference page | a scratch city in which a model-driven city sitting claims, holds, records a hand-back and signs off on a city-store subject, with its ruling in the subject's notes; and `make lint` | 2, 3 |
 | 5. The gctk move of engage knows the city case | a note on tk-ssm8qns.15 that names units 1 and 2 | the note | |
 

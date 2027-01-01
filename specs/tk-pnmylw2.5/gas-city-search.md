@@ -1,6 +1,6 @@
 ---
 name: Gas City search for a converse sitting in the city scope
-description: The search behind the surface the design of tk-pnmylw2.5 (design.md beside this file) changes so a conversation on a bead in the city's own store can be held — the converse templates' city instance, the spawn by qualified name, the acceptance's sling with no rig, and the stay and closer it leaves out — with the Gas City primitive each composes, cited at gastownhall/gascity upstream main 7432008e6e. Read it when you build one of its units, or review a change that lets a pack agent serve the city scope.
+description: The search behind the surface the design of tk-pnmylw2.5 (design.md beside this file) changes so a conversation on a bead in the city's own store can be held — the converse templates' city instance, the spawn by qualified name, the acceptance's refusal of a start on a city-store bead, and the stay and closer it leaves out — with the Gas City primitive each composes, cited at gastownhall/gascity upstream main 7432008e6e. Read it when you build one of its units, or review a change that lets a pack agent serve the city scope.
 ---
 
 # Gas City search: a converse sitting in the city scope
@@ -40,12 +40,17 @@ that showed each behavior below on the gc this city runs.
   template's own, as the converse templates already rely on
   (`agents/converse-claude-opus/agent.toml` documents it). Measured for a city
   instance in [measurements.md](measurements.md), section 2.
-- **A sling with no rig.** `gc sling` discovers the rig from the working
-  directory unless `--rig` names one, and a city-scoped target needs none
-  (`gc sling --help`). `gc sling --rig <city>`, where `<city>` is the name
-  `gc rig list` gives the city root, is refused:
-  `rig "<city>" is not registered in any city`, read on the live city on
-  2027-01-01 with `--dry-run`.
+- **A sling that names no target.** `gc sling <bead> --on <formula>` takes its
+  target from the rig whose prefix the bead carries (`inferSling1ArgTarget` in
+  `cmd/gc/cmd_sling.go`). `FindRigByPrefix` in `internal/sling/sling.go`
+  searches only the city's rigs, and a default sling target is a rig's field
+  (`DefaultSlingTarget` in `internal/config/config.go`), so a city-store bead
+  gives the inference no target, and the sling fails before it pours.
+  `gc sling --rig <city>`, where `<city>` is the name `gc rig list` gives the
+  city root, is refused as well: `rig "<city>" is not registered in any city`,
+  read on the live city on 2027-01-01 with `--dry-run`. Gas City's reason holds
+  here. A one-argument sling sends the bead to its rig's default, and the city
+  has no agent that takes a formula start to be that default.
 
 ## The surface and what each composes
 
@@ -54,7 +59,7 @@ that showed each behavior below on the gc this city runs.
 | The four converse templates lose `scope = "rig"`, and their `work_dir` and `pre_start` test `.Rig` | the unscoped agent and the template variables above | It is enough. Gas City makes the city instance, and the home each scope needs is chosen in the template. No agent is added |
 | Engage spawns a sitting by the template's qualified name, read from the roster it already reads | `resolveSessionTemplate` | The name is not enough on its own. A bare name stops resolving from a rig once the templates are unscoped, so the spawn names the instance exactly, and the roster, `gc agent list --json`, already gives each instance's qualified name. From a rig's checkout a city instance's qualified name still resolves to the rig's instance, so the spawn runs with its working directory at the subject's root, where `currentRigContext` finds the subject's rig or, at the city root, none |
 | The converse capability test matches the city instance for the city root | the roster's empty `dir` for a city instance | It is enough. It is the same roster read, with the city root's instance matched by its empty `dir` |
-| The acceptance's sling on a city-store bead names no rig | `gc sling`'s discovery, and no `--rig` for a city-scoped target | It is enough. gctk's acceptance passes the rig whose prefix begins the bead's id (`acceptOn` in `services/gctk/internal/cli/bead_recommend.go`, `rigOf` in `bead_steer.go`), and `gc rig list` counts the city root among the rigs, so the sling names a rig gc refuses |
+| The acceptance refuses to record a start on a city-store bead | `gc sling`'s target inference from the bead's rig | It leaves no target. A start's Accept slings the bead with no target agent (`startAct` in `services/gctk/recommendation/act.go`), so Gas City infers one from the bead's rig, and a city-store bead has none. Dropping `--rig` does not supply one. The city runs no agent that takes a formula start, so the refusal stands until one does, and the second stage reads whether the town pool is that agent |
 
 The design adds no agent, state, metadata key, bead kind or mechanism, so it
 names no pack noun and lands no warrant.
