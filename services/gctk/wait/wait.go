@@ -528,7 +528,7 @@ func (w *Waits) blocker(req Request, st state) (blocker, error) {
 // record is the writer of a wait on a bead in another rig's store, over this
 // wait's store, Gas City, its opener of another rig's store and its log.
 func (w *Waits) record() *record.Writer {
-	return &record.Writer{Ledger: w.Ledger, City: w.Runtime, Open: w.Elsewhere, DB: w.DB, Log: w.Log}
+	return &record.Writer{Ledger: w.Ledger, City: w.Runtime, Open: w.Elsewhere, Log: w.Log}
 }
 
 // plan asks the code that does the outcome's act what it would do with the

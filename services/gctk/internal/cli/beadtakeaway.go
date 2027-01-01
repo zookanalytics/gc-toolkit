@@ -121,7 +121,7 @@ func takeaways(l *ledger.Ledger, rt *gascity.City, db string, log func(string)) 
 	t := &takeaway.Takeaways{
 		Ledger:  l,
 		City:    rt,
-		Waits:   waitWriter(l, rt, db),
+		Waits:   waitWriter(l, rt),
 		DB:      db,
 		Scripts: os.Getenv("GCTK_SCRIPTS_DIR"),
 		Agent:   strings.TrimSpace(os.Getenv("GC_AGENT")),

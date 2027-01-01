@@ -404,7 +404,7 @@ func disposeReaction(d *reaction.Dispose, db string, stdout, stderr io.Writer) e
 	}
 	r.Takeaway = takeaways(l, rt, db, r.Log).Take
 	r.Recommend = recommendations(l, rt, rig, r.Log).Record
-	r.Waits = waitWriter(l, rt, db)
+	r.Waits = waitWriter(l, rt)
 	done, err := r.Dispose(d)
 	var use *reaction.UsageError
 	switch {

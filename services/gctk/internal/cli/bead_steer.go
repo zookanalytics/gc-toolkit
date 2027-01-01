@@ -94,7 +94,7 @@ func newBeadParkCmd(stdout, stderr io.Writer) *cobra.Command {
 				fmt.Fprintf(stderr, "%s: could not open %s's store (%v). Nothing was written\n", prog, req.Bead, err)
 				return exit(4)
 			}
-			out, err := (&park.Parks{Ledger: l, DB: db, Waits: waitWriter(l, gascity.New(), db)}).Park(req)
+			out, err := (&park.Parks{Ledger: l, DB: db, Waits: waitWriter(l, gascity.New())}).Park(req)
 			switch {
 			case park.Refused(err):
 				fmt.Fprintf(stderr, "%s: %v\n", prog, err)

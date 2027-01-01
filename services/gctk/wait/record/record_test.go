@@ -226,3 +226,41 @@ func TestAnEntryIsReadFromTheDirectoryThatHoldsTheStore(t *testing.T) {
 		}
 	}
 }
+
+// Find reads a relative entry against the store its ledger reads, the one gc
+// routes the bead to when the call names no store, and never against the
+// working directory. From a worktree under the rig, ../other names the rig's
+// path only from the store's directory, and ../../other only from the
+// worktree.
+func TestFindReadsARelativeEntryFromTheLedgersStore(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	worktree := filepath.Join(root, "rig", "worktree")
+	if err := os.MkdirAll(worktree, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(worktree)
+	for _, c := range []struct {
+		entry string
+		holds bool
+	}{
+		{"../other", true},
+		{"../../other", false},
+	} {
+		x := newWorld(t)
+		x.store.Dir = filepath.Join(root, "rig", ".beads")
+		x.w.City.(*rtfake.Runtime).RigList[1].Path = filepath.Join(root, "other")
+		if _, err := x.store.SetConfig("external_projects.other", c.entry); err != nil {
+			t.Fatal(err)
+		}
+		_, err := x.w.Find("tk-a", "ot-far")
+		switch {
+		case c.holds && err != nil:
+			t.Errorf("Find with the entry %s: %v, want it read from %s", c.entry, err, x.store.Dir)
+		case !c.holds && !Refused(err):
+			t.Errorf("Find with the entry %s: %v, want a refusal of a path that is not the rig's", c.entry, err)
+		}
+	}
+}

@@ -36,13 +36,12 @@ type City interface {
 
 // Writer holds waits from the beads of one store: its ledger, Gas City, the
 // opener of another rig's store from that rig's row in the city's rig list,
-// the store the caller named, a store's .beads directory, empty when gc
-// routes the bead, and where the lines it says as it writes go.
+// and where the lines it says as it writes go. The store a relative project
+// entry is read against is the one the ledger reads (ledger.Ledger.DB).
 type Writer struct {
 	Ledger *ledger.Ledger
 	City   City
 	Open   func(rig gascity.Rig) *ledger.Ledger
-	DB     string
 	Log    func(string)
 }
 
@@ -133,10 +132,11 @@ func (w *Writer) Find(bead, on string) (Far, error) {
 	if far.entry == "" {
 		return far, nil
 	}
-	same, err := samePath(far.entry, rig.Path, w.DB)
+	store := w.Ledger.DB()
+	same, err := samePath(far.entry, rig.Path, store)
 	switch {
 	case err != nil:
-		return far, fmt.Errorf("%s's store names rig %s's store at %s (%s), relative to the store %s, and the working directory did not read (%v), so whether that is the rig's path is unknown", bead, rig.Name, far.entry, key, w.DB, err)
+		return far, fmt.Errorf("%s's store names rig %s's store at %s (%s), relative to the store %s, and the working directory did not read (%v), so whether that is the rig's path is unknown", bead, rig.Name, far.entry, key, store, err)
 	case !same:
 		return far, refuse("%s's store names rig %s's store at %s (%s), and the city keeps rig %s at %s, so bd would judge a wait on %s from a store that is not that rig's. Set the entry to the rig's path, then run again: gc bd config set %s %s%s",
 			bead, rig.Name, far.entry, key, rig.Name, rig.Path, on, key, rig.Path, w.Ledger.ScopeSuffix())

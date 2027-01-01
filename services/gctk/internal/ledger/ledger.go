@@ -101,6 +101,17 @@ func (l *Ledger) scopeFlag() string {
 	return ""
 }
 
+// DB is the store the ledger reads, a store's .beads directory: the one its
+// caller named, or the one gc routed the first bead Open named to when its
+// caller named none ([gcbd.Client.DB]). It is empty when the store names none,
+// as for a ledger pinned to no store and a test's fake that sets none.
+func (l *Ledger) DB() string {
+	if s, ok := l.store.(interface{ DB() string }); ok {
+		return s.DB()
+	}
+	return ""
+}
+
 // ScopeSuffix is the ledger's scope flag as a gc bd command a domain prints
 // takes it, to act in the same store: a space and the flag, such as
 // " --rig=<name>", and empty when the store names no flag.

@@ -113,6 +113,10 @@ type Store struct {
 	// set, the store names no flag, as a client pinned to no store names none.
 	Scope string
 
+	// Dir is the store's .beads directory, which its DB answers, as a pinned
+	// client's names the store it reads. With none set, the store names none.
+	Dir string
+
 	// CloseTime, when set, is the close time an update that closes a bead
 	// stamps on a row that names none, as bd stamps a close. With none set, an
 	// update stamps nothing, and a test names a close time itself.
@@ -172,6 +176,9 @@ var _ gcbd.Store = (*Store)(nil)
 // ScopeFlag is the gc flag that names the store, its Scope
 // (gcbd.Client.ScopeFlag).
 func (s *Store) ScopeFlag() string { return s.Scope }
+
+// DB is the store's .beads directory, its Dir (gcbd.Client.DB).
+func (s *Store) DB() string { return s.Dir }
 
 // New returns an empty store.
 func New() *Store {

@@ -63,6 +63,7 @@ type world struct {
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	x := &world{t: t, store: scoped(), other: fake.New()}
+	x.store.Dir = "/rig/.beads"
 	x.store.Put(fake.Bead{ID: "tk-blocker", Title: "the blocker", Status: "open", IssueType: "task"})
 	x.store.Put(fake.Bead{ID: "tk-epic", Title: "the epic", Status: "open", IssueType: "epic"})
 	x.store.Put(fake.Bead{ID: "tk-member", Title: "a member", Status: "open", IssueType: "task",
@@ -1224,7 +1225,7 @@ func TestTheDependencysWritesInPlaceAlreadyAreNotMadeAgain(t *testing.T) {
 func TestARelativeStoreTakesARelativeEntryThatNamesTheRigsPath(t *testing.T) {
 	x := newWorld(t)
 	t.Chdir("/")
-	x.w.DB = "rig/.beads"
+	x.w.DB, x.store.Dir = "rig/.beads", "rig/.beads"
 	x.configure("external_projects.other", "../other")
 	if _, err := x.wait(Request{Bead: "tk-member", For: "ot-far", Then: Start}); err != nil {
 		t.Fatalf("Wait: %v", err)

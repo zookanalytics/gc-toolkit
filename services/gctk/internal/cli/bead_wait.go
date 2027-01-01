@@ -173,10 +173,10 @@ func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 }
 
 // waitWriter is the writer of a wait on a bead in another rig's store, over
-// the store l reads, which db names when the caller named one, and the rigs
-// the city rt lists, whose stores it opens as the wait does.
-func waitWriter(l *ledger.Ledger, rt *gascity.City, db string) *record.Writer {
-	return &record.Writer{Ledger: l, City: rt, DB: db, Open: openRig}
+// the store l reads and the rigs the city rt lists, whose stores it opens as
+// the wait does.
+func waitWriter(l *ledger.Ledger, rt *gascity.City) *record.Writer {
+	return &record.Writer{Ledger: l, City: rt, Open: openRig}
 }
 
 // openRig opens the store of r, a row of the city's rig list.

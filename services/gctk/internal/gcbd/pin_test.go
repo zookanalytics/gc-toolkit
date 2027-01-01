@@ -604,3 +604,25 @@ func TestRouteFollowsTheStoreGcRoutesTheFirstBeadTo(t *testing.T) {
 		t.Errorf("Route outside a city = %v; want a *ReadError", err)
 	}
 }
+
+// DB names the store a client is pinned to, as the caller named it or as gc
+// routes a bead when the caller named none, the store the ledger's Open pins,
+// and none for a client pinned to no store.
+func TestDBNamesTheStoreTheClientIsPinnedTo(t *testing.T) {
+	answer, _ := gcAnswers(t)
+	answer("bd where --json tk-1", 0, whereReply("/city/rigs/gc-toolkit/.beads", "tk"), "")
+	c := &Client{bin: "gc"}
+	if got := c.DB(); got != "" {
+		t.Errorf("DB of a client pinned to no store = %q, want none", got)
+	}
+	routed, err := c.Route("tk-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.In(routed).DB(); got != "/city/rigs/gc-toolkit/.beads" {
+		t.Errorf("DB of a client pinned where gc routes tk-1 = %q, want that store", got)
+	}
+	if got := c.In("rig/.beads").DB(); got != "rig/.beads" {
+		t.Errorf("DB of a client pinned to a store named relative = %q, want it as named", got)
+	}
+}
