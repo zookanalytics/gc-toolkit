@@ -5,7 +5,10 @@
 # meaningful whenever the suite runs.
 # It also holds the review rubric this checkout ships: every anchor in the
 # correctness method's rubric ledger names a dimension of its What to check list,
-# the method itself carries no anchor, and the inventory reads them all.
+# the method itself carries no anchor, and the inventory reads them all. And it
+# holds the fragment carriers this checkout ships: each anchor keeps its sources
+# in a template comment, which the render drops, and the inventory reads every
+# anchor in them.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -13,12 +16,9 @@ SUT="$HERE/learning-recurrence.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-learning-recurrence-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has()   { if grep -qF -- "$2" <<< "$1"; then ok "$3"; else bad "$3 (missing '$2')"; fi; }
-hasnt() { if grep -qF -- "$2" <<< "$1"; then bad "$3 (found '$2')"; else ok "$3"; fi; }
 
 ago()     { jq -nr --argjson t "$(( $(date -u +%s) - $1 * 86400 ))" '$t | todate'; }
 day_ago() { jq -nr --argjson t "$(( $(date -u +%s) - $1 * 86400 ))" '$t | strftime("%Y-%m-%d")'; }
@@ -68,8 +68,8 @@ cat > "$TMP/rigs.json" <<JSON
 JSON
 export STUB_RIGS="$TMP/rigs.json"
 
-# Both writers (mol-feedback-miner, the file-feedback-observations fragment)
-# create with `-l observation` AND stamp task_kind=observation, so the fixture
+# The observation contract (docs/feedback-learning.md, "The observation bead")
+# requires the `observation` label AND task_kind=observation, so the fixture
 # carries both. `mislabelled` drops the metadata to stand for the beads the
 # label alone sweeps in.
 obs() { # id created_at provenance category pattern source [given_at]
@@ -106,18 +106,21 @@ mislabelled() { # id created_at category — carries the label, not the kind
 # --- fixture pack checkout ------------------------------------------------
 REPO="$TMP/repo"; mkdir -p "$REPO/template-fragments" "$REPO/docs"
 ADOPTED=$(day_ago 30)
+UPDATED=$(day_ago 2)
+# A fragment carrier's anchor is its marker line, the entry's sources and dates
+# in a template comment beside the marker, as the shipped carriers write it.
 cat > "$REPO/template-fragments/learned-conventions-polecat.template.md" <<MD
 {{ define "learned-conventions-polecat" }}
-<!-- rule:<pattern-bead> src:<refs> adopted:<date> -->
-<!-- rule:tk-pat1 src:audit:tk-test adopted:$ADOPTED -->
+{{/* A note: each anchor holds src:<refs> adopted:<date> in a template comment. */ -}}
+<!-- rule:tk-pat1 -->{{/* src:audit:tk-test adopted:$ADOPTED */}}
 - A rule whose pattern bead keeps collecting evidence after adoption.
-<!-- rule:tk-quiet src:audit:tk-test adopted:$ADOPTED -->
+<!-- rule:tk-quiet -->{{/* src:audit:tk-test, bead:tk-test (operator) adopted:$ADOPTED updated:$UPDATED */}}
 - A rule nothing has recurred against.
 {{ end }}
 MD
 cat > "$REPO/template-fragments/operator-profile.template.md" <<MD
 {{ define "operator-profile" }}
-<!-- src:pr:#465:review:r1 (operator feedback) adopted:2026-08-25 -->
+{{/* src:pr:#465:review:r1 (operator feedback) adopted:2026-08-25 */ -}}
 - An entry with no pattern-bead anchor, so recurrence cannot be attributed.
 {{ end }}
 MD
@@ -138,7 +141,9 @@ MD
 INV=$(cd "$REPO" && "$SUT" --inventory --repo "$REPO" 2>&1)
 eq "$(grep -c . <<< "$INV")" "4" "inventory lists one row per adopted entry"
 hasnt "$INV" 'rule:<pattern-bead>' "inventory skips the seeded placeholder anchor"
+hasnt "$INV" 'A note:' "a template comment that names the format is no entry"
 has "$INV" "tk-pat1" "inventory extracts the pattern bead from a rule: anchor"
+has "$INV" "learned-conventions-polecat.template.md	tk-quiet	$ADOPTED	" "an anchor's adoption date is read beside its updated: date"
 has "$INV" "operator-profile.template.md	-	2026-08-25" "an anchor with no rule: field reports '-' rather than guessing"
 has "$INV" "skills/review-correctness/rubric-ledger.md	tk-rub1" "the review-rubric ledger is inventoried beside the fragment carriers"
 hasnt "$INV" "tk-instray" "the correctness method itself is not inventoried"
@@ -258,9 +263,9 @@ TODAY=$(date -u +%Y-%m-%d)
 TWO_DAYS_AGO=$(day_ago 2)
 cat > "$REPO2/template-fragments/learned-conventions-polecat.template.md" <<MD
 {{ define "learned-conventions-polecat" }}
-<!-- rule:tk-today src:audit:tk-test adopted:$TODAY -->
+<!-- rule:tk-today -->{{/* src:audit:tk-test adopted:$TODAY */}}
 - A rule adopted today, on evidence captured today.
-<!-- rule:tk-older src:audit:tk-test adopted:$TWO_DAYS_AGO -->
+<!-- rule:tk-older -->{{/* src:audit:tk-test adopted:$TWO_DAYS_AGO */}}
 - A rule adopted two days ago.
 {{ end }}
 MD
@@ -351,7 +356,7 @@ GREPO="$TMP/grepo"; mkdir -p "$GREPO/template-fragments"
 git -C "$GREPO" init -q >/dev/null 2>&1
 cat > "$GREPO/template-fragments/learned-conventions-polecat.template.md" <<MD
 {{ define "learned-conventions-polecat" }}
-<!-- rule:tk-merged src:audit:tk-test adopted:$ADOPTED -->
+<!-- rule:tk-merged -->{{/* src:audit:tk-test adopted:$ADOPTED */}}
 - A rule that is already on the ref.
 {{ end }}
 MD
@@ -359,7 +364,7 @@ git -C "$GREPO" add -A >/dev/null 2>&1
 git -C "$GREPO" -c user.email=t@example.invalid -c user.name=t -c commit.gpgsign=false \
     commit -q --no-verify -m seed >/dev/null 2>&1
 cat >> "$GREPO/template-fragments/learned-conventions-polecat.template.md" <<MD
-<!-- rule:tk-unmerged src:audit:tk-test adopted:$ADOPTED -->
+<!-- rule:tk-unmerged -->{{/* src:audit:tk-test adopted:$ADOPTED */}}
 - A rule that exists only in the working tree.
 MD
 R=$("$SUT" --inventory --repo "$GREPO" --ref HEAD 2>&1)
@@ -419,6 +424,24 @@ tk-gz2vhjc Scope claims
 MAP
 INV=$(bash "$SUT" --inventory --repo "$ROOT" | grep -c "^$LEDGER_REL	" || true)
 eq "$INV" "$ANCHORS" "the inventory reads every anchor in the ledger"
+
+echo "# the shipped fragment carriers: each anchor keeps its sources out of the render"
+# The render keeps a carrier's HTML comments and drops its template comments. So
+# a carrier's only HTML comment is each anchor's marker, and the entry's sources
+# and dates sit in a template comment on the marker's line. A marker without that
+# comment reaches the prompt but drops out of the inventory, so the retirement
+# pass never sees its entry.
+CARRIERS=("$ROOT"/template-fragments/learned-conventions-*.template.md
+          "$ROOT"/template-fragments/operator-profile.template.md
+          "$ROOT"/template-fragments/work-quality-*.template.md
+          "$ROOT"/template-fragments/learning-exemplars.template.md)
+MARKER_LINE='<!-- rule:[A-Za-z0-9._-]+ -->[{][{]/[*] src:([^*]|[*][^/])*adopted:[0-9]{4}-[0-9]{2}-[0-9]{2}([^*]|[*][^/])*[*]/[}][}]$'
+STRAY=$(grep -H -n -F -- '<!--' "${CARRIERS[@]}" | grep -v -E "^[^:]+:[0-9]+:$MARKER_LINE" | sed "s|^$ROOT/||" | head -n1 || true)
+eq "$STRAY" "" "every HTML comment in a fragment carrier is an anchor's marker, with its sources and dates in a template comment on its line, as docs/feedback-learning.md shows"
+DATED=$(grep -h -E 'adopted:[0-9]' "${CARRIERS[@]}" | grep -c . || true)
+INV=$(bash "$SUT" --inventory --repo "$ROOT" | grep -c '^template-fragments/' || true)
+[ "$DATED" -gt 0 ] && ok "the fragment carriers' anchors are read" || bad "no dated anchor found in the fragment carriers"
+eq "$INV" "$DATED" "the inventory reads every dated anchor in the fragment carriers"
 
 echo
 echo "learning-recurrence.test.sh: $PASS passed, $FAIL failed"

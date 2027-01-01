@@ -143,4 +143,9 @@ the change serves: one of the Core Beliefs in
 ## A test suite runs through the test runner
 
 Run one `*.test.sh` suite as `tools/run-tests.sh --only <suite>`, never as
-`bash <suite>`.
+`bash <suite>`. Run a case against the pre-change code as
+`tools/mutant.sh --control <a path the change edits> 'assets/scripts/<name>.test.sh#<the case's label>'`,
+and against a mutant with `--mutant <path>=<the edited copy>` in place of
+`--control`, never in a tree copied by hand.
+[testing.md](docs/testing.md#proving-a-case-fails-without-its-change) gives the
+form for a Go test and how to read the result.

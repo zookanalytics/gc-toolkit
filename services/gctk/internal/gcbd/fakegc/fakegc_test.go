@@ -920,6 +920,61 @@ func TestRuntimeDrainAckAnswersAndIsLogged(t *testing.T) {
 	}
 }
 
+func TestAnUnsupportedCallIsAddedToTheRunnersFile(t *testing.T) {
+	f := newFixture(t, `[]`, "")
+	on := []string{"RUN_TESTS_UNSUPPORTED=" + filepath.Join(f.dir, "unsupported")}
+	for _, args := range [][]string{
+		{"frob", "x"},
+		{"workflow", "frob"},
+		{"convoy", "status", "c-1"},
+		{"bd", "frob"},
+		{"bd", "kv", "frob"},
+		{"bd", "gate", "frob"},
+		{"bd", "sql", "SELECT 1"},
+	} {
+		if r := f.run(on, args...); r.status != 2 || !strings.Contains(r.err, "unsupported") {
+			t.Errorf("%q: %+v, want an unsupported refusal", args, r)
+		}
+	}
+	if r := f.runAs("bd", on, "frob"); r.status != 2 {
+		t.Errorf("bd frob: %+v, want an unsupported refusal", r)
+	}
+	if r := f.run(on, "runtime", "drain-ack"); r.status != 0 {
+		t.Errorf("drain-ack: %+v", r)
+	}
+	want := "gc frob x\ngc workflow frob\ngc convoy status c-1\ngc bd frob\ngc bd kv frob\ngc bd gate frob\ngc bd sql SELECT 1\ngc bd frob\n"
+	if got := f.file("unsupported"); got != want {
+		t.Errorf("recorded = %q, want %q", got, want)
+	}
+	if r := f.gc("frob"); r.status != 2 {
+		t.Errorf("frob with no file named: %+v, want an unsupported refusal", r)
+	}
+	if got := f.file("unsupported"); got != want {
+		t.Errorf("a refusal with no file named recorded %q", got)
+	}
+	gone := []string{"RUN_TESTS_UNSUPPORTED=" + filepath.Join(f.dir, "missing", "unsupported")}
+	if r := f.run(gone, "frob"); r.status != 2 || !strings.Contains(r.err, filepath.Join(f.dir, "missing")) {
+		t.Errorf("frob with a file it cannot add to: %+v, want the refusal and the file named", r)
+	}
+}
+
+func TestServiceListNamesNoCity(t *testing.T) {
+	// gc 1.4.3, run where no city.toml or .gc/ stands above its directory,
+	// printed this object under --json, these words on stderr, and exited 1.
+	const failed = `{"schema_version":"1","ok":false,"error":{"code":"command_failed","message":"command failed; see stderr for diagnostics","exit_code":1}}` + "\n"
+	const words = "gc service list: not in a city directory (no city.toml or .gc/ found)\n"
+	f := newFixture(t, `[]`, "")
+	if r := f.gc("service", "list", "--json"); r.status != 1 || r.out != failed || r.err != words {
+		t.Errorf("service list --json: %+v", r)
+	}
+	if r := f.gc("service", "list"); r.status != 1 || r.out != "" || r.err != words {
+		t.Errorf("service list: %+v", r)
+	}
+	if r := f.gc("service", "restart", "helm"); r.status != 2 {
+		t.Errorf("another service verb: %+v, want unsupported", r)
+	}
+}
+
 func TestUpdateFailOnRefusesByTheTextOfItsArguments(t *testing.T) {
 	f := newFixture(t, `[{"id":"a","status":"open"},{"id":"b","status":"open"}]`, "")
 	on := []string{"STUB_UPDATE_FAIL_ON=k=v"}

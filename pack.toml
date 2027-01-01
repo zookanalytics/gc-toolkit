@@ -74,8 +74,9 @@ overlay_dir = "overlays/cycle-recycle"
 # A Claude converse sitting's context is compacted when it nears its limit, or
 # when a long one sits idle, and the sitting goes on from the summary. A
 # PreCompact hook steers that summary to keep what the sitting's record does
-# not hold yet (docs/human-engagement.md, "The sitting"). The steer is for the
-# Claude sittings alone.
+# not hold yet (docs/human-engagement.md, "The sitting"). The overlay also runs
+# `gctk session waiting-on`, for the operator's tab (docs/human-engagement.md,
+# "What the tab shows"). Both are for the Claude sittings alone.
 [[patches.agent]]
 name = "converse-claude-fable"
 overlay_dir = "overlays/converse-compact"

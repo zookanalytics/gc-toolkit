@@ -25,7 +25,7 @@ var (
 	formulaContractKey = ledger.ReadOnly("gc.formula_contract", ledger.String,
 		"The formula contract a root was poured under. A root reading graph.v2 is a run's root.")
 	rootBeadKey = ledger.ReadOnly("gc.root_bead_id", ledger.String,
-		"The workflow root a step was poured under.")
+		"The workflow root a step was poured under. A caller is part of the run its session's current claim names.")
 	formulaNameKey = ledger.ReadOnly("gc.formula_name", ledger.String,
 		"The run link reports a run's formula as its root's, which names the run where a reader is told of it.")
 	stepRefKey = ledger.ReadOnly("gc.step_ref", ledger.String,

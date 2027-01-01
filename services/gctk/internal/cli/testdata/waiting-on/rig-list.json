@@ -1,0 +1,33 @@
+{
+  "_cache_age_s": 0,
+  "city_name": "city",
+  "city_path": "/city",
+  "ok": true,
+  "rigs": [
+    {
+      "name": "city",
+      "path": "/city",
+      "prefix": "hq",
+      "hq": true,
+      "suspended": false,
+      "running": true,
+      "beads": "initialized"
+    },
+    {
+      "name": "gc-toolkit",
+      "path": "/city/rigs/gc-toolkit",
+      "prefix": "tk",
+      "hq": false,
+      "suspended": false,
+      "running": true,
+      "default_sling_target": "gc-toolkit/gc-toolkit.polecat",
+      "beads": "initialized"
+    }
+  ],
+  "schema_version": "1",
+  "summary": {
+    "total": 2,
+    "suspended": 0,
+    "running": 2
+  }
+}

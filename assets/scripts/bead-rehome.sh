@@ -791,7 +791,7 @@ carry_plan() {
     fi
     if [ "$SUCCESSOR_STORE" != "$ORIGIN_STORE" ]; then
         CARRY=""
-        CARRY_HELD="$ORIGIN blocks $held, and $SUCCESSOR, which carries its work, is in $SUCCESSOR_STORE, where a blocks edge from $ORIGIN_STORE holds nothing, so its close would release them before $SUCCESSOR has delivered. Give each one that needs that work a human gate that names $SUCCESSOR ($HERE/human-gate.sh --subject <bead> --key waits-on.$SUCCESSOR --message \"<bead> waits on $SUCCESSOR in $SUCCESSOR_STORE: clear this once it lands\"), and end each one's wait on $ORIGIN with gc bd $ORIGIN_SCOPE dep remove <bead> $ORIGIN"
+        CARRY_HELD="$ORIGIN blocks $held, and $SUCCESSOR, which carries its work, is in $SUCCESSOR_STORE, where a blocks edge from $ORIGIN_STORE holds nothing, so its close would release them before $SUCCESSOR has delivered. Make each one that needs that work wait on $SUCCESSOR as the waits skill makes a wait on a bead in another rig (gctk bead wait <bead> --for $SUCCESSOR --then <what follows once it lands> --db $ORIGIN_PATH/.beads), and end each one's wait on $ORIGIN with gc bd $ORIGIN_SCOPE dep remove <bead> $ORIGIN"
         return 0
     fi
     if [ -n "$conflicts" ]; then

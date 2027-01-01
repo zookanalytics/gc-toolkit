@@ -8,12 +8,14 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"unicode"
 
 	"github.com/spf13/cobra"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/session"
 )
 
@@ -65,11 +67,14 @@ import (
 
 // sessionTitleLong is title's help.
 const sessionTitleLong = `Gives a session a title and shows it on the session's terminal. The title is
-"<subject> #<n> — <topic>", and an item not given is left out of it:
-"<subject> — <topic>", "#<n> — <topic>", or the topic alone.
+"<subject> #<n> — <topic>", where #<n> is the pull request the subject's record
+names. "<subject> — <topic>" is the title while the record names none, and the
+topic alone is the title with no --subject.
 
-An empty --subject or --pr is an item not given, so a caller can pass what it
-read, which is empty when there is none.
+With --subject, the command reads the subject's record before it renames
+anything. When the read fails, the store holds no such bead, or the record
+names its pull request by anything but a number, nothing is titled, because
+the subject may still have a pull request the title would leave out.
 
 gc session rename sets the title on the session's record, which gc session
 list and the board show. For a Claude Code or Codex session, gc session submit
@@ -102,20 +107,20 @@ by then to the model. Text it finds in the box just after that has it type the
 /rename again, onto that text, about 15 seconds later.
 
 exit: 0 renamed; the /rename was queued, submitted, or skipped as printed
-      1 the rename failed, and nothing else was done
+      1 nothing was done: the subject did not read, or the rename failed
       2 usage
       3 renamed, but the gc session submit that sends the /rename failed`
 
 // The exit codes sessionTitleLong states.
 const (
 	sessionExitDone         = 0
-	sessionExitRenameFail   = 1
+	sessionExitNothingDone  = 1
 	sessionExitUsage        = 2
 	sessionExitSubmitFailed = 3
 )
 
 type titleOpts struct {
-	topic, subject, pr, session string
+	topic, subject, session string
 }
 
 func newSessionCmd(stdout, stderr io.Writer) *cobra.Command {
@@ -134,10 +139,9 @@ func newSessionCmd(stdout, stderr io.Writer) *cobra.Command {
 	}
 	f := title.Flags()
 	f.StringVar(&o.topic, "topic", "", "what the session is on, in a few `words`")
-	f.StringVar(&o.subject, "subject", "", "the `bead` the session is about, which leads the title")
-	f.StringVar(&o.pr, "pr", "", "the `number` of the pull request the session is about, which follows the subject as #<n>")
+	f.StringVar(&o.subject, "subject", "", "the `bead` the session is about, which leads the title, followed by the pull request its record names as #<n>")
 	f.StringVar(&o.session, "session", "", "the session to title, by `id-or-alias`; default the session this runs in ($GC_SESSION_ID)")
-	return group("session", "actions on a session, the pool seats that print while their work stands still, the prompts they wait at, the guard on a session's kills, the reminder a polecat reads after it saves docs prose, the line that names a session, and a terminal's detach from a sitting that has ended",
+	return group("session", "actions on a session, the pool seats that print while their work stands still, the prompts they wait at, the guard on a session's kills, the reminder a polecat reads after it saves docs prose, the line that names a session, a terminal's detach from a sitting that has ended, and who a sitting waits on",
 		`Actions on a session, and the pool seats: give a session a title its record and
 its terminal show (title), find each pool seat that prints while its work
 stands still (progress), mail a person once about each prompt a pool seat
@@ -145,20 +149,18 @@ waits at that Gas City escalated (prompt-alert), refuse a shell call that
 would kill other sessions' processes by a pattern (kill-guard), remind a
 polecat that has just saved docs prose to name the code it describes instead
 of retelling it (docs-reminder), print the line Gas City opens a session's
-context with, for a compacted session (beacon), and detach a terminal from a
-converse sitting once the sitting has ended (detach-when-ended).`, title, newSessionProgressCmd(stdout, stderr), newSessionPromptAlertCmd(stdout, stderr), newSessionKillGuardCmd(stdout), newSessionDocsReminderCmd(stdout), newSessionBeaconCmd(stdout, stderr), newSessionDetachCmd(stdout, stderr))
+context with, for a compacted session (beacon), detach a terminal from a
+converse sitting once the sitting has ended (detach-when-ended), and mark a
+converse sitting's tmux session with who it waits on, the operator or work
+(waiting-on).`, title, newSessionProgressCmd(stdout, stderr), newSessionPromptAlertCmd(stdout, stderr), newSessionKillGuardCmd(stdout), newSessionDocsReminderCmd(stdout), newSessionBeaconCmd(stdout, stderr), newSessionDetachCmd(stdout, stderr), newSessionWaitingOnCmd(stdout, stderr))
 }
 
 // checkTitleOpts trims title's flags and fills the default session, or says
 // why they do not go together.
 func checkTitleOpts(o *titleOpts) string {
-	o.topic, o.subject = strings.TrimSpace(o.topic), strings.TrimSpace(o.subject)
-	o.pr, o.session = strings.TrimSpace(o.pr), strings.TrimSpace(o.session)
+	o.topic, o.subject, o.session = strings.TrimSpace(o.topic), strings.TrimSpace(o.subject), strings.TrimSpace(o.session)
 	if o.topic == "" {
 		return "--topic needs the words the title is made of"
-	}
-	if strings.Trim(o.pr, "0123456789") != "" {
-		return fmt.Sprintf("--pr takes the pull request's number, such as 1409, not %q", o.pr)
 	}
 	// The title is typed into the agent's input box, where a newline sends
 	// what came before it as a message of its own.
@@ -176,31 +178,67 @@ func checkTitleOpts(o *titleOpts) string {
 	return ""
 }
 
-// titleText is the title the options make: the subject, its pull request as
-// #<n>, and a dash before the topic, with an item not given left out.
-func titleText(o titleOpts) string {
-	var lead []string
-	if o.subject != "" {
-		lead = append(lead, o.subject)
+// titleText is the title made of the subject, its pull request's number pr as
+// #<n>, and a dash before the topic, with the subject and the number left out
+// where they are empty.
+func titleText(subject, pr, topic string) string {
+	switch {
+	case subject == "":
+		return topic
+	case pr == "":
+		return subject + " — " + topic
+	default:
+		return subject + " #" + pr + " — " + topic
 	}
-	if o.pr != "" {
-		lead = append(lead, "#"+o.pr)
+}
+
+// subjectPR is the number of the pull request bead subject's record names, ""
+// when it names none, read from the subject's own store. Its error completes
+// "nothing is titled, because".
+func subjectPR(subject string) (string, error) {
+	unknown := subject + " did not read, so whether it has a pull request is unknown"
+	l, err := ledger.Open("", subject)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", unknown, err)
 	}
-	if len(lead) == 0 {
-		return o.topic
+	rows, err := l.Find(ledger.ByID(subject).WithClosed())
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", unknown, err)
 	}
-	return strings.Join(append(lead, "—", o.topic), " ")
+	i := slices.IndexFunc(rows, func(r *ledger.Record) bool { return r.ID == subject })
+	if i < 0 {
+		return "", errors.New(unknown + ": its store holds no such bead")
+	}
+	pr, _, err := record.PRNumber.Get(rows[i])
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", unknown, err)
+	}
+	// The number is typed into the agent's input box with the rest of the
+	// title, so it is digits alone, as a pull request's number is.
+	if strings.Trim(pr, "0123456789") != "" {
+		return "", fmt.Errorf("%s's %s is %q, not a pull request's number", subject, record.PRNumber.Name(), pr)
+	}
+	return pr, nil
 }
 
 // sessionTitle renames the session in Gas City, then has Gas City type /rename
 // into it, reporting each step on stdout.
 func sessionTitle(o titleOpts, stdout, stderr io.Writer) int {
-	title := titleText(o)
+	pr := ""
+	if o.subject != "" {
+		n, err := subjectPR(o.subject)
+		if err != nil {
+			fmt.Fprintf(stderr, "gctk session title: nothing is titled, because %v\n", err)
+			return sessionExitNothingDone
+		}
+		pr = n
+	}
+	title := titleText(o.subject, pr, o.topic)
 
 	out, errText, code := runSplit("gc", "session", "rename", o.session, title, "--json")
 	if code != 0 {
 		fmt.Fprintf(stderr, "gctk session title: gc session rename %s failed (exit %d)%s\n", o.session, code, detail(errText, out))
-		return sessionExitRenameFail
+		return sessionExitNothingDone
 	}
 	id := o.session
 	var renamed struct {
