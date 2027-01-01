@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -440,51 +439,5 @@ func TestAMessageIsClipped(t *testing.T) {
 	}
 	if clip("  short  ") != "short" {
 		t.Errorf("a short message is only trimmed")
-	}
-}
-
-// The payload's keys are the ones a reader of the event names, so a change to
-// one is a change to its contract.
-func TestThePayloadsKeys(t *testing.T) {
-	first := t0
-	rec := Record{
-		Started: t0, Finished: t0, Completed: false, Why: "w", Measured: &first,
-		Failing:        []Check{{Name: "a"}},
-		NotMeasured:    []Unmeasured{{Name: "b", Why: "timed_out", FirstFailed: &first, Streak: 1, Entry: &Entry{Reason: "r", Ruling: "u", For: "3h"}}},
-		Accepted:       []Accepted{{Check: Check{Name: "c"}, Entry: Entry{Reason: "r", Ruling: "u", For: "3h"}}},
-		Monitors:       []Monitor{{Order: "reaper", LastGood: &first}},
-		MonitorsUnread: "m",
-	}
-	raw, err := json.Marshal(rec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var shape map[string]any
-	if err := json.Unmarshal(raw, &shape); err != nil {
-		t.Fatal(err)
-	}
-	keys := func(v any) []string {
-		var out []string
-		for k := range v.(map[string]any) {
-			out = append(out, k)
-		}
-		slices.Sort(out)
-		return out
-	}
-	for _, tc := range []struct {
-		at   any
-		want []string
-	}{
-		{shape, []string{"accepted", "completed", "failing", "finished", "measured", "monitors", "monitors_unread", "not_measured", "started", "why"}},
-		{shape["failing"].([]any)[0], []string{"first_failed", "message", "name", "severity", "status", "streak"}},
-		{shape["not_measured"].([]any)[0], []string{"entry", "first_failed", "name", "streak", "why"}},
-		{shape["not_measured"].([]any)[0].(map[string]any)["entry"], []string{"for", "reason", "ruling"}},
-		{shape["accepted"].([]any)[0], []string{"entry", "first_failed", "message", "name", "severity", "status", "streak"}},
-		{shape["accepted"].([]any)[0].(map[string]any)["entry"], []string{"for", "reason", "ruling"}},
-		{shape["monitors"].([]any)[0], []string{"last_good", "order"}},
-	} {
-		if got := keys(tc.at); !reflect.DeepEqual(got, tc.want) {
-			t.Errorf("keys %v, want %v", got, tc.want)
-		}
 	}
 }

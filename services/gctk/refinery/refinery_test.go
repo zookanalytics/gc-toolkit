@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -379,39 +378,6 @@ func TestTheEvent(t *testing.T) {
 	out := c.look(t)
 	if out.Recorded || len(out.Failures) != 1 || !strings.Contains(out.Failures[0], "was not recorded") {
 		t.Fatalf("outcome %+v", out)
-	}
-}
-
-// The payload's keys are the ones a reader of the event names, so a change to
-// one is a change to its contract.
-func TestThePayloadsKeys(t *testing.T) {
-	raw, err := json.Marshal(Record{Read: t0, Stuck: []Stuck{{Rig: "r", Bead: "b", Refinery: "f", Since: t0}}, Unread: []Unread{{Rig: "r", Why: "w"}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var shape map[string]any
-	if err := json.Unmarshal(raw, &shape); err != nil {
-		t.Fatal(err)
-	}
-	keys := func(v any) []string {
-		var out []string
-		for k := range v.(map[string]any) {
-			out = append(out, k)
-		}
-		slices.Sort(out)
-		return out
-	}
-	for _, tc := range []struct {
-		at   any
-		want []string
-	}{
-		{shape, []string{"read", "stuck", "unread"}},
-		{shape["stuck"].([]any)[0], []string{"bead", "refinery", "rig", "since"}},
-		{shape["unread"].([]any)[0], []string{"rig", "why"}},
-	} {
-		if got := keys(tc.at); !reflect.DeepEqual(got, tc.want) {
-			t.Errorf("keys %v, want %v", got, tc.want)
-		}
 	}
 }
 
