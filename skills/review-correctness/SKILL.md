@@ -115,18 +115,17 @@ finding, raised under the angle that names its cause.
   reverting it fails such a check too, so that proves nothing for it. Such a
   check the change adds, an assertion added to an existing test included, is
   a P1, and its fix removes it. One the change only edits in step with its
-  value is no finding. A check
-  that runs the code on inputs it sets and checks what the code made of them
-  is not such a check, nor is one that holds a value to a second place the
-  repository keeps, such as a configured time limit to a deadline the code
-  sets. A change whose behavior shows only in a program the tests do not
-  start, such as a setting another tool reads, carries no test, and its
-  missing test is no test gap. It carries its measurement instead, what was
-  run and what it showed. A new case pins its change only if it fails when
-  the change is reverted, so run each new case against the pre-change code,
-  and confirm that a failure-path case's stub can produce the failure it
-  names. A case that cannot build without the change runs against the head
-  with the behavior it pins removed.
+  value is no finding. A check that runs the code on inputs it sets and checks
+  what the code made of them is not such a check, nor is one that holds a
+  value to a second place the repository keeps, such as a configured time
+  limit to a deadline the code sets. A change whose behavior shows only in a
+  program the tests do not start, such as a setting another tool reads,
+  carries no test, and its missing test is no test gap. It carries its
+  measurement instead, what was run and what it showed. A new case pins its
+  change only if it fails when the change is reverted, so run each new case
+  against the pre-change code, and confirm that a failure-path case's stub can
+  produce the failure it names. A case that cannot build without the change
+  runs against the head with the behavior it pins removed.
 - **Readiness** — back-compat and migration, fail-closed where fail-closed
   was intended, docs the change just made false.
 - **Comments** — a comment carries the code's non-obvious why. Narration of
