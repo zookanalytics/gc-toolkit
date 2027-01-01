@@ -359,6 +359,29 @@ move onto a near miss, so the pass files no test bead.
   item for either.
 - **Disposition.** Keep, saying none.
 
+## Who a sitting waits on
+
+- **The pack's part.** A Stop hook in the Claude converse sittings' overlay
+  reads the sitting's conversation and its stay, and marks the sitting's tmux
+  session with whether it waits on the operator or on work.
+- **From Gas City.** The store reads through `gc bd`, the agent overlay that
+  carries the hook, and `session_live`, which re-applies the converse
+  templates' title line to a running sitting.
+- **What it waits on.** Program status, or a session key a pack may write,
+  that carries who a session waits on. Upstream has no item for either.
+- **Near misses.**
+  - gascity #8576, an open design pull request, proposes program status as
+    the agent-state source. Its design publishes the program's own report to
+    pane options that only its tap writes, and gives a pack no state to write.
+  - gascity #9220, an open pull request, shows open human gates in the
+    dashboard's "Needs you" queue. It reads gates for the dashboard, and
+    publishes nothing a reader on the terminal's side reads.
+  - `gc.awaiting_human` (`AwaitingHumanMetadataKey` in
+    `internal/beadmeta/keys.go`), on a claimed work bead, names the session
+    whose claim asked a person by mail and waits on their decision. It records
+    a wait on a person and none on work, and it publishes nothing to tmux.
+- **Disposition.** Keep, saying none.
+
 ## Main lands only through a PR, dropped
 
 - **The pack's part.** The refinery's land resolves a bead that would land

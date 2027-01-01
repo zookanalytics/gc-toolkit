@@ -1,0 +1,35 @@
+[
+  {
+    "id": "wa-86m.1",
+    "title": "a member",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "task",
+    "owner": "agent@example.com",
+    "created_at": "2026-12-31T05:59:01Z",
+    "created_by": "agent",
+    "updated_at": "2026-12-31T05:59:01Z",
+    "dependencies": [
+      {
+        "issue_id": "wa-86m.1",
+        "depends_on_id": "external:pb:pb-sqg",
+        "type": "blocks",
+        "created_at": "2026-12-31T05:59:01Z",
+        "created_by": "agent",
+        "metadata": "{}"
+      },
+      {
+        "issue_id": "wa-86m.1",
+        "depends_on_id": "wa-86m",
+        "type": "parent-child",
+        "created_at": "2026-12-31T05:59:01Z",
+        "created_by": "agent",
+        "metadata": "{}"
+      }
+    ],
+    "dependency_count": 1,
+    "dependent_count": 0,
+    "comment_count": 0,
+    "parent": "wa-86m"
+  }
+]

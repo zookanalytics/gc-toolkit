@@ -109,7 +109,7 @@ printf 'pr-sitting-comment %s\n' "$*" >> "$CALLS"
 C
 chmod +x "$P"/*.sh
 for _s in converse-signoff.sh gc-helm.sh human-gate.sh conversation.sh work-outcome.sh bd-lib.sh \
-          bead-store.sh rig-map.sh dispatch-path.sh; do
+          bead-store.sh rig-map.sh; do
     ln -s "$HERE/$_s" "$P/$_s"
 done
 
@@ -246,7 +246,7 @@ eq "$(deps_of tk-anc blocks)" "$C" "(OPEN-JOIN) …and one edge still holds the 
 
 echo "# the sign-off closes the conversation, and the close frees the merge"
 : > "$CALLS"
-run_signoff --conversation "$C" --outcome "lands as built" --ruled yes --ruling "it lands as built" --no-wait --no-rework
+run_signoff --conversation "$C" --outcome "lands as built" --ruled yes --ruling "it lands as built" --no-rework
 eq "$RC" 0 "(SIGNOFF) the sign-off exits 0"
 eq "$(field "$C" status)" "closed" "(SIGNOFF) the conversation is closed"
 no_release && ok "(SIGNOFF) …and nothing is written to release the merge" \
@@ -308,11 +308,11 @@ eq "$(status_of tk-anc)" "needs-attention [blocked]" "(OPEN-REVIEW) the PR reads
 
 echo "# a ruling in a conversation on the PR's review says what it does to the PR"
 : > "$CALLS"
-run_signoff --conversation "$C" --outcome "sent back" --ruled yes --ruling "fix the retry first" --no-wait
+run_signoff --conversation "$C" --outcome "sent back" --ruled yes --ruling "fix the retry first"
 eq "$RC" 2 "(REVIEW-RULING) a ruling that gives no answer for the PR whose merge the conversation holds exits 2"
 has "$OUT" "as the PR whose merge this conversation holds" "(REVIEW-RULING) …naming the PR it reaches that way"
 eq "$(writes)" "" "(REVIEW-RULING) …writing nothing"
-run_signoff --conversation "$C" --outcome "sent back for the retry" --ruled yes --ruling "fix the retry first" --no-wait --rework
+run_signoff --conversation "$C" --outcome "sent back for the retry" --ruled yes --ruling "fix the retry first" --rework
 eq "$RC" 0 "(REVIEW-RULING) with --rework it exits 0"
 has "$(cat "$CALLS")" "converse-rework --anchor tk-anc --ruling-bead $C" "(REVIEW-RULING) the rework is filed against the PR's anchor"
 lands_before "converse-rework " "bd close $C " \
@@ -331,7 +331,7 @@ run_open tk-rev --reason "is the retry in scope?" --json
 C=$(opened_conv); edge "$C" replies-to tk-q
 : > "$CALLS"
 run_signoff --conversation "$C" --answer tk-q --ruling "fix the retry first" \
-    --outcome "ruled on the retry; the conversation stays open" --no-wait --rework
+    --outcome "ruled on the retry; the conversation stays open" --rework
 eq "$RC" 0 "(ANSWER-REWORK) the answer exits 0"
 eq "$(field tk-q status)" "closed" "(ANSWER-REWORK) the gate it names is answered"
 has "$(cat "$CALLS")" "converse-rework --anchor tk-anc --ruling-bead $C" "(ANSWER-REWORK) the rework is filed against the PR's anchor at once"
@@ -344,7 +344,7 @@ eq "$(holds_of tk-rev)" "clear " "(ANSWER-REWORK) …and so does the review, its
 echo "# a sign-off carrying --retire retires the PR before the conversation closes"
 pr; run_open tk-anc --json; C=$(opened_conv)
 : > "$CALLS"
-run_signoff --conversation "$C" --outcome "will not land" --ruled yes --ruling "the work moved to the new design" --no-wait \
+run_signoff --conversation "$C" --outcome "will not land" --ruled yes --ruling "the work moved to the new design" \
     --retire re-homed --successor tk-new
 eq "$RC" 0 "(SIGNOFF-RETIRE) the sign-off exits 0"
 lands_before "pr-dispose " "bd close $C " \
@@ -353,7 +353,7 @@ lands_before "pr-dispose " "bd close $C " \
 
 echo "# a close the store refuses leaves the merge held"
 pr; run_open tk-anc --json; C=$(opened_conv)
-STUB_CLOSE_FAIL="$C" run_signoff --conversation "$C" --outcome "lands as built" --ruled yes --ruling "it lands as built" --no-wait --no-rework
+STUB_CLOSE_FAIL="$C" run_signoff --conversation "$C" --outcome "lands as built" --ruled yes --ruling "it lands as built" --no-rework
 [ "$RC" -ne 0 ] && ok "(CLOSE-FAIL) a sign-off whose close is refused both ways fails" || bad "(CLOSE-FAIL) a sign-off whose close is refused both ways fails (exit $RC)"
 eq "$(field "$C" status)" "open" "(CLOSE-FAIL) the conversation stays open"
 eq "$(status_of tk-anc)" "needs-attention [blocked]" "(CLOSE-FAIL) …so the merge stays held"

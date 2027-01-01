@@ -85,32 +85,24 @@ func raw(k stringKey, r *ledger.Record) string {
 	return v
 }
 
-// Check is the first act of the reaction whose run is run: whether bead takes
-// it. It applies the refusals a sling applies and writes nothing, and passes
-// over what the asking run wrote itself before it was re-offered, so a worker
-// re-offered part way through an exit goes on to finish it: the run, so it is
-// no second reaction, a gate filed under the reaction's key whose message names
-// the run, and the headline on a held bead that carries the run's card.
-// It returns nil when bead takes the reaction. An error is a read that did not
-// answer, which decides nothing.
-func (r *Reactions) Check(bead, run string) (*Refusal, error) {
-	if err := CheckRun(run); err != nil {
-		return nil, err
+// Check is the first act of a first reaction: whether bead takes it. It
+// applies the refusals a sling applies and writes nothing, and passes over what
+// the asking run wrote itself before it was re-offered, so a worker re-offered
+// part way through an exit goes on to finish it: the run, so it is no second
+// reaction, a gate filed under the reaction's key whose message names the run,
+// and the headline on a held bead that carries the run's card. The asking run
+// is the one its session's current claim names (waits.CallersRun). A caller
+// with no claim, or whose claim is no step of a run, asks from no run, and the
+// check passes over none. It returns the asking run, empty for none, and nil
+// when bead takes the reaction. An error is a read that did not answer, which
+// decides nothing.
+func (r *Reactions) Check(bead string) (string, *Refusal, error) {
+	run, err := waits.CallersRun(r.Ledger, r.Runtime)
+	if err != nil {
+		return "", nil, fmt.Errorf("could not read the claim this session holds (%v), so which run asks, and what it wrote itself, cannot be told", err)
 	}
 	refused, _, err := r.refusal(bead, run)
-	return refused, err
-}
-
-// CheckRun refuses, as a *UsageError, a check that names no asking run or one
-// that is no bead id.
-func CheckRun(run string) error {
-	if run == "" {
-		return usage("the check names the asking reaction's run, --run <root>, so its own run is not taken for a second reaction")
-	}
-	if !runID.MatchString(run) {
-		return usage("--run needs the root of the reaction's run, one bead id of [A-Za-z0-9._-] (got %q)", run)
-	}
-	return nil
+	return run, refused, err
 }
 
 // Sling slings a first reaction on bead through the rig's proactive pool, as
@@ -302,7 +294,8 @@ func carriesCard(row *ledger.Record, run string) bool {
 	return false
 }
 
-// idChars are the characters a bead id is made of, as runID reads one.
+// idChars are the characters a bead id is made of, the characters word
+// matches.
 const idChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-"
 
 // dispatchPaths names each dispatch path the bead carries, none when it carries

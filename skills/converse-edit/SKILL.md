@@ -192,8 +192,8 @@ git -C "$TREE" merge-base --is-ancestor HEAD "origin/$BRANCH" \
 ```
 
 The conversation still holds the PR's merge. At the sign-off, answer the PR
-with `--no-rework`, since its branch carries what the ruling asked for, and
-name no wait on it. The refinery validates the head you left, and the landing
+with `--no-rework`, since its branch carries what the ruling asked for. The
+refinery validates the head you left, and the landing
 order pours a review run there, whose triage judges your commits as it judges
 any head. The run repairs what it rules must-fix, and nothing it finds comes
 back into this sitting.
@@ -246,10 +246,11 @@ holds the change.
 
 From the filing on, the subject waits on the change, so no pool takes the
 subject while you edit, and a dismiss leaves it waiting on the change. First
-withdraw the subject's arm and pool route, as the sign-off's case **New work
-carries it** does (the converse-settle step). The disarm runs whatever the read
-shows, since it exits 0 once no arm remains. The block prints its last line
-only once each write has exited 0:
+withdraw the subject's arm and pool route, because a ruling that has the
+sitting make the change keeps no course of the subject's (the converse-settle
+step, Settle the subject's dispatch path). The disarm runs whatever the
+subject carries, since it exits 0 once no arm remains. The block prints its
+last line only once each write has exited 0:
 
 ```bash
 WHY="the operator ruled that conversation $CONVERSATION make the change that carries it"
@@ -268,8 +269,8 @@ edge, and its members carry its close.
 
 Any other subject waits on the change, and is checked and closed once the
 change lands (the `waits` skill). Write the brief as the claim the closer
-tests, what the change's landing settles on the subject and what to check once
-it has, and keep its text, because the sign-off names it again:
+tests: what the change's landing settles on the subject, and what to check once
+it has:
 
 ```bash
 # >>> gctk-bin
@@ -620,25 +621,18 @@ When the operator rules that the change waits for a later sitting, no hand-off
 or drop has stopped its copy of the UI. Stop it now:
 `( cd "$TREE" && "$GC_CITY_PATH/.gc/services/gctk/bin/gctk" rig serve --stop )`.
 
-Name the subject's wait on the change, `--waiting-on <the change>`, with the
-brief's own text as `--close-brief`. The sign-off finds the brief and the arm
-you wrote at filing and writes neither again, and bd keeps the headline's edge
-as the one edge you wrote, so the subject carries one close brief and one
-closer's arm. The converse-settle step carries the rest of the call:
+The sign-off names no wait, since the subject's wait on the change stands from
+the filing (Make the subject wait on the change, above). The converse-settle
+step carries the rest of the call:
 
 ```bash
 "$CONV/converse-signoff.sh" --conversation "$CONVERSATION" \
   --outcome "<what this sitting settled or needs next, at most 140 characters>" \
-  --ruled yes --ruling "<the ruling, one line>" \
-  --waiting-on "$CHANGE" --close-brief "<the brief's own text, as you wrote it at filing>"
+  --ruled yes --ruling "<the ruling, one line>"
 ```
 
-An epic subject names no wait on its member, because bd refuses that edge, and
-a subject the command gave no closer at filing, as its line said, takes no
-`--close-brief`. A resumed
-change is the subject itself, so its sign-off names no wait on it and passes no
-brief. Nor does an edit of an open PR's branch, whose sign-off answers the PR
-with `--no-rework` (An open PR's branch, above).
+An edit of an open PR's branch answers the PR with `--no-rework` (An open PR's
+branch, above).
 
 ## After the hand-off
 
