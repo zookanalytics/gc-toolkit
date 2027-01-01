@@ -28,6 +28,13 @@ that showed each behavior below on the gc this city runs.
   `Dir` is empty or the current rig, and succeeds only when exactly one matches
   (`resolveSessionTemplate` in `cmd/gc/cmd_session.go`). So from a rig, a bare
   name that both a city and a rig instance carry resolves to nothing.
+- **Which rig is current.** `cmdSessionNew` passes `currentRigContext` the
+  resolver, and it takes the rig that encloses `GC_DIR`, else the rig that
+  encloses the working directory, else none (`currentRigContext` in
+  `cmd/gc/cmd_agent.go`). No rig encloses the city root, so a `GC_DIR` at the
+  city root leaves the working directory to decide. Run in a rig's checkout,
+  the city instance's qualified name then resolves to that rig's instance
+  first, as [measurements.md](measurements.md) section 3 recorded.
 - **A manual session's claim.** A session's default work query takes work
   assigned to its alias, in the store its scope reads, with no query of the
   template's own, as the converse templates already rely on
@@ -45,7 +52,7 @@ that showed each behavior below on the gc this city runs.
 | Surface the design changes | The primitive it composes | Why the primitive is enough, or what it leaves |
 |---|---|---|
 | The four converse templates lose `scope = "rig"`, and their `work_dir` and `pre_start` test `.Rig` | the unscoped agent and the template variables above | It is enough. Gas City makes the city instance, and the home each scope needs is chosen in the template. No agent is added |
-| Engage spawns a sitting by the template's qualified name, read from the roster it already reads | `resolveSessionTemplate` | A bare name stops resolving from a rig once the templates are unscoped, so the spawn names the instance exactly. The roster, `gc agent list --json`, already gives each instance's qualified name |
+| Engage spawns a sitting by the template's qualified name, read from the roster it already reads | `resolveSessionTemplate` | The name is not enough on its own. A bare name stops resolving from a rig once the templates are unscoped, so the spawn names the instance exactly, and the roster, `gc agent list --json`, already gives each instance's qualified name. From a rig's checkout a city instance's qualified name still resolves to the rig's instance, so the spawn runs with its working directory at the subject's root, where `currentRigContext` finds the subject's rig or, at the city root, none |
 | The converse capability test matches the city instance for the city root | the roster's empty `dir` for a city instance | It is enough. It is the same roster read, with the city root's instance matched by its empty `dir` |
 | The acceptance's sling on a city-store bead names no rig | `gc sling`'s discovery, and no `--rig` for a city-scoped target | It is enough. gctk's acceptance passes the rig whose prefix begins the bead's id (`acceptOn` in `services/gctk/internal/cli/bead_recommend.go`, `rigOf` in `bead_steer.go`), and `gc rig list` counts the city root among the rigs, so the sling names a rig gc refuses |
 

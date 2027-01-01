@@ -38,7 +38,9 @@ the implementation task (tk-pnmylw2.6) files the units of section 8.
    instances, and the template picks each scope's home. Measured in a scratch
    city. The cost is that a template's bare name no longer resolves from a rig,
    so engage spawns a sitting by its full name, as it already can from the
-   roster it reads. Other course: four city templates of their own. That is
+   roster it reads, and runs the spawn from the subject's root, so that a city
+   sitting engaged from a rig checkout is the city's and not the rig's. Other
+   course: four city templates of their own. That is
    four more declarations to keep in step, and a second naming rule in
    engage's model menu.
 2. **The first stage ships without edits.** It needs nothing else to land
@@ -123,7 +125,10 @@ Each is the operator's, quoted where they gave it.
    `{{.RigRoot}}` are empty, so a `work_dir` and a `pre_start` that test `.Rig`
    give each scope its own home, as the run showed. From a rig, the bare name
    then matches both instances and resolves to none, so a spawn from a rig names
-   the instance by its qualified name.
+   the instance by its qualified name. The name alone does not pick the city
+   instance from a rig: run in the rig's checkout, the city instance's
+   qualified name `gc-toolkit.converse-probe-both` resolved to the rig's
+   instance. So a city instance is spawned from the city root.
 
 ## 2. The September reason
 
@@ -169,8 +174,14 @@ It needs nothing else to land first. It changes:
   is empty, and for a rig as now. Its header's line that the city root carries
   no converse goes.
 - **Engage** (`assets/scripts/gc-helm.sh`). It spawns a sitting by the
-  instance's qualified name, which the roster it already reads gives, and drops
-  the refusal and the hint that say converse templates are rig-scoped. Its
+  instance's qualified name, which the roster it already reads gives, with the
+  spawn's working directory at the subject's root, the city root for a city
+  subject. Today the spawn sets `GC_DIR` to that root and keeps the caller's
+  working directory. Gas City reads the current rig from `GC_DIR` only when a
+  rig encloses it, and otherwise from the working directory
+  (gas-city-search.md), so an engage of a city subject run from a rig checkout
+  would start the rig's instance, whose claim reads the rig's store and never
+  takes the conversation. It drops the refusal and the hint that say converse templates are rig-scoped. Its
   engage test's refusal case becomes a city-store subject that engages, beside
   a roster with no city instance, which still refuses. `open` changes nothing.
 - **The acceptance's sling** (`services/gctk/internal/cli/bead_recommend.go`).
@@ -326,7 +337,7 @@ task tk-pnmylw2.7. Units 1 to 4 are the first stage.
 | Unit | What it delivers | What proves it | Waits on |
 |---|---|---|---|
 | 1. The converse templates serve the city | the four `agents/converse-*/agent.toml` with no scope, a `work_dir` and a `pre_start` that test `.Rig`, and the field comments on `converse-claude-opus` | a scratch city in which `gc agent list` shows a city and a rig instance of each, a city instance started from the city root has its home under `.gc/agents/` with no worktree, and a rig instance started by its qualified name from a rig has its rig worktree as now; and the suites that read the templates, such as `pool-nudge-wiring.test.sh` | |
-| 2. Engage holds a city-store conversation | `converse-capability.sh`'s city answer, engage's spawn by qualified name, the refusal and hint gone, and their tests | `gc-helm-engage.test.sh` and `converse-capability.test.sh` cases in which a city-store bead, a city-store gate and a queued city-store conversation engage, a roster with no city instance still refuses, and a rig engage spawns by its qualified name; and a scratch city in which `gc-helm engage` on a city-store bead files the conversation in the city store and the sitting's claim takes it, and the mail wake reaches that sitting | 1 |
+| 2. Engage holds a city-store conversation | `converse-capability.sh`'s city answer, engage's spawn by qualified name, the refusal and hint gone, and their tests | `gc-helm-engage.test.sh` and `converse-capability.test.sh` cases in which a city-store bead, a city-store gate and a queued city-store conversation engage, a roster with no city instance still refuses, and a rig engage spawns by its qualified name; and a scratch city in which `gc-helm engage` on a city-store bead, run once from the city root and once from a rig's checkout, files the conversation in the city store, starts the city instance's template under an alias with no rig, and the sitting's claim takes it, and the mail wake reaches that sitting | 1 |
 | 3. An Accept slings a city-store bead | the acceptance's sling with no rig for a bead in the city store | a gctk test in which an Accept that routes a city-store bead slings with no `--rig`, and one on a rig's bead names its rig as now | |
 | 4. A city sitting rules and ends at its hand-off | the `converse-settle` and `converse-edit` lines of section 3, and the reference page | a scratch city in which a model-driven city sitting claims, holds, records a hand-back and signs off on a city-store subject, with its ruling in the subject's notes; and `make lint` | 2, 3 |
 | 5. The gctk move of engage knows the city case | a note on tk-ssm8qns.15 that names units 1 and 2 | the note | |

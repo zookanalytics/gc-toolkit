@@ -106,7 +106,8 @@ with no store flag.
 
 So one unscoped template serves the city and every rig, as long as its
 `work_dir` and `pre_start` test `.Rig` and every spawn from a rig names it by
-its qualified name.
+its qualified name. A spawn of the city instance runs from the city root,
+since from a rig's checkout its qualified name resolved to the rig's instance.
 
 ## What this run did not show
 
