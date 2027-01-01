@@ -65,7 +65,7 @@ gc bd dep remove "$SUBJECT" "$CONVERSATION" \
 
 The lift lasts for this sitting, and engage adds the edge again for the next
 sitting. A hold the operator wants to outlast the conversation is a gate of its
-own on the anchor (the `prs` skill, holding its merge).
+own on the anchor (the `gc-toolkit.prs` skill, holding its merge).
 
 **A PR a return holds waits for the operator's settlement.** When a stay's
 work is back, the city has already held its PR's merge for the return
@@ -108,7 +108,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 When the writer refuses, the board cannot show the hold: do NOT post the
 framing, fix what the writer names, and run it again. Never park a live
 conversation: the writer's `--release` belongs only to a ruling that stops the
-work and keeps the bead (the `work` skill).
+work and keeps the bead (the `gc-toolkit.work` skill).
 
 ## 4. Post the framing
 
@@ -154,7 +154,7 @@ separable.
 Post the framing as a hand-back whose decision leads with your recommendation,
 and record it on the conversation first (the prompt's hand-back). When the
 recommendation sends work, the decision says what the work does, with the
-formula it goes on as a reference beside those words, chosen as the `work`
+formula it goes on as a reference beside those words, chosen as the `gc-toolkit.work`
 skill says. The decision also says whether you recommend
 that the sitting end at its hand-off or stay for the work's return, and why
 (the prompt's End or stay). It names the one piece of work a stay would be

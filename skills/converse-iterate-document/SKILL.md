@@ -53,7 +53,7 @@ direction.
   `$(date -u +%Y-%m-%d)`: the direction it sets and why. A quote of the operator
   there is the evidence of what they ruled, not text for the document. What a
   check found goes in the subject's comment thread, as an account of the work
-  (the `records` skill), and not in its notes.
+  (the `gc-toolkit.records` skill), and not in its notes.
 
 ## Where the big picture lives between sittings
 

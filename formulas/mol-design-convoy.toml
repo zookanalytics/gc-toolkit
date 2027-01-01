@@ -120,7 +120,7 @@ The default branch is the one `origin/HEAD` names in the rig's checkout, or
 `main` when it names none. The push sends a ref and checks nothing out, so the
 rig's checkout never moves. Its empty lease refuses a branch that already
 exists, so a refused push after which origin carries the branch is a cut an
-earlier pass already made. The `work` skill's recipe for standing an effort up
+earlier pass already made. The `gc-toolkit.work` skill's recipe for standing an effort up
 by hand cuts with the same marked blocks, `effort-default-branch` and
 `effort-branch-push`, so both cut from the same branch. A subject that already
 records the branch is cut no further, and one that records another branch is not
@@ -252,7 +252,7 @@ approval. A ruling the operator gave before the design was written is quoted
 with where they gave it. The rest of the doc is the plan the build follows,
 and it defines the implementation child's breakdown. A design that shows
 directions as prototypes commits them with their screenshots and the demo
-scripts that record them. Use the filing-documentation skill for placement.")
+scripts that record them. Use the `gc-toolkit.filing-documentation` skill for placement.")
   [ -z "$EPIC" ] || DESIGN_ARGS+=(--parent "$EPIC")
   CREATE_JSON=$(gc bd create "${DESIGN_ARGS[@]}" --json | tr -d '[:cntrl:]')
   DESIGN_CHILD=$(printf '%s' "$CREATE_JSON" | jq -r 'if type == "array" then (.[0].id // empty) else (.id // empty) end' 2>/dev/null)

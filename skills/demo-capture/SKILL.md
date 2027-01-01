@@ -358,7 +358,7 @@ reads. After `demo_engine_find`, that README is `$DEMO_ENGINE_DIR/README.md`
 when the city has the engine's source as a rig, and the one the published
 package ships otherwise. The engine's `demos/sample.md` is a worked example.
 
-The `gc-demo-script` skill drafts a script from a Gas City bead, against the
+The `gc-toolkit.gc-demo-script` skill drafts a script from a Gas City bead, against the
 rig's guide when the rig keeps one and in the generic `demo:capture` dialect
 otherwise. The README's format section says how the engine reads that dialect
 and how such a script is sharpened.

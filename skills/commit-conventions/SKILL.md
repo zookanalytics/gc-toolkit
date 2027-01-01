@@ -119,10 +119,10 @@ gc bd dep list <anchor> --direction=up --type blocks --json
 
 A dependent that is armed can start once the anchor lands, and so can one with
 a run already poured on it. `gctk bead holds <dependent>` names its arm and the
-waits that still hold it (the waits skill, "Make a bead wait on other work").
+waits that still hold it (the `gc-toolkit.waits` skill, "Make a bead wait on other work").
 The brief names each dependent that starts and what it does.
 
-Each thing a person must do or decide before the merge goes where the prs
+Each thing a person must do or decide before the merge goes where the `gc-toolkit.prs`
 skill's "Hold its merge" puts it.
 
 **The account of the diff follows the brief**, and says how the branch makes

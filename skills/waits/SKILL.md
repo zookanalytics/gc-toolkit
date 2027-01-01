@@ -37,7 +37,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <t
 
 - **`start`**: the bead starts by itself, on its rig's polecat pool or the pool
   `--route <rig>/<pool>` names, and on the formula `--on <formula>` names, which
-  the `choose-formula` skill chooses. The work skill's intake rule ("Send it now
+  the `gc-toolkit.choose-formula` skill chooses. The `gc-toolkit.work` skill's intake rule ("Send it now
   only when it is one of these", in File new work) decides whether a bead may
   start by itself. The command applies that rule. When the operator routed this
   work in a sitting, add `--operator-routed`. The command refuses a bead the
@@ -53,7 +53,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <t
   `--brief` in place of `--reason` (the next section).
 - **`hand-off`**: the bead goes to the named agent `--to <qualified-name>`
   names once that bead lands, in the form the agent takes work, and the agent
-  is nudged then, so it is handed nothing it cannot act on yet (the work
+  is nudged then, so it is handed nothing it cannot act on yet (the `gc-toolkit.work`
   skill, "Send a bead to a pool or a named agent"). It is the agent's own
   work, so the intake rule does not apply.
 
@@ -75,7 +75,7 @@ wait is in place.
   waits.
 - **Never make work wait on its own member or its parent.** The command
   refuses a wait between a parent and its member. File work a bead depends on
-  beside the bead, never under it (the work skill).
+  beside the bead, never under it (the `gc-toolkit.work` skill).
 - **An epic's work waits by a park.** The command refuses an epic. It prints
   the park that holds each of its members that has not started until the
   other bead lands:
@@ -95,7 +95,7 @@ wait is in place.
 - **Work that has started goes on.** The same command makes it wait. The wait
   holds what is left of it: its PR does not merge and it does not close until
   the other bead lands. To stop that work until then instead, stop it
-  first (the work skill, "Stop or redirect work already sent"), then run the
+  first (the `gc-toolkit.work` skill, "Stop or redirect work already sent"), then run the
   command.
 - **What a bead waits on now** is what `"$GCTK" bead holds <bead>` prints, which
   names each wait that still holds it, a parent's among them. Read that, not
@@ -153,7 +153,7 @@ gate:
   waits too. When only one member waits, file the gate on that member.
 - **Work whose PR has not opened.** A gate on it holds the PR's opening as
   well as its merge. A check of the open PR is never such a gate. An action
-  only its merge waits for is never such a gate either. The prs skill's "Hold
+  only its merge waits for is never such a gate either. The `gc-toolkit.prs` skill's "Hold
   its merge" says where each goes.
 - **An action only a named person can perform**, when work waits on it, is
   such a gate assigned to that person after the create:
@@ -195,7 +195,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead recommend <bead> --g
 
 `"$GCTK" bead recommend --help` prints the acts as a table: each act's flags,
 when to record it and what a yes to it does. Choose a start's formula with the
-`choose-formula` skill. A course that closes the bead the gate holds, such as
+`gc-toolkit.choose-formula` skill. A course that closes the bead the gate holds, such as
 closing it as a duplicate of another, records `--act close`. Record it after
 every other write to the bead, since the board's Accept refuses a close once
 the bead has changed. Record none when the course stops work instead, such as
@@ -250,7 +250,7 @@ gate of its own (above).
   `--successor <the bead that records the ruling>`: this bead leaves the gate, and
   the gate goes on asking about the other one. Never remove that wait yourself
   first, because work off its gate starts too. It refuses an open PR (retire
-  it, the prs skill) and a bead anything else holds, writing nothing but the
+  it, the `gc-toolkit.prs` skill) and a bead anything else holds, writing nothing but the
   take-back of an assigned gate.
 - **Work that should no longer start by itself** is stopped by one command,
   which exits 0 once it will not:
@@ -264,5 +264,5 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
   `gc bd close <gate>`, or for one bead by `gc bd dep remove <bead> <gate>`
   (`docs/steering.md`).
 
-Release a bead's wait before you send it (the work skill): a worker builds
+Release a bead's wait before you send it (the `gc-toolkit.work` skill): a worker builds
 nothing that still waits.

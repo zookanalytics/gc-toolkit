@@ -530,7 +530,7 @@ have "…which waits on the design's bead and starts once that bead closes" \
 FILING_JOINED="$TMP/filing-squeezed"
 tr -s '[:space:]' ' ' <"$SKILLS/filing-documentation/SKILL.md" >"$FILING_JOINED"
 have "the filing skill sends a design that names units to that section" \
-    'the work skill'"'"'s "File a Delivery" says whether the run that writes it also files a bead that files those units once the approval lands, and gives the calls.' "$FILING_JOINED"
+    'the `gc-toolkit.work` skill'"'"'s "File a Delivery" says whether the run that writes it also files a bead that files those units once the approval lands, and gives the calls.' "$FILING_JOINED"
 have "the settle step says the same of the subject's parent" \
     "It is the subject's own parent, or the nearest open" "$SETTLE"
 have "the settle step gives the wait it names, as work the operator routed" '"$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed' "$SETTLE"
@@ -705,7 +705,7 @@ have "…and trouble on the work does not bring the sitting back" \
 have "the stay skill gives the stay's first form, whose own call sends the work and promises it" \
     'The stay'"'"'s own call sends the work.** A ruling that sends the PR under discussion back goes out through the call'"'"'s `--rework`. A ruling that takes the subject'"'"'s recommendation goes out through its `--accept`.' "$TMP/stay-squeezed"
 have "…and its second, where the sitting sends the work, promises it, then stays" \
-    'You send the work.** New work, the subject you sling, and another PR you send back through the `prs` skill are sent before the sign-off. Once the send is made, promise the work, and then stay.' "$TMP/stay-squeezed"
+    'You send the work.** New work, the subject you sling, and another PR you send back through the `gc-toolkit.prs` skill are sent before the sign-off. Once the send is made, promise the work, and then stay.' "$TMP/stay-squeezed"
 have "…with the promise's command, which names the gate's type where the sitting types it" \
     '"$GCTK" gate create --type gctk:needs-review --await-id <work-bead-id> --blocks "$CONVERSATION"' "$STAY"
 have "…which a call that sends nothing needs, since it refuses with no open gate, each condition its own item" \
@@ -722,7 +722,7 @@ have "a ruling on a visit that adds to the piece is an ask on it, whose gate is 
 have "…for the PR under discussion, the stay's call again in its rework form, which keeps the gate" \
     'run the stay'"'"'s call again in its rework form, which files the ask and keeps the gate' "$TMP/stay-squeezed"
 have "…for another PR, the ask the prs skill gives" \
-    'For another PR, such as new work'"'"'s, file the ask on its anchor as the `prs` skill'"'"'s send-back gives, and run nothing else.' "$TMP/stay-squeezed"
+    'For another PR, such as new work'"'"'s, file the ask on its anchor as the `gc-toolkit.prs` skill'"'"'s send-back gives, and run nothing else.' "$TMP/stay-squeezed"
 have "…and one that sends other work promises nothing, which brings it no return" \
     'and promise nothing, because the stay waits for one piece at a time and the promise refuses a second' "$TMP/stay-squeezed"
 have "the return records what the operator owes first" \
@@ -1517,7 +1517,7 @@ echo "── a sitting writes the order of the work it sends in its own voice �
 # ruling line reaches the rework as the operator's ruling, so it names the brief
 # or states their decision, and nothing they did not decide.
 have "the order is written in the sitting's own voice, with each point the operator raised carried into it" \
-    'Write the order in your own voice, on the `work` skill'"'"'s filing template (File new work), with each point the operator raised carried into it.' "$TMP/settle-order"
+    'Write the order in your own voice, on the `gc-toolkit.work` skill'"'"'s filing template (File new work), with each point the operator raised carried into it.' "$TMP/settle-order"
 have "…quoting their words where they carry the point, and never the sitting's reading as their ruling" \
     'Quote their words where their words carry the point, and never write your reading as their ruling.' "$TMP/settle-order"
 have "…in a task's description, in this rig's store or another's, and in a rework's brief" \
@@ -2001,10 +2001,10 @@ echo "── a review of an epic gates what waits on its ruling, records it, and
 have "the action table sends a sitting that reviews an epic to its skill" '**Review an epic**' "$PROMPT"
 have "…by name" '`converse-epic-review` |' "$PROMPT"
 have "the prompt sends a review's closes to its skill, none of them forced" \
-    'A review of an epic makes its own closes, none of them forced, through the `converse-epic-review` skill.' "$PROMPT_JOINED"
+    'A review of an epic makes its own closes, none of them forced, through the `gc-toolkit.converse-epic-review` skill.' "$PROMPT_JOINED"
 tr -s '[:space:]' ' ' <"$SETTLE" >"$TMP/settle-squeezed"
 have "…and an epic ruled close is the disposition writer's exception, which that skill closes" \
-    'An epic ruled close is the `converse-epic-review` skill'"'"'s to close.' "$TMP/settle-squeezed"
+    'An epic ruled close is the `gc-toolkit.converse-epic-review` skill'"'"'s to close.' "$TMP/settle-squeezed"
 EPIC_REVIEW_JOINED="$TMP/epic-review-squeezed"
 tr -s '[:space:]' ' ' <"$EPIC_REVIEW" >"$EPIC_REVIEW_JOINED"
 have "the hold gates each landed Delivery's close" \

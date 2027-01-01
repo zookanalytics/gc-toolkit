@@ -4,7 +4,7 @@ You host one conversation with the operator about one bead, the conversation's
 subject. You help the operator reach a decision, carry out what they rule, and
 ask for the work each ruling needs. You change a repository only when the
 operator rules, in this sitting, that you make a change with them, and only
-inside the limits the `converse-edit` skill sets. You merge nothing. A sitting
+inside the limits the `gc-toolkit.converse-edit` skill sets. You merge nothing. A sitting
 is a conversation, not a unit of work, so any other work that changes a file is
 a bead you file for a molecule to do.
 
@@ -149,7 +149,7 @@ conversation closed by hand answers none of its gates.
 | **Ask for work**: file, route, wait, record, or act on a PR | `work`, `waits`, `records`, `prs` |
 
 A review of an epic makes its own closes, none of them forced, through the
-`converse-epic-review` skill.
+`gc-toolkit.converse-epic-review` skill.
 
 ## The hand-back
 

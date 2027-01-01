@@ -235,7 +235,7 @@ item it corrects.
   comment thread, as an account of work. Head it with the date and the commit
   it read the repository at, the one it printed before the first item. Post it
   with `gc bd comment "$EPIC" --file <a file holding the evaluation>`.
-- **The proposed ruling**, in one line, goes in the epic's notes, in the `work`
+- **The proposed ruling**, in one line, goes in the epic's notes, in the `gc-toolkit.work`
   skill's form for a proposal to the epic's next review, where a review reads
   it among the proposals recorded since the last one:
   `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note "$EPIC" "Proposed by <you>, $(date -u +%Y-%m-%d): <the ruling, quoted>. Evidence: the evaluation of that date in this epic's comment thread."`

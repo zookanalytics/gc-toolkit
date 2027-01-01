@@ -210,7 +210,7 @@ pin skills/converse-epic-review/SKILL.md 'Start from the newest evaluation of th
 pin skills/converse-epic-review/SKILL.md 'quoted as the evaluator'"'"'s proposal' "...and puts each of the evaluation's proposals to the operator as the evaluator's"
 pin skills/converse-epic-review/SKILL.md 'Evaluation: <the evaluation it ruled from and what it read again, or none>' "...and its record names the evaluation it ruled from"
 pin skills/converse-epic-review/SKILL.md 'A ruling that leaves the epic with no park and all its work closed parks it' "...and parks an epic its ruling leaves with all its work closed"
-pin skills/converse-settle/SKILL.md '`converse-epic-review` skill'"'"'s writes record it' "the settle step sends a review of an epic to the review's writes"
+pin skills/converse-settle/SKILL.md '`gc-toolkit.converse-epic-review` skill'"'"'s writes record it' "the settle step sends a review of an epic to the review's writes"
 
 echo "# the evaluation's checklist holds each read, and the review names it"
 EVAL=skills/epic-evaluation/SKILL.md

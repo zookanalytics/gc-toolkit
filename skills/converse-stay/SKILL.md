@@ -71,7 +71,7 @@ releases. The stay then takes one of these forms:
   has landed, the call promises the work itself: the PR's bead, or the
   subject.
 - **You send the work.** New work, the subject you sling, and another PR you
-  send back through the `prs` skill are sent before the sign-off. Once the send
+  send back through the `gc-toolkit.prs` skill are sent before the sign-off. Once the send
   is made, promise the work, and then stay.
 
 The promise is the gate the stay waits on, whose type names the condition that
@@ -196,7 +196,7 @@ Nothing needs registering again. Take the case that fits:
   the gate. Then act on what the entry prints, as a stay does: its `waiting`
   hand-back, recorded with `--stay`, tells the operator that the point waits
   for the return, and the stay begins again from it. For another PR, such as
-  new work's, file the ask on its anchor as the `prs` skill's send-back gives,
+  new work's, file the ask on its anchor as the `gc-toolkit.prs` skill's send-back gives,
   and run nothing else. Work that has no PR yet takes no ask: tell the operator
   the point waits for the return.
 - **The operator rules other work.** Send it as `converse-settle` gives (Send
@@ -301,7 +301,7 @@ Start where the return stands:
    and `AGREED` beside them. The subject's notes and the resolve reasons of the
    gates the conversation answered hold the rest.
 4. **Post a short summary with your recommendation**, on the work's PR through
-   `pr-post.sh`, as the `prs` skill gives the call, and in a hand-back. Work
+   `pr-post.sh`, as the `gc-toolkit.prs` skill gives the call, and in a hand-back. Work
    with no PR takes the hand-back alone. The summary names what was discussed,
    lists each agreed item with whether the result covers it and how you
    checked, and closes with one of these lines, so the operator can tell at a
@@ -344,7 +344,7 @@ Then carry out what the operator rules:
 - **They send the work back.** That is a new stay, and the ask comes before
   the promise. For the PR under discussion, run the stay's call in its rework
   form, which files the ask and then promises the PR. For another PR, such as
-  new work's, file the ask on its anchor as the `prs` skill's send-back gives,
+  new work's, file the ask on its anchor as the `gc-toolkit.prs` skill's send-back gives,
   then promise the PR, then run the stay's call. The hold from this return
   stays on the PR, so an approval given earlier merges nothing.
 - **They want something else changed.** That is new work or a send-back

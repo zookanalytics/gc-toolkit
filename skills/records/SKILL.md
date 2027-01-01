@@ -79,10 +79,10 @@ gc bd comment <bead> --file <a file holding the account>
 as the operator's ruling, also goes in the notes as a decision.
 
 Put a durable document, such as a spec, an analysis or a decision record, in a
-file in a repo through the filing-documentation skill, not on the bead. A
+file in a repo through the `gc-toolkit.filing-documentation` skill, not on the bead. A
 sitting, a converse session with the operator, writes a document only as a
 change the operator rules it make with them, and otherwise files a bead for
-the document (the work skill).
+the document (the `gc-toolkit.work` skill).
 
 ## Set a bead's headline
 
@@ -102,14 +102,14 @@ When it waits, pass `--waiting-on <bead>` in its place, once for each bead it
 waits on. Each named wait is also written as a `blocks` edge, after the
 headline. A wait in another store than the bead is refused before anything is
 written, because an edge there would hold nothing, and an edge the store
-refuses leaves the headline written and makes the call exit 4 (the waits
+refuses leaves the headline written and makes the call exit 4 (the `gc-toolkit.waits`
 skill). A headline with neither flag writes no edge. When a live `blocks` edge
 already holds the bead, that edge is its wait. When no such edge holds it, the
 bead waits on the headline's text alone and sits until someone notices.
 
 In a sitting, leave the headlines to the hold and the sign-off (the
 converse-hold and converse-settle steps). The one other headline a sitting
-writes is the one that comes with stopping work already sent (the work skill).
+writes is the one that comes with stopping work already sent (the `gc-toolkit.work` skill).
 
 ## Record feedback as an observation
 

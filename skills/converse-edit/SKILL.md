@@ -15,7 +15,7 @@ entry's output, at the top of every call below, and `CHANGE` and `TREE`, with
 `PR` and `BRANCH` for an open PR, too once the calls below have printed them.
 
 A write below that records the operator's ruling states it as a decision, in
-the parts its template gives, and the `records` skill says when their exact
+the parts its template gives, and the `gc-toolkit.records` skill says when their exact
 words belong in it. When they accepted a recommendation, what was decided is
 the recommendation as it was put to them.
 
@@ -204,12 +204,12 @@ First read who holds the subject: its assignee, its route and a run in flight,
 which the prime showed (`converse-prep`) and
 `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read "$SUBJECT"`
 shows again. When a pool, a run or the refinery already holds it, tell the operator,
-and their ruling decides whether that work stops (the `work` skill, stopping
+and their ruling decides whether that work stops (the `gc-toolkit.work` skill, stopping
 work already sent) before you file anything. That reading informs the operator
 and never picks the bead.
 
 Every change is a bead you file in your own rig's store, as you file work for a
-pool (the `work` skill, filing new work): beside the subject, or as its member
+pool (the `gc-toolkit.work` skill, filing new work): beside the subject, or as its member
 when the subject is an epic. Its target goes in the create: the rig's default
 branch, or the integration branch of an effort the change belongs to. It
 carries no route and no `hold:mayor`, because the operator routed it here. Its
@@ -268,7 +268,7 @@ An epic subject takes no wait: it already waits on its member, bd refuses the
 edge, and its members carry its close.
 
 Any other subject waits on the change, and is checked and closed once the
-change lands (the `waits` skill). Write the brief as the claim the closer
+change lands (the `gc-toolkit.waits` skill). Write the brief as the claim the closer
 tests: what the change's landing settles on the subject, and what to check once
 it has:
 
@@ -524,7 +524,7 @@ answer it:
   target in, and a sitting never brings a branch current (After the hand-off).
   Remove your edge the same way, because it would hold that resume until the
   conversation closes, and tell the operator what the rejection reason says.
-  Their ruling decides whether the change goes to the pool (the `work` skill).
+  Their ruling decides whether the change goes to the pool (the `gc-toolkit.work` skill).
 - **The hold is missing.** `gc hook current` names another bead when this
   session does not hold its conversation, and the entry's claim takes it again.
   When the missing `blocks` edge onto the conversation is the only reason, add

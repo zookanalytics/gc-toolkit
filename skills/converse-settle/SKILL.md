@@ -36,7 +36,7 @@ finished with a PR when only the operator's part is left on it, as
 Record what the operator decided in the subject's notes, as a decision: what
 was decided, why, the question or recommendation it answered, the conversation
 it was made in, and what it changes. When they accepted a recommendation, what
-was decided is the recommendation as it was put to them. The `records` skill
+was decided is the recommendation as it was put to them. The `gc-toolkit.records` skill
 says when their exact words belong in the note. Put `--notify` before
 `"$SUBJECT"` when the decision changes what the work on the subject should do:
 
@@ -68,7 +68,7 @@ Open questions: <each open question, or none>"
 ```
 
 When the operator judged an epic's contract or its course, the
-`converse-epic-review` skill's writes record it, each field in its own key.
+`gc-toolkit.converse-epic-review` skill's writes record it, each field in its own key.
 The record goes on the subject alone. A gate the sitting answers can block a
 bead that is not the subject, and that bead reads the answer in the gate's
 resolve reason.
@@ -114,13 +114,13 @@ subject's validating closer, and the disarm would take that arm off too.
 
 When the ruling needs work, file it, make the subject wait on it, and then send
 it, in one block before the sign-off, so the subject is checked and closed once
-the work lands. The `work` skill says which bead carries the work
-and what its description holds, and the `choose-formula` skill chooses its
+the work lands. The `gc-toolkit.work` skill says which bead carries the work
+and what its description holds, and the `gc-toolkit.choose-formula` skill chooses its
 formula. Write what was agreed into the order as a list of items. Each item is
 a thing the result either covers or does not.
 
 Record a ruling that changes what the work on a bead should do as a note on
-that bead, with `--notify` (the `records` skill). Add the flag whether or not
+that bead, with `--notify` (the `gc-toolkit.records` skill). Add the flag whether or not
 that work is running.
 
 The work you send is yours to get right. What the operator says is direction to
@@ -133,7 +133,7 @@ they would most want to stop: anything the course removes, any change of
 scope, and anything it asks of another rig. Send the work once they have
 decided, not while they are still thinking it through.
 
-Write the order in your own voice, on the `work` skill's filing template (File
+Write the order in your own voice, on the `gc-toolkit.work` skill's filing template (File
 new work), with each point the operator raised carried into it. Each item of
 what was agreed goes under the part it is: an outcome under Outcome, and a
 requirement or a design they approved under Constraints. Quote their words
@@ -155,7 +155,7 @@ PR lists:
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 DESC=$(cat <<'BLOCK'
-<the order, on the work skill's filing template, with each point the operator raised>
+<the order, on the `gc-toolkit.work` skill's filing template, with each point the operator raised>
 BLOCK
 ) \
   && WORK=$(gc bd create "<title>" -t task -d "$DESC" --json | jq -er '.id') \
@@ -204,7 +204,7 @@ work the ruling sends brings no return of its own.
 - **Another rig's pool**: run the create as `gc bd --rig <rig> create`. The
   block's wait holds the subject on that work as it does on work in this rig,
   and asks nobody anything. The line the wait prints says how it waits.
-- **An epic the ruling files**: create it with the `work` skill's epic create,
+- **An epic the ruling files**: create it with the `gc-toolkit.work` skill's epic create,
   then append a note that says whose words each field is:
 
 ```bash
@@ -231,7 +231,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
   && BRIEF="## Rework brief ($NOW)
 $(cat <<'BLOCK'
-<the order, on the work skill's filing template, with each point the operator raised>
+<the order, on the `gc-toolkit.work` skill's filing template, with each point the operator raised>
 BLOCK
 )" \
   && "$GCTK" bead note --notify <anchor> "$BRIEF" \
@@ -244,7 +244,7 @@ its scaffold:
 `--ruling "Rework PR #<number> to the brief in the notes of <anchor>, the block headed ## Rework brief (<the time the write printed>)"`.
 
 **A follow-up that cannot start until another bead lands waits on it, and
-starts by itself once it has** (the `waits` skill). Never send it now, and never
+starts by itself once it has** (the `gc-toolkit.waits` skill). Never send it now, and never
 leave it for someone to send later. The operator routed it in this sitting, and
 nothing on the bead shows that or the pool they chose, so the call says both:
 
@@ -370,7 +370,7 @@ Take the case that fits the ruling:
   stays promises the member and signs off the same way.
 - **The subject needs no work.** Sign off first, because an open gate on the
   subject holds its close. Then close the subject through the disposition
-  writer (the `work` skill), with this conversation as the evidence. The
+  writer (the `gc-toolkit.work` skill), with this conversation as the evidence. The
   writer runs only once the no-op record lands:
 
   ```bash
@@ -382,11 +382,11 @@ Take the case that fits the ruling:
   closed: run it again once that gate clears. When another bead carries the
   work, name that bead as the successor, under `--kind duplicate`, `folded`,
   `re-homed` or `fixed-upstream`. What waits on the subject then comes to wait
-  on that bead, and the `work` skill's close says what to do first with a bead
+  on that bead, and the `gc-toolkit.work` skill's close says what to do first with a bead
   that does not need that work, or when that bead is in another rig's store.
   An open PR, or a branch whose PR is not open yet, does not stop the ruling: an
   open PR is retired instead (below). An epic ruled close is the
-  `converse-epic-review` skill's to close.
+  `gc-toolkit.converse-epic-review` skill's to close.
 
 **A ruling that reaches an open PR** says what it does to that PR. A ruling
 reaches the subject's PR, the PR whose merge this conversation holds, and any
@@ -394,7 +394,7 @@ PR that a gate the ruling answers releases, and the sign-off finds each one.
 Pass one of these:
 
 - `--rework` when the PR's branch must change and you do not make the change
-  yourself (the `prs` skill), with `--check <check>` once for each check the
+  yourself (the `gc-toolkit.prs` skill), with `--check <check>` once for each check the
   ruling sends back, and the PR's review run takes the ruling as an ask. When
   the PR goes back only once other work lands, add `--rework-waiting-on <bead>`
   once for each bead it waits for, such as the anchor of the PR that must land
@@ -414,7 +414,7 @@ Pass one of these:
   anchor's close, made once the PR reads closed, moves what waits on the anchor
   onto the successor. The close moves no wait onto a successor in another rig's
   store, so before the sign-off judge each bead that waits on the anchor, as the
-  `work` skill's close says, or the anchor's close is refused and it stays open.
+  `gc-toolkit.work` skill's close says, or the anchor's close is refused and it stays open.
 
 To retire the subject's PR:
 
