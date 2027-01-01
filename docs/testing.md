@@ -215,9 +215,6 @@ a case, a stand-in or a mutant is written, and each says how to pin it.
   the flake fakes their kills. Read each mutant's first failure line. A mutant
   whose kill count changes with a random input, such as a shuffled order, needs a
   fixed seed or several runs before its reading means anything.
-- Mutants that each drop a whole sentence can all die while a pin misses the
-  clause a change rewrote. Make a mutant that puts back only that clause's old
-  wording.
 
 **A case or a stand-in that passes for its own reason.**
 
