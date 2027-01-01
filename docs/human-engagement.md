@@ -411,7 +411,7 @@ command line names no concern (`--reason`, `--template` or `--skill`) and not
 (`services/helm/internal/form`), on its page for starting a conversation
 (*The way in*, above). The page holds, in this order, the subject, a
 multiline question, in which Enter adds a line, the model, shown with each
-word of its name capitalized and Claude-Opus as the default, and whether to
+word of its name capitalized and engage's default preselected, and whether to
 attach once the sitting starts, which is on unless `--no-attach` is given. The
 subject is a bead id, a PR number or URL, or a rig's whole name or prefix, such
 as `gc-toolkit` or `tk`, matched ignoring case and the spaces around it, which
@@ -469,12 +469,13 @@ sitting in a suspended rig.
 
 **The variants are the converse templates.** Each is an `agents/converse-*`
 template named `converse-<provider>-<model>`, and the name after `converse-` is
-what `--model` takes and what the form shows capitalized: `claude-opus` (the
-default), `claude-fable`, `codex-sol` and `codex-astra` read Claude-Opus,
-Claude-Fable, Codex-Sol and Codex-Astra. A template goes only once no open
-sitting runs on it, because Gas City's reconciler wakes no session whose
-template is not configured, drains one that holds no work, and closes one whose
-process is gone, releasing the conversation it held.
+what `--model` takes and what the form shows capitalized: `claude-fable`,
+`claude-opus`, `codex-sol` and `codex-astra` read Claude-Fable, Claude-Opus,
+Codex-Sol and Codex-Astra. A sitting that names no model starts on
+`ENGAGE_DEFAULT_MODEL` in `assets/scripts/gc-helm.sh`. A template goes only
+once no open sitting runs on it, because Gas City's reconciler wakes no session
+whose template is not configured, drains one that holds no work, and closes one
+whose process is gone, releasing the conversation it held.
 
 Ctrl+S saves the question only once the destination is settled. `open` files
 it as a new conversation (`--allow-duplicate` and `--if-subject` on a subject,

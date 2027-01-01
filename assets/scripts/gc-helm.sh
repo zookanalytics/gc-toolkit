@@ -100,7 +100,7 @@ human gate reached through its open blocks edges, each bead a person owes the
 next move on that the same edges reach, the PR's own review threads, and each
 open PR it waits on, whatever that PR's state, and how to engage each.
 --model picks the converse variant by the name its template carries after
-converse- (claude-opus, the work tier, is the default), and refuses a name
+converse- (claude-fable is the default), and refuses a name
 engage does not offer, listing the ones it does. --no-attach spawns without
 attaching. Starter seeds and the lens brief live in
 assets/scripts/gc-helm-engage-starters.sh.
@@ -108,7 +108,7 @@ On a terminal, an engage that names no concern (--reason, --template or
 --skill) and not --no-input opens the conversation form, helm-svc's `form`
 command (helm_form). One screen holds the subject, a multiline question one
 Tab after it, the model, shown with each word of its name capitalized and
-Claude-Opus as the default, and whether to attach, which is on unless
+Claude-Fable as the default, and whether to attach, which is on unless
 --no-attach is given. The subject is a bead id, a PR number or URL, or a rig's
 whole name or prefix typed there, matched ignoring case, which starts a new
 topic in that rig, so the rig is the operator's choice and is never inferred;
@@ -317,6 +317,10 @@ SCRIPT_DIR=$(dirname "$SCRIPT_PATH")
 # a hermetic test can point them at a fixture.
 STARTERS_TOOL="${GC_HELM_STARTERS_TOOL:-$SCRIPT_DIR/gc-helm-engage-starters.sh}"
 ENGAGE_AGENTS_DIR="${GC_HELM_AGENTS_DIR:-$SCRIPT_DIR/../../agents}"
+# The converse variant a sitting starts on when nothing names one, as engage
+# without --model and the board's engage route do. engage_list_models lists it
+# first, which makes it the conversation form's preselected model.
+ENGAGE_DEFAULT_MODEL=claude-fable
 # Draws the comment that shows a visit on its subject's PR again from the
 # conversation, after a dismiss closes it or a hand-back is recorded on a closed
 # one. Best-effort and self-silencing when the subject has no PR or the visit no
@@ -2014,7 +2018,7 @@ city_root() {
 # (helm_form), and reads what these read through `conversations`.
 
 # engage_list_models — the converse-<model> tokens engage offers, one per line,
-# claude-opus (the work tier) first. Enumerated from the agent dirs the
+# $ENGAGE_DEFAULT_MODEL first. Enumerated from the agent dirs the
 # templates live in, so the menu tracks what `gc session new converse-<model>`
 # can resolve.
 engage_list_models() {
@@ -2025,14 +2029,14 @@ engage_list_models() {
         [ -n "$_elm_m" ] || continue
         _elm_all="$_elm_all $_elm_m"
     done
-    # Two passes so claude-opus leads; `if` (not `&&`) keeps a false test from
+    # Two passes so the default leads; `if` (not `&&`) keeps a false test from
     # making the final loop iteration — and so the function — return non-zero
     # under set -e.
     for _elm_m in $_elm_all; do
-        if [ "$_elm_m" = claude-opus ]; then printf '%s\n' "$_elm_m"; fi
+        if [ "$_elm_m" = "$ENGAGE_DEFAULT_MODEL" ]; then printf '%s\n' "$_elm_m"; fi
     done
     for _elm_m in $_elm_all; do
-        if [ "$_elm_m" != claude-opus ]; then printf '%s\n' "$_elm_m"; fi
+        if [ "$_elm_m" != "$ENGAGE_DEFAULT_MODEL" ]; then printf '%s\n' "$_elm_m"; fi
     done
 }
 
@@ -2504,7 +2508,7 @@ engage_new_subject_cleanup() {
 # names that bead: a gate several open beads wait on is about it while it is
 # one of them, and one that no longer holds it starts nothing (take_bead).
 #
-# --model selects the tier, claude-opus by default, from the ones
+# --model selects the tier, $ENGAGE_DEFAULT_MODEL by default, from the ones
 # engage_list_models lists. --skill seeds the sitting with a skill as its lens
 # on the subject, any skill the sitting carries. The lens brief is the new
 # conversation's ask, which a sitting on any model reads when it claims the
@@ -2514,7 +2518,7 @@ engage_new_subject_cleanup() {
 # the session picker. Attached (the default), the operator lands in the sitting
 # directly.
 cmd_engage() {
-    bead=""; engage_model="claude-opus"; engage_reason=""; engage_attach=1
+    bead=""; engage_model="$ENGAGE_DEFAULT_MODEL"; engage_reason=""; engage_attach=1
     engage_no_input=0; engage_model_set=0; engage_reason_set=0; engage_template=""
     engage_skill=""; engage_skill_set=0
     # What the concern files, carried into the conversation choice and output below.
@@ -2699,7 +2703,7 @@ cmd_engage() {
         engage_say_holds "$bead"
     fi
 
-    # The model is the claude-opus default or the flag, validated against the
+    # The model is $ENGAGE_DEFAULT_MODEL or the flag, validated against the
     # variants engage offers before the template binds.
     engage_check_model
     template="converse-$engage_model"
