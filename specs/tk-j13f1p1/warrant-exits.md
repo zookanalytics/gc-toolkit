@@ -293,8 +293,11 @@ move onto a near miss, so the pass files no test bead.
 
 - **The pack's part.** Each headline's update stamps `gc.takeaway_at` on the
   bead, and the first reaction's sweep passes over a bead that carries it.
-- **From Gas City.** A run's root as the record of a run, which its collector
-  deletes once the root is older than the city's TTL.
+- **From Gas City.** A run's root as the record of a run, which Gas City holds
+  to be ephemeral. In this city a rig's closed roots outlast Gas City's
+  collector and the reaper's purge, by no promise Gas City makes, and the
+  warrant's evidence ([Handled mark](../../docs/warrants.md#handled-mark)) says
+  why.
 - **What it waits on.** A lasting record of the runs a bead has had, for which
   upstream has no item. Or a first reaction that no longer needs a mark, which
   is the pack's own work.
