@@ -1,0 +1,41 @@
+# epic-evaluation — in each rig, file and send the evaluation of each epic due
+# one, so that an epic whose next move is the operator's ruling has an
+# evaluation on its record before its review starts. `gctk epic evaluate
+# --help` states which epics are due, what an evaluation is and what a pass
+# sends; the evaluation itself runs in the rig's polecat pool on
+# mol-polecat-report, by the epic-evaluation skill.
+#
+# Exec, not a formula: a pass reads the rig's store and files what it finds
+# due, with no judgment for an LLM, and a pass that finds nothing due files
+# nothing. Rig-scoped, so each pass reads its own rig's store and sends into
+# its own polecat pool, and on in every rig, since any rig can hold an epic.
+#
+# The interval comes from what an evaluation is for, a ruling within days of
+# the epic's last close. An evaluation takes about half an hour, so an hourly
+# pass puts one on the record within about 90 minutes of the epic coming due
+# while a pool slot is free. A longer interval delays each evaluation by up to
+# its length, and a review started in that window starts without one; a
+# shorter one adds reads of the store and files nothing more, since the next
+# pass finds the evaluation open.
+#
+# Gas City ends an exec order at its timeout by signalling its whole process
+# group, which would cut a sling short, so [order.env] gives the pass the same
+# deadline as `timeout`: it starts no create or sling once less time is left
+# than its slowest took, and the next pass takes the rest. A city that
+# overrides one sets both. The pass WRITES, so there is no `idempotent` key:
+# single-flight per rig keeps two passes from filing for the same epic, and a
+# pass files nothing for an epic whose evaluation is open. A pass that fails
+# exits 1, which Gas City's order-outcome-healthy check reports. Cadence and
+# enablement are tunable per city via city.toml [[orders.overrides]] by this
+# order's name, not by editing here.
+[order]
+description = "Epic evaluation: file and send the evaluation of each epic whose next move is the operator's ruling and that nothing has judged since its last close"
+trigger = "cooldown"
+interval = "1h"
+timeout = "300s"
+exec = "\"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}\" epic evaluate --rig \"$GC_RIG\""
+scope = "rig"
+
+[order.env]
+# The pass's deadline, from its start. Keep it equal to `timeout` above.
+GC_EPIC_EVALUATION_TIMEOUT = "300s"
