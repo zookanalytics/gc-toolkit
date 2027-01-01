@@ -48,12 +48,12 @@ cat > "$STUB_CONFIG" <<'JSON'
 {"Name":"polecat","Dir":"gc-toolkit","Provider":"claude","StartCommand":"","Args":null,"OptionDefaults":null},
 {"Name":"witness","Dir":"gc-toolkit","Provider":"claude-watch","StartCommand":"","Args":null,"OptionDefaults":null},
 {"Name":"converse-claude-fable","Dir":"gc-toolkit","Provider":"claude-rc","StartCommand":"","Args":null,"OptionDefaults":{"model":"claude-fable-5-2","effort":"low"}},
-{"Name":"converse-claude-fable","Dir":"signal-loom","Provider":"claude-rc","StartCommand":"","Args":null,"OptionDefaults":{"model":"claude-fable-5-2","effort":"low"}},
+{"Name":"converse-claude-fable","Dir":"<rig>","Provider":"claude-rc","StartCommand":"","Args":null,"OptionDefaults":{"model":"claude-fable-5-2","effort":"low"}},
 {"Name":"converse-claude-default","Dir":"gc-toolkit","Provider":"claude-rc","StartCommand":"","Args":null,"OptionDefaults":{"model":"claude-fable-5-2","effort":""}},
 {"Name":"polecat-codex","Dir":"gc-toolkit","Provider":"codex","StartCommand":"","Args":null,"OptionDefaults":null},
 {"Name":"converse-codex-sol","Dir":"gc-toolkit","Provider":"codex-high","StartCommand":"","Args":null,"OptionDefaults":{"model":"gpt-6.1-sol"}},
 {"Name":"split","Dir":"gc-toolkit","Provider":"claude","StartCommand":"","Args":null,"OptionDefaults":null},
-{"Name":"split","Dir":"signal-loom","Provider":"claude","StartCommand":"","Args":null,"OptionDefaults":{"effort":"low"}},
+{"Name":"split","Dir":"<rig>","Provider":"claude","StartCommand":"","Args":null,"OptionDefaults":{"effort":"low"}},
 {"Name":"odd","Dir":"gc-toolkit","Provider":"claude-odd","StartCommand":"","Args":null,"OptionDefaults":null}
 ]}}
 JSON
