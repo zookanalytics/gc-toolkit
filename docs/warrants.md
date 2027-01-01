@@ -1115,11 +1115,12 @@ no warrant.
     Gas City prunes (`pruneRetiredSystemPacks` in
     `cmd/gc/embed_builtin_packs.go`), and an exec order's env names only its
     own pack's directory (`orderExecEnvWithError` in `cmd/gc/order_store.go`).
-  - Core mails a person once for another stall. Its `notify-on-claims-stalled`
-    and `notify-on-claims-resumed` orders mail `$GC_ESCALATION_RECIPIENT`,
-    `human` when unset, through core's own `escalate.sh` once per episode in
-    which an agent's seats stop claiming their work, and send a note once they
-    claim again
+  - Core mails a person for another stall. Its `notify-on-claims-stalled` and
+    `notify-on-claims-resumed` orders mail `$GC_ESCALATION_RECIPIENT`, `human`
+    when unset, through core's own `escalate.sh` when an agent's seats stop
+    claiming their work, and send a note once they claim again. A stall's
+    incident is keyed to its episode, so while the stall lasts `escalate.sh`
+    mails it again only as a reminder of an unchanged incident
     (`internal/bootstrap/packs/core/assets/scripts/notify-claims-stall.sh`).
     `[session] escalation_to` names an address for the stalled `in_progress`
     bead alarm (`docs/reference/config.md`), and nothing outside the tests reads

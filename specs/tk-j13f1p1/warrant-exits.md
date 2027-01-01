@@ -275,11 +275,13 @@ move onto a near miss, so the pass files no test bead.
   escalation and its clear, or a pack's exec order that can run core's
   escalation hook. Upstream has no item for either.
 - **Near miss.** Core's `notify-on-claims-stalled` and
-  `notify-on-claims-resumed` orders mail `$GC_ESCALATION_RECIPIENT` once per
-  episode in which an agent's seats stop claiming their work, through core's
-  own `escalate.sh`. They do not fire for a seat at a prompt, whose escalation
-  the claims-stall guard does not read. `[session] escalation_to` names an
-  address for a stalled-bead alarm that nothing reads yet.
+  `notify-on-claims-resumed` orders mail `$GC_ESCALATION_RECIPIENT` through
+  core's own `escalate.sh` when an agent's seats stop claiming their work and
+  once they claim again. While the stall lasts, `escalate.sh` mails it again
+  only as a reminder of an unchanged incident. The orders do not fire for a
+  seat at a prompt, whose escalation the claims-stall guard does not read.
+  `[session] escalation_to` names an address for a stalled-bead alarm that
+  nothing reads yet.
 - **Local upstream findings, the operator's to send.** tk-6521737: a pack
   outside the gascity repository cannot run core's `escalate.sh`, and its
   override search walks the pruned `.gc/system/packs` tree. tk-d908yso: prompt
