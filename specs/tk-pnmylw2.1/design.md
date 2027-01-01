@@ -135,16 +135,20 @@ yes, and it lands by the same step.
    `git show` in a terminal or the mayor's sitting shows it. GitHub then holds
    nothing of it before your yes, but the question carries no link to open from
    the board. A change you turn down leaves its branch behind either way.
-7. **Only your yes lands a change, and a no says what it wants.** A yes is the
-   question's Accept, on the board or taken by the mayor's sitting. A no is one
-   of two acts the question names: drop the change, which closes its bead with
-   nothing landed, or ask for changes, which sends it back to a worker that
-   rebuilds it and asks again. An answer that is neither lands nothing, and the
-   bead waits open with its change kept (section 4). Other course: the landing
-   waits behind the question, as other work the pack holds for a ruling does,
-   so that any answer lands it. A no must then stop the landing before it
-   answers, and a question answered by hand, in a sitting or from a terminal,
-   lands the change.
+7. **Only your yes lands a change, and every other answer comes back to you.**
+   The landing waits behind the question, as other work the pack holds for a
+   ruling does, so whatever answers the question starts it, and it lands the
+   change only on the question's Accept, on the board or taken by the mayor's
+   sitting. A stand-down drops the change, which closes its bead with nothing
+   landed. Any other answer, given on the board, in a sitting or from a
+   terminal, is taken as what to change: it sends the change back to a worker,
+   which rebuilds it to the answer and asks again, or asks again with the same
+   change when the answer asks for none. So no answer leaves the build without
+   a question or a close you can see (section 4). Other course: only the Accept
+   starts the landing, and nothing waits behind the question. An answer given
+   any other way then lands nothing and starts nothing, so the bead waits open
+   with its change kept and no question on the board, and nothing notices it
+   until a first reaction reads the city store.
 
 ## The rulings it builds on
 
@@ -299,9 +303,10 @@ worker's session, one question to the operator and a short landing session.
    that says what it changes and links it. The worker's session then ends.
    Nothing of the change is in the live root or on the default branch.
 4. The operator answers. For a change with no run, their yes is the question's
-   Accept, which starts the landing on the town pool. A change with a run gives
-   them one command to run on the host, which lands it and then makes the run.
-   A no drops the change or sends it back to be rebuilt.
+   Accept. A change with a run gives them one command to run on the host, which
+   lands it and then makes the run. A stand-down drops the change. Whatever
+   else answers the question, the landing armed behind it starts and sends the
+   change back to be rebuilt to that answer and asked again.
 5. The town landing puts the change the question showed on the live city root
    as one signed commit whose config loads, and pushes it to the town repo's
    origin in the same step.
@@ -522,17 +527,24 @@ the tree that holds the bead's change. It does this, in order:
    what a yes costs, such as the run the change needs, what a yes does and what
    a no leaves. It gives the commit's link on GitHub, the files it changes with
    their line counts, and the command that shows it in the city root,
-   `git -C <city root> show <commit>`. It names the two acts a no takes (below).
-5. **It records the yes.** For a change with no run, it records the question's
-   Accept, `gctk bead recommend <bead> --gate <question> --act start --formula mol-town-land`,
-   whose yes starts the landing on the town pool. For a change with a run, it
-   records no Accept. The question is then an action only the operator can
-   perform, assigned to them as the waits skill's "Wait on a person" assigns
-   one, and it gives the one command that lands the change and then makes the
-   run (below and section 5).
-6. **It releases the bead.** It clears the bead's route and its worker's claim,
-   since Accept's start refuses a bead with a route, so the bead waits on
-   nothing but its question.
+   `git -C <city root> show <commit>`. It says what a stand-down does and that
+   any other answer is taken as what to change (below).
+5. **It arms the landing behind the question.** It arms `mol-town-land` on the
+   town pool to start once the question is answered, with `gctk bead arm`, so
+   the deferred-dispatch pass over the bead's store pours it whatever answers
+   the question (unit 4).
+6. **It records the yes.** For a change with no run, it records the question's
+   Accept as an answer,
+   `gctk bead recommend <bead> --gate <question> --act answer --sentence "<what a yes lands>"`,
+   since the armed landing already carries the work once the question is
+   answered, and the recommendation refuses a start on an armed bead
+   (`services/gctk/recommendation/act.go`). For a change with a run, it records
+   no Accept. The question is then an action only the operator can perform,
+   assigned to them as the waits skill's "Wait on a person" assigns one, and it
+   gives the one command that lands the change and then makes the run (below
+   and section 5).
+7. **It releases the bead.** It clears the bead's route and its worker's claim,
+   so the bead waits on nothing but its question.
 
 The worker then removes its tree and drains. The kept branch holds the change
 while the question waits, and no session is held for it.
@@ -555,31 +567,33 @@ one, and the operator did not take it up.
 
 ### What the answer does
 
+Every answer to the question frees the landing armed behind it, except a
+stand-down, which removes the arm first. The landing reads which answer the
+question took before it does anything else (The landing, step 1, below), so the
+arm starts a landing only the Accept lets land.
+
 - **A yes** on a change with no run is the question's Accept. It answers the
-  question and slings `mol-town-land` on the bead, which is a route the operator
-  made ([steering.md](../../docs/steering.md), "The intake rule"). A town worker
-  claims the landing and runs it. Accept's start slings with no target
-  (`City.Sling` in `services/gctk/internal/gascity/gascity.go`, as the start's
-  call in `services/gctk/recommendation/act.go` makes it), so unit 3 proves
-  that such a sling of a city-store bead pours on the town pool, and gives the
-  start act the pool where it does not, for a bead in the city store or a
-  rig's.
+  question and records the acceptance on it, and the deferred-dispatch pass
+  pours the armed `mol-town-land` on the town pool. A town worker claims the
+  landing and runs it. Unit 3 proves that the arm pours on the town pool, for a
+  bead in the city store or a rig's.
 - **A yes on a change with a run** is the operator running the question's one
-  command in a terminal on the host (section 5).
+  command in a terminal on the host (section 5). The landing removes the arm
+  before it does anything else, with `gctk bead disarm`.
 - **A no that drops the change** is a stand-down,
   `stand-down.sh <bead> --key <the question's key> --ruling "<why>"`, which
-  answers the question and closes the bead with nothing landed.
-- **A no that asks for changes** is a brief. The sitting that hears it writes
-  what to change in the bead's notes, answers the question with it and sends
-  the bead to the town pool again, `gc sling <town pool> <bead>`. The new worker
-  cuts its tree at the root's HEAD, takes the kept commit as its start, makes
-  the changes and asks again with a new question.
-- **An answer that is neither**, such as the question resolved by hand, lands
-  nothing, since nothing waits behind the question. The bead stays open with no
-  route and its change kept, and the question's message names the acts that
-  carry it on. Nothing else notices such a bead today. The first reaction over
-  the city store, which is the City store epic's other work (section 10), is
-  the reader that would.
+  removes the arm, answers the question and closes the bead with nothing
+  landed.
+- **Any other answer** is taken as what to change, whether the operator gives
+  it on the board, a sitting writes it for them or it is resolved by hand. The
+  armed landing pours, finds the answer is not the Accept, lands nothing, and
+  sends the bead back to the town pool with the answer in the bead's notes as
+  what to change. The new worker cuts its tree at the root's HEAD, takes the
+  kept commit as its start, makes the changes and asks again with a new
+  question. When the answer asks for no change, such as a yes typed by hand or
+  a change with a run answered on the board, the worker puts the same change to
+  the operator again. So every answer ends with the change landed, dropped or
+  put to them again.
 
 ### What lands
 
@@ -617,10 +631,15 @@ conversation.
 
 It does this, in order:
 
-1. **It reads the yes and the live root.** It goes on only while the bead's
-   question carries its Accept, or, for a change with a run, while it runs in a
-   shell that no city session owns, since the operator runs that command
-   themselves. It fetches the origin, and goes on only while the root is on the
+1. **It reads the answer and the live root.** From `mol-town-land`, it goes on
+   only when the question's answer is its Accept, the answer that names the
+   token of the acceptance Accept records on the question (`gc.acceptance` in
+   `services/gctk/recommendation/recommendation.go`). It sends the bead back with
+   any other answer (What the answer does, above), and so a change with a run,
+   whose question holds no Accept, always goes back from a city session. For a
+   change with a run, it goes on only in a shell that no city session owns,
+   since the operator runs that command themselves, and it first removes the
+   arm behind the question. It fetches the origin, and goes on only while the root is on the
    default branch with no uncommitted change to a tracked file, and the
    origin's default branch is the root's HEAD or a commit the root already
    holds, as it is in the seconds between the mechanik's commit and its push.
@@ -733,8 +752,8 @@ for one act: to run `gctk town land <bead>`, with gctk's full path, in a
 terminal on the host. That command lands the change as section 4 says and then
 makes the run in the same terminal, so what runs is the landed change and the
 run's own prompts reach the operator. Their running it is their yes, since the
-question holds no Accept a worker could act on, and the landing refuses this
-change in any city session (section 4, step 1).
+question holds no Accept a worker could act on, and a landing in any city
+session sends this change back rather than land it (section 4, step 1).
 
 A yes on the board cannot make the run. Setup steps ask before each disruptive
 act on a TTY, such as building `gc` and `bd` or restarting the supervisor, and
@@ -964,13 +983,13 @@ The units add:
 - in gctk, the town tree, which checks the pour's base, cuts a bead's tree at
   the live root's HEAD and records it on the bead; the town question,
   `gctk town ask`, which commits the change, keeps it on its branch, files the
-  question and records its yes; and the town landing, `gctk town land`;
+  question, arms the landing behind it and records its yes; and the town landing, `gctk town land`;
 - a branch on the town repo's origin for each waiting change, `town/<bead>`,
   which the landing deletes;
 - records on a town bead of the change its question shows and of the run its
   change needs, which only the question and the landing read;
 - in gctk, a city-scoped pool's name as a route of the first reaction's exit,
-  the placement and the wait verb, and as the pool Accept's start pours on,
+  the placement and the wait verb, and as the pool the question's arm names,
   where it does not reach the pool already;
 - in the gascity rig, the reminder's skip of mail.
 
@@ -994,9 +1013,9 @@ runs, proved by its tests or by a scratch city.
 
 | Unit | What it delivers | What proves it | Waits on |
 |---|---|---|---|
-| 1. The town landing | `gctk town land` of section 4 in gctk, with its warrant: the read of the yes and the live root, the shown commit or its replay as one signed commit, the config-load check on a copy of the city, the fast-forward, the push, the read of the origin when the push fails and the rollback of a commit the origin does not hold, the deletion of the waiting branch, and the landing's record and close | tests on a scratch origin and live checkout in which a landing of an accepted question ends with the shown commit in the checkout and on the origin, its branch deleted and its bead closed; a checkout that moved since the question lands a replay whose patch is the one shown, and a replay whose patch differs, that no longer applies or whose config does not load sends the bead back with nothing moved; a question not accepted, and a change with a run landed from a city session, are refused; a commit the checkout took under the landing is landed on; an uncommitted change in the checkout is waited for and then refused with its files named; an origin ahead of the checkout is refused; a config that does not load moves nothing, whether or not the checkout's own config loads; a push the origin did not take leaves the checkout where it was, a push the origin took but whose answer was lost goes on to the close, and a push whose outcome cannot be read or whose rollback git refuses leaves the landing in the checkout behind a gate that names the commits; and an unsigned commit and a bead already landed are refused | |
-| 2. The town pool builds a change and asks | the city-scoped agent with its prompt and the town's gates of section 3, the town formula, `mol-polecat-town`, with its tree step and its question step, the town tree in gctk, with its check of the pour's base, added to the warrant of the work formula's overrides, and `gctk town ask` of section 4, with its warrant | tests of `gctk town ask` in which a change ends as one signed commit on its branch in the checkout and on the origin, with the checkout's files and the origin's default branch unchanged, a question on its bead written to the approval template with the commit's link, the Accept recorded for a change with no run and the question assigned to the operator with the command for a change with a run, and the bead's route and claim released; a change whose config does not load asks nothing; and a scratch city in which a city-store bead and a rig-store bead, each slung to the pool, end with a question and nothing landed, a bead write from a town tree reaches the city store, a city-store bead slung bare in a city whose town repo defaults to a branch other than `main` pours with `base_branch` at that branch and its self-review reads its change from it, and a rig-store bead whose rig defaults to another branch is refused at its tree with the sling that names the town's branch | 1 |
-| 3. The operator's answer lands the change or sends it back | `mol-town-land`, Accept's start on a city-store bead pouring it on the town pool, the run a change needs made by the landing in the operator's terminal (section 5), and the two acts of a no in the question's message | a scratch city in which a town question shows on the board's page for the city store, its Accept pours `mol-town-land` on the town pool and the bead ends landed and closed, a stand-down closes the bead with nothing landed, a sling after a no rebuilds the change and asks again, and an answer that is neither lands nothing; and tests in which a landing whose bead records a run makes the run after the root holds the change, closes the bead and answers the question on exit 0, leaves both open with a note on a failed run, and makes only the run when called again | 1, 2 |
+| 1. The town landing | `gctk town land` of section 4 in gctk, with its warrant: the read of the yes and the live root, the shown commit or its replay as one signed commit, the config-load check on a copy of the city, the fast-forward, the push, the read of the origin when the push fails and the rollback of a commit the origin does not hold, the deletion of the waiting branch, and the landing's record and close | tests on a scratch origin and live checkout in which a landing of an accepted question ends with the shown commit in the checkout and on the origin, its branch deleted and its bead closed; a checkout that moved since the question lands a replay whose patch is the one shown, and a replay whose patch differs, that no longer applies or whose config does not load sends the bead back with nothing moved; a question answered other than by its Accept, and a change with a run landed from a city session, send the bead back with nothing moved; a commit the checkout took under the landing is landed on; an uncommitted change in the checkout is waited for and then refused with its files named; an origin ahead of the checkout is refused; a config that does not load moves nothing, whether or not the checkout's own config loads; a push the origin did not take leaves the checkout where it was, a push the origin took but whose answer was lost goes on to the close, and a push whose outcome cannot be read or whose rollback git refuses leaves the landing in the checkout behind a gate that names the commits; and an unsigned commit and a bead already landed are refused | |
+| 2. The town pool builds a change and asks | the city-scoped agent with its prompt and the town's gates of section 3, the town formula, `mol-polecat-town`, with its tree step and its question step, the town tree in gctk, with its check of the pour's base, added to the warrant of the work formula's overrides, and `gctk town ask` of section 4, with its warrant | tests of `gctk town ask` in which a change ends as one signed commit on its branch in the checkout and on the origin, with the checkout's files and the origin's default branch unchanged, a question on its bead written to the approval template with the commit's link, the landing armed on the town pool behind the question, the Accept recorded as an answer for a change with no run and the question assigned to the operator with the command for a change with a run, and the bead's route and claim released; a change whose config does not load asks nothing; and a scratch city in which a city-store bead and a rig-store bead, each slung to the pool, end with a question and nothing landed, a bead write from a town tree reaches the city store, a city-store bead slung bare in a city whose town repo defaults to a branch other than `main` pours with `base_branch` at that branch and its self-review reads its change from it, and a rig-store bead whose rig defaults to another branch is refused at its tree with the sling that names the town's branch | 1, 4 |
+| 3. The operator's answer lands the change or sends it back | `mol-town-land`, poured on the town pool by the question's arm once the question is answered, for a bead in the city store or a rig's, the run a change needs made by the landing in the operator's terminal (section 5), and what a stand-down and any other answer do in the question's message | a scratch city in which a town question shows on the board's page for the city store, its Accept frees `mol-town-land` on the town pool and the bead ends landed and closed, a stand-down removes the arm and closes the bead with nothing landed, an answer given on the board lands nothing and ends in a new question on the bead with the change rebuilt to it, and an answer that asks for no change ends in a new question with the same change; and tests in which a landing whose bead records a run makes the run after the root holds the change, closes the bead and answers the question on exit 0, leaves both open with a note on a failed run, and makes only the run when called again | 1, 2 |
 | 4. Armed city-store work starts | tk-as1yzal: the city-scoped deferred-dispatch pass, and arm and wait verbs that accept a city-store hand-off, on main. tk-pnmylw2.2 files the request that brings the effort's branch current with main once tk-as1yzal lands, by the effort skill's "Bring the effort's branch current" with `--waiting-on tk-as1yzal`, and unit 6 waits on that request | tk-as1yzal's own proof, and the branch holding its change once the request closes | |
 | 5. The mechanik keeps its share and leaves the city's turns alone | the mechanik's prompt and wake text of section 6, with the config check on the root before each config commit, a held fast-forward's fix included (section 7) | a scenario in which the mechanik, on a city turn, is handed a town build and a config edit, and makes the edit and sends the build on | |
 | 6. Every writer sends a town build to the town pool | the authority map's rows, the work skill and the first reaction's routing of section 7, the first reaction's exit, the placement and the wait verb taking a city-scoped pool's name, and the architecture page's Debt entry removed | tests of the three verbs in which a town build is routed, placed and armed to the town pool by its name, the first reaction's dispose tests for a town build in the city store and one in a rig's store, and `make lint` | 2, 3, 4, 5 |

@@ -146,9 +146,13 @@ question composes what each gives:
 - git's own commit and branch push, which keep the finished change off the
   default branch and readable on the origin;
 - bd's human gate on the build's bead, which is the question and holds the bead;
+- the pack's arm (`gctk bead arm`) and its deferred-dispatch pass (below),
+  which pour `mol-town-land` behind the question once anything answers it, so
+  no answer leaves the build with nothing to carry it on;
 - the pack's recommendation and Accept (`gctk bead recommend` and
-  `gctk bead accept`), whose start act slings a formula on the operator's yes,
-  so the yes pours `mol-town-land` and no agent decides that the change lands.
+  `gctk bead accept`), whose answer act answers the question on the operator's
+  yes and records the acceptance the landing reads, so only that yes lands the
+  change and no agent decides that it lands.
 
 It is a pack noun, and its warrant lands in
 [warrants.md](../../docs/warrants.md) with unit 2. No formula in Gas City lands
