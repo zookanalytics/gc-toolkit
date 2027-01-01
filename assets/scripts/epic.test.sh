@@ -252,13 +252,13 @@ done <<'READS'
 gc bd show "$EPIC" --json | jq -r '.[0].metadata | to_entries[] | select(.key | startswith("epic_"))
 gc bd history "$EPIC" --events --json
 gc bd list -t epic --status open,in_progress,blocked,deferred,hooked,pinned --limit 0 --json
-gc bd dep list "$EPIC" --direction=up -t parent-child --json | jq -r '[.[] | "\(.id) [\(.issue_type) \(.status)] \(.closed_at // "-") \(.title)"]
-gc bd dep list <delivery> --direction=up -t parent-child --json
+epic members "$EPIC"
 git show --stat <merged_sha>
 gc bd show <story>
 gh pr view <pr_url> --json url,title,state,body
 bead read <member> --full
 READS
+has "$("$GCTK_BUILT" epic members --help 2>&1)" "gctk epic members <bead>" "...the read of what landed, a call this checkout's gctk takes"
 # No line of the checklist's shell blocks is a line of the review's.
 sed 's/^[[:space:]]*//' "$ROOT/$REVIEW" > "$TMP/review-lines"
 awk '/^[ \t]*```/ { f = !f; next } f { sub(/^[ \t]+/, ""); if ($0 != "") print }' "$ROOT/$EVAL" > "$TMP/eval-block-lines"
