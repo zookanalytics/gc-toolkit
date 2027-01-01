@@ -81,6 +81,9 @@
 //     file STUB_RIGS names, and a list of no rig when the setting names none.
 //     config show prints the file STUB_CONFIG names, and a config that names
 //     no agent when the setting names none or that file cannot be read.
+//     config explain --provider <name> --json prints the file <name>.json in
+//     the directory STUB_PROVIDERS names, and fails at exit 1, as gc does for
+//     a provider its config does not hold, when there is no such file.
 //   - convoy status <id> --json answers the convoy's members from the store,
 //     as gc reads them: the beads that name it as their parent, then the
 //     beads its tracks edges point at, sorted by created_at and then id, with

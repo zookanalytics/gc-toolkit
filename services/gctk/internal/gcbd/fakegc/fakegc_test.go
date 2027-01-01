@@ -489,6 +489,33 @@ func TestConfigShowAnswersTheSetting(t *testing.T) {
 	}
 }
 
+func TestConfigExplainAnswersTheProviderFile(t *testing.T) {
+	f := newFixture(t, `[]`, "")
+	spec := `{"ok":true,"name":"claude","builtin_ancestor":"claude","resolved":{"option_defaults":{"effort":"high"}}}`
+	f.write("claude.json", spec)
+	env := []string{"STUB_PROVIDERS=" + f.dir}
+	for _, args := range [][]string{
+		{"config", "explain", "--provider", "claude", "--json"},
+		{"config", "explain", "--json", "--provider=claude"},
+	} {
+		if r := f.run(env, args...); r.status != 0 || r.out != spec {
+			t.Errorf("%v: %+v, want the provider's file", args, r)
+		}
+	}
+	for name, r := range map[string]result{
+		"a provider with no file": f.run(env, "config", "explain", "--provider", "codex", "--json"),
+		"no setting":              f.gc("config", "explain", "--provider", "claude", "--json"),
+		"a name with a path":      f.run(env, "config", "explain", "--provider", "../claude", "--json"),
+	} {
+		if r.status != 1 || r.out != commandFailed+"\n" || !strings.Contains(r.err, "no provider") {
+			t.Errorf("%s: %+v, want gc's refusal at exit 1", name, r)
+		}
+	}
+	if r := f.run(env, "config", "explain", "--agent", "polecat"); r.status != 2 {
+		t.Errorf("explain of an agent: %+v, want it refused as unsupported", r)
+	}
+}
+
 func TestHookRunsBeforeTheCallItNames(t *testing.T) {
 	f := newFixture(t, `[{"id":"a","status":"open"}]`, "")
 	hook := filepath.Join(f.dir, "hook.sh")
