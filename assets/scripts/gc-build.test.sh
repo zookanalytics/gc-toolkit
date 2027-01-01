@@ -65,12 +65,9 @@ trap 'rm -rf "$TMP"' EXIT
 # Resolved, so every fixture is reached by its real path whatever TMPDIR's
 # spelling: git reports a checkout's toplevel with symlinks resolved.
 TMP="$(cd "$TMP" && pwd -P)"
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
-hasnt() { case "$1" in *"$2"*) bad "$3 (unexpectedly got '$2' in: $1)" ;; *) ok "$3" ;; esac; }
 
 commit_all() { # <repo> [message]
   git -C "$1" add -A >/dev/null 2>&1

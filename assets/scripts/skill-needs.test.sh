@@ -96,6 +96,8 @@ DESIGN_DOC="$REPO/docs/design-convoy.md"
 DESIGN_FORMULA="$REPO/formulas/mol-design-convoy.toml"
 BLOCKS="work waits records prs"
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0
 FAIL=0
 ok() {
@@ -453,10 +455,10 @@ fi
 
 echo "── a step that names an act gives its exact command, and the skill explains it once ──"
 lacks() {
-    if grep -qF -- "$2" "$3"; then bad "$1" "$4"; else ok "$1"; fi
+    if contains "$(cat "$3")" "$2"; then bad "$1" "$4"; else ok "$1"; fi
 }
 have() {
-    if grep -qF -- "$2" "$3"; then ok "$1"; else bad "$1" "missing: $2"; fi
+    if contains "$(cat "$3")" "$2"; then ok "$1"; else bad "$1" "missing: $2"; fi
 }
 have "the action table points asking for work at the skills" '`work`, `waits`, `records`, `prs`' "$PROMPT"
 have "the record step gives the note it writes" '"$GCTK" bead note "$SUBJECT" "The operator ruled in conversation $CONVERSATION: <what was decided>. <why>. It answered <the question or the recommendation>.' "$SETTLE"

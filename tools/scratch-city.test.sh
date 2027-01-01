@@ -52,12 +52,14 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(cd "$HERE/.." && pwd)"
 
+# shellcheck source=../assets/scripts/test-harness.sh
+. "$HERE/../assets/scripts/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS + 1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL + 1)); printf '  FAIL  %s\n        %s\n' "$1" "$2"; }
 eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3" "got '$1' want '$2'"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3" "missing '$2' in: $1" ;; esac; }
-lacks() { case "$1" in *"$2"*) bad "$3" "unexpected '$2' in: $1" ;; *) ok "$3" ;; esac; }
+has() { if contains "$1" "$2"; then ok "$3"; else bad "$3" "missing '$2' in: $1"; fi; }
+lacks() { if contains "$1" "$2"; then bad "$3" "unexpected '$2' in: $1"; else ok "$3"; fi; }
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/scratch-city-test.XXXXXX")" || { echo "cannot mktemp"; exit 1; }
 TMP="$(cd "$TMP" && pwd -P)" || { echo "cannot resolve the temp dir"; exit 1; }
@@ -273,7 +275,7 @@ eq "$RC" 1 "an existing name is refused"; has "$OUT" "exists already" "and says 
 
 echo "── the stand-in ──"
 wait_for() {   # wait_for FILE TEXT: up to 5 seconds for FILE to hold TEXT
-  for _ in $(seq 50); do grep -q -F -- "$2" "$1" 2>/dev/null && return 0; sleep 0.1; done
+  for _ in $(seq 50); do contains "$(cat "$1" 2>/dev/null)" "$2" && return 0; sleep 0.1; done
   return 1
 }
 SILOG=$ROOT/log/sessions/probe_witness.log

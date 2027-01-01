@@ -86,10 +86,9 @@ export STUB_GC_BD="$HERE/gc-bd.stub.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-gc-helm-open-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { [ "$1" = "$2" ] && ok "$3" || bad "$3 (got '$1' want '$2')"; }
 
 [ -f "$SCRIPT" ] && ok "gc-helm.sh present" || bad "gc-helm.sh missing at $SCRIPT"
 
@@ -1160,10 +1159,7 @@ rigwhy() {
 # script still fails closed on 3, and nothing was filed on the way out.
 says() {
   rigwhy "$1" "$2"
-  case "$RIGWHY_ERR" in
-    *"$3"*) ok "(RIGWHY) $4" ;;
-    *)      bad "(RIGWHY) $4 — got: $RIGWHY_ERR" ;;
-  esac
+  if contains "$RIGWHY_ERR" "$3"; then ok "(RIGWHY) $4"; else bad "(RIGWHY) $4 — got: $RIGWHY_ERR"; fi
   eq "$RIGWHY_RC" "3" "(RIGWHY) …and still exits 3 ($4)"
   eq "$(cat "$FAKE_CALLS")" "" "(RIGWHY) …having filed nothing ($4)"
 }

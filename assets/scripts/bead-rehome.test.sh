@@ -221,7 +221,7 @@ edge() { bedge "$2" "$3"; }
 # notes_with <id> <text> — how many of the bead's notes carry the text.
 notes_with() {
   local n=0 l
-  while IFS= read -r l; do case "$l" in *"$2"*) n=$((n + 1)) ;; esac; done < <(notes "$1")
+  while IFS= read -r l; do if contains "$l" "$2"; then n=$((n + 1)); fi; done < <(notes "$1")
   echo "$n"
 }
 # nometa <id> — the bead carries no metadata key.

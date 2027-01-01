@@ -39,12 +39,12 @@ FRAGMENT="$ROOT/template-fragments/file-feedback-observations.template.md"
 RENDERS="$ROOT/generated/seed-audit/agents"
 SKILL="$ROOT/skills/records/SKILL.md"
 REFERENCE="$ROOT/skills/records/references/file-an-observation.md"
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
 
 joined() { tr '\n' ' ' <"$1" | tr -s ' '; }
-carries() { case "$(joined "$1")" in *"$2"*) return 0 ;; esac; return 1; }
+carries() { contains "$(joined "$1")" "$2"; }
 
 POOL_TERMINAL="A pool session, such as a polecat, has no one at its terminal by design, so every turn in its own terminal is the city's text: a configured nudge such as the wake nudge, a reminder, hook output, or another agent's \`gc session nudge\`."
 POOL_NOT_OPERATOR="Such a turn is never an operator correction, even when it arrives as a user message and reads like one, so it files no observation."
