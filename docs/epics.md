@@ -322,6 +322,8 @@ closed. It closes at the Epic Checkpoint that follows its landing, as one of the
 ruling's writes, never on its own when its last Story closes. Between its landing
 and its checkpoint it stays open, and its row on the board reads
 `landed — waits for its Epic Checkpoint`, among the rows the operator owes.
+While its epic's evaluation runs, or a review of its epic is open, the row reads
+that instead ([bead-standing.md](bead-standing.md#the-asks)).
 
 Until its checkpoint it takes only work its aim covers, such as a follow-up that
 finishes one of its Stories, and a follow-up still open at the checkpoint is

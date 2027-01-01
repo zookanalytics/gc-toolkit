@@ -375,7 +375,10 @@ describe('the Epics page', () => {
     await loaded();
     fireEvent.click(within(rowOf('tk-wmwcdlc')).getByRole('button', { name: /Epic Checkpoints/ }));
     const delivery = rowOf('tk-wmwcdlc.3');
-    expect(text(delivery.querySelector('.line-2'))).toMatch(/^Aim:/);
+    // It waits for its epic's ruling, so its second line is the proposed
+    // ruling its epic's evaluation closed with.
+    expect(text(delivery.querySelector('.line-2'))).toBe(board.rows['tk-wmwcdlc.3'].line2);
+    expect(board.rows['tk-wmwcdlc.3'].line2).toMatch(/proposed ruling/);
     // Its work has all closed, so it folds, and its ruling is a need of the epic.
     expect(screen.getByText('The rest of the epic')).toBeTruthy();
     const entry = epicEntry('tk-wmwcdlc');
@@ -1004,9 +1007,9 @@ describe('the Needs you page', () => {
     tab(/Needs you/);
     expect(text(document.querySelector('.pill'))).toBe(String(n.count));
     expect(text(document.querySelector('.lead-count'))).toBe(String(n.count));
-    expect(headings()).toEqual(['Parked or unprioritized1']);
+    expect(headings()).toEqual(['Not counted1']);
     expect(rowIds()).toEqual(needIds(n.counted));
-    fireEvent.click(screen.getByRole('button', { name: /^Parked or unprioritized/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Not counted/ }));
     expect(rowIds()).toEqual([...needIds(n.counted), 'tk-wmwcdlc.3']);
     // A kind shown alone shows it in both lists, so the ruling folds away with
     // the other kinds.
@@ -1029,7 +1032,7 @@ describe('the Needs you page', () => {
     expect(text(document.querySelector('.lead-text'))).toBe('Nothing is waiting on you.');
     expect(text(document.querySelector('.pill'))).toBe('0');
     expect(kindsOf(screen.getByRole('group', { name: 'Kinds of need' })).every((k) => !k.control)).toBe(true);
-    expect(headings()).toEqual([`Parked or unprioritized${n.not_counted.length}`]);
+    expect(headings()).toEqual([`Not counted${n.not_counted.length}`]);
     expect(screen.queryByText('Nothing in this rig needs you.')).toBeNull();
   });
 });

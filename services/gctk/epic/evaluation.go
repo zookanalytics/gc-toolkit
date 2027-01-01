@@ -141,15 +141,45 @@ func (e *Evaluations) now() time.Time {
 // every open evaluation, so the two agree on which rows wait for a ruling and
 // which a park holds. An epic waits for one when the reader gives it, or one of
 // its Deliveries, the ruling ask, and a Delivery's row stands for the epic
-// above it, the bead a review rules on. It then reads the closed members under
-// each such epic and each of its Deliveries, and every evaluation, closed ones
-// among them. A read that fails returns its error and no reading.
+// above it, the bead a review rules on. Once one does, it reads every
+// evaluation, closed ones among them, and the closed members under each such
+// epic and each of its Deliveries. A read that fails returns its error and no
+// reading.
 func (e *Evaluations) Read() ([]Reading, error) {
-	w, err := e.world()
+	ls, err := listing.Over(e.Ledger)
+	if err != nil {
+		return nil, fmt.Errorf("the rig's beads did not read: %w", err)
+	}
+	w, asked, err := newWorld(ls)
 	if err != nil {
 		return nil, err
 	}
-	return w.readings(), nil
+	reading, err := standing.Read(asked, ls)
+	if err != nil {
+		return nil, fmt.Errorf("the shared reader did not read the rig's epics: %w", err)
+	}
+	return w.judgeAll(ls, reading, asked)
+}
+
+// Over reads where each epic that waits for the operator's ruling stands with
+// its evaluation, as Read does, over a listing of the rig's store and the
+// shared reader's answers over it that the caller holds, such as the helm
+// board's read, which asks the reader about every row. So the board shows the
+// answer the sweep acts on, from its own read of each bead. reading must answer
+// every live epic and every open evaluation ls lists, and an error names the
+// first it does not. It reads the store only once a row waits for a ruling,
+// and it writes nothing.
+func Over(ls *listing.Listing, reading *standing.Reading) ([]Reading, error) {
+	w, asked, err := newWorld(ls)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range asked {
+		if _, ok := reading.Answer(id); !ok {
+			return nil, fmt.Errorf("the shared reader was not asked about %s, and the epics' evaluations are read from its answer for every live epic and open evaluation", id)
+		}
+	}
+	return w.judgeAll(ls, reading, asked)
 }
 
 // world is one read of the rig's store: the live beads, the shared reader's
@@ -175,15 +205,11 @@ type world struct {
 	isEvaluation map[string]bool
 }
 
-func (e *Evaluations) world() (*world, error) {
-	ls, err := listing.Over(e.Ledger)
-	if err != nil {
-		return nil, fmt.Errorf("the rig's beads did not read: %w", err)
-	}
-	evals, err := e.Ledger.Find(ledger.Matching(taskKindKey, EvaluationKind).WithClosed())
-	if err != nil {
-		return nil, fmt.Errorf("the evaluations did not read: %w", err)
-	}
+// newWorld lists the live beads ls read, with their children, and the open
+// evaluations among them, which the listing's rows answer with no read of the
+// store. It returns the beads the shared reader is asked about: every live
+// epic and Delivery, and every open evaluation.
+func newWorld(ls *listing.Listing) (*world, []string, error) {
 	w := &world{beads: map[string]listing.Bead{}, children: map[string][]string{}, rows: map[string][]string{}, nodes: map[string][]string{},
 		epic: map[string]string{}, closed: map[string][]listing.Bead{}, evaluations: map[string][]*ledger.Record{},
 		isEvaluation: map[string]bool{}}
@@ -200,6 +226,40 @@ func (e *Evaluations) world() (*world, error) {
 	for _, c := range w.children {
 		slices.Sort(c)
 	}
+	open, err := ls.Select(ledger.Matching(taskKindKey, EvaluationKind))
+	if err != nil {
+		return nil, nil, fmt.Errorf("the open evaluations did not read: %w", err)
+	}
+	for _, r := range open {
+		w.isEvaluation[r.ID] = true
+		asked = append(asked, r.ID)
+	}
+	return w, asked, nil
+}
+
+// judgeAll takes the shared reader's answers for the beads asked, finds each
+// epic that waits for a ruling by them, and judges each, longest waiting
+// first. Only once one waits does it read every evaluation, closed ones among
+// them, and the closed members under each such epic.
+func (w *world) judgeAll(ls *listing.Listing, reading *standing.Reading, asked []string) ([]Reading, error) {
+	w.reading = reading
+	for _, id := range asked {
+		k := reading.Kind(id)
+		a, ok := reading.Answer(id)
+		if !ok || a.Ask != standing.AskRuling || (k != standing.KindEpic && k != standing.KindDelivery) {
+			continue
+		}
+		if epic := w.epicOf(id); epic != "" {
+			w.rows[epic] = append(w.rows[epic], id)
+		}
+	}
+	if len(w.rows) == 0 {
+		return []Reading{}, nil
+	}
+	evals, err := ls.Select(ledger.Matching(taskKindKey, EvaluationKind).WithClosed())
+	if err != nil {
+		return nil, fmt.Errorf("the evaluations did not read: %w", err)
+	}
 	for _, r := range evals {
 		w.isEvaluation[r.ID] = true
 		edges, err := r.Edges()
@@ -211,27 +271,11 @@ func (e *Evaluations) world() (*world, error) {
 				w.evaluations[edge.ID] = append(w.evaluations[edge.ID], r)
 			}
 		}
-		if r.Status() != "closed" {
-			asked = append(asked, r.ID)
-		}
-	}
-	if w.reading, err = standing.Read(asked, ls); err != nil {
-		return nil, fmt.Errorf("the shared reader did not read the rig's epics: %w", err)
-	}
-	for _, id := range asked {
-		k := w.reading.Kind(id)
-		a, ok := w.reading.Answer(id)
-		if !ok || a.Ask != standing.AskRuling || (k != standing.KindEpic && k != standing.KindDelivery) {
-			continue
-		}
-		if epic := w.epicOf(id); epic != "" {
-			w.rows[epic] = append(w.rows[epic], id)
-		}
 	}
 	if err := w.readMembers(ls); err != nil {
 		return nil, err
 	}
-	return w, nil
+	return w.readings(), nil
 }
 
 // epicOf is the epic a ruling row stands for: the row itself when the reader

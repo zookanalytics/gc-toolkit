@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -15,6 +16,8 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/listing"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/standing"
 )
 
 // The fixture is real gc-toolkit rows, cut from the store by the command its
@@ -617,5 +620,72 @@ func TestAnEpicWithOpenWorkIsNoRow(t *testing.T) {
 	}
 	if _, ok := lines[doctorEpic]; !ok {
 		t.Errorf("%s no longer reads", doctorEpic)
+	}
+}
+
+// Over reads each epic as Read does, from a listing and the shared reader's
+// answers over it that its caller holds, as the helm board holds them once it
+// has asked about every row: here one epic's evaluation runs and the other's
+// closed since its last close. Over refuses a reading that was not asked about
+// an open evaluation, naming it. Where no epic waits for a ruling, as once a
+// member of each reopens, it reads nothing from the store.
+func TestOverReadsEachEpicAsReadDoes(t *testing.T) {
+	const suiteEval = "tk-6x82jy8"
+	over := func(w *rigStore, skip string) ([]Reading, int, error) {
+		t.Helper()
+		ls, err := listing.Over(w.e.Ledger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ids []string
+		for _, b := range ls.Live() {
+			if b.ID != skip {
+				ids = append(ids, b.ID)
+			}
+		}
+		reading, err := standing.Read(ids, ls)
+		if err != nil {
+			t.Fatal(err)
+		}
+		before := len(w.store.Finds())
+		got, err := Over(ls, reading)
+		return got, len(w.store.Finds()) - before, err
+	}
+
+	w := newRigStore(t)
+	w.fileOpenEvaluation("tk-open", doctorEpic)
+	running(w.store, "tk-open", "tk-root", "tk-convoy")
+	w.edit(suiteEval, func(b *fake.Bead) { b.ClosedAt = "2027-01-01T01:00:00Z" })
+	want, err := w.e.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _, err := over(w, "")
+	if err != nil {
+		t.Fatalf("Over: %v", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Over read %+v; want Read's %+v", got, want)
+	}
+	states := map[string]Reading{}
+	for _, r := range got {
+		states[r.Epic] = r
+	}
+	if r := states[doctorEpic]; r.State != StateRunning || r.Evaluation != "tk-open" {
+		t.Errorf("%s: %+v; want running, naming tk-open", doctorEpic, r)
+	}
+	if r := states[suiteEpic]; r.State != StateEvaluated || r.Evaluation != suiteEval || r.Proposal == "" {
+		t.Errorf("%s: %+v; want evaluated by %s, with its proposal", suiteEpic, r, suiteEval)
+	}
+	if _, _, err := over(w, "tk-open"); err == nil || !strings.Contains(err.Error(), "tk-open") {
+		t.Errorf("Over over a reading not asked about tk-open returned %v; want it refused, naming tk-open", err)
+	}
+
+	w = newRigStore(t)
+	w.edit("tk-keyqvmb", func(b *fake.Bead) { b.Status, b.ClosedAt = "open", "" })
+	w.edit("tk-h5lunbg", func(b *fake.Bead) { b.Status, b.ClosedAt = "open", "" })
+	got, reads, err := over(w, "")
+	if err != nil || len(got) != 0 || reads != 0 {
+		t.Errorf("with no epic waiting for a ruling Over read %+v in %d store reads (%v); want none, and no read", got, reads, err)
 	}
 }

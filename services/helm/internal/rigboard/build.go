@@ -43,12 +43,16 @@ type index struct {
 	// within is the epics and Deliveries each row sits under nearest
 	// (containers).
 	within map[string][]string
+	// reviews is the open conversations that review each epic, by id: each
+	// whose subject is the epic or one of its Deliveries, the epic a review
+	// held on that subject rules on (epicOf).
+	reviews map[string][]string
 }
 
 func newIndex(g *gathered) *index {
 	ix := &index{g: g, beads: map[string]bead{}, kinds: map[string]Kind{}, subject: map[string]string{},
 		answeredBy: map[string]string{}, handback: map[string]Handback{}, children: map[string][]string{},
-		within: map[string][]string{}}
+		within: map[string][]string{}, reviews: map[string][]string{}}
 	for _, list := range [][]bead{g.open, g.closed} {
 		for _, b := range list {
 			if _, dup := ix.beads[b.ID]; dup || !ownRow(b) {
@@ -77,6 +81,12 @@ func newIndex(g *gathered) *index {
 		}
 		subj, _, _ := conversation.Shape(conversationEdges(b))
 		ix.subject[id] = subj
+		if e := ix.epicOf(subj); e != "" {
+			ix.reviews[e] = append(ix.reviews[e], id)
+		}
+	}
+	for _, c := range ix.reviews {
+		slices.Sort(c)
 	}
 	for _, c := range g.handedBack {
 		if strings.TrimSpace(c.Handback.Text) == "" || !conversation.IsCandidate(issueType(c), c.Assignee, c.ID) {
@@ -117,6 +127,33 @@ func conversationEdges(b bead) []conversation.Edge {
 func (ix *index) openDecision(id string) bool {
 	b, ok := ix.beads[id]
 	return ok && isOpen(b) && ix.kinds[id] == KindDecision
+}
+
+// epicOf is the epic a row stands for when it asks for a ruling, and the one a
+// review held on it rules on: the row itself when it is an epic, the nearest
+// epic above it when it is a Delivery, the parent skills/converse-epic-review
+// names as a Delivery's epic, and "" for any other row.
+func (ix *index) epicOf(id string) string {
+	switch ix.kinds[id] {
+	case KindEpic:
+		return id
+	case KindDelivery:
+		for _, a := range ix.ancestors(id) {
+			if ix.kinds[a] == KindEpic {
+				return a
+			}
+		}
+	}
+	return ""
+}
+
+// reviewOf is the open conversation that reviews the epic a row stands for,
+// the first by id when several do, and "" when none does.
+func (ix *index) reviewOf(id string) string {
+	if c := ix.reviews[ix.epicOf(id)]; len(c) > 0 {
+		return c[0]
+	}
+	return ""
 }
 
 // containers are the epics and Deliveries a row sits under nearest. Its
@@ -249,6 +286,11 @@ func (bt *built) row(id string) Row {
 		r.Ask = a.kind
 		if a.kind == AskPullRequest {
 			r.Reasons = reasonsOf(ix.g.reading.PullRequest(id))
+		}
+		// A ruling's line 2 is its epic's proposed ruling once an evaluation
+		// since the epic's last close records one (epic.StateEvaluated).
+		if ev := ix.g.evaluations[id]; a.kind == AskRuling && ev.Proposal != "" {
+			r.Line2 = ev.Proposal
 		}
 	}
 	if h, ok := ix.g.reading.Holds(id); ok {
@@ -467,6 +509,7 @@ func (bt *built) findNeeds() {
 			}
 		}
 	}
+	bt.foldRulings()
 }
 
 // counted reports whether a need counts, given every bead it is about. A need
@@ -491,6 +534,19 @@ func (bt *built) counted(id string, about []string) bool {
 func (bt *built) live(id string) bool {
 	counts, need := bt.counts[id]
 	return !bt.parked(id) && !bt.onDesk(id) && (!need || counts)
+}
+
+// foldRulings takes out of the count each ruling another bead carries, once
+// every other need's count is settled, so a need about the ruling counts as it
+// would without it. While the city runs its epic's evaluation, the ruling is
+// the city's move. While a review of its epic is open, the ruling counts as
+// the review counts, on the review's row, so one decision counts once.
+func (bt *built) foldRulings() {
+	for _, id := range bt.needs {
+		if a := bt.asks[id]; a.running != "" || a.review != "" {
+			bt.counts[id] = false
+		}
+	}
 }
 
 // parked reports whether a bead waits on a park, or an epic or a Delivery above

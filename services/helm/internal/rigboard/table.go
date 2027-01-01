@@ -1,10 +1,12 @@
 package rigboard
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/conversation"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/epic"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
@@ -19,9 +21,11 @@ import (
 //   - ask: the ask's words. A question reads "Question", or the words of the
 //     conversation that answers it. A conversation reads whether it waits for
 //     you or a sitting holds it. A pull request reads where it stands, a
-//     ruling what it waits for, a bead that carries bd's human label
-//     "Human-needed", and any other bead only a person clears "Assigned to
-//     you".
+//     ruling what it waits for, or, while it does not count on its own, what
+//     carries it: the words of the conversation that reviews its epic, or
+//     "Evaluation running", with that bead as its note. A bead that carries
+//     bd's human label reads "Human-needed", and any other bead only a person
+//     clears "Assigned to you".
 //   - own-wait: "Waits on your answer" for a human gate or a decision, the
 //     conversation's words for a conversation, and otherwise "Waits on <id>"
 //     naming each of its waits, so a bead behind another bead's pull request
@@ -123,6 +127,10 @@ type askAnswer struct {
 	kind  Ask
 	words string
 	need  NeedKind
+	// review and running are, for a ruling, the open conversation that reviews
+	// its epic and its epic's evaluation while the city runs it, the beads
+	// that can carry it (rulingAsk, foldRulings).
+	review, running string
 }
 
 // Words the board writes that another document already gives.
@@ -131,6 +139,9 @@ const (
 	// docs/epics.md, "How a Delivery ends", gives a landed Delivery's row.
 	signalLandedDelivery = "landed — waits for its Epic Checkpoint"
 	signalNeedsRuling    = "Needs a ruling"
+	// skills/portfolio-sync/SKILL.md, section 3, gives an epic whose
+	// evaluation runs the same words at the po's sync.
+	signalEvaluationRunning = "Evaluation running"
 )
 
 // conversationKind is whether a conversation waits in the operator's queue or a
@@ -186,13 +197,40 @@ func (bt *built) askWords(id string, a standing.Answer) *askAnswer {
 	case standing.AskAssignedToYou:
 		return &askAnswer{kind: AskAssignedToYou, words: string(AskAssignedToYou), need: NeedKindAssignedToYou}
 	case standing.AskRuling:
-		if ix.kinds[id] == KindDelivery {
-			return &askAnswer{kind: AskRuling, words: signalLandedDelivery, need: NeedKindRuling}
-		}
-		return &askAnswer{kind: AskRuling, words: signalNeedsRuling, need: NeedKindRuling}
+		return bt.rulingAsk(id)
 	}
 	return nil
 }
+
+// rulingAsk is a ruling's ask: what it waits for, or what carries it, the
+// open conversation that reviews its epic or its epic's evaluation while the
+// city runs it, which foldRulings reads. The sweep reads an evaluation as
+// running only while its own row is in the queued group (epic.StateRunning),
+// so an evaluation that stalls or fails carries the ruling no longer. The row
+// reads the review's words, as the review's own row reads them when it is an
+// ask, or else "Evaluation running", with that bead as its note.
+func (bt *built) rulingAsk(id string) *askAnswer {
+	ix := bt.ix
+	a := &askAnswer{kind: AskRuling, words: signalNeedsRuling, need: NeedKindRuling}
+	if ix.kinds[id] == KindDelivery {
+		a.words = signalLandedDelivery
+	}
+	if ev, ok := ix.g.evaluations[id]; ok && ev.State == epic.StateRunning {
+		a.words, a.running = signalEvaluationRunning, ev.Evaluation
+	}
+	if c := ix.reviewOf(id); c != "" {
+		assignee := ix.beads[c].Assignee
+		a.words, a.review = conversationWords(assignee), c
+		if ca, ok := ix.g.reading.Answer(c); ok && ca.Rule == standing.RuleAsk && ca.Ask == standing.AskConversation {
+			a.words = conversationAsk(assignee, ca).words
+		}
+	}
+	return a
+}
+
+// note is the bead that carries a ruling, which the row's note names: its
+// review, or else its running evaluation.
+func (a *askAnswer) note() string { return cmp.Or(a.review, a.running) }
 
 // questionAsk is a question's ask: "Question", or its conversation's words when
 // one answers it, a conversation that replies to a gate or tracks a decision.
@@ -222,7 +260,7 @@ func (bt *built) verdictOf(id string, a standing.Answer) verdict {
 		v.signal = signalUnread
 	case standing.RuleAsk:
 		if ask := bt.asks[id]; ask != nil {
-			v.signal = ask.words
+			v.signal, v.note = ask.words, ask.note()
 		}
 	case standing.RuleOwnWait:
 		v.signal = ownWaitWords(a.Owed, waitRefs)
