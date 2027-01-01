@@ -62,7 +62,7 @@ description = "The rig's default branch, which a bead with no target lands on."
 default = "main"
 
 [vars.default_merge_strategy]
-description = "The strategy for a bead that names none: 'direct' lands by a fast-forward push, 'mr' publishes a PR. Whatever this says, a bead that would land direct on the rig's default branch takes mr, so the default branch takes work only through a PR (docs/warrants.md). The merge-push step reads the rig's value, else this default."
+description = "The strategy for a bead that names none: 'direct' lands by a fast-forward push, 'mr' publishes a PR. Whatever this says, a bead that would land direct on the rig's default branch takes mr, so the default branch takes work only through a PR. The merge-push step reads the rig's value, else this default."
 default = "direct"
 
 [vars.delete_merged_branches]
