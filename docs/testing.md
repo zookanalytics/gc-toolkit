@@ -341,8 +341,7 @@ the figure.
 Each PR's size comment shows what the PR does to the suite's time, beside main's
 latest completed run ([suite-time.sh](../.github/workflows/suite-time.sh)), and
 nothing in it fails a check or holds a merge. A limit on a test's time only ends
-a test that hangs. tools/run-tests.sh ends a run only when it writes nothing for
-its silence limit, and a case of the board's web suite fails on its time only
-past the limit that
-[services/helm/web/vitest.config.ts](../services/helm/web/vitest.config.ts)
-sets.
+a test that hangs. The shell suites' time limits are in
+[tools/run-tests.sh](../tools/run-tests.sh)'s header, and the limit on a case of
+the board's web suite is in
+[services/helm/web/vitest.config.ts](../services/helm/web/vitest.config.ts).
