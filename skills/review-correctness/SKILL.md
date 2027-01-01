@@ -107,14 +107,15 @@ finding, raised under the angle that names its cause.
   than what the change builds, or smaller than what it changes, is a finding.
 - **Testing** — what fault would each new check catch, is the new path
   covered, does a regression pin the bug that was fixed? A check whose
-  expected value is the test's own copy of a value the change wrote, such as
-  a setting, a key, a constant or a sentence, fails on every edit of that
+  expected value is the test's own copy of a value the repository keeps, such
+  as a setting, a key, a constant or a sentence, fails on every edit of that
   value, right or wrong, and passes a wrong value written into both places.
   That holds whether it reads the value where it is kept or in output that
-  only prints it, such as a help text. Reverting the change fails such a
-  check too, so that proves nothing for it. Such a check the change adds, an
-  assertion added to an existing test included, is a P1, and its fix removes
-  it. One the change only edits in step with its value is no finding. A check
+  only prints it, such as a help text. Where the change wrote the value,
+  reverting it fails such a check too, so that proves nothing for it. Such a
+  check the change adds, an assertion added to an existing test included, is
+  a P1, and its fix removes it. One the change only edits in step with its
+  value is no finding. A check
   that runs the code on inputs it sets and checks what the code made of them
   is not such a check, nor is one that holds a value to a second place the
   repository keeps, such as a configured time limit to a deadline the code
