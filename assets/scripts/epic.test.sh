@@ -225,7 +225,7 @@ pin $EVAL 'no contract key, no ruling key, no close, no filing, no gate, no prio
 pin $EVAL 'Judge the contract as it reads, whoever wrote it and whatever a past ruling said' "the checklist judges the contract as it reads"
 pin $EVAL 'Would it still read true if a different design landed?' "...and tests each field against the outcome the epic seeks"
 pin $EVAL 'Could it still come out wrong once the work lands?' "...and tests its signal"
-pin $REVIEW 'The reads are the checklist of the `epic-evaluation` skill' "the review names the checklist as its reads"
+pin $REVIEW 'The reads are the checklist of the `gc-toolkit.epic-evaluation` skill' "the review names the checklist as its reads"
 # Each item of the checklist: its number, then 1 when it says what to read or
 # run and 1 when it says what the evaluation records for it.
 awk '

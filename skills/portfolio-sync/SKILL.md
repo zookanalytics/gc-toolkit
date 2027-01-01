@@ -97,7 +97,7 @@ evaluation is the order's work and the review starts from it:
   `gc bd --rig <rig> show <epic>` prints.
 - `running`: `evaluation running`, with the evaluation it names. A review
   called before that evaluation closes has none to start from (the
-  `converse-epic-review` skill).
+  `gc-toolkit.converse-epic-review` skill).
 - any other state: `not evaluated`, with its `why`, what holds it back, such as
   the park, the open conversation or the ruling since its last close. A `due`
   epic has no `why`: say that no evaluation of it is filed yet.

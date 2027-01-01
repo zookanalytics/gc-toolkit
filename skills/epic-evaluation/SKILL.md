@@ -9,8 +9,8 @@ An evaluation reads an epic whose next move is the operator's ruling and
 proposes that ruling, ahead of the review where the operator makes it. Its
 checks are the items of the checklist below. A review of the epic makes the same
 reads when no evaluation stands, and from an evaluation makes them again for
-what changed since it. The `converse-epic-review` skill says what a review does
-with them.
+what changed since it. The `gc-toolkit.converse-epic-review` skill says what a
+review does with them.
 
 The reads are a review's reads. The worker that built the work never judges it,
 so read the work itself, never a worker's account of it. The agent that
@@ -194,7 +194,7 @@ items 7 to 14.
 
 **Record** one proposed ruling, continue, shift or close, the one the case
 fits, with its reason and what each ruling would cost. A close names its
-outcome, one of those the `converse-epic-review` skill opens with.
+outcome, one of those the `gc-toolkit.converse-epic-review` skill opens with.
 
 ### 18. The changes to the contract
 

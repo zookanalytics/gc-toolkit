@@ -40,10 +40,10 @@ the work itself, never a worker's account of it. An evaluation of the epic is
 no such account: the agent that made it built none of the work it read, and it
 proposes and never rules, so its reads may stand.
 
-The reads are the checklist of the `epic-evaluation` skill, which every
-evaluation answers item by item. Start from the newest evaluation of the epic
-that closed after the epic's last close, the latest close of a bead under it,
-its Deliveries' Stories included. An evaluation older than the epic's last
+The reads are the checklist of the `gc-toolkit.epic-evaluation` skill, which
+every evaluation answers item by item. Start from the newest evaluation of the
+epic that closed after the epic's last close, the latest close of a bead under
+it, its Deliveries' Stories included. An evaluation older than the epic's last
 ruling (`epic_ruling_at`) is not one to start from, because that review's block
 supersedes it. An evaluation is a task that tracks the epic. Its account, the
 checklist answered, is in the epic's comment thread, and its proposed ruling is
