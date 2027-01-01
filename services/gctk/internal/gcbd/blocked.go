@@ -317,6 +317,38 @@ func (c *Client) Dependents(id, typ string) ([]Bead, error) {
 	return rows, nil
 }
 
+// DependentsOfEach reads, in one `gc bd dep list <id>... --direction=up --type
+// <typ> --json`, the beads that have an edge of type typ onto any of ids, each
+// row shaped as Dependents shapes it, under Blocked's strict contract. A row
+// does not say which of ids its edge is onto. Among many ids, bd skips one it
+// cannot resolve with a warning on stderr and answers the rest, so such an id
+// reads no rows, except under a proxied server, which refuses the read
+// (cmd/bd/dep.go's depListCmd and dep_proxied_server.go at beads v1.4.2).
+// Named alone, bd refuses it as Dependents's read does. A refused read is a
+// *ReadError.
+func (c *Client) DependentsOfEach(ids []string, typ string) ([]Bead, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	args := append(append([]string{"bd", "dep", "list"}, ids...), "--direction=up", "--type", typ, "--json")
+	raw, err := c.strictArray(args...)
+	if err != nil {
+		return nil, err
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var rows []Bead
+	if err := dec.Decode(&rows); err != nil {
+		return nil, &ReadError{Reason: "gc bd dep list's rows did not decode: " + err.Error()}
+	}
+	for i := range rows {
+		if rows[i].ID == "" {
+			return nil, &ReadError{Reason: "gc bd dep list returned a row with no id"}
+		}
+	}
+	return rows, nil
+}
+
 // Blocked reads the store's blocked set: `gc bd blocked`, then the marks it is
 // checked against. A read that fails returns a *ReadError.
 func (c *Client) Blocked() (*BlockedSet, error) {

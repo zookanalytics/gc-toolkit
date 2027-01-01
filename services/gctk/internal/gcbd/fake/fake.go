@@ -414,6 +414,34 @@ func (s *Store) Dependents(id, typ string) ([]gcbd.Bead, error) {
 	return out, nil
 }
 
+// DependentsOfEach returns, for each id in the order named, the rows
+// Dependents returns for it, as one read, which DependentsErr fails too. An id
+// the store does not hold reads no rows when it is one of many, as bd skips
+// it, and fails the read when it is named alone.
+func (s *Store) DependentsOfEach(ids []string, typ string) ([]gcbd.Bead, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	if len(ids) == 1 {
+		return s.Dependents(ids[0], typ)
+	}
+	var out []gcbd.Bead
+	for _, id := range ids {
+		s.mu.Lock()
+		_, held := s.rows[id]
+		s.mu.Unlock()
+		if !held && s.DependentsErr == nil {
+			continue
+		}
+		rows, err := s.Dependents(id, typ)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, rows...)
+	}
+	return out, nil
+}
+
 // Finds returns every query Find took, in order.
 func (s *Store) Finds() []gcbd.Query {
 	s.mu.Lock()

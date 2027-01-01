@@ -169,24 +169,33 @@ func (c *Call) depList(s, d string, args []string) error {
 	if err != nil {
 		return err
 	}
+	// bd refuses a lone id it cannot resolve, and skips one of many with a
+	// warning, answering the rest.
+	var held []string
 	for _, id := range ids {
-		if !holds(rows, id) {
+		switch {
+		case holds(rows, id):
+			held = append(held, id)
+		case len(ids) == 1:
 			c.out(`{"error":"not found: issue ` + id + `","schema_version":1}` + "\n")
 			return exit(1)
+		default:
+			fmt.Fprintf(c.Stderr, "warning: resolving %s: no issue found matching %q (skipped)\n", id, id)
 		}
 	}
-	c.out(Compact(depRows(rows, edges, ids, dir, typ)) + "\n")
+	c.out(Compact(depRows(rows, edges, held, len(ids) > 1, dir, typ)) + "\n")
 	if trailing {
 		c.out("gc bd dep: simulated trailing output\n")
 	}
 	return nil
 }
 
-// depRows answers a dep list read. Up follows the rows that depend on each id,
-// and any other direction, down by default, the id's own dependency rows. Many
-// ids read down answer raw edge records; every other read answers each far
-// bead's row with the edge's type, in the store's order.
-func depRows(rows []*Object, edges []edge, ids []string, dir, typ string) []Value {
+// depRows answers a dep list read of ids, many when the call named more than
+// one. Up follows the rows that depend on each id, and any other direction,
+// down by default, the id's own dependency rows. Many ids read down answer raw
+// edge records; every other read answers each far bead's row with the edge's
+// type, in the store's order.
+func depRows(rows []*Object, edges []edge, ids []string, many bool, dir, typ string) []Value {
 	type hit struct{ far, typ, issue, on string }
 	var hits []hit
 	for _, id := range ids {
@@ -204,7 +213,7 @@ func depRows(rows []*Object, edges []edge, ids []string, dir, typ string) []Valu
 		}
 	}
 	out := []Value{}
-	if len(ids) > 1 && dir == "down" {
+	if many && dir == "down" {
 		for _, h := range hits {
 			o := NewObject()
 			o.Set("issue_id", h.issue)

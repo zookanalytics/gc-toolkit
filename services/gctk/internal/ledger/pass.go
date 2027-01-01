@@ -94,6 +94,12 @@ func (p *pass) ReadyIDs() ([]string, error) { return p.store.ReadyIDs() }
 // edges, so the pass keeps none of them in place of a listing's row.
 func (p *pass) Dependents(id, typ string) ([]gcbd.Bead, error) { return p.store.Dependents(id, typ) }
 
+// DependentsOfEach reads the store afresh each time it is asked, as Dependents
+// does.
+func (p *pass) DependentsOfEach(ids []string, typ string) ([]gcbd.Bead, error) {
+	return p.store.DependentsOfEach(ids, typ)
+}
+
 func (p *pass) ReadComments(id string) ([]string, error) { return p.store.ReadComments(id) }
 
 // liveDependents is each live row with an edge of type typ onto id, in the

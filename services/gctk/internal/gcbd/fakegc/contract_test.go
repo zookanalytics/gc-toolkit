@@ -152,6 +152,12 @@ func contractCases() []contractCase {
 			{args: []string{"dep", "list", "{a}", "{c}", "--json"}, answer: "edges"},
 			{args: []string{"dep", "list", "ct-nope", "--json"}, answer: "json"},
 		}},
+		{name: "dep list up of many ids answers each one's dependents of the type named", beads: []string{"a", "b", "c", "d"}, steps: []step{
+			{args: []string{"dep", "add", "{c}", "{a}", "--type=tracks"}},
+			{args: []string{"dep", "add", "{d}", "{b}", "--type=tracks"}},
+			{args: []string{"dep", "add", "{d}", "{a}", "--type=blocks"}},
+			{args: []string{"dep", "list", "{a}", "{b}", "--direction=up", "--type", "tracks", "--json"}, answer: "rows"},
+		}},
 		{name: "a batch of edges with a refused pair writes none of them", beads: []string{"a", "b", "c"}, state: []string{"a", "c"}, steps: []step{
 			{args: []string{"dep", "add", "{a}", "{b}", "--type=tracks"}},
 			{args: []string{"dep", "add", "--file", "-"}, stdin: `{"from":"{c}","to":"{b}","type":"blocks"}` + "\n" + `{"from":"{a}","to":"{b}","type":"blocks"}` + "\n"},
