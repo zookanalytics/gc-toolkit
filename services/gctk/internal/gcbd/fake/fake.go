@@ -386,8 +386,9 @@ func (s *Store) Find(q gcbd.Query) ([]gcbd.Bead, error) {
 
 // Dependents returns, in id order, the row of each bead with an edge of type
 // typ onto id, closed ones among them, as a dependents read gives it: the
-// bead's own fields with the edge's type, and none of its edges. An id the
-// store does not hold fails the read, as bd fails to resolve it.
+// bead's own fields, its close time among them, with the edge's type, and none
+// of its edges. An id the store does not hold fails the read, as bd fails to
+// resolve it.
 func (s *Store) Dependents(id, typ string) ([]gcbd.Bead, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -405,6 +406,9 @@ func (s *Store) Dependents(id, typ string) ([]gcbd.Bead, error) {
 		}
 		row := bead(b, nil)
 		row.DependencyType = typ
+		if at := s.closedAt(b); at != "" {
+			row.ClosedAt = at
+		}
 		out = append(out, row)
 	}
 	return out, nil

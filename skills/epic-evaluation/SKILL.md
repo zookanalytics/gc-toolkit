@@ -104,16 +104,13 @@ the epic's, tells a reader nothing (`docs/epics.md`, "Belongs and Boundaries").
 
 ### 7. What landed
 
-**Read** the work under the epic, then each Delivery's Stories, each with when
-it closed, and each Story with the commit and the PR it landed. Read what sits
-under a bead from its parent-child edges, as bd's close does, because the
-`--parent` filter of `gc bd list` also returns a bead moved out from under its
-parent. Each read prints `nothing sits under it` when the bead has no work, so a
-run that prints nothing has not answered: run it again before you weigh that
-bead's work. The work under the epic:
-`gc bd dep list "$EPIC" --direction=up -t parent-child --json | jq -r '[.[] | "\(.id) [\(.issue_type) \(.status)] \(.closed_at // "-") \(.title)"] | if length == 0 then "nothing sits under it" else .[] end'`
-Each Delivery's Stories:
-`gc bd dep list <delivery> --direction=up -t parent-child --json | jq -r '[.[] | "\(.id) [\(.status)] \(.closed_at // "-") \(.metadata.merged_sha // "-") \(.metadata.pr_url // "-") \(.title)"] | if length == 0 then "nothing sits under it" else .[] end'`
+**Read** the work under the epic, and under each Delivery beneath it, each
+bead with when it closed and the commit and the PR it landed. A run that exits
+non-zero has not answered, so run it again before you weigh the epic's work.
+`gctk epic members --help` says what each line holds.
+```bash
+"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" epic members "$EPIC"
+```
 
 **Record** what landed: each bead that closed, with when it closed, and each
 landed Story with the commit and the PR it landed.

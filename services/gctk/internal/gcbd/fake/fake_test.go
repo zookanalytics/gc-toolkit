@@ -155,14 +155,16 @@ func TestFakeFindNarrowsByAssigneeStatusAndListing(t *testing.T) {
 }
 
 // The fake's dependents of a bead are the beads with an edge of the type onto
-// it, closed ones among them, each the dependent's own row with the edge's type
-// and none of its edges, and a bead the store does not hold refuses the read.
+// it, closed ones among them, each the dependent's own row, its close time
+// among them, with the edge's type and none of its edges, and a bead the store
+// does not hold refuses the read.
 func TestFakeDependentsAnswerAsTheDependentsReadDoes(t *testing.T) {
 	s := New()
 	s.Put(Bead{ID: "b-1", Status: "open"})
 	s.Put(Bead{ID: "cv-1", Status: "open", IssueType: "convoy", Metadata: map[string]string{"gc.synthetic": "true"},
 		Edges: []gcbd.Edge{{Type: "tracks", ID: "b-1"}}})
-	s.Put(Bead{ID: "cv-2", Status: "closed", IssueType: "convoy", Edges: []gcbd.Edge{{Type: "tracks", ID: "b-1"}}})
+	s.Put(Bead{ID: "cv-2", Status: "closed", IssueType: "convoy", ClosedAt: "2026-12-30T05:17:11Z",
+		Edges: []gcbd.Edge{{Type: "tracks", ID: "b-1"}}})
 	s.Put(Bead{ID: "b-2", Status: "open", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "b-1"}}})
 	rows, err := s.Dependents("b-1", "tracks")
 	var got []string
@@ -172,8 +174,9 @@ func TestFakeDependentsAnswerAsTheDependentsReadDoes(t *testing.T) {
 			t.Errorf("%s's dependents row carries edges %+v", r.ID, e)
 		}
 	}
-	if err != nil || !slices.Equal(got, []string{"cv-1/tracks", "cv-2/tracks"}) || rows[0].KeyText("gc.synthetic") != "true" {
-		t.Errorf("Dependents(b-1, tracks) = %v, %v; want both convoys, with their keys", got, err)
+	if err != nil || !slices.Equal(got, []string{"cv-1/tracks", "cv-2/tracks"}) || rows[0].KeyText("gc.synthetic") != "true" ||
+		rows[1].ClosedAtString() != "2026-12-30T05:17:11Z" {
+		t.Errorf("Dependents(b-1, tracks) = %v, %v; want both convoys, with their keys and cv-2's close time", got, err)
 	}
 	if rows, err := s.Dependents("gone", "tracks"); err == nil {
 		t.Errorf("Dependents of a bead the store does not hold = %v; want a read error", rows)
