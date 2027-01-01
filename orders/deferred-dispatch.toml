@@ -6,6 +6,8 @@
 # owed (docs/deferred-dispatch.md). Exec, not a formula:
 # store reads plus one sling per owed bead need no LLM. Rig-scoped: one pass
 # per importing rig against its own store, named by --db.
+# orders/deferred-dispatch-city-store.toml runs the same pass over the city's
+# own store.
 # Single-flight is the runtime's open-tracking gate, and beneath it each sling
 # runs under the bead's own dispatch lock and Gas City's launch lock, so two
 # passes over one store pour once. Never set no_work_gate.

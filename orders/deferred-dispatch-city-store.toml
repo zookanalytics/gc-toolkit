@@ -1,0 +1,19 @@
+# deferred-dispatch-city-store — the deferred-dispatch pass over the city's own
+# store. orders/deferred-dispatch.toml is rig-scoped, so Gas City runs it once
+# per importing rig, each pass over that rig's store, and none over the city's
+# own. This order runs the same verb at city scope, which Gas City registers
+# once, with the city's own store as the order's store. There Gas City sets
+# GC_RIG and GC_RIG_ROOT empty and GC_STORE_ROOT to the city's folder, so --db
+# names the store from GC_STORE_ROOT.
+# The header of orders/deferred-dispatch.toml says what the pass does, why its
+# timeout stays above the start's deadline and why no_work_gate is never set,
+# and each reason holds here too. TestTheDeadlineSitsBelowTheOrdersTimeout in
+# services/gctk/arm reads both files' timeouts.
+# Tune from city.toml [[orders.overrides]].
+[order]
+description = "Deferred dispatch over the city's own store: start every armed bead there that nothing holds any more, once, and retire the arm on a bead that closed or whose work another path delivered"
+trigger = "cooldown"
+interval = "5m"
+timeout = "600s"
+exec = "GCTK_SCRIPTS_DIR=\"$PACK_DIR/assets/scripts\" \"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}\" bead start-armed --db \"$GC_STORE_ROOT/.beads\""
+scope = "city"
