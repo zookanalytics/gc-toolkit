@@ -141,16 +141,18 @@ func newSessionCmd(stdout, stderr io.Writer) *cobra.Command {
 	f.StringVar(&o.topic, "topic", "", "what the session is on, in a few `words`")
 	f.StringVar(&o.subject, "subject", "", "the `bead` the session is about, which leads the title, followed by the pull request its record names as #<n>")
 	f.StringVar(&o.session, "session", "", "the session to title, by `id-or-alias`; default the session this runs in ($GC_SESSION_ID)")
-	return group("session", "actions on a session, the pool seats that print while their work stands still, the prompts they wait at, the guard on a session's kills, the line that names a session, a terminal's detach from a sitting that has ended, and who a sitting waits on",
+	return group("session", "actions on a session, the pool seats that print while their work stands still, the prompts they wait at, the guard on a session's kills, the reminder a polecat reads after it saves docs prose, the line that names a session, a terminal's detach from a sitting that has ended, and who a sitting waits on",
 		`Actions on a session, and the pool seats: give a session a title its record and
 its terminal show (title), find each pool seat that prints while its work
 stands still (progress), mail a person once about each prompt a pool seat
 waits at that Gas City escalated (prompt-alert), refuse a shell call that
-would kill other sessions' processes by a pattern (kill-guard), print the
-line Gas City opens a session's context with, for a compacted session
-(beacon), detach a terminal from a converse sitting once the sitting has
-ended (detach-when-ended), and mark a converse sitting's tmux session with
-who it waits on, the operator or work (waiting-on).`, title, newSessionProgressCmd(stdout, stderr), newSessionPromptAlertCmd(stdout, stderr), newSessionKillGuardCmd(stdout), newSessionBeaconCmd(stdout, stderr), newSessionDetachCmd(stdout, stderr), newSessionWaitingOnCmd(stdout, stderr))
+would kill other sessions' processes by a pattern (kill-guard), remind a
+polecat that has just saved docs prose to name the code it describes instead
+of retelling it (docs-reminder), print the line Gas City opens a session's
+context with, for a compacted session (beacon), detach a terminal from a
+converse sitting once the sitting has ended (detach-when-ended), and mark a
+converse sitting's tmux session with who it waits on, the operator or work
+(waiting-on).`, title, newSessionProgressCmd(stdout, stderr), newSessionPromptAlertCmd(stdout, stderr), newSessionKillGuardCmd(stdout), newSessionDocsReminderCmd(stdout), newSessionBeaconCmd(stdout, stderr), newSessionDetachCmd(stdout, stderr), newSessionWaitingOnCmd(stdout, stderr))
 }
 
 // checkTitleOpts trims title's flags and fills the default session, or says
