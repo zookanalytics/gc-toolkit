@@ -303,18 +303,7 @@ func (c *Client) Dependents(id, typ string) ([]Bead, error) {
 	if err != nil {
 		return nil, err
 	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.UseNumber()
-	var rows []Bead
-	if err := dec.Decode(&rows); err != nil {
-		return nil, &ReadError{ID: id, Reason: "gc bd dep list's rows did not decode: " + err.Error()}
-	}
-	for i := range rows {
-		if rows[i].ID == "" {
-			return nil, &ReadError{ID: id, Reason: "gc bd dep list returned a row with no id"}
-		}
-	}
-	return rows, nil
+	return dependentRows(raw, id)
 }
 
 // DependentsOfEach reads, in one `gc bd dep list <id>... --direction=up --type
@@ -335,15 +324,22 @@ func (c *Client) DependentsOfEach(ids []string, typ string) ([]Bead, error) {
 	if err != nil {
 		return nil, err
 	}
+	return dependentRows(raw, "")
+}
+
+// dependentRows decodes a `gc bd dep list` reply into its rows, refusing a reply
+// that does not decode and a row with no id. A refusal names id, the one bead a
+// single read was of, and names none for a read of many.
+func dependentRows(raw json.RawMessage, id string) ([]Bead, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	var rows []Bead
 	if err := dec.Decode(&rows); err != nil {
-		return nil, &ReadError{Reason: "gc bd dep list's rows did not decode: " + err.Error()}
+		return nil, &ReadError{ID: id, Reason: "gc bd dep list's rows did not decode: " + err.Error()}
 	}
 	for i := range rows {
 		if rows[i].ID == "" {
-			return nil, &ReadError{Reason: "gc bd dep list returned a row with no id"}
+			return nil, &ReadError{ID: id, Reason: "gc bd dep list returned a row with no id"}
 		}
 	}
 	return rows, nil
