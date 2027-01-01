@@ -113,11 +113,19 @@ fi
 # the arm reads, where the scenario's agent loaded that skill. A line
 # "<<file:PATH>>" stands for the text of PATH in this repository at that
 # commit, where it reached the agent, such as the context a hook added after a
-# tool call. A file the fix's base commit lacks reached no agent there, so on
-# the side that reads SCENARIO_WITHOUT it stands for nothing.
+# tool call. A line "<<step:STEP_REF k=v ...>>" stands for the formula step
+# STEP_REF's text as Gas City renders it from that commit, with each k=v passed
+# as a variable the pour filled, and a value holding spaces written as
+# k="two words". STEP_REF is the step's id in gc formula show --json, and its
+# first segment names the formula. GC_FORMULA_REF takes a full commit, since
+# Gas City reads the working tree for "HEAD". A file or a step the fix's base
+# commit lacks reached no agent there, so on the side that reads
+# SCENARIO_WITHOUT it stands for nothing.
 base=""
 if [ "$arm" = without ] && [ -n "${SCENARIO_WITHOUT:-}" ]; then base=1; fi
-task="$(printf '%s\n' "$task" | TASK_REF="$ref" BASE="$base" perl -pe '
+sha="$(git -C "$SCENARIO_REPO" rev-parse --verify --quiet "$ref^{commit}")" ||
+  { echo "launch: $ref names no commit" >&2; exit 2; }
+task="$(printf '%s\n' "$task" | TASK_REF="$ref" TASK_SHA="$sha" BASE="$base" perl -MJSON::PP -pe '
   if (/^<<skill:([a-z0-9-]+)>>$/) {
     $_ = `git -C "$ENV{SCENARIO_REPO}" show "$ENV{TASK_REF}:skills/$1/SKILL.md"`;
     die "launch: no skill $1 at $ENV{TASK_REF}\n" if $?;
@@ -131,6 +139,30 @@ task="$(printf '%s\n' "$task" | TASK_REF="$ref" BASE="$base" perl -pe '
     } else {
       die "launch: no file $path at $ENV{TASK_REF}\n";
     }
+  } elsif (/^<<step:(([a-z0-9-]+)\.[A-Za-z0-9._-]+)((?:\s+[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|[^\s">]*))*)\s*>>$/) {
+    my ($step, $formula, $rest) = ($1, $2, $3);
+    my @vars;
+    push @vars, "--var", "$1=" . (defined $2 ? $2 : $3) while $rest =~ /([A-Za-z_][A-Za-z0-9_]*)=(?:"([^"]*)"|([^\s">]*))/g;
+    local $ENV{GC_FORMULA_REF} = $ENV{TASK_SHA};
+    open(my $gc, "-|", "gc", "formula", "show", $formula, @vars, "--json")
+      or die "launch: gc formula show could not start: $!\n";
+    my $reply = do { local $/; <$gc> };
+    close $gc;
+    my $shown = eval { decode_json($reply) } || {};
+    die "launch: gc formula show $formula at $ENV{TASK_REF} failed: " . ($shown->{error}{message} // "exit " . ($? >> 8)) . "\n"
+      if $? || !$shown->{ok};
+    my ($found) = grep { $_->{id} eq $step } @{ $shown->{steps} || [] };
+    if ($found) {
+      $_ = $found->{description} // "";
+      utf8::encode($_);
+      $_ .= "\n" if length && !/\n\z/;
+    } elsif ($ENV{BASE}) {
+      $_ = "";
+    } else {
+      die "launch: no step $step in $formula at $ENV{TASK_REF}\n";
+    }
+  } elsif (/^<<step:/) {
+    die "launch: a step line reads <<step:FORMULA.STEP k=v ...>>, not $_";
   }')" || exit 2
 
 # Each CLI starts in the user's own home, as Gas City starts a session, so the

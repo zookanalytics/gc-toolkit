@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Hermetic test for launch.sh: the options a scenario run starts its class's CLI
-# with. Runs the shipped script on the compiled fake gc of test-harness.sh,
-# whose `gc config show` and `gc config explain --provider` answer from the
-# fixtures below, against a scratch repository holding each class's render.
+# with, and the task it gives that CLI. Runs the shipped script on the compiled
+# fake gc of test-harness.sh, whose `gc config show`, `gc config explain
+# --provider` and `gc formula show` answer from the fixtures below, against a
+# scratch repository holding each class's render.
 # The class's CLI is a stub on PATH that records its arguments and prints the
 # output a real run printed. No live city, no model and no network.
 #
@@ -13,7 +14,9 @@
 # run and a real codex exec --json run. A fixture that sets an option the
 # city's config does not set today adds it where that setting lands: an
 # agent's option_defaults in its OptionDefaults row, a provider's in its
-# resolved option_defaults.
+# resolved option_defaults. The formula replies keep the fields a real
+# `gc formula show mol-polecat-work --json` reply carries, with its steps cut
+# to the ones a case reads and each step's text cut short.
 #
 # The invariants under test:
 #   (a) a claude run passes its class's effort as --effort <tier>, from the
@@ -24,7 +27,13 @@
 #       and passes none when its class sets none;
 #   (d) agents of one name that come to different efforts refuse the run;
 #   (e) an option the run neither passes nor counts moot refuses the run,
-#       while the moot ones, permission_mode and sandbox, do not.
+#       while the moot ones, permission_mode and sandbox, do not;
+#   (f) a step line is filled with the step's text as gc formula show renders
+#       it at the full commit the side reads, with the line's variables;
+#   (g) a step the base formula lacks stands for nothing on the side that
+#       reads SCENARIO_WITHOUT, and refuses the run on the other;
+#   (h) a formula gc cannot render at the side's commit, and a step line that
+#       does not parse, refuse the run on either side.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -91,7 +100,7 @@ JSON
 for cli in claude-pick:claude codex:codex; do
   name="${cli%%:*}"
   { printf '#!/bin/sh\n'
-    printf 'cat >/dev/null\n'
+    printf 'cat > %q\n' "$TMP/stdin"
     printf 'printf "%%s\\n" "$@" > %q\n' "$TMP/argv"
     printf 'cat %q\n' "$TMP/${cli#*:}.out"
   } > "$BIN/$name"
@@ -108,6 +117,20 @@ done
 "$REAL_GIT" -C "$REPO" add -A
 "$REAL_GIT" -C "$REPO" -c user.name=t -c user.email=t@example.invalid commit -qm renders
 REF="$("$REAL_GIT" -C "$REPO" rev-parse HEAD)"
+echo fix > "$REPO/fix.txt"
+"$REAL_GIT" -C "$REPO" add -A
+"$REAL_GIT" -C "$REPO" -c user.name=t -c user.email=t@example.invalid commit -qm fix
+FIX="$("$REAL_GIT" -C "$REPO" rev-parse HEAD)"
+
+# --- the formulas, at each commit ----------------------------------------------
+export STUB_FORMULAS="$TMP/formulas"
+mkdir -p "$STUB_FORMULAS/$REF" "$STUB_FORMULAS/$FIX"
+cat > "$STUB_FORMULAS/$REF/mol-polecat-work.json" <<'JSON'
+{"schema_version":"1","ok":true,"name":"mol-polecat-work","description":"The polecat's work.","provided_vars":{"convoy_id":"tk-1"},"steps":[{"id":"mol-polecat-work","title":"mol-polecat-work","description":"The polecat's work.","type":"task","priority":2,"is_root":true,"metadata":{"gc.formula_contract":"graph.v2","gc.kind":"workflow"}},{"id":"mol-polecat-work.self-review","title":"Self-review","description":"## Self-review\n\nRead the diff — as it was.","type":"task","metadata":{"gc.continuation_group":"main"}},{"id":"mol-polecat-work.workflow-finalize","title":"Finalize","type":"task","metadata":{}}]}
+JSON
+cat > "$STUB_FORMULAS/$FIX/mol-polecat-work.json" <<'JSON'
+{"schema_version":"1","ok":true,"name":"mol-polecat-work","description":"The polecat's work.","provided_vars":{"convoy_id":"tk-1"},"steps":[{"id":"mol-polecat-work","title":"mol-polecat-work","description":"The polecat's work.","type":"task","priority":2,"is_root":true,"metadata":{"gc.formula_contract":"graph.v2","gc.kind":"workflow"}},{"id":"mol-polecat-work.self-review","title":"Self-review","description":"## Self-review\n\nRead the diff — with the fix.","type":"task","metadata":{"gc.continuation_group":"main"}},{"id":"mol-polecat-work.added","title":"Added","description":"A step the fix adds.","type":"task","metadata":{"gc.continuation_group":"main"}},{"id":"mol-polecat-work.workflow-finalize","title":"Finalize","type":"task","metadata":{}}]}
+JSON
 
 # run <role> <model>: one run of the "with" side, leaving its exit in RC, its
 # standard error in ERR and the CLI's arguments, when it started, in ARGV.
@@ -168,6 +191,79 @@ eq "$RC" 2 "e: a class with an option the run does not handle refuses the run"
 has "$ERR" "sets verbosity," "e: the refusal names the option"
 hasnt "$ERR" "permission_mode" "e: the moot options are not named"
 eq "$ARGV" "(the CLI did not start)" "e: the CLI is not started"
+
+# fill <arm> <ref> <without> <task>: one run of the polecat class on that side,
+# at SCENARIO_REF <ref> and, when <without> is not empty, SCENARIO_WITHOUT
+# <without>. It leaves its exit in RC, its standard error in ERR, the task the
+# CLI read in TASK, and the gc calls it made in CALLS.
+fill() {
+  rm -f "$TMP/argv" "$TMP/stdin"
+  : > "$STUB_GC_LOG"
+  RC=0
+  (cd "$TMP" && SCENARIO_REPO="$REPO" SCENARIO_REF="$2" SCENARIO_WITHOUT="$3" \
+    "$LAUNCH" "$4" "{\"config\":{\"arm\":\"$1\"}}" \
+    '{"vars":{"role":"polecat","model":"claude-haiku-5-5","lesson":"tk-test","tools":"none"}}' \
+    >"$TMP/out" 2>"$TMP/err") || RC=$?
+  ERR="$(cat "$TMP/err")"
+  TASK="$(cat "$TMP/stdin" 2>/dev/null || echo "(the CLI did not start)")"
+  CALLS="$(cat "$STUB_GC_LOG")"
+}
+STEP='<<step:mol-polecat-work.self-review convoy_id=tk-1 lint_command="make lint">>'
+
+# --- (f) a step at the side's commit ---------------------------------------------
+fill with HEAD "" "Before.
+$STEP
+After."
+eq "$RC" 0 "f: a task with a step line runs ($ERR)"
+eq "$TASK" "Before.
+## Self-review
+
+Read the diff — with the fix.
+After." "f: the with side reads the step at SCENARIO_REF, HEAD here, as the fix's commit holds it"
+has "$CALLS" 'formula show mol-polecat-work --var convoy_id=tk-1 --var lint_command=make lint --json' \
+  "f: gc renders the step's formula with the line's variables, a quoted value kept whole"
+
+fill without "$FIX" "$REF" "Before.
+$STEP
+After."
+eq "$RC" 0 "f: the without side runs ($ERR)"
+eq "$TASK" "Before.
+## Self-review
+
+Read the diff — as it was.
+After." "f: the without side reads the step at SCENARIO_WITHOUT, the fix's base commit"
+
+fill with "$FIX" "" "<<step:mol-polecat-work.workflow-finalize convoy_id=tk-1>>
+After."
+eq "$RC" 0 "f: a step with no text runs ($ERR)"
+eq "$TASK" "After." "f: a step with no text stands for nothing"
+
+# --- (g) a step the base lacks ---------------------------------------------------
+fill without "$FIX" "$REF" "Before.
+<<step:mol-polecat-work.added convoy_id=tk-1>>
+After."
+eq "$RC" 0 "g: a step the base formula lacks runs on the base side ($ERR)"
+eq "$TASK" "Before.
+After." "g: ...and stands for nothing there"
+
+fill with "$REF" "" "<<step:mol-polecat-work.added convoy_id=tk-1>>"
+eq "$RC" 2 "g: a step the side's formula lacks refuses the run on the with side"
+has "$ERR" "no step mol-polecat-work.added in mol-polecat-work at $REF" "g: the refusal names the step and the commit"
+eq "$TASK" "(the CLI did not start)" "g: the CLI is not started"
+
+# --- (h) a formula gc cannot render, and a line that does not parse ---------------
+fill without "$FIX" "$REF" "<<step:mol-nonesuch.one convoy_id=tk-1>>"
+eq "$RC" 2 "h: a formula gc cannot render at the base commit refuses the run"
+has "$ERR" 'formula "mol-nonesuch" not found in search paths' "h: the refusal carries gc's own reason"
+eq "$TASK" "(the CLI did not start)" "h: the CLI is not started"
+
+fill with "$FIX" "" "<<step:self-review>>"
+eq "$RC" 2 "h: a step line with no formula refuses the run"
+has "$ERR" "a step line reads <<step:FORMULA.STEP" "h: the refusal gives the line's form"
+
+fill with "$FIX" "" '<<step:mol-polecat-work.self-review lint_command="make lint>>'
+eq "$RC" 2 "h: a step line with an unclosed quote refuses the run"
+eq "$TASK" "(the CLI did not start)" "h: the CLI is not started"
 
 echo "# $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
