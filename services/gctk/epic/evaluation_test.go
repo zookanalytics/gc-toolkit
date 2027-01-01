@@ -101,7 +101,7 @@ func newRigStore(t *testing.T) *rigStore {
 		{QualifiedName: thePool, Name: "polecat", Dir: "gc-toolkit", Scope: "rig"},
 		{QualifiedName: "gc-toolkit/gc-toolkit.refinery", Name: "refinery", Dir: "gc-toolkit", Scope: "rig"},
 	}}
-	return &rigStore{t: t, store: s, rt: rt, e: &Evaluations{Ledger: ledger.New(s), Runtime: rt, Rig: "gc-toolkit"}}
+	return &rigStore{t: t, store: s, rt: rt, e: &Evaluations{Ledger: ledger.New(s), Runtime: rt, Rig: "gc-toolkit", Locks: t.TempDir()}}
 }
 
 // edit changes one row of the store.
@@ -215,6 +215,42 @@ func TestAnEpicDueGetsOneEvaluationSentToThePool(t *testing.T) {
 	}
 	if !strings.Contains(summary, "filed and sent 2 evaluation(s)") {
 		t.Errorf("the summary is %q", summary)
+	}
+}
+
+// Two passes that overlap file each evaluation once. The second starts while
+// the first is between its read and its last write, in the sling of the first
+// evaluation it filed, as a pass that gc order run or a caller starts can
+// overlap the order's own. It finds the rig's evaluation lock held, files and
+// sends nothing and names the pass that holds it, and the first files and
+// sends each evaluation due.
+func TestOverlappingPassesFileEachEvaluationOnce(t *testing.T) {
+	w := newRigStore(t)
+	second := &Evaluations{Ledger: w.e.Ledger, Runtime: w.rt, Rig: w.e.Rig, Locks: w.e.Locks}
+	var lines []Reading
+	summary, ran := "", false
+	w.rt.OnSling = func(gascity.Sling) gascity.SlingResult {
+		if !ran {
+			ran = true
+			var err error
+			if summary, err = second.Sweep(false, time.Hour, func(r Reading) { lines = append(lines, r) }); err != nil {
+				t.Errorf("the second pass failed: %v", err)
+			}
+		}
+		return gascity.SlingResult{}
+	}
+	w.sweep(false)
+	if !ran {
+		t.Fatal("the first pass slung nothing, so no second pass overlapped it")
+	}
+	if !strings.Contains(summary, "another pass holds rig gc-toolkit's evaluation lock (pid ") || len(lines) != 0 {
+		t.Errorf("the second pass said %q and printed %+v; want that another pass holds the lock, naming it, and no line", summary, lines)
+	}
+	if got := w.evaluationsFiled(); len(got) != 2 || !slices.Contains(got, doctorEpic) || !slices.Contains(got, suiteEpic) {
+		t.Errorf("the passes filed evaluations of %v; want one of %s and one of %s", got, doctorEpic, suiteEpic)
+	}
+	if got := w.slung(); len(got) != 2 {
+		t.Errorf("the passes slung %v; want each of the two evaluations once", got)
 	}
 }
 

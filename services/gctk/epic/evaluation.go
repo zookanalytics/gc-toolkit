@@ -4,11 +4,13 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"os"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/conversation"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/beadlock"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/listing"
@@ -119,9 +121,16 @@ type Evaluations struct {
 	// Rig is the rig whose store the ledger reads and whose pool runs the
 	// evaluations.
 	Rig string
+	// Locks is the directory the rig's evaluation lock lives in, the city's
+	// .gc/runtime/packs/gc-toolkit (arm.LockDir). A dry run takes no lock.
+	Locks string
 	// Now is the clock a pass keeps its deadline by, time.Now when nil.
 	Now func() time.Time
 }
+
+// lockPrefix names the rig's evaluation lock, epic-evaluation-<rig>.lock in
+// Locks, taken through beadlock.
+const lockPrefix = "epic-evaluation"
 
 // ErrNoRig is a pass in no rig: it has no pool to send an evaluation to.
 var ErrNoRig = errors.New("GC_RIG names no rig, so an evaluation has no pool to go to")
@@ -624,10 +633,30 @@ func (w *world) conversations(epic string) []string {
 // sends it. An evaluation follows nothing, with no parent and no anchor, so
 // its priority is the one its filing gives it, and no settle runs before its
 // sling (docs/steering.md, "Priority").
+//
+// A pass that writes takes the rig's evaluation lock without waiting before
+// it reads the store, and holds it to its last write. Gas City's dispatcher
+// keeps only the order's own passes apart, and a pass that gc order run or a
+// caller starts passes no such gate. So of passes that overlap, the one that
+// holds the lock reads, files and sends, and each other files and sends
+// nothing, and the read made under the lock finds each evaluation an earlier
+// holder filed. The pass is the one pack writer of an evaluation, so every
+// writer of one takes that lock. The kernel releases it when its holder ends,
+// however it ends, and the gc sling the holder runs does not carry it.
 func (e *Evaluations) Sweep(dryRun bool, deadline time.Duration, emit func(Reading)) (string, error) {
 	start := e.now()
 	if e.Rig == "" && !dryRun {
 		return "", ErrNoRig
+	}
+	if !dryRun {
+		release, holder, err := beadlock.Take(e.Locks, lockPrefix, e.Rig, os.Getpid())
+		if err != nil {
+			return "", fmt.Errorf("rig %s's evaluation lock could not be taken (%v). The pass files and sends nothing", e.Rig, err)
+		}
+		if release == nil {
+			return fmt.Sprintf("another pass holds rig %s's evaluation lock (%s), so that pass files and sends what is due, and this one filed and sent nothing", e.Rig, holder), nil
+		}
+		defer release()
 	}
 	readings, err := e.Read()
 	if err != nil {

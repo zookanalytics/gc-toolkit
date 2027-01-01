@@ -22,12 +22,11 @@
 # group, which would cut a sling short, so [order.env] gives the pass the same
 # deadline as `timeout`: it starts no create or sling once less time is left
 # than its slowest took, and the next pass takes the rest. A city that
-# overrides one sets both. The pass WRITES, so there is no `idempotent` key:
-# single-flight per rig keeps two passes from filing for the same epic, and a
-# pass files nothing for an epic whose evaluation is open. A pass that fails
-# exits 1, which Gas City's order-outcome-healthy check reports. Cadence and
-# enablement are tunable per city via city.toml [[orders.overrides]] by this
-# order's name, not by editing here.
+# overrides one sets both. The pass WRITES, so there is no `idempotent` key,
+# and `gctk epic evaluate --help` says how passes that overlap keep apart. A
+# pass that fails exits 1, which Gas City's order-outcome-healthy check
+# reports. Cadence and enablement are tunable per city via city.toml
+# [[orders.overrides]] by this order's name, not by editing here.
 [order]
 description = "Epic evaluation: file and send the evaluation of each epic whose next move is the operator's ruling and that nothing has judged since its last close"
 trigger = "cooldown"

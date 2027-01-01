@@ -2,7 +2,8 @@
 // dispatch lock (arm), the acceptance lock (recommendation) and the land lock
 // (refinery). A lock is one flock(2) on <prefix>-<id>.lock in the directory
 // its caller names. The id is a bead's, which names its store by its prefix,
-// so one file per id is one per store and bead.
+// so one file per id is one per store and bead. The rig's evaluation lock
+// (epic) takes it the same way with a rig's name for its id, one file per rig.
 //
 // Take takes a lock without waiting. While the lock is held, its file names
 // its holder: the pid the caller gives and when it took the lock. The kernel

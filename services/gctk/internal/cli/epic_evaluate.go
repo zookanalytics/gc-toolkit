@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/epic"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
@@ -69,14 +70,22 @@ slowest took, each figure taken in whole seconds as its upper bound, and the
 next pass takes the rest. The deadline is GC_EPIC_EVALUATION_TIMEOUT, a
 duration such as 300s, and 300s when unset.
 
+A pass takes the rig's evaluation lock, epic-evaluation-<rig>.lock in the
+city's .gc/runtime/packs/gc-toolkit, without waiting before it reads the
+store, and holds it to its last write. Of passes that overlap, the order's
+and any started by hand or by gc order run, the one that holds the lock
+reads, files and sends, and each other files and sends nothing, prints no
+line and exits 0. --dry-run takes no lock.
+
 --rig names the rig whose store it reads and whose polecat pool runs each
 evaluation, as gc bd --rig takes it, and GC_RIG names it when --rig is unset.
 A --dry-run with neither reads the store gc resolves for this session.
 
-exit: 0 read, and every create and sling landed
+exit: 0 read, and every create and sling landed, or another pass holds the
+        rig's evaluation lock
       1 a read failed, the roster names no one polecat pool in the rig, no
-        rig is named, the deadline does not read, or a create or a sling
-        failed, which its line names
+        rig is named, the deadline does not read, the evaluation lock could
+        not be taken, or a create or a sling failed, which its line names
       2 usage, or a name gc bd --rig names no store for`
 
 // The exit codes epicEvaluateLong states.
@@ -123,11 +132,18 @@ func epicEvaluate(rig string, dryRun bool, rt gascity.Runtime, stdout, stderr io
 		fmt.Fprintf(stderr, "%s: %v, and --rig names none. Nothing is filed or sent\n", prog, epic.ErrNoRig)
 		return evaluateExitFailed
 	}
+	var locks string
+	if !dryRun {
+		if locks, err = arm.LockDir(rt); err != nil {
+			fmt.Fprintf(stderr, "%s: the rig's evaluation lock has no directory: %v. Nothing is filed or sent\n", prog, err)
+			return evaluateExitFailed
+		}
+	}
 	l, code := epicEvaluateOpen(rig, stderr)
 	if l == nil {
 		return code
 	}
-	e := &epic.Evaluations{Ledger: l, Runtime: rt, Rig: rig, Now: now}
+	e := &epic.Evaluations{Ledger: l, Runtime: rt, Rig: rig, Locks: locks, Now: now}
 	enc := json.NewEncoder(stdout)
 	failed := false
 	summary, err := e.Sweep(dryRun, deadline, func(r epic.Reading) {
