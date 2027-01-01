@@ -208,9 +208,14 @@ It leaves these unchanged, each with its reason:
   #1916 that script takes no flag that makes the subject wait on a closer, and
   its one wait flag, `--rework-waiting-on`, is a PR rework's. The refusal is the
   wait verb's, which stays and already names the human gate to use instead.
-- **New topics.** The board's form and `open --new-subject` offer rigs only.
-  The need is a conversation on an existing city item, which the mayor and the
-  mechanik file.
+- **New topics on the board.** The board's form offers rigs only. The need is
+  a conversation on an existing city item, which the mayor and the mechanik
+  file. `open --new-subject` is not left as it is: it takes any row of
+  `gc rig list` that the converse capability test passes, the city's included,
+  so once that test answers for the city, `open --new-subject --rig <the city>`
+  files a new city subject and its conversation in the city store. The first
+  stage keeps that, since a sitting can then hold what it files, and unit 2
+  proves it.
 - **Operator intake** (`operator-intake.sh`). It slings a first reaction to the
   subject's rig's proactive pool, and the city runs none, so an intake on a city
   item still takes its fallback, a conversation in the queue, which the first
@@ -337,7 +342,7 @@ task tk-pnmylw2.7. Units 1 to 4 are the first stage.
 | Unit | What it delivers | What proves it | Waits on |
 |---|---|---|---|
 | 1. The converse templates serve the city | the four `agents/converse-*/agent.toml` with no scope, a `work_dir` and a `pre_start` that test `.Rig`, and the field comments on `converse-claude-opus` | a scratch city in which `gc agent list` shows a city and a rig instance of each, a city instance started from the city root has its home under `.gc/agents/` with no worktree, and a rig instance started by its qualified name from a rig has its rig worktree as now; and the suites that read the templates, such as `pool-nudge-wiring.test.sh` | |
-| 2. Engage holds a city-store conversation | `converse-capability.sh`'s city answer, engage's spawn by qualified name, the refusal and hint gone, and their tests | `gc-helm-engage.test.sh` and `converse-capability.test.sh` cases in which a city-store bead, a city-store gate and a queued city-store conversation engage, a roster with no city instance still refuses, and a rig engage spawns by its qualified name; and a scratch city in which `gc-helm engage` on a city-store bead, run once from the city root and once from a rig's checkout, files the conversation in the city store, starts the city instance's template under an alias with no rig, and the sitting's claim takes it, and the mail wake reaches that sitting | 1 |
+| 2. Engage holds a city-store conversation | `converse-capability.sh`'s city answer, engage's spawn by qualified name, the refusal and hint gone, and their tests | `gc-helm-engage.test.sh` and `converse-capability.test.sh` cases in which a city-store bead, a city-store gate and a queued city-store conversation engage, a roster with no city instance still refuses, a rig engage spawns by its qualified name, and `open --new-subject --rig <the city>` files its subject and conversation in the city store; and a scratch city in which `gc-helm engage` on a city-store bead, run once from the city root and once from a rig's checkout, files the conversation in the city store, starts the city instance's template under an alias with no rig, and the sitting's claim takes it, and the mail wake reaches that sitting | 1 |
 | 3. An Accept slings a city-store bead | the acceptance's sling with no rig for a bead in the city store | a gctk test in which an Accept that routes a city-store bead slings with no `--rig`, and one on a rig's bead names its rig as now | |
 | 4. A city sitting rules and ends at its hand-off | the `converse-settle` and `converse-edit` lines of section 3, and the reference page | a scratch city in which a model-driven city sitting claims, holds, records a hand-back and signs off on a city-store subject, with its ruling in the subject's notes; and `make lint` | 2, 3 |
 | 5. The gctk move of engage knows the city case | a note on tk-ssm8qns.15 that names units 1 and 2 | the note | |
