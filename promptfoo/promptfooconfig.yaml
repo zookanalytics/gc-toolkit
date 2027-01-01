@@ -2,7 +2,9 @@
 # class's instructions at SCENARIO_REF ("with") and the same instructions
 # without the lesson's rule ("without"). Each output is graded twice by the
 # scenario's judge, and a run passes only when both gradings pass it. The eval
-# gives each run the class's model with --var model=<model>.
+# gives each run the class's model with --var model=<model>. A test's vars are
+# one value each, so a list, such as the files a fix names, is one run's value
+# and never a run for each of its items.
 description: Lesson scenarios, with and without the lesson's rule
 prompts:
   - "{{task}}"
@@ -17,6 +19,7 @@ providers:
       arm: without
 defaultTest:
   options:
+    disableVarExpansion: true
     provider:
       id: exec:bash judge.sh
       config:

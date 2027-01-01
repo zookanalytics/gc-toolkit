@@ -318,6 +318,52 @@ reset_state
 run "$FIX/names.test.sh"
 eq "$RC" 0 "a file whose lines only name the words passes"
 
+# Each fixture adds a call to the file the runner names as the compiled fake gc
+# adds one it does not answer (Call.unsupported in
+# services/gctk/internal/gcbd/fakegc), and then exits 0.
+cat > "$FIX/unsupported.test.sh" <<'F'
+#!/usr/bin/env bash
+printf 'gc service list --json\n' >> "$RUN_TESTS_UNSUPPORTED"
+echo "  ok    a check that read only the refusal"
+F
+
+cat > "$FIX/unsupportedonce.test.sh" <<'F'
+#!/usr/bin/env bash
+c="$RUNTESTS_FIXTURE_STATE/unsupportedonce.count"
+n=$(( $(cat "$c" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$c"
+[ "$n" -ge 2 ] || printf 'gc bd frob\n' >> "$RUN_TESTS_UNSUPPORTED"
+echo "  ok    run $n"
+F
+
+# A file that makes no such call, and fails when the runner named it no file
+# or one that already holds calls.
+cat > "$FIX/supported.test.sh" <<'F'
+#!/usr/bin/env bash
+[ -n "${RUN_TESTS_UNSUPPORTED:-}" ] || { echo "FAIL - the runner named no file"; exit 1; }
+[ ! -s "$RUN_TESTS_UNSUPPORTED" ] || { echo "FAIL - the file named holds calls already"; exit 1; }
+echo "  ok    a check"
+F
+
+echo "── unsupported call: a run whose fake gc refused a call it does not answer fails ──"
+reset_state
+run "$FIX/unsupported.test.sh"
+eq "$RC" 1 "a file whose fake refused a call fails the suite, though it exits 0"
+has "$OUT" "FAIL[2]" "…reported with the status the fake gave the call"
+has "$OUT" "failed serially too" "…and its serial re-run fails the same way"
+has "$OUT" "gc service list --json" "…and the report lists the call"
+reset_state
+run "$FIX/supported.test.sh"
+eq "$RC" 0 "a file whose fake refused nothing passes"
+hasnt "$OUT" "the fake gc refused" "…and its report lists no call"
+reset_state
+printf 'gc bd frob\n' >"$TMP/caller-unsupported"
+RUN_TESTS_UNSUPPORTED="$TMP/caller-unsupported" run "$FIX/supported.test.sh"
+eq "$RC" 0 "a caller's RUN_TESTS_UNSUPPORTED is replaced by the run's own file"
+reset_state
+run "$FIX/unsupportedonce.test.sh"
+eq "$RC" 0 "a serial re-run starts with no calls, so one refused only in the parallel wave is recovered"
+has "$OUT" "recovered serially after 1 attempt" "…and the run is reported recovered"
+
 # A file with parts declares them in its opening comment block. Each fixture
 # below records the part each run was handed, so the assertions read what the
 # runner exported, not just what it printed.

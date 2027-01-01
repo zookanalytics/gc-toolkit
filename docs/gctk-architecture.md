@@ -631,12 +631,15 @@ the record's metadata whole, which reads no key.
   entry names its key, its owner, its type, its aliases and, for a pack noun,
   its warrant, and a key no domain owns yet names the packages that read it.
   A doctor check that reads the registry reads the generated one, so the
-  registry cannot drift from the code. A key that shell still writes stays in
-  `lifecycle/lifecycle.toml` until its writer moves or retires, and the change
-  that moves a domain moves its keys out of that file and into declarations.
-  Such a key has no owner package yet, so a domain that must read one declares
-  it read-only in its own package, and the change that moves the key's writer
-  takes that declaration over.
+  registry cannot drift from the code. A key that shell still writes, by
+  setting it or by clearing it, stays in `lifecycle/lifecycle.toml` until its
+  last shell writer moves or retires, and the change that moves that writer
+  into a domain takes the key out of that file, so that its declaration is its
+  one definition. A domain that must read such a key while no domain owns it
+  declares it read-only in its own package, and the change that moves the
+  key's writer takes that declaration over. A domain can own such a key before
+  its last shell writer moves, and [Debt](#debt) names each domain whose keys
+  shell still writes.
 - **A snapshot is one pass's read.** The ledger reads, in one pass, the beads a
   question needs and every parent-child ancestor, with their dependencies and
   the store's own blocked answers, and types them through the declarations. A domain's question takes
@@ -1009,10 +1012,21 @@ why a reader must know it, and the work that retires it.
   launch that waits on its input bead retires the arm, and a migration of its
   readers built now would be rebuilt then. The operator ruled this exception in
   conversation tk-au9jrqt. It retires with the arm.
+- **Shell still writes keys that `pr/record` and `observation` declare.**
+  Scripts, formula steps and skills write keys that `pr/record` declares, such
+  as `branch`, `target` and `merge_result`. Those writers include the
+  refinery's, the work formula's and the direct landing's scripts. An agent's
+  own capture of an observation and the feedback miner write the keys the
+  `observation` package declares. Each of these writers spells a key a domain
+  declares, against rule 6, and the compiler that refuses another package's
+  write of a declared key does not reach shell. So a change to one of these
+  keys in its domain reaches its shell writers only by hand. The move of
+  gc-toolkit's scripts into gctk (tk-ssm8qns) retires them, as its first
+  closure condition requires.
 - **`lifecycle` writes the store through its adapter, around the ledger.** It
   is the plain write `lifecycle.sh` execs for the direct landing
-  (`direct-merge-push.sh`), which names the keys it writes,
-  so no domain declares them, and the layers test names
+  (`direct-merge-push.sh`). It writes keys by name, `pr/record`'s among them,
+  around their declarations, and the layers test names
   `internal/cli/lifecycle.go`. It reads `merge_result` and `merged_target`
   through `pr/record`, and it compares each key its caller names with the row
   in the store's own terms, the text bd's listing compares and whether the row

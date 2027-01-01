@@ -64,6 +64,12 @@
 // (harnessRead), and one led by --harness-write its fixture write
 // (harnessWrite). Neither logs anything.
 //
+// A call the fake does not answer is refused at exit 2, with a line on stderr
+// that names it as unsupported. When RUN_TESTS_UNSUPPORTED names a file, the
+// refusal first adds the call to it as "gc <args>", one line each
+// (Call.unsupported). tools/run-tests.sh names that file for each run, and its
+// header says what the runner does with it.
+//
 // # The verbs
 //
 // Run under the name bd, the program answers `bd <args>` as `gc bd <args>`, and
@@ -95,6 +101,9 @@
 //     gc.execution_routed_to and records poured_priority. With --no-formula it
 //     routes instead, writing gc.routed_to.
 //   - gc-toolkit scripts-dir prints STUB_PACK's assets/scripts.
+//   - service list answers as gc answers where it finds no city: it exits 1
+//     with gc's words on stderr, and under --json prints gc's object for a
+//     failed command, so the listing names no city.
 //   - bd where, show, list, children, update, create, close, dep (list, add,
 //     add --file, remove, --blocks), kv (get, set, clear, list), gate (list,
 //     resolve), comment, comments, set-state, blocked, ready, statuses, the

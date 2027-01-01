@@ -228,7 +228,7 @@ func (c *Call) sql(s, d string, args []string) error {
 		}
 	}
 	if !strings.HasPrefix(query, marksQuery) {
-		return c.fail(2, "gc bd stub: unsupported sql '"+query+"'")
+		return c.unsupported("gc bd stub: unsupported sql '" + query + "'")
 	}
 	rows, edges, err := readStore(s, d)
 	if err != nil {
