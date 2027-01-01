@@ -100,8 +100,9 @@ func newEpicCmd(stdout, stderr io.Writer) *cobra.Command {
 	create := newEpicCreateCmd(func(o epicOpts) int { return epicCreate(o, stdout, stderr) })
 	return group("epic", "actions on an epic",
 		"Actions on an epic: file one with its contract, list the closes and shifts of a rig's epics "+
-			"that no portfolio sync has weighed, and file and send the evaluation of each epic due one "+
-			"(docs/epics.md).", create, newEpicUnweighedCmd(stdout, stderr), newEpicEvaluateCmd(stdout, stderr))
+			"that no portfolio sync has weighed, file and send the evaluation of each epic due one, and "+
+			"list what sits under an epic (docs/epics.md).", create, newEpicUnweighedCmd(stdout, stderr),
+		newEpicEvaluateCmd(stdout, stderr), newEpicMembersCmd(stdout, stderr))
 }
 
 // newEpicCreateCmd builds create, which hands the epic its flags describe to
