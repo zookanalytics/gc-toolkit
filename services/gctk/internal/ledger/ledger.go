@@ -123,8 +123,10 @@ func (l *Ledger) ScopeArgs() []string {
 }
 
 // Unpinned returns a ledger over the city's store adapter pinned to no store,
-// so gc routes each call it makes: one that names a bead to the store that
-// holds the bead, and one that names none to the store it resolves here.
+// so each call it makes answers from the store it is routed to: one that names
+// a bead from the store that holds the bead, a find of several beads from the
+// store gc routes each to ([gcbd.Client.Find]), and one that names none from
+// the store gc resolves here.
 func Unpinned() *Ledger { return New(gcbd.New()) }
 
 // Route is the store Open pins to when db is empty, a .beads directory: the
