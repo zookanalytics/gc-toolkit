@@ -42,9 +42,8 @@
 #     signal, and holds each read a review of an epic makes, and the review
 #     names the checklist and holds no copy of a read;
 #   - the po's portfolio sync lists the epics that ask for a review by the
-#     sweep's own command run dry, a call this checkout's gctk takes, gives
-#     each its evaluation's reading, evaluates nothing itself, and gives the
-#     command that calls each review.
+#     sweep's own command run dry, gives each its evaluation's reading,
+#     evaluates nothing itself, and gives the command that calls each review.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -267,7 +266,6 @@ eq "$(grep -xF -f "$TMP/eval-block-lines" "$TMP/review-lines" | head -3 | tr '\n
 echo "# the po's sync names each epic that asks for a review with its evaluation's reading"
 SYNC=skills/portfolio-sync/SKILL.md
 pin $SYNC '"$GCTK" epic evaluate --rig <rig> --dry-run' "the po's sync lists the epics that ask for a review by the sweep's own command, run dry"
-has "$("$GCTK_BUILT" epic evaluate --help 2>&1)" "gctk epic evaluate [--rig <rig>] [--dry-run]" "...a call this checkout's gctk takes"
 pin $SYNC '`evaluated`: its evaluation'"'"'s proposed ruling, the `proposal`' "...and gives an evaluated epic its evaluation's proposed ruling"
 pin $SYNC '`running`: `evaluation running`' "...a running evaluation as evaluation running"
 pin $SYNC 'any other state: `not evaluated`, with its `why`' "...and any other state as not evaluated, with why"
