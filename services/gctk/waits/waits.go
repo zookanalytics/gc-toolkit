@@ -499,7 +499,9 @@ func waitsOn(edges []ledger.Edge, ids []string, ancestor string) []Wait {
 // its own line, since its waits hold nothing below it, and so does one the
 // snapshot did not read. It is empty when none has closed. A waits-for edge
 // lands when its gate opens, which no close time records, so its spawner's
-// close is no landing.
+// close is no landing. A cross-repository dependency lands when a bead in
+// another store closes, which the store's answer gives no time for, so it is
+// none either.
 func (s *Snapshot) lastLanded(r *ledger.Record, own []ledger.Edge, unstarted bool) (string, error) {
 	last, text, err := landedAmong(r.ID, own, time.Time{}, "")
 	if err != nil || !unstarted {
@@ -544,7 +546,7 @@ func (s *Snapshot) lastLanded(r *ledger.Record, own []ledger.Edge, unstarted boo
 // close among edges' blocks and conditional-blocks waits onto a closed bead.
 func landedAmong(id string, edges []ledger.Edge, last time.Time, text string) (time.Time, string, error) {
 	for _, e := range edges {
-		if (e.Type != ledger.EdgeBlocks && e.Type != ledger.EdgeConditionalBlocks) || e.Status != "closed" {
+		if (e.Type != ledger.EdgeBlocks && e.Type != ledger.EdgeConditionalBlocks) || e.Status != "closed" || ledger.IsExternal(e.ID) {
 			continue
 		}
 		at, err := time.Parse(time.RFC3339Nano, e.ClosedAt)

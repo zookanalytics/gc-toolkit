@@ -69,17 +69,11 @@ func (k Keys) Target(path string) (string, error) {
 
 // Lint is the key of a lint finding: the linter or learned rule that reported
 // it, lower case, with its words joined by hyphens, so "ShellCheck" and "go vet"
-// each have one spelling. A path, when one is given, is the repo-relative path
-// of a file the linter flagged: it is checked and left out of the key.
-func (k Keys) Lint(linter string, path ...string) (string, error) {
+// each have one spelling.
+func (Keys) Lint(linter string) (string, error) {
 	l, ok := lintName(linter)
 	if !ok {
 		return "", fmt.Errorf("--lint takes the linter or learned rule that reported the finding, such as shellcheck (got '%s')", linter)
-	}
-	for _, p := range path {
-		if _, ok := k.normPath(p); !ok {
-			return "", fmt.Errorf("a path after --lint's linter is the repo-relative path of a file it flagged (got '%s')", p)
-		}
 	}
 	return l, nil
 }

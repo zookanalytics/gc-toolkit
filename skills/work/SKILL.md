@@ -170,14 +170,14 @@ Done when: <what lands>" --json
 ```
 
 The merge that carries a design's approval starts only the work that waits on
-the design's bead. So when a design names units of work to build once it is
-approved, the run that writes it files one bead that files them, in the pass
-that names them. That bead goes under the design's own parent, if the design
-has one, and waits on the design's bead. The design names it where it names its
-units. A design whose brief says another bead builds it, as a design convoy's
-design brief does, files none. Neither does a design that already has a filing
-bead, which the beads waiting on its own bead show:
-`gc bd dep list <design bead> --direction=up --type blocks`.
+the design's bead. So when a design that goes into the default branch by itself
+names units of work to build once it is approved, the run that writes it files
+one bead that files them, in the pass that names them. That bead goes under the
+design's own parent, if the design has one, and waits on the design's bead. The
+design names it where it names its units. A design whose brief says another
+bead builds it, as a design convoy's design brief does, files none. Neither
+does a design that already has a filing bead, which the beads waiting on its
+own bead show: `gc bd dep list <design bead> --direction=up --type blocks`.
 
 ```bash
 gc bd create "File the work the design <design bead> names, once it is approved" -t task --parent <the parent of the design> -d "Need: the design <design bead> names units of work to build once the operator approves it in its PR. Nothing else files them.
@@ -197,6 +197,12 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <the filing bead> --for <design bead> --then start --on mol-polecat-report --reason "files the units of <design bead> once its PR merges"
 ```
+
+A design can move onto an integration branch after its filing bead is written.
+The effort's landing bead and its summary task then wait on the filing bead
+(the waits skill), and each unit the filing bead files joins the effort by
+`integration-effort.md`'s "Add a bead to an existing effort". Without those
+waits, the effort's PR can open with the design alone.
 
 An epic is filed with its contract (`docs/epics.md`, "The contract an epic
 carries"), each field in its own key, through the writer below. The one field
@@ -338,28 +344,29 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --under
 
 ### In a sitting, decide which bead is the work
 
-Sign off by the case that fits (the converse-settle step):
+The converse-settle step sends the work and signs off by the case that fits:
 
-- **The subject is the work.** Sign off with `--ruled yes --no-wait`, then send
-  the subject:
+- **The subject is the work.** The subject itself is sent on its formula:
   `GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead send <subject> --to <rig>/<pool> --on <formula> --reason "<the ruling>"`.
-  When the formula is the one the subject recommends, add `--accept` to the
-  same sign-off and send nothing yourself (Take a recommendation, below).
-- **A new bead is the work, and the subject waits for it.** File the work, send
-  it, and sign off with `--ruled yes --waiting-on <the work> --close-brief "<…>"`.
-  The sign-off arms the subject's validating closer, which checks the brief
-  once the work lands and closes the subject or asks the operator.
+  When the formula is the one the subject recommends, the sign-off takes the
+  recommendation, and you send nothing yourself (Take a recommendation, below).
+- **A new bead is the work, and the subject waits for it.** File the work and
+  send it. The subject waits on it, to be checked and closed once it lands
+  (the waits skill, "Have a bead checked and closed once other work lands").
 - **New work decomposes an epic subject.** File it as the subject's member,
-  with `--parent <subject>`, send it, and sign off with `--ruled yes --no-wait`.
-  Leave it out of `--waiting-on`, which names a dependency only: the epic
-  already waits on its members, and bd refuses a `blocks` edge from a parent to
-  its own descendant. When the sitting also sent a dependency, name that one
-  with `--waiting-on` in place of `--no-wait`.
+  with `--parent <subject>`, and send it. The epic makes no wait on it: the
+  epic already waits on its members, and bd refuses a `blocks` edge from a
+  parent to its own descendant. When the sitting also sent a dependency, the
+  epic waits on that one by a park:
+  `"$GCTK" bead park <subject> --waiting-on <the dependency>`.
 
 ## Stand up an integration effort
 
 Stand one up when several beads must reach the default branch as one PR the
-operator reviews. A lone bead needs none: slung to a pool, it opens its own PR.
+operator reviews. A design that names work to build and that work are such
+beads, unless the design goes into the default branch by itself (the
+`choose-formula` skill, "Where a design lands"). A lone bead needs none: slung
+to a pool, it opens its own PR.
 
 The procedure is the recipe in `integration-effort.md`, beside this file, which
 the mechanik runs. It also covers adding a bead to an existing effort. The
@@ -531,11 +538,10 @@ Before you run it:
   `gc bd dep list <bead> --direction=up --type blocks`. End first the wait of a
   bead that does not need the work the successor carries:
   `gc bd dep remove <waiter> <bead>`.
-- A successor in another rig's store holds no wait from this store, so while a
-  bead waits on the closing bead the script refuses the close. Give each waiter
-  that needs the work a human gate that names the successor (the waits skill),
-  then end its wait on the closing bead as above. The refusal prints both
-  commands.
+- The script moves no wait onto a successor in another rig's store, so while a
+  bead waits on the closing bead it refuses the close. Make each waiter that
+  needs the work wait on the successor (the waits skill), then end its wait on
+  the closing bead as above. The refusal prints both commands.
 - Check that no work on the bead is under way: it is unassigned, has no branch
   or PR that a pool still works on, and is not a step or workflow bead.
   Check it yourself, because `gc doctor` skips a bead closed this way and

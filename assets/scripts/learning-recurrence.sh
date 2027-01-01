@@ -92,13 +92,18 @@ read_file() {
 }
 
 # TSV: file, pattern-bead (or "-"), adopted date (or "-"), anchor text
+# A fragment carrier's anchor is one line: the marker <!-- rule:<pattern-bead> -->,
+# which the render keeps, then a Go template comment holding the entry's
+# sources and dates, which the render drops. An entry with no pattern bead has
+# the template comment alone. A ledger anchor is one HTML comment, since nothing
+# renders a skill file. Only a dated adopted: matches, so a placeholder or a
+# note that names the format is no entry.
 emit_inventory() {
   local f line pattern adopted
+  local anchor='(<!-- rule:[A-Za-z0-9._-]+ -->)?[{][{]/[*]([^*]|[*][^/])*adopted:[0-9]([^*]|[*][^/])*[*]/( -)?[}][}]|<!--[^>]*adopted:[0-9][^>]*-->'
   inventory_files | while IFS= read -r f; do
     [ -n "$f" ] || continue
-    read_file "$f" | grep -o '<!--[^>]*adopted:[^>]*-->' | while IFS= read -r line; do
-      # The seeded placeholder documents the format; it is not an adopted rule.
-      case "$line" in *'rule:<pattern-bead>'*) continue ;; esac
+    read_file "$f" | grep -o -E "$anchor" | while IFS= read -r line; do
       pattern=$(printf '%s' "$line" | sed -n 's/.*rule:\([A-Za-z0-9._-]*\).*/\1/p')
       adopted=$(printf '%s' "$line" | sed -n 's/.*adopted:\([0-9][0-9-]*\).*/\1/p')
       printf '%s\t%s\t%s\t%s\n' "$f" "${pattern:--}" "${adopted:--}" "$line"

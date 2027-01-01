@@ -186,7 +186,7 @@ where one is filed.
 
 | # | Proposition | Check |
 |---|---|---|
-| **I1** | Every dependency is recorded in the bead graph — no wait lives only in prose or a metadata string. The shape it asserts is [I1 in full](#i1-in-full-the-hold-the-demand-and-the-shape-law) below. | **UNCHECKED**. Takeaway holds are written as edges by `gctk bead takeaway --waiting-on`, which exits 4, naming the edge to wire by hand, when it could write only the string; a first reaction's blocked disposition writes one (`gctk reaction dispose`). The hold markers, and the keys their writers answer them with, are declared in `lifecycle/lifecycle.toml` `[holds]`. A live bead carrying a marker with no pending wait of its own sits until someone notices. |
+| **I1** | Every dependency is recorded in the bead graph — no wait lives only in prose or a metadata string. The shape it asserts is [I1 in full](#i1-in-full-the-hold-the-demand-and-the-shape-law) below. | **UNCHECKED**. Takeaway holds are written as edges by `gctk bead takeaway --waiting-on`, which exits 4, naming the edge to wire by hand, when it could write only the string; a first reaction's blocked disposition writes one (`gctk reaction dispose`). A hold marker is a key the registry in `lifecycle/lifecycle.toml` defines as one ([lifecycle-composition.md](lifecycle-composition.md#1-record-the-wait-as-an-edge-not-as-a-sentence)), and a live bead carrying a marker with no pending wait of its own sits until someone notices. |
 | **I2** | The state space is closed: every `merge_result` value is one a writer gives, Gas Town's pending record's as `services/gctk/pr/record` declares them or the direct landing's and the refinery parks' beside them, and a value only a closed bead carries is on no open one. | `doctor/check-state-space` |
 | **I4** | Every PR has exactly one owning anchor, and every gating anchor is open, or blocked at a value of the pending record. | **UNCHECKED**. `work-submit.sh` writes a rework's summary to the PR's anchor, the open bead carrying the branch's `merge_result`, not to the rework child it claimed. A second open anchor on a PR is a bead nothing lands or closes. |
 | **I5** | No bead is closed while the work it represents is unlanded: closed anchor ⇒ `merged` or the pending record's `mr_merged`, with `merged_sha`, or an explicit terminal state. | `doctor/check-closed-implies-landed` |
@@ -235,8 +235,8 @@ store. A `bd dep add` naming a bead in another rig's store returns `✓ Added
 dependency` and exit 0, and holds nothing. `bd dep list --json` omits the row,
 so every consumer reading stdout sees no wait and the bead stays ready; a
 warning may still be printed on stderr, which is not the channel anything
-reads. A wait on work in another rig is filed as a human gate in the waiting
-bead's own store, naming the foreign bead in its message. And the status stays `open`:
+reads. `gctk bead wait` makes a wait on work in another rig
+(`services/gctk/wait`). And the status stays `open`:
 setting `status=blocked` by hand does not converge, because when the blocker
 closes the stored status is still `blocked`.
 
@@ -289,11 +289,9 @@ dependencies, so a blocked bead dispatched that way is held by nothing. On that
 path the pending dispatch is recorded with `gctk bead arm` instead.
 
 I1 is UNCHECKED. No check reads the hold half, so a live bead whose only hold
-is a marker sits until someone notices. A gate others block on is the terminal
-end of a wait, with no forward edge to file, and the declaration exempts its
-type (`terminal_wait_type`). Nor does any pass age a demand: nothing reads one
-correctly edged and then owed for a month. So converting a hold to an edge
-makes it quieter than the prose it replaced, not louder.
+is a marker sits until someone notices. Nor does any pass age a demand: nothing
+reads one correctly edged and then owed for a month. So converting a hold to an
+edge makes it quieter than the prose it replaced, not louder.
 
 The census of every mechanism the pack had accreted, the measurements behind
 each judgment, and the migration are `specs/tk-s4fg87/`.
@@ -385,6 +383,7 @@ prerequisite, and the four exclusions above are what such a check encodes.
 | `services/gctk` (`gctk bead takeaway`) | engagement | Records a bead's headline, the one line its handling concluded, in its notes with the mark that the bead was handled, and writes each wait it names as a `blocks` edge. With `--release` it stops the bead: it removes the bead's arm, reopens it in one update guarded on what it read, and ends the run beneath it, and `--route` or `--assign` sends it on and lifts its `hold:mayor`. A sitting's sign-off, a stand-down, a first reaction's dispose and the skills that stop or redirect work write a headline through it. |
 | `services/gctk` (`gctk bead note`) | engagement | Puts a note on a bead, as written, in the one write bd's own append makes, and with `--notify`, for a note that changes what the work on the bead should do, sends it through an immediate nudge to each session working the bead, which the bead itself does not name while its workflow's steps are claimed. The records skill teaches it for the notes agents write, and no caller judges first whether anyone is working the bead. |
 | `services/gctk` (`gctk mail`) | engagement | The mail domain: `notify` requests one turn for each converse sitting that holds unread mail from another sender that no queued notice will tell it of, once for each message, which its notify ledger keeps under a lock every pass takes ([gctk-architecture.md](gctk-architecture.md)). It sits in engagement because its product is a sitting that reads its mail with no one relaying it. |
+| `services/gctk` (`gctk session waiting-on`) | engagement | Marks a Claude converse sitting's tmux session with who it waits on, the operator or the work it sent, from the conversation it holds, for the title line each `converse-<model>` template sets and a tab's status tool. |
 | `orders/mail-notify-on-send.toml` | engagement | Runs `gctk mail notify` when mail is sent, city-wide. |
 | `orders/mail-notify-on-reply.toml` | engagement | Runs `gctk mail notify` when mail is replied to, city-wide. |
 | `orders/mail-notify-reconcile.toml` | engagement | Runs `gctk mail notify` every 15 minutes, city-wide, for mail whose event's run failed or never came. |

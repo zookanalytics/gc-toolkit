@@ -64,11 +64,11 @@ subjects, one genuinely blocked and one entirely finished, produce
 mechanically identical rows if the only difference between them is prose. The
 board cannot tell them apart, so it shows both as wanting nothing, forever.
 
-The mechanism: `gctk bead takeaway <bead> "<text>" --waiting-on <work-bead>`,
-repeatable, writes a `blocks` edge beside the takeaway it appends to the
-bead's notes (`services/gctk/takeaway`). The prose still gets written — it is
-the durable record of what the sitting concluded, and it is never cleared. The
-edge is what makes the wait *machine-answerable*.
+The mechanism: a sitting records the subject's wait as an edge through
+`gctk bead wait` (`services/gctk/wait`), and what it concluded through
+`gctk bead takeaway` (`services/gctk/takeaway`). The prose still gets written —
+it is the durable record of what the sitting concluded, and it is never
+cleared. The edge is what makes the wait *machine-answerable*.
 
 A bead in any non-closed status that carries a hold marker must also carry a
 `blocks` edge to a bead still live in the same store. Closed is the one status
@@ -77,14 +77,14 @@ already claimed, blocked or parked is as unanswerable as an open bead's. Only
 that edge type holds the bead out of `bd ready`. No check reads this clause, so
 a marker with no edge sits until someone notices.
 
-The markers are a declared list, `[holds]` in `lifecycle/lifecycle.toml`, never
-prose. That boundary is this section's rule pointed the other way. The sentence
-a sitting writes is a conclusion, stored once and never cleared, so reading
-sentences for holds would treat prose as the hold carrier again. The surface is
-also unbounded: no list of wait verbs finishes. The one bead exempt is the
-terminal end of the wait itself — a gate others block on, a human gate or a
-park, can hold no forward edge, so `[holds]` names its issue type
-(`terminal_wait_type`, `gate`).
+A hold marker is a metadata key, never prose: a key the registry in
+`lifecycle/lifecycle.toml` defines as a hold marker. That boundary is this
+section's rule pointed the other way. The sentence a sitting writes is a
+conclusion, stored once and never cleared, so reading sentences for holds would
+treat prose as the hold carrier again. The surface is also unbounded: no list
+of wait verbs finishes. The one bead exempt is the terminal end of the wait
+itself. A gate others block on, such as a human gate or a park, can hold no
+forward edge, so a gate is exempt whatever it carries.
 
 ### 2. The waiting side re-derives; it never trusts stored state
 
@@ -101,10 +101,11 @@ work to send, "Queued" when the city takes it and "Not scheduled" when nothing
 does (the row table in `services/helm/internal/rigboard/table.go`). Nothing is
 stored, so nothing has to be cleared later, and no cleanup path can be missed.
 
-The same edges answer the same question for a person's side of the work, and
-there the answer points the other way: a decision a ruling left waiting on the
-work it sent, and a conversation its sitting stays in, read "Waits on" that
-work while it is open, and are a person's move again once it closes.
+The same edges answer the same question for a person's side of the work, where
+a bead a person would owe can wait on work of its own first. `person.Stays`
+(`services/gctk/standing/person`) decides which beads do, and
+[human-engagement.md](human-engagement.md#a-sitting-that-stays-for-the-return)
+states the rule for a sitting that stays for the work it sent.
 
 **The join point is the bead closing, not the PR merging.** This is what makes
 the PR lifecycle composable at all: the refinery is the single writer of merged

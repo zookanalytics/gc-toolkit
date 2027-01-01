@@ -370,10 +370,9 @@
       "reaction",
       "recommendation",
       "review",
-      "send",
       "waits"
     ],
-    "doc": "The workflow root a step was poured under. Accept's search for the root its token titled passes over a step, whose title can repeat its root's. A review run's outputs are on the beads that name its root. The unmarked list passes over a bead that names a root, which is a step. A send's caller is part of the run its session's current claim names."
+    "doc": "The workflow root a step was poured under. A caller is part of the run its session's current claim names. Accept's search for the root its token titled passes over a step, whose title can repeat its root's. A review run's outputs are on the beads that name its root. The unmarked list passes over a bead that names a root, which is a step."
   },
   {
     "name": "gc.routed_to",

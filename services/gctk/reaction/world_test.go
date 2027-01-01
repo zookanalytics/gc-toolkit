@@ -3,6 +3,7 @@ package reaction
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -21,7 +22,8 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 )
 
-// root is the root of the reaction's run, which --run names.
+// root is the root of the reaction's run, which the session's current claim,
+// the run's react step, was poured under.
 const root = "tk-root"
 
 // question is a question a gate exit puts to the operator, as the approval
@@ -29,12 +31,13 @@ const root = "tk-root"
 const question = "The nightly check fails on every run\n\nA yes has a worker delete the stale lock file.\n\nA no leaves the check failing."
 
 // world is one reaction's surroundings: a store holding the subject tk-sub,
-// an open member of the epic tk-epic, and its blocker tk-blk1; a city whose
-// roster runs the rig's polecat and proactive pools, the mechanik and the
-// rig's refinery, and which configures those agents alone, so a sling, a
-// takeaway's route or an arm's default to any other target is refused as Gas
-// City refuses it; a GitHub; and one log of every write and act across them,
-// in order, as the shell suite's FAKE_LOG kept it.
+// an open member of the epic tk-epic, its blocker tk-blk1, and the react step
+// of the reaction's run, which the session has claimed; a city whose roster
+// runs the rig's polecat and proactive pools, the mechanik and the rig's
+// refinery, and which configures those agents alone, so a sling, a takeaway's
+// route or an arm's default to any other target is refused as Gas City refuses
+// it; a GitHub; and one log of every write and act across them, in order, as
+// the shell suite's FAKE_LOG kept it.
 type world struct {
 	t     *testing.T
 	store *fake.Store
@@ -45,6 +48,8 @@ type world struct {
 	mu   sync.Mutex
 	log  []string
 	said []string
+	// steps is the id of each run's react step, by the run's root.
+	steps map[string]string
 
 	// Each fails its act when set: the takeaway, a gate's filing, a sling and
 	// an arm.
@@ -61,7 +66,7 @@ type world struct {
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
-	w := &world{t: t, store: fake.New(), gh: ghfake.New("bot"), gateID: "tk-gate1"}
+	w := &world{t: t, store: fake.New(), gh: ghfake.New("bot"), gateID: "tk-gate1", steps: map[string]string{}}
 	w.store.IDPrefix = "tk"
 	w.gh.Repos = map[string]*ghfake.Repo{}
 	w.store.Put(fake.Bead{ID: "tk-epic", Title: "the epic", Status: "open", IssueType: "epic"})
@@ -118,6 +123,7 @@ func newWorld(t *testing.T) *world {
 		w.add("NUDGE " + n.Session + " " + n.Message)
 		return gascity.Result{}
 	}
+	w.claims(root)
 	w.r = &Reactions{
 		Ledger:  ledger.New(w.store),
 		Runtime: w.rt,
@@ -353,7 +359,7 @@ func parse(t *testing.T, args ...string) *Dispose {
 	t.Helper()
 	d := &Dispose{By: "proactive", Set: map[string]bool{}}
 	str := map[string]*string{
-		"--disposition": &d.Disposition, "--reason": &d.Reason, "--takeaway": &d.Takeaway, "--run": &d.Run,
+		"--disposition": &d.Disposition, "--reason": &d.Reason, "--takeaway": &d.Takeaway,
 		"--by": &d.By, "--route": &d.Route, "--assign": &d.Assign, "--emergency": &d.Emergency,
 		"--blocker": &d.Blocker, "--then-route": &d.ThenRoute, "--then-assign": &d.ThenAssign,
 		"--recommended-formula": &d.RecommendedFormula, "--question": &d.Question, "--sentence": &d.Sentence,
@@ -550,13 +556,66 @@ func (w *world) run(root, formula, bead, status string) {
 }
 
 // reaction puts a first reaction's run of formula as run puts one, with its
-// react step, which carries the first reaction's mark as the formula gives it
-// and closes with the run.
+// react step (reactStep), which closes with the run.
 func (w *world) reaction(root, formula, bead, status string) {
 	w.t.Helper()
 	w.run(root, formula, bead, status)
-	w.put(fake.Bead{ID: root + ".react", Status: status, IssueType: "task", Metadata: map[string]string{
-		"gc.root_bead_id": root, "gc.step_ref": formula + ".react", "first_reaction": "true"}})
+	w.put(w.reactStep(root, formula, status))
+}
+
+// stepOf is the id of the react step of the run whose root is root. Gas City
+// ids a step as it ids any bead, so the id names nothing of the root.
+func (w *world) stepOf(root string) string {
+	if id, ok := w.steps[root]; ok {
+		return id
+	}
+	id := fmt.Sprintf("tk-st%02d", len(w.steps)+1)
+	w.steps[root] = id
+	return id
+}
+
+// reactStep is the react step of a run of formula whose root is root, at
+// status, as Gas City pours it and a proactive session's claim stamps it: the
+// keys a live run's react step carries and its tracks edge onto the root, read
+// from one with its ids changed, among them the first reaction's mark, which
+// the formula gives the step.
+func (w *world) reactStep(root, formula, status string) fake.Bead {
+	return fake.Bead{ID: w.stepOf(root), Title: "React once to the subject and dispose it", Status: status, IssueType: "task",
+		Assignee: "tk-wisp-react", Edges: []gcbd.Edge{{Type: "tracks", ID: root}}, Metadata: map[string]string{
+			"first_reaction": "true", "gc.claimed_at": "2026-11-16T11:50:16Z", "gc.native_step_dependencies.v1": "[]",
+			"gc.root_bead_id": root, "gc.root_store_ref": "rig:gc-toolkit", "gc.routed_to": "gc-toolkit/gc-toolkit.proactive",
+			"gc.session_id": "tk-wisp-react", "gc.session_name": "gc-toolkit__proactive-tk-wisp-react",
+			"gc.step_defined_emitted": "2026-11-16T11:49:59Z", "gc.step_id": formula + ".react", "gc.step_ref": formula + ".react"}}
+}
+
+// claims makes the session's current claim the react step of the run whose
+// root is root, the id gc hook current --id-only prints for the session that
+// claimed it, and puts the step, claimed, when the store holds none. An empty
+// root is a session that has claimed nothing.
+func (w *world) claims(root string) {
+	w.t.Helper()
+	w.rt.Claim = ""
+	if root == "" {
+		return
+	}
+	if _, held := w.store.Row(w.stepOf(root)); !held {
+		w.put(w.reactStep(root, Formula, "in_progress"))
+	}
+	w.rt.Claim = w.stepOf(root)
+}
+
+// unmark takes the first reaction's mark off the react step of the run whose
+// root is root, as a run poured before its formula gave the step the mark
+// carries none.
+func (w *world) unmark(root string) {
+	w.t.Helper()
+	s, held := w.store.Row(w.stepOf(root))
+	if !held {
+		w.t.Fatalf("the store holds no react step of %s to unmark", root)
+	}
+	s.Metadata = maps.Clone(s.Metadata)
+	delete(s.Metadata, "first_reaction")
+	w.store.Put(s)
 }
 
 // sling runs the sling as the command does, and returns the code it would
@@ -567,14 +626,13 @@ func (w *world) sling(bead string) (int, string) {
 	return outcome(refusal, err)
 }
 
-// check runs the check of the reaction whose run is run, as sling does.
+// check runs the check from the react step of the run whose root is run, as
+// the session that claimed the step runs it (claims), and from a session that
+// has claimed nothing when run is empty, and returns what sling returns.
 func (w *world) check(bead, run string) (int, string) {
 	w.t.Helper()
-	refusal, err := w.r.Check(bead, run)
-	var use *UsageError
-	if errors.As(err, &use) {
-		return 2, err.Error()
-	}
+	w.claims(run)
+	_, refusal, err := w.r.Check(bead)
 	return outcome(refusal, err)
 }
 

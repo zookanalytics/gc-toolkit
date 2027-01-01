@@ -1,0 +1,92 @@
+[
+  {
+    "id": "tk-c1",
+    "title": "the subject's conversation",
+    "description": "What the operator asked about the subject.",
+    "notes": "holding: the operator rules on the subject\nstaying: the operator reviews the PR with the sitting\nstaying: the operator reviews the PR with the sitting (waits on tk-g6)",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "task",
+    "assignee": "gc-toolkit/gc-toolkit.tk-c1",
+    "owner": "bot@users.noreply.github.com",
+    "created_at": "2026-12-20T00:25:50Z",
+    "created_by": "City Bot",
+    "updated_at": "2026-12-28T08:41:52Z",
+    "started_at": "2026-12-20T00:26:22Z",
+    "lease_expires_at": "2026-12-28T07:08:47Z",
+    "heartbeat_at": "2026-12-28T07:03:47Z",
+    "metadata": {
+      "gc.claimed_at": "2026-12-20T00:26:21Z",
+      "gc.handback": "a hand-back after the stay's",
+      "gc.handback_at": "2026-12-28T08:41:52Z",
+      "gc.ruling_consequence": "what the ruling sends",
+      "gc.session_id": "tk-wisp-s1",
+      "gc.session_name": "gc-toolkit/gc-toolkit.tk-c1",
+      "gc.stay_handback": "{\"gate\":\"tk-g6\",\"at\":\"2026-12-28T08:10:31Z\"}",
+      "gc.work_branch": "gc-gc-toolkit.tk-c1",
+      "gc.work_dir": "/city/.gc/worktrees/gc-toolkit/converse-claude-opus/tk-c1"
+    },
+    "dependencies": [
+      {
+        "issue_id": "tk-c1",
+        "depends_on_id": "tk-g1",
+        "type": "blocks",
+        "created_at": "2026-12-27T07:30:42Z",
+        "created_by": "gc-toolkit/gc-toolkit.tk-c1",
+        "metadata": "{}"
+      },
+      {
+        "issue_id": "tk-c1",
+        "depends_on_id": "tk-g2",
+        "type": "blocks",
+        "created_at": "2026-12-28T04:26:16Z",
+        "created_by": "gc-toolkit/gc-toolkit.tk-c1",
+        "metadata": "{}"
+      },
+      {
+        "issue_id": "tk-c1",
+        "depends_on_id": "tk-s1",
+        "type": "tracks",
+        "created_at": "2026-12-20T00:25:50Z",
+        "created_by": "City Bot",
+        "metadata": "{}"
+      },
+      {
+        "issue_id": "tk-c1",
+        "depends_on_id": "tk-g3",
+        "type": "blocks",
+        "created_at": "2026-12-27T17:20:58Z",
+        "created_by": "gc-toolkit/gc-toolkit.tk-c1",
+        "metadata": "{}"
+      },
+      {
+        "issue_id": "tk-c1",
+        "depends_on_id": "tk-g4",
+        "type": "blocks",
+        "created_at": "2026-12-21T16:54:06Z",
+        "created_by": "gc-toolkit/gc-toolkit.tk-c1",
+        "metadata": "{}"
+      },
+      {
+        "issue_id": "tk-c1",
+        "depends_on_id": "tk-g5",
+        "type": "blocks",
+        "created_at": "2026-12-20T04:01:31Z",
+        "created_by": "gc-toolkit/gc-toolkit.tk-c1",
+        "metadata": "{}"
+      },
+      {
+        "issue_id": "tk-c1",
+        "depends_on_id": "tk-g6",
+        "type": "blocks",
+        "created_at": "2026-12-28T08:09:58Z",
+        "created_by": "gc-toolkit/gc-toolkit.tk-c1",
+        "metadata": "{}"
+      }
+    ],
+    "dependency_count": 6,
+    "dependent_count": 1,
+    "comment_count": 9,
+    "comments_omitted": true
+  }
+]

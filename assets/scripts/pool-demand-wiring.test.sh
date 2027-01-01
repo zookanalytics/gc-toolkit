@@ -8,6 +8,12 @@
 # form of a work_query the same agent declares, and then it must agree with that
 # query.
 #
+# A work_query declares that count form beside it, so the controller counts the
+# set the query takes. The one exception is a cap-1 named-session template,
+# where gc lint refuses a scale_check (lintNamedSessionPoolConflicts), and
+# doctor/accepted.toml accepts the doctor's warning about the pair. That
+# acceptance covers every agent the city runs, so this test holds the pack's.
+#
 # run-tests-scope: tree
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -18,6 +24,13 @@ bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
 
 TOMLS=("$ROOT"/agents/*/agent.toml)
 [ -s "${TOMLS[0]}" ] || { echo "no agent TOMLs under $ROOT/agents" >&2; exit 1; }
+
+# The templates pack.toml declares a [[named_session]] for, one to a line.
+NAMED=$(awk '
+  /^\[\[named_session\]\]/ { in_ns = 1; next }
+  /^\[/ { in_ns = 0 }
+  in_ns && /^template *= *"/ { sub(/^template *= *"/, ""); sub(/".*$/, ""); print }
+' "$ROOT/pack.toml")
 
 # block <toml> <key> — the key's value: the body of a ''' block, or the rest of
 # the line for a single-line string.
@@ -61,7 +74,14 @@ for TOML in "${TOMLS[@]}"; do
   WORK_QUERY=$(block "$TOML" work_query)
 
   if [ -z "$SCALE_CHECK" ]; then
-    ok "$NAME: no scale_check, so the default routed-pool predicate counts its demand"
+    if [ -z "$WORK_QUERY" ]; then
+      ok "$NAME: no scale_check, so the default routed-pool predicate counts its demand"
+    elif printf '%s\n' "$NAMED" | grep -qxF "$NAME" \
+        && [ "$(sed -n 's/^max_active_sessions *= *\([0-9]*\).*/\1/p' "$TOML")" = "1" ]; then
+      ok "$NAME: a cap-1 named-session template, where gc lint refuses the scale_check its work_query would need"
+    else
+      bad "$NAME: a work_query with no scale_check leaves the controller counting routed work the query may never take; declare the query's count form as scale_check"
+    fi
     continue
   fi
 

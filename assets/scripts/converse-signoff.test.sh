@@ -47,34 +47,6 @@
 #             land stops the sign-off before the conversation closes
 #   (ARMED)   a ruling on an armed subject resolves its gate, which is what
 #             lets the arm send it, writes no route and leaves the arm
-#   (CLOSER*) a ruling that leaves the subject waiting on work the sitting sent
-#             writes the subject's close brief and arms its validating closer
-#             in the subject's own rig, after the headline and before any gate
-#             is answered, on a turn that does not sign off as well; a subject
-#             held for placement has each spelling of hold:mayor lifted in one
-#             write there once the arm stands, still before any gate is
-#             answered, and one that carries none has no label removed; it asks
-#             for the brief before any write, a re-run writes neither again, a
-#             brief, an arm or a lift that does not land, or labels that do not
-#             read once the arm stands, stop the sign-off with every gate open,
-#             a refused lift names the lift by hand, a re-run after it lifts
-#             the hold alone, and a wait that does not read stops it before any
-#             write; the brief is appended unless the subject's latest brief,
-#             which ends at the notes the arm and its clearing append, is
-#             already this one, held on the same work, so a re-run after the
-#             arm landed writes it no second time, and the same words in a
-#             sitting's notes, in a brief held on other work, under a later
-#             brief or at the start of a longer one do not stand for it; a
-#             ruling made once the arm has sent the closer arms it again,
-#             reading no run, and writes no second brief; no closer is armed
-#             for a wait on a gate or in another store, for a subject that
-#             something else sends on (an arm of another dispatch, a route, an
-#             assignee, an epic, an open PR), or for one at a status other than
-#             open, which arm refuses, where a brief is refused; a ruling that
-#             takes a recommendation with no formula is asked for the brief
-#             and arms the closer as any other ruling does, and arms none
-#             beside an assignee; a subject in the city's own store is
-#             refused, since no pool runs its closer
 #   (OPEN-PR, REWORK*, RETIRE*) a ruling on an open PR answers --rework,
 #             --no-rework or --retire; the rework or the retirement runs first,
 #             and one that fails writes nothing else, so the gate keeps holding
@@ -117,10 +89,15 @@
 #             ruling does not answer that gate, answers a gate under the key
 #             that blocks another bead (an epic's member) and not the subject's
 #             own, or leaves unanswered a gate Accept would answer, the subject
-#             carries no recommendation, or another gate holds the subject; a
-#             take Accept does not complete stops the sign-off, and an answer that
-#             reached the gate first stands; each --var reaches Accept's writer,
-#             and one without --accept, or not <key>=<value>, is refused
+#             carries no recommendation, or another gate holds it, or, for a
+#             yes that carries it on, the wait on work the sitting sent and
+#             that wait's closer's arm stand; a take Accept does not complete
+#             stops the sign-off, and an answer that reached the gate first
+#             stands; each --var reaches Accept's writer, and one without
+#             --accept, or not <key>=<value>, is refused
+#   (SENT*)   the headline names no wait: the subject's wait on work the
+#             sitting sent, made at the send with its brief and its closer's
+#             arm, stands as it was
 #   (STAY*)   a sitting the operator asked to stay records the stay as its
 #             first write, runs the sign-off's writes, then leaves the
 #             conversation open under its sitting, waiting on one
@@ -128,10 +105,10 @@
 #             it sent, kept with none filed beside it, or else the one the
 #             call files through gctk gate create on the piece it sends, the
 #             PR its --rework sends back or the subject its --accept
-#             dispatches, after the ask, the headline's edges, the gate
-#             answers and Accept; a staying: line names that gate, then the
-#             guarded status write, with no edge onto the work, the ask or a
-#             --waiting-on bead, and no close or PR comment; a stay on work
+#             dispatches, after the ask, the headline, the gate answers and
+#             Accept; a staying: line names that gate, then the guarded status
+#             write, with no edge onto the work or the ask, and no close or PR
+#             comment; a stay on work
 #             that opens no PR, on the subject and on the PR whose merge the
 #             conversation holds is taken; a call that sends nothing on a
 #             conversation with no open gate is refused before any write,
@@ -145,10 +122,10 @@
 #             write, and the same call run again finishes the stay, keeping
 #             the gate it finds open; a rework stay run again once its rework
 #             has closed files no second rework, and once the PR has closed
-#             names the PR with no gate; a wait on the subject itself is
-#             refused; a stay's --waiting-on on the epic's own member reaches
-#             the headline as an ending sign-off's does; the return closes the
-#             conversation; and the refusals of a stay beside --answer, with
+#             names the PR with no gate; a stay on the gate the sitting filed
+#             for the epic's own member is taken, its headline waiting on
+#             nothing; the return closes the conversation; and the refusals of
+#             a stay beside --answer, with
 #             no ruling, of more than one line, ending as the line that names
 #             what it waits on, and in the operator's queue, and waits that
 #             do not read, write nothing
@@ -177,11 +154,8 @@
 # script it runs beside itself, so no real pack script is reached. Whether a gate still holds the
 # anchor's merge is read by the REAL finalize-gate.sh over the same store, the
 # rig of a PR the ruling acts on by the REAL bead-store.sh over the fake's rig
-# list, and the rig whose pool runs the subject's validating closer by the REAL
-# rig-map.sh over the same list: rig-a carries the prefix tk, rig-b the prefix
-# rb, and the city's own row the prefix hq. That pool is the one the REAL
-# resolve-route.sh finds in the fake's roster, where each rig runs the pack
-# under the binding gc-toolkit.
+# list: rig-a carries the prefix tk, rig-b the prefix rb, and the city's own row
+# the prefix hq.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -239,9 +213,7 @@ GH
 # how many writes came before it, and GCTK_DOWN fails every status read.
 #
 # `bead accept --dry-run` reads the subject's recommendation as the verb does
-# and logs no write, and DRY_OUTPUT is a dry run another build printed, which
-# it prints in place of its own. `bead accept` leaves the store as Accept's
-# writer would,
+# and logs no write. `bead accept` leaves the store as Accept's writer would,
 # per ACCEPT_DOES: take (the default) answers the question the recommendation
 # names with an Accept's answer and clears the recommendation; refuse writes
 # nothing, as a run refused at the lock does; other finds the question answered
@@ -249,21 +221,16 @@ GH
 # question and stops before its clear. It logs its call to $CALLS. Both record
 # the scripts directory they were given, which the sign-off names as its own.
 #
-# The sign-off never disarms. A sitting's own block does, through gctk bead
-# disarm, before an answer that sends the subject elsewhere, and (ANSWER-ROUTE)
-# runs that block from the continue step over this store. The sign-off arms the
-# subject's validating closer through gctk bead arm, and each of those verbs also
-# logs its call to $CALLS, the store it was pinned to among it. ARM_FAIL makes
-# the arm write nothing and exit 1, as a refused arm does. The arm and the
-# disarm each append the note the real ones append, so a case sees the notes
-# that follow a close brief in a real store.
+# The sign-off never arms or disarms. A sitting's own block disarms, through
+# gctk bead disarm, before an answer that sends the subject elsewhere, and
+# (ANSWER-ROUTE) runs the settle skill's block over this store. The disarm logs
+# its call to $CALLS and appends the note the real one appends.
 #
 # bead takeaway appends the headline to the bead's notes under the heading the
 # takeaway writes, naming --by, unless TAKEAWAY_FAIL refuses it with nothing
 # written: one update, which exits 4 when the store
 # refuses it (the takeaway package's TestARefusedUpdateFailsTheVerb holds the
-# real one to that), then each --waiting-on as a blocks edge from the bead onto
-# it, exiting 4 once the rest is written when the store refuses one.
+# real one to that).
 #
 # bead note appends the note as the note verb does, in one append, and exits 1
 # with nothing written when the store refuses it.
@@ -288,15 +255,7 @@ case "${1:-} ${2:-}" in
     for a in "$@"; do [ "$_p" = --by ] && _by="$a"; _p="$a"; done
     gc bd update "$3" --append-notes "## Takeaway ($_by, 2026-11-09T12:00:00Z)
 $4" >/dev/null \
-      || { echo "gctk bead takeaway: could not write the headline on $3" >&2; exit 4; }
-    _miss=""; _p=""
-    for a in "$@"; do
-      if [ "$_p" = --waiting-on ] && ! gc bd dep add "$3" "$a" --type blocks >/dev/null; then
-        echo "gctk bead takeaway: could not wire --waiting-on $a" >&2; _miss=1
-      fi
-      _p="$a"
-    done
-    [ -z "$_miss" ] || exit 4 ;;
+      || { echo "gctk bead takeaway: could not write the headline on $3" >&2; exit 4; } ;;
   "bead note")
     printf 'gctk %s\n' "$*" >> "$CALLS"
     gc bd update "$3" --append-notes "$4" >/dev/null \
@@ -327,26 +286,13 @@ $4" >/dev/null \
     gc bd update "$3" --unset-metadata gc.dispatch_when_ready --unset-metadata gc.dispatch_when_ready_args \
       --append-notes "deferred-dispatch: dispatch record cleared at 2026-11-09T12:00:00Z: disarmed by test" >/dev/null
     echo "disarmed $3" ;;
-  "bead arm")
-    printf 'gctk %s\n' "$*" >> "$CALLS"
-    [ -n "${ARM_FAIL:-}" ] && { echo "gctk bead arm: the arm on $3 was not written: simulated" >&2; exit 1; }
-    _t=""; _f=""; _r=""; _p=""
-    for x in "$@"; do
-      [ "$_p" = "--target" ] && _t="$x"
-      [ "$_p" = "--on" ] && _f="$x"
-      [ "$_p" = "--reason" ] && _r="$x"
-      _p="$x"
-    done
-    _j='[]'; [ -z "$_f" ] || _j="[\"--on\",\"$_f\"]"
-    gc bd update "$3" --set-metadata "gc.dispatch_when_ready=$_t" \
-      --set-metadata "gc.dispatch_when_ready_args=$_j" \
-      --append-notes "deferred-dispatch: dispatch armed by test at 2026-11-09T12:00:00Z, for $_t on $_f, because $_r. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context." >/dev/null
-    echo "armed $3 for $_t on $_f" ;;
   "bead accept")
     # As the verb does. --dry-run reads, logging no write: the subject's
     # recommendation, where its question stands, whether Accept takes it, and
     # what else holds the subject, an open gate beside the question that no
-    # --answering names, what a yes does and whether it carries the subject on,
+    # --answering names, which a route or an arm on the subject comes before in
+    # the refusal of a yes that carries it on, as the verb's carryOn reads them,
+    # what a yes does and whether it carries the subject on,
     # as one JSON object, a start's yes saying the formula it starts and an
     # answer's what the subject's own route or assignee lets go on, as the
     # verb's offer words them; DRY_FAIL fails the read, and DRY_FAIL_LATER fails
@@ -381,11 +327,11 @@ $4" >/dev/null \
     _k=$(printf '%s' "$_rec" | jq -r 'if .act.name == "close" then .act.kind else "" end' 2>/dev/null)
     _su=$(printf '%s' "$_rec" | jq -r '.act.successor // ""' 2>/dev/null)
     _sen=$(printf '%s' "$_rec" | jq -r '.sentence // ""' 2>/dev/null)
-    _co=false; _ay=""; _moves="$_f starts"
+    _co=false; _ay=""; _moves="$_f starts"; _beside="Accept's own start of $_f"
     if [ -n "$_f" ]; then
       _co=true; _ay="starts $_f on $_s"
     elif [ -n "$_k" ]; then
-      _co=true; _moves="the close is made"
+      _co=true; _moves="the close is made"; _beside="Accept's own close"
       case "$_k" in duplicate) _ay="$_s closes as a duplicate of $_su" ;; *) _ay="$_s closes as not needed" ;; esac
     else
       _to=$(gc --harness-read meta "$_s" gc.routed_to); [ "$_to" != "<absent>" ] || _to=""
@@ -399,7 +345,6 @@ $4" >/dev/null \
       [ -z "${DRY_FAIL:-}" ] || { echo "gctk bead accept: could not read $_s: the store did not answer" >&2; exit 4; }
       [ -z "${DRY_FAIL_LATER:-}" ] || ! grep -q '^gctk bead accept' "$CALLS" 2>/dev/null \
         || { echo "gctk bead accept: could not read $_s: the store did not answer" >&2; exit 4; }
-      [ -z "${DRY_OUTPUT:-}" ] || { printf '%s\n' "$DRY_OUTPUT"; exit 0; }
       if [ -z "$_rec" ]; then
         jq -nc --arg b "$_s" '{bead: $b, recommendation: null, holding: [], carries_on: false, takes: false, refused: ($b + " carries no recommendation")}'
         exit 0
@@ -410,12 +355,23 @@ $4" >/dev/null \
         case "$_ans" in *" $g "*) continue ;; esac
         [ "$(gc --harness-read status "$g")" = closed ] || _hold+=("$g")
       done
+      # The dispatch, worded as the verb's DispatchOn and the arm's Course word it.
+      _disp=""
+      _rt=$(gc --harness-read meta "$_s" gc.routed_to); [ "$_rt" != "<absent>" ] || _rt=""
+      [ -z "$_rt" ] || _disp="routed to $_rt"
+      _at=$(gc --harness-read meta "$_s" gc.dispatch_when_ready); [ "$_at" != "<absent>" ] || _at=""
+      if [ -n "$_at" ]; then
+        _af=$(gc --harness-read meta "$_s" gc.dispatch_when_ready_args | jq -r 'index("--on") as $i | if $i == null then "" else .[$i + 1] end' 2>/dev/null)
+        _disp="${_disp:+$_disp and }armed for $_at on ${_af:-its default formula}"
+      fi
       _takes=true; _why=""; _q=open
       if [ "$(gc --harness-read status "$_g")" = closed ]; then
         case "$(gc --harness-read field "$_g" close_reason)" in
           "ruled: accepted: "*) _q=accepted ;;
           *) _q=answered; _takes=false; _why="its question $_g was answered" ;;
         esac
+      elif [ "$_co" = true ] && [ -n "$_disp" ]; then
+        _takes=false; _why="$_s is $_disp, so a yes would free it to that dispatch beside $_beside"
       elif [ "$_co" = true ] && [ "${#_hold[@]}" -gt 0 ]; then
         _takes=false; _why="$_s still waits on ${_hold[*]}, and $_moves only once nothing but its question holds it"
       fi
@@ -606,7 +562,7 @@ B
 chmod +x "$S"/*.sh
 # Linked after the chmod, which would otherwise follow each link and change the
 # mode of the pack's own file.
-for _lib in converse-signoff.sh conversation.sh work-outcome.sh bd-lib.sh bead-store.sh rig-map.sh dispatch-path.sh resolve-route.sh; do
+for _lib in converse-signoff.sh conversation.sh work-outcome.sh bd-lib.sh bead-store.sh rig-map.sh; do
     ln -s "$HERE/$_lib" "$S/$_lib"
 done
 SCRIPT="$S/converse-signoff.sh"
@@ -616,10 +572,8 @@ RIG_A="$(cd "$TMP/rig-a" && pwd -P)"; RIG_B="$(cd "$TMP/rig-b" && pwd -P)"; CITY
 STUB_RIGS="$TMP/rigs.json"
 printf '{"rigs":[{"name":"the-city","prefix":"hq","path":"%s","hq":true},{"name":"rig-a","prefix":"tk","path":"%s","hq":false},{"name":"rig-b","prefix":"rb","path":"%s","hq":false}]}\n' \
     "$CITY_ROOT" "$RIG_A" "$RIG_B" > "$STUB_RIGS"
-STUB_AGENTS="$TMP/agents.json"
-printf '{"agents":[{"qualified_name":"rig-a/gc-toolkit.polecat"},{"qualified_name":"rig-b/gc-toolkit.polecat"},{"qualified_name":"gc-toolkit.mechanik"}]}\n' > "$STUB_AGENTS"
 GH_CALLS="$TMP/gh-calls" GCTK_CALLS="$TMP/gctk-calls" GCTK_BIN="$BIN/gctk" GC_RIG_ROOT="$TMP/rig"
-export STUB_RIGS STUB_AGENTS GH_CALLS GCTK_CALLS GCTK_BIN GC_RIG_ROOT RIG_A RIG_B CITY_ROOT
+export STUB_RIGS GH_CALLS GCTK_CALLS GCTK_BIN GC_RIG_ROOT RIG_A RIG_B CITY_ROOT
 
 # --- fixtures -----------------------------------------------------------------
 # A bead's edge is a dep row: `edge <id> <type> <on>` is <id>'s edge onto <on>.
@@ -691,8 +645,8 @@ merge_held() {
 # consequence <ruling> — the record gc.ruling_consequence keeps for the ruling
 # on tk-conv, a flat object, as the sign-off writes it.
 consequence() { local m r; m=$(meta tk-conv gc.ruling_consequence); r=${m#*\""$1"\":\{}; [ "$r" = "$m" ] || printf '{%s}' "${r%%\}*}"; }
-RULED=(--ruled yes --ruling "fix the retry before the merge" --no-wait)
-RETIRED=(--ruled yes --ruling "the work moved to the new design" --no-wait)
+RULED=(--ruled yes --ruling "fix the retry before the merge")
+RETIRED=(--ruled yes --ruling "the work moved to the new design")
 ANSWERED=(--ruling "fix the retry before the merge" --outcome "ruled on the review; the rollout is still open")
 
 echo "# refusals before any write"
@@ -786,7 +740,7 @@ eq "$RC" 0 "(RULED-NOTE-ANSWER) an answer on a turn that does not sign off exits
 has "$(field tk-anc notes)" ", conversation tk-conv)
 fix the retry before the merge" "(RULED-NOTE-ANSWER) …and writes the ruling into the subject's notes too"
 acceptance
-run_signoff --conversation tk-conv --outcome "review settled" --ruled yes --ruling "ruled: keep the retry" --no-wait
+run_signoff --conversation tk-conv --outcome "review settled" --ruled yes --ruling "ruled: keep the retry"
 has "$(field tk-anc notes)" ", conversation tk-conv)
 keep the retry" "(RULED-NOTE-PREFIX) a ruling given with its ruled: prefix is written as the gates carry it after that prefix"
 acceptance
@@ -1108,262 +1062,39 @@ eq "$(field tk-rev status)" "closed" "(ARMED) …resolving the gate, which is wh
 hasnt "$(calls)" "gc.routed_to" "(ARMED) …writing no route"
 eq "$(meta tk-anc gc.dispatch_when_ready)" "gc-toolkit/gc-toolkit.polecat" "(ARMED) …and leaving the arm"
 
-echo "# a ruling that leaves the subject waiting on work arms its validating closer"
+echo "# a ruling on a subject that waits on the work the sitting sent"
 # A report the sitting ruled on, its first reaction's gate, which the
 # conversation replies to, and the work the sitting sent.
-closer_case() {
+report_case() {
     fresh; bead tk-sub; gate tk-g first-reaction; edge tk-sub blocks tk-g
     conv tk-conv tk-sub; edge tk-conv replies-to tk-g
     bead tk-work
 }
-SENT=(--ruled yes --ruling "build the fix" --waiting-on tk-work)
-BRIEF="tk-work keeps what is typed in the dialog; check that a press outside it no longer drops the values"
-CLOSER_ARGS='["--on","mol-validate-close"]'
-briefs() { field "$1" notes | grep -c '## Close brief' || true; }
-# labelled <id> <label>... — the bead carries these labels.
-# labels <id> — the bead's labels, as a JSON array.
-labelled() { local id="$1" j; shift; j=$(printf '"%s",' "$@"); bset "$id" "labels:=[${j%,}]"; }
-labels() { local l; l=$(field "$1" labels); printf '%s' "${l:-[]}"; }
-# latest <id> — the bead's latest close brief, its last `## Close brief (`
-# heading and all that follows it, which the validating closer checks.
-latest() { field "$1" notes | awk '/^## Close brief \(/ { s = ""; on = 1 } on { s = s $0 "\n" } END { printf "%s", s }'; }
-# sent_closer — the deferred-dispatch pass has sent the subject's closer: it
-# retired the arm with the note the real pass appends.
-sent_closer() {
-    bunset tk-sub metadata.gc.dispatch_when_ready metadata.gc.dispatch_when_ready_args
-    bset tk-sub "notes=$(field tk-sub notes)"$'\n'"deferred-dispatch: dispatch record cleared at 2026-11-09T13:00:00Z — dispatched to rig-a/gc-toolkit.polecat by the deferred-dispatch reconcile pass"
+# The sitting made the subject's wait on that work at the send. On a subject
+# nothing else sends on, gctk bead wait --then close leaves the edge, the close
+# brief and the validating closer's arm, each as the wait and the arm write it
+# (services/gctk/wait, services/gctk/arm), before the sign-off runs.
+sent_wait() {
+    edge tk-sub blocks tk-work
+    bset tk-sub "notes=## Close brief (held on tk-work, 2026-11-09T12:00:00Z)"$'\n'"tk-work fixes the report; check that it no longer reproduces"$'\n'"deferred-dispatch: dispatch armed by gc-toolkit/gc-toolkit.tk-conv at 2026-11-09T12:00:00.000000000Z, for rig-a/gc-toolkit.polecat on mol-validate-close: waits for tk-work; the validating closer checks it once that lands. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context."
+    setm tk-sub gc.dispatch_when_ready rig-a/gc-toolkit.polecat
+    setm tk-sub gc.dispatch_when_ready_args '["--on","mol-validate-close"]'
+    setm tk-sub gc.dispatch_when_ready_armed_at 2026-11-09T12:00:00.000000000Z
+    setm tk-sub gc.dispatch_when_ready_armed_by gc-toolkit/gc-toolkit.tk-conv
+    setm tk-sub gc.dispatch_when_ready_reason "waits for tk-work; the validating closer checks it once that lands"
 }
-closer_case
-run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}"
-eq "$RC" 2 "(CLOSER-BRIEF-OWED) a ruling that leaves the subject waiting on work, with no --close-brief, exits 2"
-has "$OUT" "Re-run with --close-brief" "(CLOSER-BRIEF-OWED) …naming the brief it needs"
-eq "$(writes)" 0 "(CLOSER-BRIEF-OWED) …and writes nothing"
-closer_case
-run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC" 0 "(CLOSER) the sign-off exits 0"
-has "$(field tk-sub notes)" "## Close brief (held on tk-work, " "(CLOSER) the subject's notes carry a close brief held on the work"
-has "$(field tk-sub notes)" "$BRIEF" "(CLOSER) …with the sitting's brief"
-has "$(grep -e '--append-notes ## Close brief' "$CALLS")" "bd update tk-sub --rig=rig-a " "(CLOSER) …written in its own rig's store, by the rig's name"
-eq "$(meta tk-sub gc.dispatch_when_ready)" "rig-a/gc-toolkit.polecat" "(CLOSER) the subject is armed to its own rig's polecat pool"
-eq "$(meta tk-sub gc.dispatch_when_ready_args)" "$CLOSER_ARGS" "(CLOSER) …to send it the validating closer"
-has "$(grep '^gctk bead arm' "$CALLS")" "--db $RIG_A/.beads" "(CLOSER) …in its own rig's store"
-eq "$(field tk-g status)/$(field tk-conv status)" "closed/closed" "(CLOSER) the ruling answers the gate and closes the conversation"
-has "$(acts tk-conv)" "Arranged the check that closes this once the work it waits on lands." "(CLOSER) the arm is one of the visit's actions"
-hasnt "$(calls)" "--remove-label" "(CLOSER) …and a subject that carries no hold has no label removed"
-case "$(calls)" in
-  *"gctk bead takeaway tk-sub"*"--waiting-on tk-work"*"## Close brief"*"gctk bead arm tk-sub"*"gate resolve tk-g"*"bd close tk-conv"*) ok "(CLOSER-ORDER) the headline and its edge, then the brief, then the arm, then the gate and the close" ;;
-  *) bad "(CLOSER-ORDER) the writes ran out of order: $(calls)" ;;
-esac
-ARMS=$(grep -c '^gctk bead arm' "$CALLS" || true)
-run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC" 0 "(CLOSER-RERUN) a re-run of the sign-off exits 0"
-eq "$(briefs tk-sub)" 1 "(CLOSER-RERUN) …writing the brief no second time"
-eq "$(grep -c '^gctk bead arm' "$CALLS")" "$ARMS" "(CLOSER-RERUN) …and arming no second time"
-has "$OUT" "tk-sub's validating closer is already armed" "(CLOSER-RERUN) …saying the closer is already armed"
-
-closer_case
-run_signoff --conversation tk-conv --answer tk-g --ruling "build the fix" --outcome "ruled — a fix is building" --waiting-on tk-work --close-brief "$BRIEF"
-eq "$RC" 0 "(CLOSER-ANSWER) a ruling on a turn that does not sign off exits 0"
-eq "$(meta tk-sub gc.dispatch_when_ready_args)" "$CLOSER_ARGS" "(CLOSER-ANSWER) …arming the subject's validating closer"
-eq "$(field tk-g status)/$(field tk-conv status)" "closed/in_progress" "(CLOSER-ANSWER) …answering the gate and leaving the conversation open"
-
-closer_case
-STUB_UPDATE_FAIL_ON='## Close brief' run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC" 1 "(CLOSER-BRIEF-REFUSED) a close brief the store refuses stops the sign-off"
-hasnt "$(calls)" "gctk bead arm" "(CLOSER-BRIEF-REFUSED) …before the arm"
-eq "$(field tk-g status)/$(field tk-conv status)" "open/in_progress" "(CLOSER-BRIEF-REFUSED) …with the gate and the conversation still open"
-closer_case
-ARM_FAIL=1 run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC" 1 "(CLOSER-ARM-FAILS) an arm that does not land stops the sign-off"
-has "$OUT" "NOT SIGNED OFF" "(CLOSER-ARM-FAILS) …saying not to post the sign-off"
-eq "$(field tk-g status)/$(field tk-conv status)" "open/in_progress" "(CLOSER-ARM-FAILS) …before any gate is answered"
-run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC/$(meta tk-sub gc.dispatch_when_ready_args)" "0/$CLOSER_ARGS" "(CLOSER-ARM-FAILS) the re-run arms the closer and signs off"
-eq "$(briefs tk-sub)" 1 "(CLOSER-ARM-FAILS) …keeping the one brief the first attempt wrote"
-
-# A city names the key it imports the pack under, so the closer's pool is the
-# one the roster names in the subject's rig under that key.
-closer_case
-printf '{"agents":[{"qualified_name":"rig-a/kit.polecat"},{"qualified_name":"rig-b/kit.polecat"}]}\n' > "$TMP/agents-kit.json"
-STUB_AGENTS="$TMP/agents-kit.json" run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC" 0 "(CLOSER-BINDING) a city that imports the pack under another key signs off"
-eq "$(meta tk-sub gc.dispatch_when_ready)" "rig-a/kit.polecat" "(CLOSER-BINDING) …arming the closer to its rig's pool under that key"
-closer_case
-printf '{"agents":[{"qualified_name":"rig-b/gc-toolkit.polecat"}]}\n' > "$TMP/agents-none.json"
-STUB_AGENTS="$TMP/agents-none.json" run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC" 1 "(CLOSER-NO-POOL) a rig the roster names no polecat pool in stops the sign-off"
-hasnt "$(calls)" "gctk bead arm" "(CLOSER-NO-POOL) …before the arm"
-eq "$(field tk-g status)/$(field tk-conv status)" "open/in_progress" "(CLOSER-NO-POOL) …with the gate and the conversation still open"
-closer_case
-STUB_SHOW_FAIL_ON=tk-work run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC" 1 "(CLOSER-UNREAD) a wait that does not read stops the sign-off"
-eq "$(writes)" 0 "(CLOSER-UNREAD) …before any write"
-closer_case
-TAKEAWAY_FAIL=1 run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC" 1 "(CLOSER-HEADLINE) a headline that does not land stops the sign-off"
-eq "$(briefs tk-sub)/$(meta tk-sub gc.dispatch_when_ready)" "0/" "(CLOSER-HEADLINE) …before the brief and the arm"
-
-closer_case
-setf tk-sub notes "## Close brief (held on tk-old, 2026-11-01T09:00:00Z)
-tk-old saves the draft; check that a reload keeps it
-The sitting's notes: $BRIEF"
-run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC" 0 "(CLOSER-BRIEF-LATEST) a subject whose notes carry the brief's words outside a brief held on the work signs off"
-eq "$(briefs tk-sub)" 2 "(CLOSER-BRIEF-LATEST) …appending the brief rather than taking those words for it"
-has "$(latest tk-sub)" "## Close brief (held on tk-work, " "(CLOSER-BRIEF-LATEST) …so the latest brief, the one the closer checks, is held on the work"
-has "$(latest tk-sub)" "$BRIEF" "(CLOSER-BRIEF-LATEST) …and carries the sitting's brief"
-hasnt "$(latest tk-sub)" "tk-old" "(CLOSER-BRIEF-LATEST) …and not the older claim"
-closer_case
-setf tk-sub notes "## Close brief (held on tk-work, 2026-11-01T09:00:00Z)
-$BRIEF
-## Close brief (first reaction, 2026-11-02T09:00:00Z)
-the reaction saw no work left"
-run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC/$(briefs tk-sub)" "0/3" "(CLOSER-BRIEF-LATEST) the brief under a later brief is appended again"
-has "$(latest tk-sub)" "## Close brief (held on tk-work, " "(CLOSER-BRIEF-LATEST) …so it is the latest again"
-closer_case
-setf tk-sub notes "## Close brief (held on tk-work, 2026-11-01T09:00:00Z)
-$BRIEF
-and check that the dialog keeps its size"
-run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC/$(briefs tk-sub)" "0/2" "(CLOSER-BRIEF-LATEST) a latest brief that only begins with this one is not this one, so the brief is appended"
-closer_case
-STUB_GATE_RESOLVE_NOOP=tk-g run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC" 1 "(CLOSER-RERUN-ARMED) a gate that does not close stops the sign-off after the brief and the arm"
-has "$(field tk-sub notes)" "$BRIEF
-deferred-dispatch: dispatch armed by" "(CLOSER-RERUN-ARMED) …whose note follows the brief"
-ARMS=$(grep -c '^gctk bead arm' "$CALLS" || true)
-run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC/$(field tk-g status)" "0/closed" "(CLOSER-RERUN-ARMED) the re-run signs off"
-eq "$(briefs tk-sub)" 1 "(CLOSER-RERUN-ARMED) …taking the brief before the arm's note for this one, and writing it no second time"
-eq "$(grep -c '^gctk bead arm' "$CALLS")" "$ARMS" "(CLOSER-RERUN-ARMED) …and arming no second time"
-closer_case; bead tk-more
-setf tk-sub notes "## Close brief (held on tk-work, 2026-11-01T09:00:00Z)
-$BRIEF"
-run_signoff --conversation tk-conv --outcome "ruled — a fix is building" --ruled yes --ruling "build both" --waiting-on tk-work --waiting-on tk-more --close-brief "$BRIEF"
-eq "$RC/$(briefs tk-sub)" "0/2" "(CLOSER-BRIEF-WAITS) the same brief held on other work is appended again"
-has "$(latest tk-sub)" "## Close brief (held on tk-work,tk-more, " "(CLOSER-BRIEF-WAITS) …held on all the work this ruling leaves it waiting on"
-
-# The arm an answer made has sent the closer, the work has closed, and the
-# sitting signs off while the closer still runs. The sign-off reads no run, so
-# it arms the closer again, and Gas City refuses that second launch while the
-# run is live.
-closer_case
-run_signoff --conversation tk-conv --answer tk-g --ruling "build the fix" --outcome "ruled — a fix is building" --waiting-on tk-work --close-brief "$BRIEF"
-setf tk-work status closed; sent_closer
-ARMS=$(grep -c '^gctk bead arm' "$CALLS" || true)
-run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC/$(meta tk-sub gc.dispatch_when_ready_args)" "0/$CLOSER_ARGS" "(CLOSER-SENT) the sign-off after the arm has sent the closer exits 0 and arms the closer again"
-eq "$(grep -c '^gctk bead arm' "$CALLS")" "$((ARMS + 1))" "(CLOSER-SENT) …once"
-eq "$(briefs tk-sub)/$(field tk-conv status)" "1/closed" "(CLOSER-SENT) …keeping the one brief the answer wrote, and closing the conversation"
-
-# A subject held for placement: the deferred-dispatch pass sends no arm while
-# hold:mayor holds it, in any spelling, so the sign-off lifts every spelling
-# once the arm stands.
-closer_case; labelled tk-sub hold:mayor learning Hold:Mayor
-run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC" 0 "(CLOSER-HOLD) the sign-off on a subject held for placement exits 0"
-eq "$(labels tk-sub)" '["learning"]' "(CLOSER-HOLD) …lifting each spelling of hold:mayor and keeping its other labels"
-eq "$(grep -c -e '--remove-label' "$CALLS")" 1 "(CLOSER-HOLD) …in one write"
-has "$(grep -e '--remove-label' "$CALLS")" "--rig=rig-a" "(CLOSER-HOLD) …in its own rig's store, by the rig's name"
-has "$OUT" "lifted hold:mayor from tk-sub" "(CLOSER-HOLD) …saying so"
-case "$(calls)" in
-  *"gctk bead arm tk-sub"*"--remove-label hold:mayor --remove-label Hold:Mayor"*"gate resolve tk-g"*"bd close tk-conv"*) ok "(CLOSER-HOLD) …after the arm and before any gate is answered" ;;
-  *) bad "(CLOSER-HOLD) the lift ran out of order: $(calls)" ;;
-esac
-closer_case; labelled tk-sub Hold:Mayor
-STUB_UPDATE_FAIL_ON='--remove-label' run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC" 1 "(CLOSER-HOLD-REFUSED) a lift the store refuses stops the sign-off"
-has "$OUT" "NOT SIGNED OFF" "(CLOSER-HOLD-REFUSED) …saying not to post the sign-off"
-has "$OUT" "gc bd update tk-sub --rig=rig-a --remove-label Hold:Mayor" "(CLOSER-HOLD-REFUSED) …and naming the lift by hand"
-eq "$(meta tk-sub gc.dispatch_when_ready_args)/$(labels tk-sub)" "$CLOSER_ARGS/[\"Hold:Mayor\"]" "(CLOSER-HOLD-REFUSED) …once the arm has landed, with the hold still on"
-eq "$(field tk-g status)/$(field tk-conv status)" "open/in_progress" "(CLOSER-HOLD-REFUSED) …before any gate is answered"
-hasnt "$(acts tk-conv)" "Arranged the check" "(CLOSER-HOLD-REFUSED) …and before the arrangement is recorded"
-ARMS=$(grep -c '^gctk bead arm' "$CALLS" || true)
-run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC/$(labels tk-sub)" "0/[]" "(CLOSER-HOLD-REFUSED) the re-run lifts the hold and signs off"
-eq "$(briefs tk-sub)/$(grep -c '^gctk bead arm' "$CALLS")" "1/$ARMS" "(CLOSER-HOLD-REFUSED) …writing the brief and the arm no second time"
-eq "$(field tk-g status)/$(field tk-conv status)" "closed/closed" "(CLOSER-HOLD-REFUSED) …then answering the gate and closing the conversation"
-# The labels are read again once the arm stands, the subject's second read.
-closer_case; labelled tk-sub hold:mayor
-STUB_HOOK_AT="show tk-sub" STUB_HOOK="$TMP/second-fails" run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC" 1 "(CLOSER-HOLD-UNREAD) labels that do not read once the arm stands stop the sign-off"
-has "$OUT" "tk-sub's labels could not be read" "(CLOSER-HOLD-UNREAD) …saying the labels did not read"
-eq "$(labels tk-sub)/$(field tk-g status)/$(field tk-conv status)" '["hold:mayor"]/open/in_progress' "(CLOSER-HOLD-UNREAD) …with the hold on and every gate open"
-
-closer_case
-run_signoff --conversation tk-conv --outcome "x" --waiting-on tk-work --close-brief "$BRIEF"
-eq "$RC" 2 "(CLOSER-USAGE) --close-brief without a ruling exits 2"
-run_signoff --conversation tk-conv --outcome "x" --ruled yes --ruling "settled" --no-wait --close-brief "$BRIEF"
-eq "$RC" 2 "(CLOSER-USAGE) --close-brief without --waiting-on exits 2"
-eq "$(writes)" 0 "(CLOSER-USAGE) …and neither writes anything"
-closer_case; gate tk-ask decision.tk-sub
-run_signoff --conversation tk-conv --outcome "x" --ruled yes --ruling "the owner decides" --waiting-on tk-ask
-eq "$RC/$(meta tk-sub gc.dispatch_when_ready)" "0/" "(CLOSER-GATE) a wait on a gate, which a person owes, arms no closer and needs no brief"
-closer_case; gate tk-ask decision.tk-sub
-run_signoff --conversation tk-conv --outcome "x" --ruled yes --ruling "the owner decides" --waiting-on tk-ask --close-brief "$BRIEF"
-eq "$RC/$(writes)" "2/0" "(CLOSER-GATE) …and a --close-brief beside it exits 2, writing nothing"
-closer_case; bead rb-work
-run_signoff --conversation tk-conv --outcome "x" --ruled yes --ruling "build it there" --waiting-on rb-work --close-brief "$BRIEF"
-eq "$RC/$(writes)" "2/0" "(CLOSER-CROSS-STORE) a --close-brief whose only wait is in another store exits 2, writing nothing"
-
-closer_case; setm tk-sub gc.dispatch_when_ready rig-a/gc-toolkit.polecat; setm tk-sub gc.dispatch_when_ready_args '["--on","mol-polecat-work"]'
-run_signoff --conversation tk-conv --outcome "ruled — builds once tk-work lands" "${SENT[@]}"
-eq "$RC" 0 "(CLOSER-ELSEWHERE) a subject armed to another dispatch signs off with no brief"
-has "$OUT" "no validating closer is armed for tk-sub: it has a dispatch path (gc.dispatch_when_ready=rig-a/gc-toolkit.polecat)" "(CLOSER-ELSEWHERE) …saying why no closer is armed"
-eq "$(meta tk-sub gc.dispatch_when_ready_args)" '["--on","mol-polecat-work"]' "(CLOSER-ELSEWHERE) …and leaving that arm as it is"
-hasnt "$(calls)" "gctk bead arm" "(CLOSER-ELSEWHERE) …arming nothing"
-closer_case; setm tk-sub gc.dispatch_when_ready rig-a/gc-toolkit.polecat; setm tk-sub gc.dispatch_when_ready_args '["--on","mol-polecat-work"]'
-run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --close-brief "$BRIEF"
-eq "$RC/$(writes)" "2/0" "(CLOSER-ELSEWHERE) …and a --close-brief there exits 2, writing nothing"
-closer_case; setf tk-sub issue_type epic
-run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}"
-eq "$RC/$(meta tk-sub gc.dispatch_when_ready)" "0/" "(CLOSER-EPIC) an epic subject, whose members carry it, gets no closer"
-closer_case; setf tk-sub assignee gc-toolkit.mechanik
-run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}"
-eq "$RC/$(meta tk-sub gc.dispatch_when_ready)" "0/" "(CLOSER-ASSIGNED) an assigned subject, whose hook offers it, gets no closer"
-closer_case; setm tk-sub gc.routed_to rig-a/gc-toolkit.polecat
-run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}"
-eq "$RC/$(meta tk-sub gc.dispatch_when_ready)" "0/" "(CLOSER-ROUTED) a routed subject, whose pool claims it and which arm refuses, gets no closer"
-has "$OUT" "no validating closer is armed for tk-sub: it has a dispatch path (gc.routed_to=rig-a/gc-toolkit.polecat)" "(CLOSER-ROUTED) …saying why"
-closer_case; setf tk-sub status deferred
-run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}"
-eq "$RC/$(meta tk-sub gc.dispatch_when_ready)" "0/" "(CLOSER-STATUS) a subject at a status other than open, which arm refuses, gets no closer"
-has "$OUT" "no validating closer is armed for tk-sub: it is deferred" "(CLOSER-STATUS) …saying why"
-open_pr; bead tk-work
-run_signoff --conversation tk-conv --outcome "x" --ruled yes --ruling "land it once the fix is in" --waiting-on tk-work --no-rework
-eq "$RC/$(meta tk-anc gc.dispatch_when_ready)" "0/" "(CLOSER-PR) an open PR, which the refinery closes on its merge, gets no closer"
-# A yes to an answer leaves the subject's next step to its own wait, so a ruling
-# that takes one beside a wait on work leaves the subject to whatever else sends
-# it on, and to its closer where nothing does.
-closer_case; setm tk-sub gc.recommendation '{"sentence":"let the fix run once you answer","question":"tk-g","act":{"name":"answer"}}'
-run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --accept
-eq "$RC/$(writes)" "2/0" "(CLOSER-ACCEPT) a ruling that takes an answer's recommendation and leaves the subject waiting on work, with nothing else to send it on, exits 2, writing nothing"
-has "$OUT" "Re-run with --close-brief" "(CLOSER-ACCEPT) …asking for the brief its closer checks"
-run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --accept --close-brief "$BRIEF"
-eq "$RC/$(meta tk-sub gc.dispatch_when_ready_args)" "0/$CLOSER_ARGS" "(CLOSER-ACCEPT) …and with the brief signs off, arming the subject's validating closer"
-eq "$(briefs tk-sub)/$(meta tk-sub gc.recommendation)" "1/" "(CLOSER-ACCEPT) …writing the brief, and taking the recommendation"
-case "$(calls)" in
-  *"gctk bead arm tk-sub"*"gctk bead accept tk-g"*"bd close tk-conv"*) ok "(CLOSER-ACCEPT) …the arm before Accept answers the question" ;;
-  *) bad "(CLOSER-ACCEPT) the arm and Accept ran out of order: $(calls)" ;;
-esac
-closer_case; setm tk-sub gc.recommendation '{"sentence":"let the fix run once you answer","question":"tk-g","act":{"name":"answer"}}'; setf tk-sub assignee gc-toolkit.mechanik
-run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --accept
-eq "$RC/$(meta tk-sub gc.dispatch_when_ready)" "0/" "(CLOSER-ACCEPT-ASSIGNED) a ruling that takes it on an assigned subject, whose hook offers it, arms no closer"
-has "$OUT" "no validating closer is armed for tk-sub: it is assigned to gc-toolkit.mechanik" "(CLOSER-ACCEPT-ASSIGNED) …saying why"
-eq "$(meta tk-sub gc.recommendation)/$(field tk-conv status)" "/closed" "(CLOSER-ACCEPT-ASSIGNED) …taking the recommendation and closing the conversation"
-has "$OUT" "After the yes: it goes to gc-toolkit.mechanik, its assignee" "(CLOSER-ACCEPT-ASSIGNED) …and saying what the yes lets go on"
-closer_case; setm tk-sub gc.recommendation '{"sentence":"build the fix","question":"tk-g","act":{"name":"start","formula":"mol-fix"}}'
-run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --accept
-eq "$RC/$(writes)" "2/0" "(ACCEPT-WAITING) a ruling that takes a start's recommendation and leaves the subject waiting on work exits 2, writing nothing"
-has "$OUT" "A yes to tk-sub's recommendation starts mol-fix on tk-sub, which Accept does only once nothing but its question holds tk-sub, and this ruling leaves tk-sub waiting on tk-work" "(ACCEPT-WAITING) …saying the formula would start ahead of that work"
-
-fresh; bead hq-sub; gate hq-g first-reaction; edge hq-sub blocks hq-g
-conv hq-conv hq-sub; edge hq-conv replies-to hq-g; bead hq-work
-run_signoff --conversation hq-conv --outcome "x" --ruled yes --ruling "build the fix" --waiting-on hq-work
-eq "$RC" 2 "(CLOSER-HQ) a subject in the city's own store, whose closer no pool runs, exits 2"
-has "$OUT" "city's own store" "(CLOSER-HQ) …saying a person closes it, through a human gate"
-eq "$(writes)" 0 "(CLOSER-HQ) …and writes nothing"
+report_case; sent_wait
+run_signoff --conversation tk-conv --outcome "ruled — a fix is building" --ruled yes --ruling "build the fix"
+eq "$RC/$(field tk-g status)/$(field tk-conv status)" "0/closed/closed" "(SENT) a ruling on a subject that waits on the work the sitting sent signs off"
+eq "$(grep '^gctk bead takeaway ' "$CALLS")" "gctk bead takeaway tk-sub ruled — a fix is building --by converse" "(SENT) …its headline naming no wait"
+hasnt "$(calls)" "bd dep add tk-sub" "(SENT) …writing no edge from the subject"
+eq "$(grep -c -x -F 'tk-work|blocks|tk-sub' "$STUB_DEPS" || true)" 1 "(SENT) …and the subject's wait on the work stands"
+eq "$(meta tk-sub gc.dispatch_when_ready)" "rig-a/gc-toolkit.polecat" "(SENT) …with its validating closer's arm, which the sign-off leaves"
+report_case; sent_wait
+setm tk-sub gc.recommendation '{"sentence":"build the fix","question":"tk-g","act":{"name":"start","formula":"mol-fix"}}'
+run_signoff --conversation tk-conv --outcome "x" --ruled yes --ruling "build the fix" --accept
+eq "$RC/$(writes)" "2/0" "(SENT-ACCEPT) a ruling that takes a start's recommendation once the subject waits on the work exits 2, writing nothing"
+has "$OUT" "Accept would not take tk-sub's recommendation: tk-sub is armed for rig-a/gc-toolkit.polecat on mol-validate-close, so a yes would free it to that dispatch beside Accept's own start of mol-fix" "(SENT-ACCEPT) …passing on Accept's refusal, which names the closer's arm the wait wrote"
 
 echo "# a ruling on an open PR says whether its branch changes"
 acceptance; setm tk-anc merge_result pull_request_pending; setm tk-anc pr_number 41
@@ -1483,11 +1214,11 @@ gate tk-ga conversation.tk-ca; edge tk-anc blocks tk-ga
 gate tk-gb conversation.tk-cb; edge tk-anc blocks tk-gb
 conv tk-ca tk-anc; edge tk-ca replies-to tk-ga
 conv tk-cb tk-anc; edge tk-cb replies-to tk-gb
-run_signoff --conversation tk-ca --outcome "the retry stays" --ruled yes --ruling "keep the retry" --no-wait --no-rework
+run_signoff --conversation tk-ca --outcome "the retry stays" --ruled yes --ruling "keep the retry" --no-rework
 eq "$RC" 0 "(TWO-CONV) the first conversation's sign-off exits 0"
 eq "$(field tk-ga status)/$(field tk-gb status)" "closed/open" "(TWO-CONV) …resolving its own gate and leaving the other conversation's open"
 eq "$(merge_held tk-anc)" held "(TWO-CONV) …so the merge stays held for the second decision"
-run_signoff --conversation tk-cb --outcome "the docs ship first" --ruled yes --ruling "ship the docs first" --no-wait --no-rework
+run_signoff --conversation tk-cb --outcome "the docs ship first" --ruled yes --ruling "ship the docs first" --no-rework
 eq "$RC" 0 "(TWO-CONV) the second conversation's sign-off exits 0"
 eq "$(field tk-gb close_reason)" "ruled: ship the docs first" "(TWO-CONV) …answering its own gate with its own ruling"
 eq "$(merge_held tk-anc)" released "(TWO-CONV) …and only then is the merge released"
@@ -1649,7 +1380,7 @@ review_pr() {
     bead tk-dl epic; edge tk-dl parent-child tk-epic; gate tk-dg epic-review.tk-dl; edge tk-dl blocks tk-dg
     conv tk-conv tk-anc; edge tk-conv replies-to tk-rev; edge tk-conv replies-to tk-dg
 }
-REVIEWED=(--ruling "continue: PR #52 sits inside the boundaries" --outcome "the epic continues" --no-wait)
+REVIEWED=(--ruling "continue: PR #52 sits inside the boundaries" --outcome "the epic continues")
 review_pr
 run_signoff --conversation tk-conv --answer tk-dg "${REVIEWED[@]}"
 eq "$RC" 2 "(REVIEW-PR) a landed Delivery's gate answered with nothing said of the subject's open PR exits 2"
@@ -1668,7 +1399,7 @@ has "$(calls)" "converse-rework --anchor tk-anc --ruling-bead tk-conv" "(REVIEW-
 run_signoff --conversation tk-conv --ruled yes "${REVIEWED[@]}" --rework
 eq "$RC/$(field tk-rev status)" "0/closed" "(REVIEW-PR-REWORK) the sign-off resolves the subject's gate"
 has "$OUT" "an earlier attempt of this ruling recorded tk-anc as the PR its --rework acts on" "(REVIEW-PR-REWORK) …acting on the PR the first call recorded"
-CLOSED=(--ruling "close: the hypothesis held, and PR #52 is not needed" --outcome "the epic is closed" --no-wait --retire not-needed)
+CLOSED=(--ruling "close: the hypothesis held, and PR #52 is not needed" --outcome "the epic is closed" --retire not-needed)
 review_pr
 run_signoff --conversation tk-conv --answer tk-dg "${CLOSED[@]}"
 eq "$RC/$(field tk-dg status)/$(field tk-rev status)" "0/closed/open" "(REVIEW-PR-RETIRE) the first call retires the subject's PR and resolves only the Delivery's gate"
@@ -1692,7 +1423,7 @@ hasnt "$(calls)" "pr-dispose" "(REVIEW-PR-RETIRE) …and disposing nothing again
 review_pr; printf needs-attention > "$ST/status-tk-anc"; bead tk-pr3; setm tk-pr3 merge_result pull_request_pending; setm tk-pr3 pr_number 53
 edge tk-pr3 parent-child tk-epic; gate tk-g3 epic-review.tk-pr3; edge tk-pr3 blocks tk-g3; edge tk-conv replies-to tk-g3
 run_signoff --conversation tk-conv --answer tk-g3 --ruling "close: the hypothesis held; it retires PR #53 (tk-pr3)" \
-    --pr-anchor tk-pr3 --retire not-needed --outcome "the epic is closed" --no-wait
+    --pr-anchor tk-pr3 --retire not-needed --outcome "the epic is closed"
 eq "$RC/$(field tk-g3 status)/$(field tk-rev status)" "0/closed/open" "(REVIEW-PR-OTHER) another PR retired on its own call resolves only that PR's gate"
 has "$(calls)" "pr-dispose --anchor tk-pr3 --successor tk-conv --kind not-needed" "(REVIEW-PR-OTHER) …retiring the PR it names"
 has "$OUT" "the ruling leaves the branch of tk-anc as it stands" "(REVIEW-PR-OTHER) …and leaving the subject's PR standing"
@@ -1752,7 +1483,7 @@ recommend() {
     gate tk-rec validate-close; edge tk-anc blocks tk-rec
     conv tk-conv tk-anc; edge tk-conv replies-to tk-rec
 }
-TAKE=(--ruled yes --ruling "take the reaction's mol-fix" --no-wait --accept)
+TAKE=(--ruled yes --ruling "take the reaction's mol-fix" --accept)
 
 echo "# a ruling that takes the recommendation hands its gate to Accept's writer"
 recommend; run_signoff --conversation tk-conv --outcome "took the reaction's mol-fix" "${TAKE[@]}"
@@ -1778,7 +1509,7 @@ has "$OUT" "the recommendation was already taken" "(ACCEPT-RERUN) …finding it 
 eq "$(acts tk-conv)" "Ruled: take the reaction's mol-fix|Took the recommendation. After the yes: starts mol-fix on tk-anc." "(ACCEPT-RERUN) …recording nothing again, so the conversation lists the take once"
 eq "$(grep -c '^bd close' "$CALLS")" "$(printf '%s\n' "$TAKEN" | grep -c '^bd close')" "(ACCEPT-RERUN) …and closing nothing again"
 
-CLOSE_TAKE=(--ruled yes --ruling "close it as a duplicate of tk-b2" --no-wait --accept)
+CLOSE_TAKE=(--ruled yes --ruling "close it as a duplicate of tk-b2" --accept)
 echo "# a ruling that takes a close's recommendation closes the subject through Accept"
 recommend; bead tk-b2
 setm tk-anc gc.recommendation '{"sentence":"close it as a duplicate of tk-b2","question":"tk-rec","act":{"name":"close","kind":"duplicate","successor":"tk-b2","digest":"5b186f9009556825ab0f972f18cdade48f213ba23c66163a188f7cc348ab1183"}}'
@@ -1834,7 +1565,7 @@ epic_rec() {
     gate tk-mg first-reaction; edge tk-mem blocks tk-mg
     conv tk-conv tk-epic; edge tk-conv replies-to tk-mg
 }
-epic_rec; run_signoff --conversation tk-conv --answer tk-mg --ruling "take the member's mol-polish" --outcome x --no-wait --accept
+epic_rec; run_signoff --conversation tk-conv --answer tk-mg --ruling "take the member's mol-polish" --outcome x --accept
 eq "$RC" 2 "(ACCEPT-MEMBER) --accept on an answer to a member's question alone exits 2"
 has "$OUT" "its question tk-eg, which this ruling does not answer" "(ACCEPT-MEMBER) …naming the epic's own question"
 eq "$(writes)" 0 "(ACCEPT-MEMBER) …writing nothing"
@@ -1849,12 +1580,12 @@ eq "$(field tk-eg status)" "open" "(ACCEPT-MEMBER) …and the epic's gate stays 
 # read of a take already made counts only a question that holds the subject.
 epic_rec; bunset tk-epic metadata.gc.recommendation
 setf tk-mg status closed; setf tk-mg close_reason "ruled: accepted: polish it accept:0123456789abcdef"
-run_signoff --conversation tk-conv --answer tk-mg --ruling "take the member's mol-polish" --outcome x --no-wait --accept
+run_signoff --conversation tk-conv --answer tk-mg --ruling "take the member's mol-polish" --outcome x --accept
 eq "$RC/$(writes)" "2/0" "(ACCEPT-MEMBER-TAKEN) --accept on a subject with no recommendation, beside a member's question an Accept answered, exits 2, writing nothing"
 has "$OUT" "tk-epic carries none" "(ACCEPT-MEMBER-TAKEN) …saying the subject carries no recommendation"
 hasnt "$OUT" "already taken" "(ACCEPT-MEMBER-TAKEN) …and never reading the member's take as the subject's"
 echo "# --accept on a turn that does not sign off"
-recommend; run_signoff --conversation tk-conv --answer tk-rec --ruling "take the reaction's mol-fix" --outcome "mol-fix is taken; the rollout is still open" --no-wait --accept
+recommend; run_signoff --conversation tk-conv --answer tk-rec --ruling "take the reaction's mol-fix" --outcome "mol-fix is taken; the rollout is still open" --accept
 eq "$RC" 0 "(ACCEPT-ANSWER) an --answer that takes the recommendation exits 0"
 eq "$(meta tk-anc gc.recommendation)" "" "(ACCEPT-ANSWER) …taking it through Accept"
 eq "$(field tk-conv status)" "in_progress" "(ACCEPT-ANSWER) …and the conversation stays open under its sitting"
@@ -1888,15 +1619,6 @@ eq "$(acts tk-conv)" "Ruled: take the reaction's mol-fix|Took the recommendation
 recommend; DRY_FAIL=1 run_signoff --conversation tk-conv --outcome "took the reaction's mol-fix" "${TAKE[@]}"
 eq "$RC/$(writes)" "1/0" "(ACCEPT-UNREAD) a recommendation that could not be read stops the sign-off before any write"
 has "$OUT" "tk-anc's recommendation could not be read" "(ACCEPT-UNREAD) …saying so"
-# A gctk that names no carries_on cannot say whether the yes carries the subject
-# on. This dry run is one a gctk that names no acts printed for a start's
-# recommendation, with the bead, its question and its sentence put in this
-# case's.
-recommend; DRY_OUTPUT='{"bead":"tk-anc","recommendation":{"sentence":"start the fix","formula":"mol-fix","gate":"tk-rec"},"question":"open","holding":[],"takes":true}' \
-  run_signoff --conversation tk-conv --outcome "took the reaction's mol-fix" "${TAKE[@]}"
-eq "$RC/$(writes)" "1/0" "(ACCEPT-OLD-GCTK) a dry run that names no carries_on stops the sign-off before any write"
-has "$OUT" "names no carries_on, so it cannot say whether the yes carries tk-anc on" "(ACCEPT-OLD-GCTK) …saying why it could not be read"
-hasnt "$(calls)" "gctk bead accept tk-rec" "(ACCEPT-OLD-GCTK) …and running no Accept"
 recommend; setf tk-rec status closed; setf tk-rec close_reason "moot: the asker withdrew its question"
 run_signoff --conversation tk-conv --outcome "the asker withdrew mol-fix" "${TAKE[@]}"
 eq "$RC" 0 "(ACCEPT-ANSWERED-BEFORE) a take whose question another answer closed before the sign-off exits 0"
@@ -1921,7 +1643,7 @@ has "$(calls)" "gctk bead accept tk-rec --conversation tk-conv --reason take the
 run_signoff --conversation tk-conv --outcome "mol-fix is taken all-in-one" "${TAKE[@]}" --var design_gated=false
 eq "$RC" 0 "(ACCEPT-VAR) a re-run once the dispatch is made exits 0"
 has "$OUT" "keeps the vars it was made with, so the --var given here does not reach it" "(ACCEPT-VAR) …saying the dispatch already made keeps its own vars"
-recommend; run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "fix it" --no-wait --var design_gated=false
+recommend; run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "fix it" --var design_gated=false
 eq "$RC" 2 "(ACCEPT-VAR-ALONE) --var without --accept exits 2"
 eq "$(writes)" 0 "(ACCEPT-VAR-ALONE) …writing nothing"
 recommend; run_signoff --conversation tk-conv --outcome x "${TAKE[@]}" --var design_gated
@@ -2235,16 +1957,14 @@ promised() {
 }
 # filed — how many gctk gate create calls the call made.
 filed() { grep -c '^gctk gate create ' "$CALLS" || true; }
-STAYING=(--ruled yes --ruling "build the fix" --waiting-on tk-work --close-brief "$BRIEF" --stay "the dialog keeps what is typed")
+STAYING=(--ruled yes --ruling "build the fix" --stay "the dialog keeps what is typed")
 
 # New work the sitting sent itself, and filed the stay's gate for, before it
-# signs off. The stay keeps that gate. Its --waiting-on is the subject's wait
-# alone, which arms the subject's closer as a sign-off does.
-closer_case; promised tk-promise tk-work
+# signs off. The stay keeps that gate.
+report_case; edge tk-sub blocks tk-work; promised tk-promise tk-work
 run_signoff --conversation tk-conv --outcome "staying — waits on tk-work" "${STAYING[@]}"
 eq "$RC" 0 "(STAY) a stay on the gate the sitting filed for the work it sent exits 0"
 eq "$(field tk-g status)" "closed" "(STAY) …answering the gate, as a sign-off does"
-eq "$(meta tk-sub gc.dispatch_when_ready_args)" "$CLOSER_ARGS" "(STAY) …arming the subject's validating closer on its --waiting-on, as a sign-off does"
 eq "$(field tk-conv status)/$(field tk-conv assignee)" "open/gc-toolkit/gc-toolkit.tk-conv" "(STAY) …leaving the conversation open under its sitting"
 eq "$(filed)" 0 "(STAY) …keeping that gate and filing none beside it"
 hasnt "$(calls)" "bd dep add tk-conv" "(STAY) …writing no edge from the conversation onto the work or onto anything else"
@@ -2264,20 +1984,16 @@ run_signoff --conversation tk-conv --outcome "staying — waits on tk-work" "${S
 eq "$RC" 0 "(STAY-RERUN) a re-run of the stay exits 0"
 eq "$(field tk-conv notes | grep '^staying:' | tr '\n' '|')" "staying: the dialog keeps what is typed|staying: the dialog keeps what is typed (waits on tk-promise)|staying: the dialog keeps what is typed|staying: the dialog keeps what is typed (waits on tk-promise)|" "(STAY-RERUN) …recording the stay again and naming its gate again, since a line that names a gate can be an earlier stay's"
 eq "$(field tk-conv status)/$(filed)" "open/0" "(STAY-RERUN) …the conversation still open, and no gate filed"
-# The landing order has resolved the gate, the work has landed, and the
-# deferred-dispatch pass has sent the closer the stay armed, before the return
-# signs off.
-setf tk-promise status closed; setf tk-work status closed; sent_closer
-ARMS=$(grep -c '^deferred-dispatch arm' "$CALLS" || true)
-run_signoff --conversation tk-conv --outcome "landed as agreed" --ruled yes --ruling "build the fix" --no-wait
-eq "$RC" 0 "(STAY-RETURN) the return's sign-off, the stay's call less --stay with --no-wait for its waits and brief, exits 0"
+# The landing order has resolved the gate and the work has landed before the
+# return signs off.
+setf tk-promise status closed; setf tk-work status closed
+run_signoff --conversation tk-conv --outcome "landed as agreed" --ruled yes --ruling "build the fix"
+eq "$RC" 0 "(STAY-RETURN) the return's sign-off, the stay's call less --stay, exits 0"
 eq "$(field tk-conv status)" "closed" "(STAY-RETURN) …closes the conversation"
-eq "$(grep -c '^deferred-dispatch arm' "$CALLS")/$(meta tk-sub gc.dispatch_when_ready_args)" "$ARMS/" "(STAY-RETURN) …arming no second closer once the arm has sent the first"
-eq "$(briefs tk-sub)" 1 "(STAY-RETURN) …and writes no second brief"
 # Work that opens no PR is filed for the same way, and its gate resolves once
 # it closes.
-closer_case; bead tk-chore; promised tk-promise tk-chore
-run_signoff --conversation tk-conv --outcome "staying — the cleanup runs" --ruled yes --ruling "run the cleanup" --no-wait --stay "the cleanup leaves the queue empty"
+report_case; bead tk-chore; promised tk-promise tk-chore
+run_signoff --conversation tk-conv --outcome "staying — the cleanup runs" --ruled yes --ruling "run the cleanup" --stay "the cleanup leaves the queue empty"
 eq "$RC/$(filed)" "0/0" "(STAY-NO-PR) a stay on work that opens no PR, whose gate the sitting filed, exits 0 and files no gate"
 has "$(field tk-conv notes)" "staying: the cleanup leaves the queue empty (waits on tk-promise)" "(STAY-NO-PR) …naming that gate"
 eq "$(field tk-conv status)" "open" "(STAY-NO-PR) …with the conversation open"
@@ -2285,7 +2001,7 @@ eq "$(field tk-conv status)" "open" "(STAY-NO-PR) …with the conversation open"
 # landed, as a sign-off does. A PR whose hold the sitting lifted, as on a return
 # that settles it and stays for another piece, asks for the Approve now. One
 # whose merge the staying conversation still holds waits for the return.
-STAY_ON_PR=(--conversation tk-conv --outcome "design approved" --ruled yes --ruling "run the cleanup" --no-wait --no-rework --stay "the cleanup leaves the queue empty")
+STAY_ON_PR=(--conversation tk-conv --outcome "design approved" --ruled yes --ruling "run the cleanup" --no-rework --stay "the cleanup leaves the queue empty")
 open_pr; pr_at tk-anc 77; bead tk-chore; promised tk-promise tk-chore
 run_signoff "${STAY_ON_PR[@]}"
 eq "$RC/$(field tk-conv status)" "0/open" "(APPROVE-STAY) a stay that leaves standing a PR whose merge the conversation does not hold exits 0, with the conversation open"
@@ -2298,18 +2014,18 @@ said "(APPROVE-STAY-HELD) the staying conversation holds the merge, so:" landed
 
 # A call that sends nothing itself, on a conversation with no open gate, has
 # nothing to come back for.
-closer_case
+report_case
 run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
 eq "$RC" 2 "(STAY-NO-GATE) a stay that sends nothing, on a conversation with no open gate, exits 2"
 has "$OUT" "gctk gate create --type gctk:needs-review --await-id <work-bead-id> --blocks tk-conv" "(STAY-NO-GATE) …naming the command that files the gate, with its flags"
 hasnt "$OUT" "is back: carry out its return" "(STAY-NO-GATE) …and saying no work is back"
 eq "$(writes)" 0 "(STAY-NO-GATE) …and writes nothing"
-run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "build the fix" --no-wait --stay "x"
+run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "build the fix" --stay "x"
 eq "$RC/$(writes)" "2/0" "(STAY-NOTHING) …and so is one with no wait at all, writing nothing"
 has "$OUT" "this call sends none (--rework or --accept) while the conversation waits on no open gate" "(STAY-NOTHING) …saying it sends nothing and finds no gate"
 # The gate the sitting filed can close before the stay, when the work is
 # finished first. The work is then back, and the stay is refused for its return.
-closer_case; promised tk-promise tk-work closed 2026-11-20T10:00:00Z "tk-work's PR reads needs-review in its own right at abc1234"
+report_case; promised tk-promise tk-work closed 2026-11-20T10:00:00Z "tk-work's PR reads needs-review in its own right at abc1234"
 run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
 eq "$RC" 2 "(STAY-BACK) a stay that sends nothing, whose gate the sitting filed has closed since, exits 2"
 has "$OUT" "its gate tk-promise on tk-work has closed since the sitting filed it, with no stay waiting on it (tk-work's PR reads needs-review in its own right at abc1234)" "(STAY-BACK) …naming the gate, its work and why it closed"
@@ -2317,7 +2033,7 @@ has "$OUT" "so tk-work is back: carry out its return instead of staying" "(STAY-
 eq "$(writes)" 0 "(STAY-BACK) …writing nothing"
 # The conversation's own row can run past what a host lets a command's
 # arguments hold, through a long description.
-closer_case; promised tk-promise tk-work closed 2026-11-20T10:00:00Z "tk-work closed"
+report_case; promised tk-promise tk-work closed 2026-11-20T10:00:00Z "tk-work closed"
 jq -c --rawfile d <(head -c 1100000 /dev/zero | tr '\0' x) 'map(if .id == "tk-conv" then .description = $d else . end)' "$STUB_STORE" >"$STUB_STORE.tmp" \
   && mv "$STUB_STORE.tmp" "$STUB_STORE"
 run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
@@ -2325,27 +2041,27 @@ eq "$RC/$(writes)" "2/0" "(STAY-BACK-LONG) a stay whose conversation's row runs 
 has "$OUT" "so tk-work is back: carry out its return instead of staying" "(STAY-BACK-LONG) …and still finds that the work is back"
 # A gate an earlier stay named, or one that closed before the last hand-back,
 # came back through a return already made, so no work is back.
-closer_case; promised tk-promise tk-work closed 2026-11-20T10:00:00Z "tk-work closed"
+report_case; promised tk-promise tk-work closed 2026-11-20T10:00:00Z "tk-work closed"
 setf tk-conv notes "staying: the dialog keeps what is typed (waits on tk-promise)
 holding: rule on the follow-up"
 run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
 eq "$RC/$(writes)" "2/0" "(STAY-BACK-NAMED) a stay that sends nothing, whose only gate an earlier stay named, exits 2, writing nothing"
 hasnt "$OUT" "is back: carry out its return" "(STAY-BACK-NAMED) …saying no work is back"
 has "$OUT" "gctk gate create --type gctk:needs-review" "(STAY-BACK-NAMED) …and naming the command that files a gate"
-closer_case; promised tk-promise tk-work closed 2026-11-20T10:00:00Z "tk-work closed"; setm tk-conv gc.handback_at 2026-11-21T10:00:00Z
+report_case; promised tk-promise tk-work closed 2026-11-20T10:00:00Z "tk-work closed"; setm tk-conv gc.handback_at 2026-11-21T10:00:00Z
 run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
 eq "$RC/$(writes)" "2/0" "(STAY-BACK-HANDED) …and so does one whose gate closed before the last hand-back"
 hasnt "$OUT" "is back: carry out its return" "(STAY-BACK-HANDED) …saying no work is back"
-closer_case; promised tk-promise tk-work closed 2026-11-20T10:00:00Z "tk-work closed"
+report_case; promised tk-promise tk-work closed 2026-11-20T10:00:00Z "tk-work closed"
 HANDBACK_DOWN=1 run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
 eq "$RC/$(writes)" "1/0" "(STAY-BACK-UNREAD) a stay whose last hand-back does not read stops, writing nothing"
 has "$OUT" "the hand-back recorded on conversation tk-conv could not be read" "(STAY-BACK-UNREAD) …saying which read did not answer"
 
 # A ruling that sends the PR under discussion back: the stay files its gate on
-# the PR's bead, after the ask and after the headline's edges and the gate
-# answers, and the conversation waits on that gate and not on the ask.
+# the PR's bead, after the ask and after the headline and the gate answers,
+# and the conversation waits on that gate and not on the ask.
 open_pr; setm tk-anc pr_number 41
-run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 eq "$RC" 0 "(STAY-REWORK) a stay on a ruling that sends the PR under discussion back exits 0"
 has "$(calls)" "gctk gate create --type gctk:needs-review --await-id tk-anc --blocks tk-conv" "(STAY-REWORK) …filing its gate on the PR's bead"
 eq "$(field tk-gate1 await_type)/$(field tk-gate1 await_id)" "gctk:needs-review/tk-anc" "(STAY-REWORK) …a gate of the stay's type on that PR"
@@ -2354,14 +2070,14 @@ has "$(field tk-conv notes)" "staying: the retry backs off (waits on tk-gate1)" 
 eq "$(field tk-conv status)" "open" "(STAY-REWORK) …with the conversation open"
 has "$OUT" "once tk-anc's PR reads needs-review or merging in its own right, or once tk-anc closes" "(STAY-REWORK) …saying the PR's own status brings it back"
 case "$(calls)" in
-  *"--append-notes staying: the retry backs off"*"converse-rework --anchor tk-anc"*"gctk bead takeaway tk-anc"*"gate resolve tk-rev"*"gctk gate create"*"(waits on tk-gate1)"*"--status open"*) ok "(STAY-REWORK-ORDER) …the ask first, then the headline's edges and the gate answers, then the stay's gate, its line and the status" ;;
+  *"--append-notes staying: the retry backs off"*"converse-rework --anchor tk-anc"*"gctk bead takeaway tk-anc"*"gate resolve tk-rev"*"gctk gate create"*"(waits on tk-gate1)"*"--status open"*) ok "(STAY-REWORK-ORDER) …the ask first, then the headline and the gate answers, then the stay's gate, its line and the status" ;;
   *) bad "(STAY-REWORK-ORDER) the writes ran out of order: $(calls)" ;;
 esac
 # The return of that stay, once the gate has resolved on the reworked PR,
 # answers it with --no-rework in place of the stay's --rework.
 setf tk-child status closed; setf tk-gate1 status closed
 REWORKS=$(grep -c '^converse-rework ' "$CALLS" || true)
-run_signoff --conversation tk-conv --outcome "landed as agreed" --ruled yes --ruling "fix the retry" --no-rework --no-wait
+run_signoff --conversation tk-conv --outcome "landed as agreed" --ruled yes --ruling "fix the retry" --no-rework
 eq "$RC" 0 "(STAY-REWORK-RETURN) the return of a rework stay, its call less --stay with --no-rework in place of its --rework, exits 0"
 has "$OUT" "the ruling leaves the branch of tk-anc as it stands" "(STAY-REWORK-RETURN) …leaving the reworked branch as it stands"
 eq "$(grep -c '^converse-rework ' "$CALLS" || true)" "$REWORKS" "(STAY-REWORK-RETURN) …filing no second rework"
@@ -2369,7 +2085,7 @@ eq "$(field tk-conv status)" "closed" "(STAY-REWORK-RETURN) …and closing the c
 # On Gas Town's pending record the rework is an ask the PR's review run takes,
 # and the gate still names the PR, never the ask.
 open_pr; setm tk-anc merge_result pull_request_pending
-REWORK_CHILD=tk-ask run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --check arch --no-wait --stay "the retry backs off"
+REWORK_CHILD=tk-ask run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --check arch --stay "the retry backs off"
 eq "$RC" 0 "(STAY-REWORK-ASK) a stay on a ruling that sends a PR on the record back exits 0"
 has "$(calls)" "converse-rework --anchor tk-anc --ruling-bead tk-conv --ruling fix the retry --check arch" "(STAY-REWORK-ASK) …passing the checks the ruling names"
 has "$(calls)" "gctk gate create --type gctk:needs-review --await-id tk-anc --blocks tk-conv" "(STAY-REWORK-ASK) …filing its gate on the PR's bead"
@@ -2377,26 +2093,24 @@ hasnt "$(calls)" "bd dep add tk-conv tk-ask" "(STAY-REWORK-ASK) …and not waiti
 # A rework that waits on another PR files its ask with that wait first, so the
 # gate's stall check reads it.
 open_pr; setm tk-anc merge_result pull_request_pending; bead tk-pr2
-REWORK_ASK=1 REWORK_CHILD=tk-ask run_signoff --conversation tk-conv --outcome "staying — sent back once #78 lands" --ruled yes --ruling "fix the retry once #78 lands" --rework --rework-waiting-on tk-pr2 --no-wait --stay "the retry backs off"
+REWORK_ASK=1 REWORK_CHILD=tk-ask run_signoff --conversation tk-conv --outcome "staying — sent back once #78 lands" --ruled yes --ruling "fix the retry once #78 lands" --rework --rework-waiting-on tk-pr2 --stay "the retry backs off"
 eq "$RC" 0 "(STAY-REWORK-WAITS) a stay on a rework that waits on another PR exits 0"
 case "$(calls)" in
   *"converse-rework --anchor tk-anc --ruling-bead tk-conv --ruling fix the retry once #78 lands --waiting-on tk-pr2"*"gctk gate create --type gctk:needs-review --await-id tk-anc"*) ok "(STAY-REWORK-WAITS) …filing the gate only after the ask and its wait" ;;
   *) bad "(STAY-REWORK-WAITS) the gate was not filed after the ask and its wait: $(calls)" ;;
 esac
-run_signoff --conversation tk-conv --outcome "x" --ruled yes --ruling "fix the retry" --no-rework --check arch --no-wait
+run_signoff --conversation tk-conv --outcome "x" --ruled yes --ruling "fix the retry" --no-rework --check arch
 eq "$RC" 2 "(CHECK-NEEDS-REWORK) --check without --rework is refused"
 # A ruling that sends the PR back once another PR lands names that PR's anchor
 # as the rework's wait, which the writer passes on as the ask's own wait. It is
 # no wait of the subject's, so the headline does not carry it.
 open_pr; setm tk-anc merge_result pull_request_pending; bead tk-pr2
-REWORK_CHILD=tk-ask run_signoff --conversation tk-conv --outcome "sent back once #78 lands" --ruled yes --ruling "fix the retry once #78 lands" --rework --check arch --rework-waiting-on tk-pr2 --no-wait
+REWORK_CHILD=tk-ask run_signoff --conversation tk-conv --outcome "sent back once #78 lands" --ruled yes --ruling "fix the retry once #78 lands" --rework --check arch --rework-waiting-on tk-pr2
 eq "$RC" 0 "(REWORK-WAITS) a ruling whose rework waits on another PR signs off, exit 0"
 has "$(cat "$CALLS")" "converse-rework --anchor tk-anc --ruling-bead tk-conv --ruling fix the retry once #78 lands --check arch --waiting-on tk-pr2" "(REWORK-WAITS) …passing that PR's anchor on as the ask's wait"
-TAKEAWAY=$(grep '^gctk bead takeaway tk-anc ' "$CALLS")
-has "$TAKEAWAY" "--no-wait" "(REWORK-WAITS) …writing the subject's headline with the wait the sitting stated"
-hasnt "$TAKEAWAY" "tk-pr2" "(REWORK-WAITS) …and without the bead the rework waits on"
+eq "$(grep '^gctk bead takeaway tk-anc ' "$CALLS")" "gctk bead takeaway tk-anc sent back once #78 lands --by converse" "(REWORK-WAITS) …writing the subject's headline with no wait, so not the bead the rework waits on"
 open_pr; bead tk-pr2
-run_signoff --conversation tk-conv --outcome "x" --ruled yes --ruling "fix the retry" --no-rework --rework-waiting-on tk-pr2 --no-wait
+run_signoff --conversation tk-conv --outcome "x" --ruled yes --ruling "fix the retry" --no-rework --rework-waiting-on tk-pr2
 eq "$RC $(writes)" "2 0" "(REWORK-WAITS-NEEDS-REWORK) --rework-waiting-on without --rework is refused, with nothing written"
 # An attempt that filed the ask and stopped before its headline leaves a re-run
 # the ask, open, or closed once a run has worked it. A re-run that names a wait
@@ -2433,7 +2147,7 @@ eq "$RC $(field tk-conv status)" "0 closed" "(REWORK-WAITS-TRIM) …and a re-run
 # settled, files the gate and stays.
 open_pr
 GATE_REFUSE="tk-anc waits on tk-conv through tk-piece, so it cannot move until something tk-conv holds has landed; settle that first, then promise tk-anc" \
-    run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+    run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 eq "$RC" 1 "(STAY-STALL) a stay whose gate the verb refuses after the send exits 1"
 has "$OUT" "it cannot move until something tk-conv holds has landed" "(STAY-STALL) …passing on the verb's reason"
 has "$OUT" "once what that message names is settled, the same call files the gate and stays" "(STAY-STALL) …and saying the same call finishes the stay"
@@ -2441,7 +2155,7 @@ has "$(calls)" "converse-rework --anchor tk-anc --ruling-bead tk-conv" "(STAY-ST
 eq "$(field tk-conv notes | grep -E '^(holding|staying):' | tail -n 1)" "staying: the retry backs off" "(STAY-STALL) …its first line newest, which the entry reads as a stay that stopped short"
 eq "$(field tk-conv status)" "in_progress" "(STAY-STALL) …and the conversation still claimed"
 REWORKS=$(grep -c '^converse-rework ' "$CALLS" || true)
-run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 eq "$RC" 0 "(STAY-STALL) the same call, run once that is settled, exits 0"
 has "$(field tk-conv notes)" "staying: the retry backs off (waits on tk-gate1)" "(STAY-STALL) …naming the gate it filed"
 eq "$(field tk-conv notes | grep -c '^staying: the retry backs off$')" 1 "(STAY-STALL) …keeping the first line the stopped call wrote"
@@ -2450,14 +2164,14 @@ eq "$(field tk-conv status)" "open" "(STAY-STALL) …and leaving the conversatio
 # the PR back: the stay keeps that gate, and the PR, held from engage, brings
 # no return of its own.
 open_pr; bead tk-new; promised tk-promise tk-new
-run_signoff --conversation tk-conv --outcome "staying — waits on the new work" --ruled yes --ruling "fix the retry and build the follow-up" --rework --no-wait --stay "the follow-up lands the parser"
+run_signoff --conversation tk-conv --outcome "staying — waits on the new work" --ruled yes --ruling "fix the retry and build the follow-up" --rework --stay "the follow-up lands the parser"
 eq "$RC/$(filed)" "0/0" "(STAY-REWORK-KEEP) a rework stay on a conversation whose gate the sitting filed for new work exits 0, filing no gate"
 has "$(field tk-conv notes)" "(waits on tk-promise)" "(STAY-REWORK-KEEP) …naming the gate the sitting filed"
 has "$OUT" "tk-anc, which this ruling sends, brings no return of its own: the stay comes back for tk-new alone" "(STAY-REWORK-KEEP) …and saying the PR brings no return of its own"
 # A ruling that reaches two open PRs reworks the one its --pr-anchor names, and
 # the gate goes on that PR.
 shared_pr; bead tk-child; edge tk-child discovered-from tk-conv
-run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --pr-anchor tk-anc --no-wait --stay "the retry backs off"
+run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --pr-anchor tk-anc --stay "the retry backs off"
 eq "$RC" 0 "(STAY-REWORK-PICK) a rework stay on a ruling that reaches two open PRs, naming the one it reworks, exits 0"
 has "$(calls)" "gctk gate create --type gctk:needs-review --await-id tk-anc --blocks tk-conv" "(STAY-REWORK-PICK) …filing its gate on that PR"
 # A rework stay that stops after its rework is filed, before its headline, is
@@ -2465,13 +2179,13 @@ has "$(calls)" "gctk gate create --type gctk:needs-review --await-id tk-anc --bl
 # names the rework, so the re-run files no second one, and the gate goes on the
 # PR, whose own status brings the sitting back.
 open_pr; setm tk-anc pr_number 41
-TAKEAWAY_FAIL=1 run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+TAKEAWAY_FAIL=1 run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 eq "$RC" 1 "(STAY-REWORK-RESTART) a rework stay that stops after its rework is filed exits 1"
 eq "$(consequence "ruled: fix the retry")" '{"act":"rework","anchor":"tk-anc","child":"tk-child"}' "(STAY-REWORK-RESTART) …with the rework recorded under its ruling"
 eq "$(filed)" 0 "(STAY-REWORK-RESTART) …before any gate"
 setf tk-child status closed
 REWORKS=$(grep -c '^converse-rework ' "$CALLS" || true)
-run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 eq "$RC" 0 "(STAY-REWORK-RESTART) the same call, run once that rework has closed, exits 0"
 has "$OUT" "tk-child, the rework an earlier attempt of this ruling filed on tk-anc, has closed" "(STAY-REWORK-RESTART) …finding the rework closed"
 eq "$(grep -c '^converse-rework ' "$CALLS" || true)" "$REWORKS" "(STAY-REWORK-RESTART) …filing no second rework and superseding no review"
@@ -2480,9 +2194,9 @@ eq "$(acts tk-conv | tr '|' '\n' | grep -c 'back for rework' || true)" 1 "(STAY-
 # Run again once the PR has closed as well, the stay needs no gate: it names the
 # PR's bead, which the entry reads as back.
 open_pr; setm tk-anc pr_number 41
-TAKEAWAY_FAIL=1 run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+TAKEAWAY_FAIL=1 run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 setf tk-child status closed; setf tk-anc status closed; setm tk-anc merge_result merged
-run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 eq "$RC/$(filed)" "0/0" "(STAY-REWORK-RESTART-MERGED) the same call, run once the rework closed and the PR merged, exits 0, filing no gate"
 eq "$(field tk-conv notes | grep -E '^(holding|staying):' | tail -n 1)" "staying: the retry backs off (waits on tk-anc)" "(STAY-REWORK-RESTART-MERGED) …naming the PR's bead, which has closed"
 has "$OUT" "tk-anc, the work this stay comes back for, has closed already, so it needs no gate" "(STAY-REWORK-RESTART-MERGED) …saying it needs no gate"
@@ -2490,9 +2204,9 @@ has "$OUT" "it comes back for tk-anc, which has closed" "(STAY-REWORK-RESTART-ME
 eq "$(field tk-conv status)" "open" "(STAY-REWORK-RESTART-MERGED) …with the conversation open, ready at once for its return"
 # A restart while the rework is still open adopts it, and records nothing anew.
 open_pr
-TAKEAWAY_FAIL=1 run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+TAKEAWAY_FAIL=1 run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 : > "$CALLS"
-run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 eq "$RC" 0 "(STAY-REWORK-RESTART-OPEN) the same call, run while its rework is open, exits 0"
 has "$(calls)" "converse-rework --anchor tk-anc --ruling-bead tk-conv" "(STAY-REWORK-RESTART-OPEN) …sending the rework again, which the writer adopts"
 hasnt "$(calls)" "gc.ruling_consequence=" "(STAY-REWORK-RESTART-OPEN) …with the record already naming it"
@@ -2500,10 +2214,10 @@ hasnt "$(calls)" "gc.ruling_consequence=" "(STAY-REWORK-RESTART-OPEN) …with th
 # has closed, so the second stay files a gate of its own after its ask, and
 # names it.
 open_pr
-run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 setf tk-child status closed; setf tk-gate1 status closed; setf tk-conv status in_progress
 bset tk-conv "notes=$(field tk-conv notes)"$'\n'"holding: rule on the reworked retry"
-REWORK_CHILD=tk-child2 run_signoff --conversation tk-conv --outcome "staying — the timeout is reworked" --ruled yes --ruling "fix the timeout too" --rework --no-wait --stay "the timeout is bounded"
+REWORK_CHILD=tk-child2 run_signoff --conversation tk-conv --outcome "staying — the timeout is reworked" --ruled yes --ruling "fix the timeout too" --rework --stay "the timeout is bounded"
 eq "$RC" 0 "(STAY-AGAIN) a second stay after a return, sending the PR back again, exits 0"
 has "$(calls)" "converse-rework --anchor tk-anc --ruling-bead tk-conv --ruling fix the timeout too" "(STAY-AGAIN) …sending the second rework"
 eq "$(filed)" 2 "(STAY-AGAIN) …filing a gate of its own, since the earlier one has closed"
@@ -2517,13 +2231,13 @@ eq "$RC/$(writes)" "2/0" "(STAY-REWORK-ELSEWHERE) a rework stay on a PR in anoth
 has "$OUT" "is in another store than conversation tk-conv" "(STAY-REWORK-ELSEWHERE) …saying why"
 has "$OUT" "ends at the hand-off" "(STAY-REWORK-ELSEWHERE) …and naming the hand-off ending"
 open_pr
-GC_ALIAS=gc-toolkit/gc-toolkit.mechanik run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "fix the retry" --rework --no-wait --stay "x"
+GC_ALIAS=gc-toolkit/gc-toolkit.mechanik run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "fix the retry" --rework --stay "x"
 eq "$RC/$(writes)" "2/0" "(STAY-ALIAS) a stay that would file its gate under another alias than the holder's exits 2, writing nothing"
 has "$OUT" "this call runs under gc-toolkit/gc-toolkit.mechanik" "(STAY-ALIAS) …naming the alias it runs under"
 # A stay that keeps the gate its sitting filed files none, and is refused
 # under another alias all the same, before it answers a gate or leaves the
 # conversation open under its holder.
-closer_case; promised tk-promise tk-work
+report_case; promised tk-promise tk-work
 GC_ALIAS=gc-toolkit/gc-toolkit.mechanik run_signoff --conversation tk-conv --outcome "staying — waits on tk-work" "${STAYING[@]}"
 eq "$RC/$(writes)" "2/0" "(STAY-ALIAS-KEPT) a stay on a gate its sitting filed, run under another alias than the holder's, exits 2, writing nothing"
 has "$OUT" "this call runs under gc-toolkit/gc-toolkit.mechanik" "(STAY-ALIAS-KEPT) …naming the alias it runs under"
@@ -2543,68 +2257,45 @@ esac
 eq "$(field tk-conv status)" "open" "(STAY-ACCEPT) …with the conversation open"
 # A sitting that slings the subject itself files its gate on it first, and the
 # stay keeps that gate.
-closer_case; promised tk-promise tk-sub
-run_signoff --conversation tk-conv --outcome "staying — the report is fixed in place" --ruled yes --ruling "fix it on the report itself" --no-wait --stay "the dialog keeps what is typed"
+report_case; promised tk-promise tk-sub
+run_signoff --conversation tk-conv --outcome "staying — the report is fixed in place" --ruled yes --ruling "fix it on the report itself" --stay "the dialog keeps what is typed"
 eq "$RC/$(filed)" "0/0" "(STAY-ON-SUBJECT) a stay on the subject, whose gate the sitting filed, exits 0, filing no gate"
 has "$(field tk-conv notes)" "(waits on tk-promise)" "(STAY-ON-SUBJECT) …naming that gate"
-# The subject waits on nothing of its own, so a --waiting-on that names it is
-# still refused before any write, and the refusal names the gate that brings
-# the sitting back for it.
-closer_case
-run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "fix it on the report itself" --waiting-on tk-sub --stay "the dialog keeps what is typed"
-eq "$RC/$(writes)" "2/0" "(STAY-SUBJECT) a stay whose --waiting-on names the subject itself exits 2, writing nothing"
-has "$OUT" "the stay comes back for the subject through its gate" "(STAY-SUBJECT) …saying the gate brings the sitting back for it"
-has "$OUT" "gctk gate create --type gctk:needs-review --await-id tk-sub --blocks tk-conv" "(STAY-SUBJECT) …naming the command that files it"
-closer_case; setm tk-sub gc.recommendation '{"sentence":"build the fix","question":"tk-g","act":{"name":"start","formula":"mol-fix"}}'
-run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "take the recommended fix" --waiting-on tk-sub --accept --stay "the dialog keeps what is typed"
-eq "$RC" 2 "(STAY-SUBJECT-ACCEPT) a stay that takes the subject's recommendation, waiting on the subject, exits 2"
-has "$(meta tk-sub gc.recommendation)" "tk-g" "(STAY-SUBJECT-ACCEPT) …taking nothing"
-eq "$(writes)" 0 "(STAY-SUBJECT-ACCEPT) …and writes nothing"
-closer_case
-run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "fix it on the report once tk-work lands" --waiting-on tk-sub --waiting-on tk-work --close-brief "$BRIEF" --stay "the dialog keeps what is typed"
-eq "$RC/$(writes)" "2/0" "(STAY-SUBJECT-BESIDE) a stay on the subject beside other work exits 2, writing nothing"
-closer_case
-run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "fix it on the report itself" --waiting-on tk-sub
-eq "$RC" 2 "(SELF-WAIT) a sign-off that does not stay, waiting on its own subject, exits 2"
-has "$OUT" "names the subject itself" "(SELF-WAIT) …saying why"
-eq "$(writes)" 0 "(SELF-WAIT) …and writes nothing"
 # The subject can close before the return, which still writes what landed as
 # its headline and closes the conversation.
-closer_case; promised tk-promise tk-work
+report_case; promised tk-promise tk-work
 run_signoff --conversation tk-conv --outcome "staying — waits on tk-work" "${STAYING[@]}"
 setf tk-promise status closed; setf tk-work status closed; setf tk-sub status closed; setf tk-conv status in_progress
-run_signoff --conversation tk-conv --outcome "landed as agreed" --ruled yes --ruling "build the fix" --no-wait
+run_signoff --conversation tk-conv --outcome "landed as agreed" --ruled yes --ruling "build the fix"
 eq "$RC" 0 "(STAY-RETURN-CLOSED) the return on a subject that has closed exits 0"
 eq "$(headline tk-sub)" "landed as agreed" "(STAY-RETURN-CLOSED) …writing what landed as the headline"
 eq "$(field tk-conv status)" "closed" "(STAY-RETURN-CLOSED) …and closing the conversation"
 
 # The conversation holds the merge of the PR it discusses, and a stay on that
 # PR is taken: on the gate the sitting filed for it, or on the one a rework of
-# it files. The subject's --waiting-on may name that PR.
+# it files.
 held_pr() {
     fresh; bead tk-anc; setm tk-anc merge_result pull_request_pending
     bead tk-rw; setm tk-rw anchor_bead tk-anc
     conv tk-conv tk-rw; edge tk-anc blocks tk-conv
 }
 held_pr; promised tk-promise tk-anc
-run_signoff --conversation tk-conv --outcome "staying — the PR lands once the rework is in" --ruled yes --ruling "land it once the rework is in" --no-rework --waiting-on tk-anc --close-brief "$BRIEF" --stay "the retry backs off"
+run_signoff --conversation tk-conv --outcome "staying — the PR lands once the rework is in" --ruled yes --ruling "land it once the rework is in" --no-rework --stay "the retry backs off"
 eq "$RC" 0 "(STAY-HELD-PR) a stay on the PR whose merge the conversation holds, on the gate the sitting filed for it, exits 0"
 has "$(field tk-conv notes)" "(waits on tk-promise)" "(STAY-HELD-PR) …naming that gate"
-has "$(calls)" "bd dep add tk-rw tk-anc --type blocks" "(STAY-HELD-PR) …the subject waiting on the PR, as its --waiting-on says"
-hasnt "$(calls)" "bd dep add tk-conv" "(STAY-HELD-PR) …and the conversation on nothing but its gate"
+hasnt "$(calls)" "bd dep add tk-conv" "(STAY-HELD-PR) …the conversation waiting on nothing but its gate"
 held_pr
-run_signoff --conversation tk-conv --outcome "staying — the PR is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+run_signoff --conversation tk-conv --outcome "staying — the PR is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 eq "$RC" 0 "(STAY-HELD-PR-REWORK) a stay that sends the held PR back exits 0"
 has "$(calls)" "gctk gate create --type gctk:needs-review --await-id tk-anc --blocks tk-conv" "(STAY-HELD-PR-REWORK) …filing its gate on that PR"
 
 # A stay that stops partway leaves its first line newest, which the sitting's
 # entry reads as a stay whose sign-off has not finished, and the same call run
 # again finishes it: here a gate it answers does not close.
-closer_case; promised tk-promise tk-work
+report_case; promised tk-promise tk-work
 STUB_GATE_RESOLVE_NOOP=tk-g run_signoff --conversation tk-conv --outcome "staying — waits on tk-work" "${STAYING[@]}"
 eq "$RC" 1 "(STAY-STOPS-SHORT) a stay that stops at a gate exits 1"
-eq "$(field tk-conv notes | grep -E '^(holding|staying):' | tail -n 1)" "staying: the dialog keeps what is typed" "(STAY-STOPS-SHORT) …its first line already newest, though it stopped after the closer's arm"
-eq "$(meta tk-sub gc.dispatch_when_ready_args)" "$CLOSER_ARGS" "(STAY-STOPS-SHORT) …which the line came before"
+eq "$(field tk-conv notes | grep -E '^(holding|staying):' | tail -n 1)" "staying: the dialog keeps what is typed" "(STAY-STOPS-SHORT) …its first line already newest, though it stopped at the gate"
 hasnt "$(field tk-conv notes)" "(waits on" "(STAY-STOPS-SHORT) …naming nothing to wait on"
 eq "$(field tk-conv status)" "in_progress" "(STAY-STOPS-SHORT) …and the conversation still claimed"
 run_signoff --conversation tk-conv --outcome "staying — waits on tk-work" "${STAYING[@]}"
@@ -2612,36 +2303,36 @@ eq "$RC" 0 "(STAY-STOPS-SHORT) the re-run stays"
 eq "$(field tk-conv notes | grep '^staying:' | tr '\n' '|')" "staying: the dialog keeps what is typed|staying: the dialog keeps what is typed (waits on tk-promise)|" "(STAY-STOPS-SHORT) …keeping the first line, which the unfinished call wrote, and naming the gate once"
 # The gate the stay files does not land.
 open_pr
-GATE_FAIL=1 run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+GATE_FAIL=1 run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 eq "$RC" 1 "(STAY-GATE-FAILS) a stay whose gate does not land exits 1"
 has "$OUT" "the stay's gate on tk-anc was not filed (gctk gate create exited 4)" "(STAY-GATE-FAILS) …saying the gate was not filed"
 eq "$(field tk-conv notes | grep -E '^(holding|staying):' | tail -n 1)" "staying: the retry backs off" "(STAY-GATE-FAILS) …its first line newest"
 eq "$(field tk-conv status)" "in_progress" "(STAY-GATE-FAILS) …and the conversation still claimed"
-run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 eq "$RC/$(field tk-conv status)" "0/open" "(STAY-GATE-FAILS) the re-run files the gate and stays"
 has "$(field tk-conv notes)" "(waits on tk-gate1)" "(STAY-GATE-FAILS) …naming the gate"
 # The line that names the gate does not land, after the gate has: the re-run
 # finds that gate open on the conversation and keeps it.
 open_pr
-STUB_UPDATE_FAIL_ON="(waits on" run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+STUB_UPDATE_FAIL_ON="(waits on" run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 eq "$RC" 1 "(STAY-LINE-REFUSED) a stay whose line naming the gate the store refuses exits 1"
 has "$OUT" "the store refused the staying: line that names what conversation tk-conv waits on" "(STAY-LINE-REFUSED) …saying so"
 eq "$(field tk-conv status)/$(filed)" "in_progress/1" "(STAY-LINE-REFUSED) …the conversation still claimed, its gate filed"
-run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
+run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 eq "$RC/$(filed)" "0/1" "(STAY-LINE-REFUSED) the re-run stays, filing no second gate"
 has "$OUT" "it waits on the gate tk-gate1, which the landing order resolves once tk-anc's PR reads needs-review" "(STAY-LINE-REFUSED) …coming back for the PR it sent back"
 hasnt "$OUT" "brings no return of its own" "(STAY-LINE-REFUSED) …and not saying that PR brings no return of its own"
 eq "$(field tk-conv notes | grep -E '^(holding|staying):' | tail -n 1)" "staying: the retry backs off (waits on tk-gate1)" "(STAY-LINE-REFUSED) …naming the gate it found open"
 eq "$(field tk-conv status)" "open" "(STAY-LINE-REFUSED) …and leaving the conversation open"
 # The status write does not land, after the line that names the gate has.
-closer_case; promised tk-promise tk-work
+report_case; promised tk-promise tk-work
 STUB_UPDATE_FAIL_ON="--status open" run_signoff --conversation tk-conv --outcome "staying — waits on tk-work" "${STAYING[@]}"
 eq "$RC" 1 "(STAY-STATUS-REFUSED) a stay whose status write the store refuses exits 1"
 has "$OUT" "its staying: line and what it names are written, and a re-run makes the write" "(STAY-STATUS-REFUSED) …saying what is written"
 eq "$(field tk-conv notes | grep -E '^(holding|staying):' | tail -n 1)/$(field tk-conv status)" "staying: the dialog keeps what is typed (waits on tk-promise)/in_progress" "(STAY-STATUS-REFUSED) …its line naming the gate, the conversation still claimed"
 run_signoff --conversation tk-conv --outcome "staying — waits on tk-work" "${STAYING[@]}"
 eq "$RC/$(field tk-conv status)" "0/open" "(STAY-STATUS-REFUSED) the re-run leaves it open"
-closer_case; promised tk-promise tk-work
+report_case; promised tk-promise tk-work
 STUB_UPDATE_FAIL_ON="--append-notes staying:" run_signoff --conversation tk-conv --outcome "staying — waits on tk-work" "${STAYING[@]}"
 eq "$RC" 1 "(STAY-FIRST-REFUSED) a stay whose first line the store refuses exits 1"
 has "$OUT" "before its other writes; nothing was written" "(STAY-FIRST-REFUSED) …saying nothing was written"
@@ -2651,7 +2342,7 @@ eq "$(field tk-g status)" "open" "(STAY-FIRST-REFUSED) …so the gate stays open
 # as a ruling made on a visit does, and the operator can dismiss it while the
 # call runs. A dismiss closes the conversation and keeps its holder, and here it
 # lands just before the stay's first write to it.
-closer_case; setf tk-conv status open; promised tk-promise tk-work
+report_case; setf tk-conv status open; promised tk-promise tk-work
 STUB_HOOK_AT="bd update tk-conv" STUB_HOOK="$TMP/before-update" DISMISS_BEFORE_UPDATE=1 \
     run_signoff --conversation tk-conv --outcome "staying — waits on tk-work" "${STAYING[@]}"
 eq "$RC" 1 "(STAY-DISMISS) a stay on an open conversation that a dismiss closes while it runs exits 1"
@@ -2661,40 +2352,37 @@ has "$(calls)" "bd update tk-conv --if-assignee gc-toolkit/gc-toolkit.tk-conv --
 eq "$(field tk-conv status)" "closed" "(STAY-DISMISS) …and the conversation stays closed"
 
 # Refusals before any write that a stay makes.
-closer_case
-run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "build the fix" --waiting-on tk-work --close-brief "$BRIEF" --stay "keep it (waits on tk-work)"
+report_case
+run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "build the fix" --stay "keep it (waits on tk-work)"
 eq "$RC" 2 "(STAY-LIKE-WORK) a --stay ending as the line that names what it waits on does exits 2"
 has "$OUT" "the sitting's entry would read it as that line" "(STAY-LIKE-WORK) …saying why"
 eq "$(writes)" 0 "(STAY-LIKE-WORK) …and writes nothing"
-run_signoff --conversation tk-conv --answer tk-g --ruling "build the fix" --outcome x --waiting-on tk-work --close-brief "$BRIEF" --stay "x"
+run_signoff --conversation tk-conv --answer tk-g --ruling "build the fix" --outcome x --stay "x"
 eq "$RC" 2 "(STAY-ANSWER) --stay beside --answer exits 2"
 has "$OUT" "so it takes --ruled yes and no --answer" "(STAY-ANSWER) …saying a stay takes no --answer"
 eq "$(writes)" 0 "(STAY-ANSWER) …and writes nothing"
-run_signoff --conversation tk-conv --outcome x --waiting-on tk-work --stay "x"
+run_signoff --conversation tk-conv --outcome x --stay "x"
 eq "$RC" 2 "(STAY-UNRULED) --stay without --ruled yes exits 2"
 has "$OUT" "so it takes --ruled yes and no --answer" "(STAY-UNRULED) …saying a stay takes --ruled yes"
 eq "$(writes)" 0 "(STAY-UNRULED) …and writes nothing"
-run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "build the fix" --waiting-on tk-work --close-brief "$BRIEF" --stay "the dialog
+run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "build the fix" --stay "the dialog
 keeps what is typed"
 eq "$RC" 2 "(STAY-LINES) a --stay of more than one line exits 2"
 has "$OUT" "--stay takes one line" "(STAY-LINES) …saying it takes one"
 eq "$(writes)" 0 "(STAY-LINES) …and writes nothing"
-closer_case; setf tk-conv assignee human; setf tk-conv status open; promised tk-promise tk-work
-run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "build the fix" --waiting-on tk-work --close-brief "$BRIEF" --stay "x"
+report_case; setf tk-conv assignee human; setf tk-conv status open; promised tk-promise tk-work
+run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "build the fix" --stay "x"
 eq "$RC" 2 "(STAY-QUEUED) a conversation in the operator's queue has no sitting to stay"
 has "$OUT" "open for the sitting that holds it, and it reads open under human" "(STAY-QUEUED) …saying it has no sitting to stay"
 eq "$(writes)" 0 "(STAY-QUEUED) …and nothing is written"
 # What the conversation waits on is read before any write.
-closer_case; promised tk-promise tk-work
+report_case; promised tk-promise tk-work
 STUB_DEP_GARBAGE="tk-conv --type blocks" run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
 eq "$RC/$(writes)" "1/0" "(STAY-WAITS-UNREAD) a stay whose conversation's waits do not list stops, writing nothing"
 has "$OUT" "the beads conversation tk-conv waits on could not be read" "(STAY-WAITS-UNREAD) …saying so"
 
-# A member of the subject is no wait of the subject's, and the conversation
-# waits on its gate alone, so a stay's --waiting-on on the epic's own member
-# reaches the headline as an ending sign-off's does, whose edge bd refuses.
-# The stay names the member through the gate the sitting filed for it, and the
-# headline waits on nothing.
+# A stay on the gate the sitting filed for the epic's own member names the
+# member through that gate, and the headline waits on nothing.
 member_case() {
     fresh; bead tk-epic epic; gate tk-g decomposition; edge tk-epic blocks tk-g
     conv tk-conv tk-epic; edge tk-conv replies-to tk-g
@@ -2702,24 +2390,11 @@ member_case() {
 }
 MEMBER_STAY=(--conversation tk-conv --outcome "staying — waits on the first unit" --ruled yes --ruling "file the parser as the first unit" --stay "the first unit lands the parser")
 member_case; promised tk-promise tk-mem
-run_signoff "${MEMBER_STAY[@]}" --waiting-on tk-mem
-eq "$RC" 1 "(STAY-MEMBER-WAIT) a stay whose --waiting-on is the epic's own member stops, as an ending sign-off does"
-has "$(calls)" "bd dep add tk-epic tk-mem --type blocks" "(STAY-MEMBER-WAIT) …at the headline's edge, which bd refuses"
-eq "$(field tk-g status)/$(field tk-conv status)" "open/in_progress" "(STAY-MEMBER-WAIT) …before any gate is answered or the conversation stays"
-member_case; promised tk-promise tk-mem
-run_signoff "${MEMBER_STAY[@]}" --no-wait
-eq "$RC" 0 "(STAY-MEMBER) a stay on the gate the sitting filed for the epic's member, with --no-wait, exits 0"
-has "$(calls)" "gctk bead takeaway tk-epic staying — waits on the first unit --by converse --no-wait" "(STAY-MEMBER) …its headline waiting on nothing, as an epic's sign-off on its decomposition does"
+run_signoff "${MEMBER_STAY[@]}"
+eq "$RC" 0 "(STAY-MEMBER) a stay on the gate the sitting filed for the epic's member exits 0"
+eq "$(grep '^gctk bead takeaway tk-epic ' "$CALLS")" "gctk bead takeaway tk-epic staying — waits on the first unit --by converse" "(STAY-MEMBER) …its headline waiting on nothing"
 has "$(field tk-conv notes)" "staying: the first unit lands the parser (waits on tk-promise)" "(STAY-MEMBER) …naming the gate"
-eq "$(meta tk-epic gc.dispatch_when_ready)" "" "(STAY-MEMBER) …arming no closer, since the epic's members carry its close"
 
-# An ending sign-off's wait on the epic's own member reaches the headline, whose
-# edge bd refuses, and it stops there.
-member_case
-run_signoff --conversation tk-conv --outcome "decomposed — the first unit is building" --ruled yes --ruling "file the parser as the first unit" --waiting-on tk-mem
-eq "$RC" 1 "(MEMBER-ENDING) an ending sign-off that waits on the epic's own member stops"
-has "$(calls)" "bd dep add tk-epic tk-mem --type blocks" "(MEMBER-ENDING) …at the headline's edge, which bd refuses"
-eq "$(field tk-g status)/$(field tk-conv status)" "open/in_progress" "(MEMBER-ENDING) …before any gate is answered or the conversation closes"
 
 echo
 echo "converse-signoff: $PASS passed, $FAIL failed"

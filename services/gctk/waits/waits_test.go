@@ -846,6 +846,36 @@ func TestWaitEdgesIntoAnotherStore(t *testing.T) {
 	}
 }
 
+// A cross-repository dependency is a wait of the bead's own, never one into
+// another store: it holds the bead while bd's listing names it, it is pending
+// then, and once met the bead is clear. bd gives no time for its landing, so
+// the bead's last landing is its other waits' alone.
+func TestACrossRepositoryDependencyIsAWaitOfTheBeadsOwn(t *testing.T) {
+	const ref = "external:other:ot-far"
+	s := fake.New()
+	s.Put(bead{ID: "here", Status: "closed"})
+	s.Put(bead{ID: "b", Status: "open", Edges: []gcbd.Edge{
+		{Type: gcbd.EdgeBlocks, ID: ref},
+		landed(gcbd.EdgeBlocks, "here", "2026-11-01T00:00:00Z"),
+	}})
+	if _, err := s.SetConfig("external_projects.other", "/other"); err != nil {
+		t.Fatal(err)
+	}
+	met := false
+	s.Met = func(gcbd.External, string) bool { return met }
+	h := holdsOf(t, s, "b")
+	if h.Status != waits.Blocked || len(h.Pending) != 1 || h.Pending[0].ID != ref || h.Pending[0].Status != "open" || h.Pending[0].Title != "ot-far" || len(h.Foreign) != 0 {
+		t.Errorf("b while unmet = %+v; want blocked on %s, pending, with nothing foreign", h, ref)
+	}
+	if h.LastLanded != "2026-11-01T00:00:00Z" {
+		t.Errorf("b last landed %q; want its other wait's landing", h.LastLanded)
+	}
+	met = true
+	if h := holdsOf(t, s, "b"); h.Status != waits.Clear || len(h.Pending) != 0 || len(h.Foreign) != 0 || h.LastLanded != "2026-11-01T00:00:00Z" {
+		t.Errorf("b once met = %+v; want clear, with nothing foreign and its other wait's landing", h)
+	}
+}
+
 // A bead's arm is the arm's record answer, each key as the store holds it: the
 // target, the arguments that name its formula, why and by whom it was armed and
 // when, and the attempts made on it. A bead that carries no target carries no

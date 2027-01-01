@@ -34,13 +34,13 @@ func TestStoreAcceptanceIntakeKeepsAnotherWritersHold(t *testing.T) {
 
 	r := &Reactions{
 		Ledger:   ledger.New(&anotherWriter{Client: gcbd.New().In(s.DB()), s: s, bead: subject}),
-		Runtime:  &rtfake.Runtime{},
+		Runtime:  &rtfake.Runtime{Root: t.TempDir()},
 		Rig:      "scratch",
 		Takeaway: func(takeaway.Request) (string, error) { return "", nil },
 		Now:      func() time.Time { return time.Date(2026, 11, 25, 7, 0, 0, 0, time.UTC) },
 		Log:      func(string) {},
 	}
-	d := &Dispose{Bead: subject, Disposition: Actionable, Reason: "r", Takeaway: "t", Route: "scratch/scratch.polecat", Run: "ra-root", By: "proactive"}
+	d := &Dispose{Bead: subject, Disposition: Actionable, Reason: "r", Takeaway: "t", Route: "scratch/scratch.polecat", By: "proactive"}
 	if out, err := r.Dispose(d); err != nil || out.Target != "held for placement" {
 		t.Fatalf("Dispose = %+v, %v", out, err)
 	}

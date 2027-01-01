@@ -2,6 +2,9 @@ package tmux
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -283,4 +286,110 @@ func waitFor(bound time.Duration, cond func() bool) bool {
 		time.Sleep(50 * time.Millisecond)
 	}
 	return true
+}
+
+// server starts a private tmux server with two sessions, sit and other, and
+// returns a reader of tmux on it and the TMUX and TMUX_PANE a process in sit's
+// pane inherits. It skips the test where tmux is missing.
+func server(t *testing.T) (tm func(args ...string) string, env map[string]string) {
+	t.Helper()
+	if _, err := exec.LookPath("tmux"); err != nil {
+		t.Skip("tmux is not installed")
+	}
+	name := fmt.Sprintf("gctk-tmux-test-%d", os.Getpid())
+	tm = func(args ...string) string {
+		cmd := exec.Command("tmux", append([]string{"-L", name, "-f", "/dev/null"}, args...)...)
+		cmd.Env = append(os.Environ(), "TMUX=", "TMUX_PANE=")
+		out, _ := cmd.CombinedOutput()
+		return strings.TrimSpace(string(out))
+	}
+	for _, s := range []string{"sit", "other"} {
+		if out := tm("new-session", "-d", "-s", s, "-x", "80", "-y", "24", "sleep 600"); out != "" {
+			t.Fatalf("the private tmux server did not start %s: %s", s, out)
+		}
+	}
+	sock := tm("display-message", "-p", "-t", "=sit:", "#{socket_path}")
+	t.Cleanup(func() {
+		tm("kill-server")
+		// kill-server leaves the socket file behind.
+		if err := os.Remove(sock); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("the private server's socket was not removed: %v", err)
+		}
+	})
+	env = map[string]string{
+		"TMUX":      sock + "," + tm("display-message", "-p", "-t", "=sit:", "#{pid}") + ",0",
+		"TMUX_PANE": tm("display-message", "-p", "-t", "=sit:", "#{pane_id}"),
+	}
+	return tm, env
+}
+
+// A process outside tmux has no session to reach, and neither does one whose
+// TMUX names no socket.
+func TestOwnOutsideTmux(t *testing.T) {
+	for _, env := range []map[string]string{{}, {"TMUX": "/tmp/tmux-1/default,1,0"}, {"TMUX_PANE": "%1"},
+		{"TMUX": ",1,0", "TMUX_PANE": "%1"}} {
+		if s, ok := Own(func(k string) string { return env[k] }); ok || s != nil {
+			t.Errorf("Own with %v = %v, true; want no session", env, s)
+		}
+	}
+}
+
+// The session reached is the one that holds the pane TMUX_PANE names, on the
+// server whose socket TMUX names: its user option is set and removed there,
+// another session's is left alone, and a second removal succeeds. A write
+// whose context is done fails and changes nothing, which the fake copies. A
+// write to a pane the server does not hold fails with tmux's own words.
+func TestOwnSessionOnAServer(t *testing.T) {
+	tm, env := server(t)
+	s, ok := Own(func(k string) string { return env[k] })
+	if !ok {
+		t.Fatalf("Own with %v found no session", env)
+	}
+	ctx := context.Background()
+	probe := func(session string) string {
+		t.Helper()
+		return tm("display-message", "-p", "-t", "="+session+":", "#{?#{@probe},#{@probe},unset}")
+	}
+	if got := probe("sit"); got != "unset" {
+		t.Errorf("sit's @probe reads %q before any write, want unset", got)
+	}
+	if err := s.SetOption(ctx, "@probe", "work"); err != nil {
+		t.Fatal(err)
+	}
+	if got := tm("show-options", "-v", "-t", "=sit:", "@probe"); got != "work" {
+		t.Errorf("sit's @probe reads %q, want work", got)
+	}
+	if got := probe("other"); got != "unset" {
+		t.Errorf("other's @probe reads %q, want unset", got)
+	}
+	if err := s.UnsetOption(ctx, "@probe"); err != nil {
+		t.Fatal(err)
+	}
+	if got := probe("sit"); got != "unset" {
+		t.Errorf("sit's @probe reads %q after the removal, want unset", got)
+	}
+	if err := s.UnsetOption(ctx, "@probe"); err != nil {
+		t.Errorf("a second removal failed: %v", err)
+	}
+
+	done, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := s.SetOption(done, "@probe", "work"); err == nil {
+		t.Error("a write whose context is done succeeded")
+	}
+	if got := probe("sit"); got != "unset" {
+		t.Errorf("a write whose context is done left @probe %q, want unset", got)
+	}
+
+	gone, _ := Own(func(k string) string {
+		if k == "TMUX_PANE" {
+			return "%999"
+		}
+		return env[k]
+	})
+	sock, _, _ := strings.Cut(env["TMUX"], ",")
+	err := gone.SetOption(ctx, "@probe", "work")
+	if err == nil || !strings.HasPrefix(err.Error(), "tmux set-option on "+sock+": ") {
+		t.Errorf("a write to a pane the server does not hold returned %v, want tmux's refusal", err)
+	}
 }
