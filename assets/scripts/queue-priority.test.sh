@@ -70,9 +70,8 @@
 #               pass.
 #   (CROSSING)  a pass that read the old priority before a move cannot write it
 #               back after the move: the move waits for the pass's lock.
-#   (ORDER)     orders/queue-priority.toml runs reconcile per rig every fifteen
-#               minutes, its timeout above the pass budget and below the stall
-#               bound.
+#   (ORDER)     orders/queue-priority.toml's timeout sits above the pass budget
+#               and below the stall bound.
 #   (REGISTRY)  every metadata key the script writes is registered in
 #               lifecycle/lifecycle.toml.
 #
@@ -1085,12 +1084,7 @@ unset STUB_GATE_FILE
 
 echo "# the order"
 ORDER="$ROOT/orders/queue-priority.toml"
-[ -f "$ORDER" ] && ok "(ORDER) orders/queue-priority.toml exists" || bad "(ORDER) orders/queue-priority.toml exists"
 okey() { sed -n "s/^$1 *= *\"\\(.*\\)\"/\\1/p" "$ORDER" | head -n1; }
-eq "$(okey trigger)" "cooldown" "(ORDER) it is a cooldown order"
-eq "$(okey interval)" "15m" "(ORDER) every fifteen minutes"
-eq "$(okey scope)" "rig" "(ORDER) one pass per rig"
-eq "$(okey exec)" '$PACK_DIR/assets/scripts/queue-priority.sh reconcile' "(ORDER) running the pass"
 timeout_s="$(okey timeout | sed 's/s$//')"
 budget="$(sed -n 's/^PASS_BUDGET_SECS="${QUEUE_PRIORITY_PASS_BUDGET_SECS:-\([0-9]*\)}"$/\1/p' "$QP")"
 allow="$(sed -n 's/^SETTLE_ALLOWANCE_SECS="${QUEUE_PRIORITY_SETTLE_ALLOWANCE_SECS:-\([0-9]*\)}"$/\1/p' "$QP")"

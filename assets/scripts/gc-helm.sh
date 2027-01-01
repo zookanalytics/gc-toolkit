@@ -1451,9 +1451,7 @@ cmd_open() {
     # unhappy reading — the alternative is filing a conversation on an
     # unverified subject. verify_subject is the shared resolve+classify that
     # tells a data-plane outage apart from a genuine not-found.
-    # >>> open-subject-exists
     verify_subject "$bead" open "No conversation filed." || exit $?
-    # <<< open-subject-exists
     # A gate or a conversation id names the bead the conversation is about. A
     # gate that holds other open beads as well has them named to the sitting,
     # in a note on the conversation open files or lands on.

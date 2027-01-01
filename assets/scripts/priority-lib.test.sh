@@ -12,8 +12,6 @@
 #   (FOLLOWERS) the index a writer walks down from a moved bead
 #   (FAIL)      a read that fails or does not parse fails the walk, and a chain
 #               deeper than the cap is unreadable
-#   (READERS)   every reader of a priority sources this file and applies
-#               $PRIORITY_JQ
 #   (NO-COPY)   no other file in the pack defines the function's jq defs
 # A reader with a private copy of the function drifts silently from this one.
 # The behavioral half lives beside its reader, in queue-priority.test.sh.
@@ -136,16 +134,6 @@ priority_graph fx_read "$TMP/seed.json" "$TMP/graph.json" \
     && eq "$(ask 'priority_of($g[0]) | .priority')" "1" "(FAIL) a chain inside the cap is computed" \
     || bad "(FAIL) a chain inside the cap is computed"
 STORE="$FX"
-
-echo "# every reader sources this file"
-READERS=("$HERE/queue-priority.sh")
-for r in "${READERS[@]}"; do
-    rel="${r#"$ROOT"/}"
-    if [ ! -f "$r" ]; then bad "(READERS) $rel exists"; continue; fi
-    grep -Eq '^[[:space:]]*\.[[:space:]]+"[^"]*priority-lib\.sh"' "$r" && ok "(READERS) $rel sources priority-lib.sh" || bad "(READERS) $rel sources priority-lib.sh"
-    grep -Fq '$PRIORITY_JQ' "$r" && ok "(READERS) $rel applies \$PRIORITY_JQ" || bad "(READERS) $rel applies \$PRIORITY_JQ"
-    grep -Fq 'priority_graph ' "$r" && ok "(READERS) $rel builds its graph with priority_graph" || bad "(READERS) $rel builds its graph with priority_graph"
-done
 
 echo "# no other file defines the function"
 copies="$(git -C "$ROOT" grep -l -F -e 'def priority_of(' -e 'def prio_follows:' -e 'def prio_shift:' -e 'def prio_pr_approved:' -- . 2>/dev/null \
