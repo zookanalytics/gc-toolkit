@@ -49,7 +49,7 @@ no group.
 ## The asks
 
 A bead that waits on you is often itself what you owe: an ask. It reads under
-Waiting on you, and the board's Needs you view counts it by its kind.
+Waiting on you, and the board's Needs you view lists it by its kind.
 
 | The board shows | `gctk bead stands` prints | What it means | What you can do |
 |---|---|---|---|
