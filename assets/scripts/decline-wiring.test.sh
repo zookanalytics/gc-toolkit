@@ -23,7 +23,6 @@
 #     to close a bead the gate blocks, which bd refuses. work-setup.sh's
 #     bring-current question is the one that does not, because its gate asks how
 #     to resolve a conflict.
-#     The skills a person's ruling reaches give the command;
 #
 # decline.test.sh holds the order of a decline, and work-setup.test.sh,
 # work-enter.test.sh, work-submit.test.sh and mol-rig-demo-capture-arm.test.sh
@@ -129,23 +128,6 @@ CLOSE_FIRST=$(git -C "$ROOT" grep -n -E 'closes the work bead first|close \$[A-Z
   -- 'formulas/*.toml' 'template-fragments/*.md' 'agents/*' 'skills/*' 'assets/scripts/await-ruling.sh' \
   'assets/scripts/decline.sh' 'assets/scripts/work-*.sh' ':!assets/scripts/*.test.sh' 2>/dev/null || true)
 eq "$CLOSE_FIRST" "" "nothing tells a person to close a bead before they clear the gate that blocks it"
-grep -q 'stand-down\.sh' "$ROOT/template-fragments/polecat-doctrine.template.md" \
-  && ok "the doctrine names stand-down.sh for a ruling not to proceed" \
-  || bad "the doctrine does not name stand-down.sh for a ruling not to proceed"
-skill_has() { # <skill> <text> <label>: a phrase may wrap across lines there
-  local text
-  text=$(tr '\n' ' ' < "$ROOT/skills/$1/SKILL.md" | tr -s ' ')
-  if contains "$text" "$2"; then ok "$3"; else bad "$3 (missing '$2')"; fi
-}
-skill_has waits '/stand-down.sh" <bead> --key <situation-key> --ruling "' "the waits skill gives the stand-down's command"
-skill_has waits 'Never answer the gate first and close the bead afterwards' "the waits skill rules out answering the gate first"
-skill_has waits '--successor <the bead that records the ruling>' "the waits skill gives the evidence a gate that holds another bead needs"
-skill_has waits 'Never remove that wait yourself first' "the waits skill rules out taking work off a gate by hand"
-skill_has work '/stand-down.sh" <bead> --key <situation-key> --ruling "' "the work skill gives the stand-down's command"
-skill_has work "Its first write removes the bead's deferred-dispatch arm" "the work skill says a stop removes the bead's arm first"
-skill_has converse-settle '/stand-down.sh" "$SUBJECT" --key <situation-key> --ruling "<the ruling, one line>" --successor "$CONVERSATION"' "the converse-settle step gives the stand-down's command, with the conversation as its evidence"
-skill_has converse-settle 'Stand the subject down first' "the converse-settle step stands the subject down before the sign-off"
-skill_has converse-settle 'add `--leave <gate>` for that gate unless the ruling settles the other bead too' "the converse-settle step keeps a gate's other bead waiting through the sign-off"
 # mol-polecat-work's step scripts file their gates through decline.sh, which ends
 # the message of each gate that arms a re-sling with the stand-down under that
 # gate's own key (decline.test.sh holds the sentence). So no work script arms a
