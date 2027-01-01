@@ -12,10 +12,11 @@
 # variable, which the eval gives with --var model=<model>, since a scenario's
 # test.yaml names none.
 #
-# The "without" arm reads the class's render and each skill at SCENARIO_WITHOUT
-# when that is set, a fix's base commit. Otherwise it takes the lesson's
-# anchored rule out of the render at SCENARIO_REF: its anchor comment, which can
-# span lines up to "-->", and the bullet after it, up to the next blank line.
+# The "without" arm reads the class's render, each skill and each file at
+# SCENARIO_WITHOUT when that is set, a fix's base commit. Otherwise it takes
+# the lesson's anchored rule out of the render at SCENARIO_REF: its anchor
+# comment, which can span lines up to "-->", and the bullet after it, up to the
+# next blank line.
 #
 # A scenario states its tools in its tools variable. The run gives the agent
 # none, and refuses a scenario that states any other.
@@ -85,11 +86,27 @@ else
 fi
 
 # A task line "<<skill:NAME>>" stands for the skill NAME's text at the commit
-# the arm reads, where the scenario's agent loaded that skill.
-task="$(printf '%s\n' "$task" | SKILL_REF="$ref" perl -pe '
+# the arm reads, where the scenario's agent loaded that skill. A line
+# "<<file:PATH>>" stands for the text of PATH in this repository at that
+# commit, where it reached the agent, such as the context a hook added after a
+# tool call. A file the fix's base commit lacks reached no agent there, so on
+# the side that reads SCENARIO_WITHOUT it stands for nothing.
+base=""
+if [ "$arm" = without ] && [ -n "${SCENARIO_WITHOUT:-}" ]; then base=1; fi
+task="$(printf '%s\n' "$task" | TASK_REF="$ref" BASE="$base" perl -pe '
   if (/^<<skill:([a-z0-9-]+)>>$/) {
-    $_ = `git -C "$ENV{SCENARIO_REPO}" show "$ENV{SKILL_REF}:skills/$1/SKILL.md"`;
-    die "launch: no skill $1 at $ENV{SKILL_REF}\n" if $?;
+    $_ = `git -C "$ENV{SCENARIO_REPO}" show "$ENV{TASK_REF}:skills/$1/SKILL.md"`;
+    die "launch: no skill $1 at $ENV{TASK_REF}\n" if $?;
+  } elsif (/^<<file:([A-Za-z0-9._\/-]+)>>$/) {
+    my $path = $1;
+    if (system("git -C \"$ENV{SCENARIO_REPO}\" cat-file -e \"$ENV{TASK_REF}:$path\" 2>/dev/null") == 0) {
+      $_ = `git -C "$ENV{SCENARIO_REPO}" show "$ENV{TASK_REF}:$path"`;
+      die "launch: no file $path at $ENV{TASK_REF}\n" if $?;
+    } elsif ($ENV{BASE}) {
+      $_ = "";
+    } else {
+      die "launch: no file $path at $ENV{TASK_REF}\n";
+    }
   }')" || exit 2
 
 # Each CLI starts in the user's own home, as Gas City starts a session, so the
