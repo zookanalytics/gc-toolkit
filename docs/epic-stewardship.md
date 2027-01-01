@@ -138,9 +138,10 @@ in the [`epic-evaluation`](../skills/epic-evaluation/SKILL.md) skill, and so
 is the sweep that starts each evaluation: the `epic-evaluation` order runs
 `gctk epic evaluate` in each rig, which files the evaluation of each epic due
 one and sends it to the rig's polecat pool (`gctk epic evaluate --help` says
-which epics are due). The rest is not built: the po's portfolio sync lists no
-evaluation beside the epics it names due a review, and the board shows no
-evaluation on a row that waits for a ruling.
+which epics are due). The po's portfolio sync reads where each evaluation
+stands from that command's dry run, beside the epics it names due a review
+([`portfolio-sync`](../skills/portfolio-sync/SKILL.md)). The rest is not built:
+the board shows no evaluation on a row that waits for a ruling.
 
 Membership (re-homing work that drifted outside its epic) is a separate concern
 with its own deferral, recorded in `specs/tk-isd5sa/design.md`.
