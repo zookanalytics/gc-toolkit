@@ -900,7 +900,7 @@ no warrant.
     `nudge-on-route` and `cascade-nudge-on-blocker-close` nudge an agent of a
     bead handed to it already, and hand nothing over. The search is
     [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
-- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4, with
+- **Verified.** 2027-01-01, at `gastownhall/gascity` main 920375bbb5a2, with
   #7163, #8832, #9535, PR #9406, PR #9618 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#7163, #8832 and #9535). Upstream is
@@ -1070,7 +1070,7 @@ no warrant.
     [specs/tk-qpnzxnj/gas-city-search.md](../specs/tk-qpnzxnj/gas-city-search.md)
     and, for a named session that has no session,
     [specs/tk-63he6lg/gas-city-search.md](../specs/tk-63he6lg/gas-city-search.md).
-- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4, with
+- **Verified.** 2027-01-01, at `gastownhall/gascity` main 920375bbb5a2, with
   #1966 open.
 - **Retires when.** A Gas City release requests a session's turn for its unread
   mail whoever sent it, as #1966 rules. The orders and the verb then retire,
