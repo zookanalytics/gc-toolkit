@@ -49,8 +49,10 @@ declares.
 - The refinery runs the same `lint_command` at merge, and no tests.
 - CI runs `make test` on Linux and on macOS (`.github/workflows/tests.yml`), as
   the checks `test` and `test-macos`, golangci-lint for Linux and for macOS
-  (`.github/workflows/lint.yml`), and scans for known vulnerabilities in what
-  the code calls (`.github/workflows/govulncheck.yml`). Main's ruleset requires
+  (`.github/workflows/lint.yml`), scans for known vulnerabilities in what
+  the code calls (`.github/workflows/govulncheck.yml`), and runs gctk's store
+  acceptance cases and the fake gc's contract test against real bd and dolt
+  (`.github/workflows/store-acceptance.yml`). Main's ruleset requires
   `test` and `test-macos`, so every merge waits on every test passing on both
   platforms.
 
