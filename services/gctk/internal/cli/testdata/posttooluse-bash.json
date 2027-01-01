@@ -1,0 +1,29 @@
+{
+  "session_id": "bc62d5d1-feef-4dcd-81fc-c4ce0debfbf8",
+  "transcript_path": "/home/agent/.claude/projects/-home-agent/bc62d5d1-feef-4dcd-81fc-c4ce0debfbf8.jsonl",
+  "cwd": "/home/agent",
+  "prompt_id": "204a0684-094c-4eb9-8d08-00affcf27533",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "model": "claude-haiku-5-5",
+  "context_window": {
+    "context_window_size": 1000000
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "cd /work && python3 - <<'PY'\np = \"docs/page.md\"\ns = open(p).read()\nopen(p, \"w\").write(s.replace(\"old\", \"new\"))\nPY",
+    "description": "Replace \"old\" with \"new\" in docs/page.md"
+  },
+  "tool_response": {
+    "stdout": "",
+    "stderr": "\nShell cwd was reset to /home/agent",
+    "interrupted": false,
+    "isImage": false,
+    "noOutputExpected": false
+  },
+  "tool_use_id": "toolu_01R7yXoghQTG1FEtU2KmpJry",
+  "duration_ms": 55
+}

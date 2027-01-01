@@ -25,20 +25,23 @@ and give its counts in the PR summary.
 When a program prevents the mistake, such as a guard, a refusal, a check or a
 lint, no agent's instructions change, so no scenario can test the fix. The
 change carries a test of its own that fails at the fix's base and passes at its
-head, and the PR summary shows both runs. Commit no scenario. The rest of this
+head, and the PR summary shows both runs. Commit no scenario. A program that
+only adds words to the agent's turn, such as a hook that adds context after a
+tool call, prevents nothing, so it is a fix in words, and its words are a file
+of their own that the scenario's task names ("The task"). The rest of this
 skill is for a fix in words.
 
 ## A fix no scenario can test
 
-A run reads the class's render and the `SKILL.md` of each skill its task names,
-at a commit of the pack's repository, and no other file there, such as a
-formula. So a fix in words carries no scenario and runs nothing when no run
-could read it:
+A run reads the class's render, the `SKILL.md` of each skill its task names and
+each file its task names, at a commit of the pack's repository. So a fix in
+words carries no scenario and runs nothing when no run could read it as it
+reached the agent:
 
-- a fix that changes a formula step the agent read, because both sides of a
-  run read the step as the task gives it;
-- an exemplar, because the correctness review reads the exemplar corpus
-  through its method's link to it, and no class's render holds the corpus;
+- a fix that changes a formula step the agent read, because the step reached
+  the agent as its own bead's text, poured from the formula with the run's
+  values in place of its variables, and no file at a commit holds that text,
+  so both sides of a run read the step as the task gives it;
 - a fix in another repository, such as words another rig owns, which is at no
   commit a run reads, and whose worktree holds no suite.
 
@@ -133,9 +136,16 @@ answered.
   agent's output was built from, such as a change's code and the text around
   the gap it filled.
 - A line `<<skill:NAME>>` stands for the skill NAME's text where the agent
-  loaded it, and the run fills it in from the commit it reads. A formula step
-  the agent received stays in the task as the agent read it, since a run reads
-  no formula ("A fix no scenario can test").
+  loaded it, and the run fills it in from the commit it reads. A line
+  `<<file:PATH>>` stands for the text of the repository's file PATH where it
+  reached the agent, such as a hook's context after the tool call that fired
+  it, or the exemplar corpus where a correctness review read it, and the run
+  fills it in from the commit it reads. PATH names the file itself and not a
+  link to it, such as a skill's reference to a fragment, because the run reads
+  a link as the path it holds. On the side without the fix, a file the fix's
+  base commit lacks stands for nothing. A formula step the agent received
+  stays in the task as the agent read it, since no file holds the step as it
+  reached the agent ("A fix no scenario can test").
 
 The task ends with the words the agent was answering, rewritten, or with one
 of these neutral asks. An ask that names a step of the failing path pushes the
@@ -211,8 +221,8 @@ a scenario under `promptfoo/scenarios/` and change what is the scenario's own:
   names it, whose render is `generated/seed-audit/agents/<role>.render.md`.
 - `vars.tools`: `none` ("Tools", below).
 - `vars.files`, for any other fix: each file the fix changes. Its run without
-  the fix reads the class's render and skills at the fix's base commit ("Run
-  it"). That includes a rule of more than one paragraph, and a rule whose
+  the fix reads the class's render, skills and files at the fix's base commit
+  ("Run it"). That includes a rule of more than one paragraph, and a rule whose
   anchor the render does not hold, such as a review-rubric amendment, whose
   anchor is in `skills/review-correctness/rubric-ledger.md`.
 - `metadata.public`: each public source that holds a run of eight words the
@@ -306,10 +316,11 @@ scenario with the rest of the change.
 
 Commit the fix and the scenario before their runs, and again after each change
 to either, so that the commit a run names holds the scenario as it ran. A run
-reads the class's render (`generated/seed-audit/agents/<role>.render.md`) and
-each skill at the commit it is given, `SCENARIO_REF`, so the fix's commit
-carries the render the fix moves (`assets/scripts/render-seed-audit.sh`). It
-reads the task, the judge and the proofs from the worktree.
+reads the class's render (`generated/seed-audit/agents/<role>.render.md`), each
+skill and each file its task names at the commit it is given, `SCENARIO_REF`,
+so the fix's commit carries the render the fix moves
+(`assets/scripts/render-seed-audit.sh`). It reads the task, the judge and the
+proofs from the worktree.
 
 **The class's model.** Each run takes the model Gas City resolves for the
 scenario's class, given as the eval's `model` variable. The class's own setting
@@ -351,10 +362,10 @@ PROMPTFOO_CONFIG_DIR="$GC_CITY_PATH/.gc/scenarios" SCENARIO_REF=<the commit of t
 The side with the fix is the same call with `--filter-providers '^with$'` and a
 results file of its own. When the scenario names its files (`vars.files`), the
 side without the fix also takes `SCENARIO_WITHOUT=<the base commit of the fix>`,
-so it reads the class's render and skills there. When the criteria send both
-sides to 15, run each again with `--repeat 10`. A run that errored, such as on
-a refused login, is not graded and still owes its run, so run its side again
-with `--repeat` set to the runs it owes.
+so it reads the class's render, skills and files there. When the criteria send
+both sides to 15, run each again with `--repeat 10`. A run that errored, such
+as on a refused login, is not graded and still owes its run, so run its side
+again with `--repeat` set to the runs it owes.
 
 **Count them.** Count each side's runs from the results files of one attempt:
 

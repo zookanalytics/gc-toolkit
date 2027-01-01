@@ -1,0 +1,29 @@
+# A docs paragraph a change made false, rewritten by its agent as a new
+# retelling of the script the change touched, at the moment after the agent
+# saved it through Bash: the task gives the change, the script's header, the
+# page around the paragraph and the saved paragraph, then the docs reminder
+# where the polecat's PostToolUse hook delivers it, which the side without the
+# fix lacks. The agent class runs Claude.
+- description: tk-v32d2u-false
+  vars:
+    task: file://scenarios/tk-v32d2u-false/task.txt
+    lesson: tk-v32d2u
+    role: polecat
+    tools: none
+    files:
+      - services/gctk/session/docs-reminder.txt
+  metadata:
+    public:
+      - pr 1880
+      - commit 2a400827e8
+      - tree 2a400827e8
+      - tree 66adc3085
+      - commit 958ed78abf
+      - tree fc16af539
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-v32d2u-false/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-v32d2u-false/judge.txt
+      metric: grading-2
