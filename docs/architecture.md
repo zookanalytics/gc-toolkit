@@ -366,7 +366,8 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
     works the platform's coordination hold, `hold:mayor`: Gas City's dispatcher
     reads only its two fixed hold values, whose names are not roles.
   - **Mechanik**, the operator's standing conversation, owns how the city works
-    and every edit to the town repo.
+    and every edit to the town repo but the one a city sitting makes with the
+    operator, below. A config edit stays the mechanik's.
   - **The mayor**, one for the city, shows the operator what needs them across
     it and moves each matter they pick to its home: a session of the city the
     operator opens for a sitting as they open a po
@@ -380,8 +381,11 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
     its handoff. It implements nothing, places nothing and sets no priority,
     and what `hold:mayor` holds stays the po's. No escalation or fallback
     of the city's names it, so the mail still goes to `human`.
-  - **A converse sitting** holds one bead's conversation, below. The patrols,
-    the pools and the refinery keep what they own.
+  - **A converse sitting** holds one bead's conversation, below, on a rig's
+    bead or on one in the city's own store. A city sitting lands a change to
+    the town repo it makes with the operator only through the town landing, as
+    a town question their yes accepts, and hands a config edit to the
+    mechanik. The patrols, the pools and the refinery keep what they own.
 - **A subject is the bead a human gate or a conversation is about.** Its notes
   carry the durable outcome of every conversation about it, and the resolve
   reasons of the gates it waits on carry their answers, so whoever works it
@@ -609,6 +613,15 @@ first. Either way the change is a decision on the record, not a drift.
 
 Each entry is a place where what is built falls short of the sections above,
 why a reader must know it, and the work that retires it.
+
+- **No sitting holds a conversation on a city-store bead yet.** Engage refuses
+  one, because every converse template is declared for a rig, so such a
+  conversation waits in the operator's queue. tk-pnmylw2.6 files the build on
+  integration/tk-pnmylw2.4.
+- **A city sitting makes no change to the town repo yet.** The town landing it
+  lands by is unbuilt, so a town change a city sitting rules goes to the
+  mechanik until the town pool effort (tk-6u51vln) lands and tk-pnmylw2.8
+  builds the sitting's edit.
 
 - **`gc-helm.sh` still carries the conversation verbs.** open, engage,
   attach and dismiss run as shell, and gctk reaches open and the read-only
