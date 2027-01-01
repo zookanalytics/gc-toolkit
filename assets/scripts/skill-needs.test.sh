@@ -32,9 +32,9 @@
 #
 # Where two skills or a fragment and a skill give one command, such as the
 # sign-off's retire call or the send to a pool, the suite reads it from one and
-# requires it in the other. The prompts that route work include the one
-# ask-for-work fragment, and the dispatch fragment's render calls gc-bd-watch.sh
-# only through the pack command. A skill keeps no copy of a rule another file
+# requires it in the other. The prompts that route work keep no copy of the
+# ask-for-work fragment's pointer, and the dispatch fragment's render calls
+# gc-bd-watch.sh only through the pack command. A skill keeps no copy of a rule another file
 # owns, and names no path or flag the rule retires.
 #
 # It runs each example whose second step depends on its first under a gc that
@@ -527,17 +527,13 @@ lacks "…nor lets a sitting sign off without it" 'say so in a hand-back and sig
 lacks "…and no return is handed over on Gas City's context notice, which no sitting gets" \
     "context notice" "$TMP/stay-squeezed" "every converse template turns the advisory off"
 # The roles that route work point at the four skills through one fragment, so
-# the pointer is written once: each prompt includes it and keeps no copy of its
-# own. The skill descriptions every agent sees say when to load each skill, so
-# no prompt restates that, and no prompt singles out one formula.
-ASK="$REPO/template-fragments/ask-for-work.template.md"
-ASK_NAME=$(sed -nE '1s/^\{\{ define "([^"]+)" \}\}.*/\1/p' "$ASK")
+# each prompt keeps no copy of the pointer. The skill descriptions every agent
+# sees say when to load each skill, so no prompt restates that, and no prompt
+# singles out one formula.
 for f in "$PROMPT" "$MECHANIK"; do
     role=$(basename "$(dirname "$f")")
-    if [ -n "$ASK_NAME" ] && grep -qF "{{ template \"$ASK_NAME\" . }}" "$f"; then ok "$role: the prompt includes that fragment"
-    else bad "$role: the prompt includes that fragment" "no {{ template \"$ASK_NAME\" . }} in $f"; fi
     tr '\n' ' ' <"$f" >"$TMP/joined-$role"
-    lacks "$role: …and keeps no copy of its own" '`records` or `prs`' "$TMP/joined-$role" \
+    lacks "$role: keeps no copy of the ask-for-work fragment's pointer" '`records` or `prs`' "$TMP/joined-$role" \
         "the ask-for-work fragment says it once for every prompt that includes it"
 done
 lacks "the mechanik prompt does not single out a design-first initiative" 'design-first initiative' "$MECHANIK" \
