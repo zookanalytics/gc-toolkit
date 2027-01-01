@@ -2125,15 +2125,39 @@ func TestHandOffRefusals(t *testing.T) {
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: "gc-toolkit.mechanik", Formula: "mol-x"}, "--route and --on say where a start goes")
 }
 
-// A hand-off it would set on a bead in the city's own store is refused with
-// nothing written, since no deferred-dispatch pass reads that store.
-func TestHandOffRefusesTheCitysOwnStore(t *testing.T) {
+// The city's own store has a deferred-dispatch pass of its own
+// (orders/deferred-dispatch-city-store.toml), so a hand-off set on a bead there
+// is armed once its wait is written, as on a rig's.
+func TestHandOffInTheCitysOwnStore(t *testing.T) {
 	x := newWorld(t)
 	x.rt.RigList = append(x.rt.RigList, gascity.Rig{Name: "city", Prefix: "hq", Path: "/city", HQ: true})
 	x.store.Put(fake.Bead{ID: "hq-blocker", Title: "the blocker", Status: "open", IssueType: "task"})
 	x.store.Put(fake.Bead{ID: "hq-new", Title: "new work", Status: "open", IssueType: "task"})
 	x.w.Rig, x.w.DB = "city", "/city/.beads"
-	x.refused(Request{Bead: "hq-new", For: "hq-blocker", Then: HandOff, To: "gc-toolkit.mechanik"}, "hq-new is in the city's own store, which no deferred-dispatch pass reads")
+	if _, err := x.wait(Request{Bead: "hq-new", For: "hq-blocker", Then: HandOff, To: "gc-toolkit.mechanik"}); err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if !waitsOn(x.row("hq-new"), "hq-blocker") || len(x.arms) != 1 || !x.arms[0].HandOff {
+		t.Errorf("hq-new = %+v, arms %+v; want its wait onto hq-blocker and one hand-off armed", x.row("hq-new"), x.arms)
+	}
+	if got := x.row("hq-new").Metadata["gc.dispatch_when_ready"]; got != "gc-toolkit.mechanik" {
+		t.Errorf("hq-new's arm names %q, want the mechanik", got)
+	}
+}
+
+// A hand-off goes only to an agent whose hook reads the bead's store, so on a
+// bead in the city's own store a hand-off to a rig's refinery, whose hook reads
+// its rig's store alone, is refused with nothing written and nothing armed.
+func TestAHandOffInTheCitysOwnStoreRefusesARigsRefinery(t *testing.T) {
+	x := newWorld(t)
+	refinery := "gc-toolkit/gc-toolkit.refinery"
+	x.rt.Roster = append(x.rt.Roster, gascity.Agent{QualifiedName: refinery, Name: "refinery", Dir: "gc-toolkit", Scope: "rig"})
+	x.rt.RigList = append(x.rt.RigList, gascity.Rig{Name: "city", Prefix: "hq", Path: "/city", HQ: true})
+	x.store.Put(fake.Bead{ID: "hq-blocker", Title: "the blocker", Status: "open", IssueType: "task"})
+	x.store.Put(fake.Bead{ID: "hq-new", Title: "new work", Status: "open", IssueType: "task"})
+	x.w.Rig, x.w.DB = "city", "/city/.beads"
+	x.refused(Request{Bead: "hq-new", For: "hq-blocker", Then: HandOff, To: refinery},
+		refinery+"'s hook reads rig gc-toolkit's store alone, and hq-new lives in another store, so a bead handed to it would never be offered to it. No refinery the roster names has a hook that reads hq-new's store")
 	if len(x.arms) != 0 {
 		t.Errorf("arms %+v, want none", x.arms)
 	}

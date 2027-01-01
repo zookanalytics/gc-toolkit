@@ -843,7 +843,8 @@ no warrant.
 
 ## Deferred dispatch residual
 
-- **Covers.** `orders/deferred-dispatch.toml`, `services/gctk/arm`, whose
+- **Covers.** `orders/deferred-dispatch.toml`,
+  `orders/deferred-dispatch-city-store.toml`, `services/gctk/arm`, whose
   verbs `gctk bead arm`, `gctk bead disarm` and `gctk bead start-armed` every
   caller of the arm runs, which holds the dispatch lock those verbs take on each
   armed bead and the title token `arm:<bead>@<armed at>` its start pours under,

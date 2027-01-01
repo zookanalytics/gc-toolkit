@@ -60,9 +60,8 @@ names with the release that sends it on (gctk bead takeaway --release). Work
 that stopped and kept its branch is sent again, since nothing sends it now, and
 a first reaction's run on the bead is none of its work. It also refuses a
 closed bead, a status other than open, a pool that names no formula to pour, a
-bead with a wait edge onto a bead its store does not hold, an edge bd never
-holds a bead on, and a hand-off it would arm on a bead in the city's own store,
-which no deferred-dispatch pass reads. A refused send writes nothing.
+bead with a wait edge onto a bead its store does not hold, and an edge bd never
+holds a bead on. A refused send writes nothing.
 
 --reason is asked for whatever holds the bead, since the caller cannot tell
 beforehand whether the send arms it, and an arm records it.
