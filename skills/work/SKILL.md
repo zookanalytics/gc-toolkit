@@ -183,7 +183,7 @@ own bead show: `gc bd dep list <design bead> --direction=up --type blocks`.
 gc bd create "File the work the design <design bead> names, once it is approved" -t task --parent <the parent of the design> -d "Need: the design <design bead> names units of work to build once the operator approves it in its PR. Nothing else files them.
 Who: the operator, whose approval of the design is the decision that files them.
 Evidence: <the path of the design doc> as it landed on the default branch, and the PR of <design bead>.
-Outcome: each unit the design names is filed the way the `gc-toolkit.work` skill says in File a Delivery and File new work, and goes or waits in the order the design gives.
+Outcome: each unit the design names is filed the way the gc-toolkit.work skill says in File a Delivery and File new work, and goes or waits in the order the design gives.
 Constraints: the design as merged, which the operator approved in its PR. A PR that closed unmerged approved nothing, so file nothing.
 Open: none." --json
 ```

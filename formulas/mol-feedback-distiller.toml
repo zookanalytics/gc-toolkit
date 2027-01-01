@@ -554,7 +554,7 @@ BODY="## Rule
 <the rubric's stated judgment — the D3 reviewer must be able to judge from the PR alone>
 
 ## For the builder
-Prove the fix on that occurrence as the `gc-toolkit.scenario` skill says. A RETIRE proves nothing.
+Prove the fix on that occurrence as the gc-toolkit.scenario skill says. A RETIRE proves nothing.
 
 This is the distiller's draft; the final words are yours. Fix each fault you find in its words, such as a path, command or key that fails for its reader, a clash with text on main, a request to cite or record that names no place, or wording that catches wrong cases. List each change and why in the PR summary.
 

@@ -252,7 +252,7 @@ approval. A ruling the operator gave before the design was written is quoted
 with where they gave it. The rest of the doc is the plan the build follows,
 and it defines the implementation child's breakdown. A design that shows
 directions as prototypes commits them with their screenshots and the demo
-scripts that record them. Use the `gc-toolkit.filing-documentation` skill for placement.")
+scripts that record them. Use the gc-toolkit.filing-documentation skill for placement.")
   [ -z "$EPIC" ] || DESIGN_ARGS+=(--parent "$EPIC")
   CREATE_JSON=$(gc bd create "${DESIGN_ARGS[@]}" --json | tr -d '[:cntrl:]')
   DESIGN_CHILD=$(printf '%s' "$CREATE_JSON" | jq -r 'if type == "array" then (.[0].id // empty) else (.id // empty) end' 2>/dev/null)
