@@ -177,11 +177,6 @@ trap cleanup EXIT
 . "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0; SKIP=0
 skip() { SKIP=$((SKIP + 1)); echo "skip - $1"; }
-# Substring tests via bash pattern matching rather than grep: a needle here can
-# legitimately span LINES (a multi-line topic is the whole point of MULTILINE),
-# and `grep -F` would quietly degrade that to "any one of these lines appears".
-# The needle is quoted inside the pattern, so it stays literal — the hostile
-# message below is full of glob characters.
 
 # Everything the intake does runs on the tmux server, backgrounded (run-shell
 # -b): the calls log and the outcome say are written AFTER the driver returns.
