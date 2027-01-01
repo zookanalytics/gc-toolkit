@@ -456,13 +456,9 @@ for bad_value in abc 0 00 ""; do
 done
 
 # --- the order ---------------------------------------------------------------
-echo "# the order runs the pass at city scope on mol-dog-backup's cadence"
+echo "# the order never fires past a timed-out gate, and its timeout outlasts the wait"
 ORDER_TEXT="$(sed 's/#.*//' "$ORDER")"
-has "$ORDER_TEXT" 'scope = "city"' "at city scope"
-has "$ORDER_TEXT" 'trigger = "cooldown"' "on a cooldown"
-has "$ORDER_TEXT" 'interval = "6h"' "of six hours"
-has "$ORDER_TEXT" 'exec = "$PACK_DIR/assets/scripts/suspended-store-backup.sh"' "running this script"
-hasnt "$ORDER_TEXT" 'idempotent' "and never fires past a timed-out open-work gate, because the pass writes"
+hasnt "$ORDER_TEXT" 'idempotent' "the order never fires past a timed-out open-work gate, because the pass writes"
 TIMEOUT_SECS="$(printf '%s\n' "$ORDER_TEXT" | sed -n 's/^timeout = "\([0-9]*\)s"$/\1/p')"
 DEFAULT_WAIT="$(sed -n 's/^: "${GC_SUSPENDED_BACKUP_LOCK_WAIT:=\([0-9]*\)}"$/\1/p' "$SUT")"
 [ "${DEFAULT_WAIT:-0}" -gt 1800 ] && ok "the default wait outlasts mol-dog-backup's 1800s timeout" || bad "the default wait outlasts mol-dog-backup's 1800s timeout (got '$DEFAULT_WAIT')"

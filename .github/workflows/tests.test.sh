@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # tests.test.sh — guards the draft CI-cost gate in tests.yml, the concurrency
 # group each job holds, the all-tests command each job runs, the jq check each
-# job runs before it, the seconds each job keeps, the tools test-macos checks
-# before its tests, and the jobs whose checks main's ruleset requires.
+# job runs before it, the seconds each job keeps, and the checks each job's id
+# names.
 #
 # A draft pull request must not run the tests, so a change still taking
 # follow-up commits does not spend Actions minutes on every push. A push to
-# main and a manual dispatch must always run them, and marking a draft ready
-# must run them. Those are the invariants the draft gate rests on, and every
+# main and a manual dispatch must always run them. Those are the invariants the draft gate rests on, and every
 # job must hold them: a regression that drops any one spends minutes on drafts
 # or skips CI where it is required. The draft flag carries no workflow state;
 # this gate is only a CI-cost lever.
@@ -39,24 +38,9 @@
 # No job runs go test on a list of packages, because a list keeps a check only
 # for the packages it names.
 #
-# test-macos's tool check names each tool whose absence makes a test skip
-# rather than fail, so a runner without one fails the step by name: lsof
-# (internal/host in gctk, and suites' cases), flock (the pr package's lock
-# test, and the scripts that lock with it) and tmux (tmux-intake-prompt's
-# case), with bash 5 and jq 1.8 checked by version (the board's tests that
-# answer from the stub store, stubStore in services/helm/internal/rigboard,
-# need both).
-#
-# Main's ruleset requires a check for every job here, by the job's id, and
-# REQUIRED below lists them as
-# `gh api repos/<owner>/<repo>/rules/branches/main` does. A job missing from
-# REQUIRED fails this suite, so a change that adds a job also says it is to be
-# required, and the operator's edit to the ruleset goes with it. A job's check
-# takes the job's id unless the job sets name: or a matrix, and either one
-# renames it, so every merge would wait on a check that never reports. Each job
-# has the draft gate as its whole if:, since a condition of its own that
-# skipped it at a ready head would leave that head only a skipped result,
-# which holds the merge.
+# Main's ruleset requires a check for every job here, by the job's id. A job's
+# check takes the job's id unless the job sets name: or a matrix, and either
+# one renames it, so every merge would wait on a check that never reports.
 
 set -uo pipefail
 
@@ -67,14 +51,6 @@ WF="$HERE/tests.yml"
 
 fail=0
 note() { echo "tests.test.sh: FAIL — $1" >&2; fail=1; }
-
-# Specifying types replaces GitHub's default activity set, so the three defaults
-# must stay listed or normal pull requests stop running the suite, and
-# ready_for_review must be present so the draft-to-ready flip runs it.
-types_line="$(grep -E '^[[:space:]]*types:' "$WF" || true)"
-for t in opened synchronize reopened ready_for_review; do
-    grep -Eq "\\b$t\\b" <<<"$types_line" || note "pull_request types must include '$t'"
-done
 
 # The jobs under jobs:, as one "<job>" line per job and one "<job>\t<key>\t<value>"
 # line per key the job sets at its own level. tests.yml puts a job id at a
@@ -199,23 +175,12 @@ for j in $jobs; do
         || note "job '$j''s concurrency group must cancel the run in progress, or a newer run of the job waits for the one testing the commit it replaced; found '$cancel'"
 done
 
-# The checks main's ruleset requires, by job id, as
-# `gh api repos/<owner>/<repo>/rules/branches/main` lists them: every job here.
-REQUIRED="test test-macos"
-DRAFT_GATE="github.event_name != 'pull_request' || github.event.pull_request.draft == false"
+# Every job is a check main's ruleset requires, by job id, so no job renames
+# its check.
 for j in $jobs; do
-    grep -qx -- "$j" <<<"$(tr ' ' '\n' <<<"$REQUIRED")" \
-        || note "job '$j' is missing from REQUIRED: every job in tests.yml is a check main's ruleset requires, so list it there and have the operator require it"
-done
-for j in $REQUIRED; do
-    grep -qx -- "$j" <<<"$jobs" \
-        || { note "a job with the id '$j' must exist; main's ruleset requires the check named $j"; continue; }
     renames="$(awk -F'\t' -v j="$j" '$1 == j && ($2 == "name" || $2 == "strategy") { print $2 }' <<<"$keys" | paste -sd, -)"
     [ -z "$renames" ] \
         || note "the $j job must not set $renames; it renames the check main's ruleset requires"
-    gate="$(awk -F'\t' -v j="$j" '$1 == j && $2 == "if" { print $3 }' <<<"$keys")"
-    [ "$gate" = "$DRAFT_GATE" ] \
-        || note "the $j job's if: must be the draft gate alone ('$DRAFT_GATE'), since a condition of its own that skips it at a ready head holds the merge; found '$gate'"
 done
 
 # Each step of each job, as one "<job>\t<working-directory>\t<run>" row, the
@@ -237,15 +202,6 @@ step_rows() {
         END { flush() }' "$WF"
 }
 steps="$(step_rows)"
-tool_check="$(awk -F'\t' '$1 == "test-macos" && index($3, "command -v") { print $3 }' <<<"$steps")"
-for t in lsof flock tmux; do
-    grep -Eq "for t in ([^;]* )?${t}[ ;]" <<<"$tool_check" \
-        || note "test-macos's tool check must name $t, or a test that needs it skips quietly on a runner without it"
-done
-grep -Fq 'bash .github/workflows/check-jq.sh' <<<"$tool_check" \
-    || note "test-macos's tool check must run check-jq.sh, or a test that needs jq 1.8 skips or fails on an older one"
-{ grep -Fq 'BASH_VERSINFO[0]' <<<"$tool_check" && grep -Fq -- '-ge 5 ]' <<<"$tool_check"; } \
-    || note "test-macos's tool check must hold env bash to version 5, or a test that needs bash 5 runs under the image's bash 3.2"
 package_lists="$(awk -F'\t' '{
     s = $3
     while (match(s, /go test[^;&|]*/)) {

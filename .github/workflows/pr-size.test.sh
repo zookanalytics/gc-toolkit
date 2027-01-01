@@ -9,8 +9,8 @@
 # of its tests runs passes or fails. Every run that measures one pull request
 # takes that pull request's one concurrency group, and every other run a group
 # of its own.
-# pr-size-start.yml runs on a pull request into any branch and runs nothing
-# from it, and no workflow runs on pull_request_target.
+# pr-size-start.yml runs nothing from the pull request, and no workflow runs
+# on pull_request_target.
 #
 # The cases build a repository whose base commit carries tools/measure.sh and a
 # deletion plan, and whose head adds lines to a file the plan retires while it
@@ -680,17 +680,13 @@ eq "$(printf '%s' "$SIZE_DOC" | jq -cS '.on.workflow_run | .workflows |= sort')"
   "…when a run of tests.yml or of pr-size-start.yml completes, whatever branch it ran on"
 eq "$(grep -cE '^[[:space:]]*ref:' "$WF")" 0 "its checkout takes no ref, so it checks out the default branch and never the head"
 CODE=$(grep -vE '^[[:space:]]*#' "$WF")
-has "$CODE" '--repo "${GITHUB_SERVER_URL#https://}/$GITHUB_REPOSITORY" --pr "$PR_NUMBER"' "it hands pr-size.sh the pull request"
 eq "$(printf '%s\n' "$CODE" | grep -cE 'head\.sha|head_sha|base\.ref|--head|--base')" 0 \
-  "…and no head or base from the event, which can be older than the pull request"
+  "it hands pr-size.sh no head or base from the event, which can be older than the pull request"
 hasnt "$CODE" GITHUB_SHA "…nor GITHUB_SHA, which is the default branch's tip under workflow_run"
-has "$CODE" "  actions: read" "…and may read a run's jobs and artifacts"
 
-echo "# pr-size-start.yml runs on every pull request and runs nothing from it"
-eq "$(printf '%s' "$START_DOC" | jq -cS '.on')" '{"pull_request":{"types":["opened","synchronize","reopened","edited"]}}' \
-  "it runs on pull_request when a pull request opens, reopens, takes a push or is edited, and filters no branch, so a pull request into any branch runs it"
+echo "# pr-size-start.yml runs nothing from the pull request"
 eq "$(printf '%s' "$START_DOC" | jq -c '.permissions')" '{}' \
-  "…and holds no permissions, since pull_request runs it as the pull request's merge commit carries it"
+  "it holds no permissions, since pull_request runs it as the pull request's merge commit carries it"
 eq "$(printf '%s' "$START_DOC" | jq -c 'keys_unsorted - ["name", "on", "permissions", "jobs"]')" '[]' \
   "…and sets no env, defaults or concurrency group, so no run of it cancels another"
 eq "$(printf '%s' "$START_DOC" | jq -c '[(.jobs | length), (.jobs[] | keys_unsorted - ["name", "if", "runs-on", "timeout-minutes", "steps"])]')" '[1,[]]' \

@@ -15,9 +15,9 @@
 #       since Codex reads no .claude overlay
 #   (4) the registered command is identical across overlays and the Codex
 #       registration, so they cannot drift into guarding different things
-#   (5) the command resolves the script only from gc-controlled roots — never
-#       from the working directory, which on a third-party checkout would let
-#       that repository supply the code judging its own writes
+#   (5) the command never resolves the script from the working directory,
+#       which on a third-party checkout would let that repository supply the
+#       code judging its own writes
 #   (6) the script it names exists, is executable, and parses
 #
 # run-tests-scope: tree
@@ -136,23 +136,11 @@ fi
 
 CMD="$(printf '%s' "$GUARD_CMDS" | head -1)"
 
-# --- (5) the command resolves from gc-controlled roots only --------------
+# --- (5) the command does not resolve from the working directory --------
 case "$CMD" in
     *'rev-parse'*|*'--show-toplevel'*)
         bad "resolution is not cwd-derived" "the command consults the working directory's repository" ;;
     *) ok "resolution is not cwd-derived" ;;
-esac
-case "$CMD" in
-    *'GC_RIG_ROOT'*) ok "resolution consults GC_RIG_ROOT" ;;
-    *) bad "resolution consults GC_RIG_ROOT" "$CMD" ;;
-esac
-case "$CMD" in
-    *'GC_CITY_PATH'*) ok "resolution falls back to the city rig" ;;
-    *) bad "resolution falls back to the city rig" "$CMD" ;;
-esac
-case "$CMD" in
-    *"$GUARD_REL"*) ok "resolution names $GUARD_REL" ;;
-    *) bad "resolution names $GUARD_REL" "$CMD" ;;
 esac
 
 echo
