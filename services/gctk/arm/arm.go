@@ -360,8 +360,7 @@ func (a *Arms) admit(req Request, r *ledger.Record) (string, waits.Holds, string
 		return "", h, "", fmt.Errorf("could not read what holds %s, so whether a wait of its own reaches into another store is unknown, and nothing was written: %w", req.ID, err)
 	}
 	if len(h.Foreign) > 0 {
-		then, what := waitOutcome(req)
-		return "", h, "", refuse("%s has a wait edge onto %s, which its store does not hold, so the store holds nothing on it and the start would send %s while that bead is still open. Remove the edge (gc bd dep remove %s %s%s), then make the wait with GCTK_SCRIPTS_DIR=\"$(gc <binding> scripts-dir)\" gctk bead wait %s --for %s %s, which holds it by bd's cross-repository dependency on that bead and arms this %s behind it", req.ID, foreignIDs(h.Foreign), req.ID, req.ID, h.Foreign[0].ID, a.Ledger.ScopeSuffix(), req.ID, h.Foreign[0].ID, then, what)
+		return "", h, "", refuse("%s", foreignRefusal(req, h.Foreign, a.Ledger.ScopeSuffix()))
 	}
 	return formula, h, "", nil
 }
@@ -561,6 +560,30 @@ func foreignIDs(fs []waits.Foreign) string {
 		ids = append(ids, f.ID)
 	}
 	return strings.Join(ids, ", ")
+}
+
+// foreignRefusal is the refusal of req's arm on a bead with wait edges onto fs,
+// beads its store does not hold, with the commands that hold every one of those
+// waits by bd's cross-repository dependency before the arm is made. Every edge
+// is removed first, since gctk bead wait refuses a bead that still carries one.
+// A park then holds the wait on each far bead but the last and arms nothing,
+// and gctk bead wait holds the last and makes the arm behind them all. scope is
+// the store's flag for the removals.
+func foreignRefusal(req Request, fs []waits.Foreign, scope string) string {
+	then, what := waitOutcome(req)
+	last := fs[len(fs)-1].ID
+	wait := fmt.Sprintf("GCTK_SCRIPTS_DIR=\"$(gc <binding> scripts-dir)\" gctk bead wait %s --for %s %s", req.ID, last, then)
+	if len(fs) == 1 {
+		return fmt.Sprintf("%s has a wait edge onto %s, which its store does not hold, so the store holds nothing on it and the start would send %s while that bead is still open. Remove the edge (gc bd dep remove %s %s%s), then make the wait with %s, which holds it by bd's cross-repository dependency on that bead and arms this %s behind it", req.ID, last, req.ID, req.ID, last, scope, wait, what)
+	}
+	var removes, parks []string
+	for i, f := range fs {
+		removes = append(removes, fmt.Sprintf("gc bd dep remove %s %s%s", req.ID, f.ID, scope))
+		if i < len(fs)-1 {
+			parks = append(parks, fmt.Sprintf("gctk bead park %s --waiting-on %s", req.ID, f.ID))
+		}
+	}
+	return fmt.Sprintf("%s has wait edges onto %s, which its store does not hold, so the store holds nothing on them and the start would send %s while they are still open. Remove every edge first, since gctk bead wait refuses a bead that still carries one (%s). Then hold the wait on each of them but the last with a park, which holds it by bd's cross-repository dependency and arms nothing (%s), and make the last with %s, which holds it the same way and arms this %s behind them all", req.ID, foreignIDs(fs), req.ID, strings.Join(removes, "; "), strings.Join(parks, "; "), wait, what)
 }
 
 // waitOutcome is the outcome gctk bead wait takes to arm what req asks for

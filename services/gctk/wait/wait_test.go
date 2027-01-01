@@ -17,6 +17,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/park"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/reaction"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
@@ -1510,6 +1511,47 @@ func TestAWaitEdgeIntoAnotherStoreIsRefusedFirst(t *testing.T) {
 	x := newWorld(t)
 	x.put("tk-member", func(b *fake.Bead) { b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "ot-far"}) })
 	x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start}, "gc bd dep remove tk-member ot-far")
+}
+
+// The arm refuses a bead with two wait edges into another store with the
+// commands that hold both waits, and following them holds each by bd's
+// cross-repository dependency before the arm is made: both edges removed, a
+// park on the first, and the wait on the last, which arms the start.
+func TestFollowingTheArmsRefusalOfTwoFarEdgesHoldsBothBeforeTheArm(t *testing.T) {
+	x := newWorld(t)
+	for _, id := range []string{"ot-first", "ot-second"} {
+		x.other.Put(fake.Bead{ID: id, Title: id, Status: "open", IssueType: "task"})
+	}
+	x.put("tk-member", func(b *fake.Bead) {
+		b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "ot-first"}, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "ot-second"})
+	})
+	_, err := x.a.Admit(arm.Request{ID: "tk-member", Target: pool})
+	if !arm.Refused(err) {
+		t.Fatalf("Admit = %v, want the refusal of the edges into another store", err)
+	}
+	for _, cmd := range []string{
+		"gc bd dep remove tk-member ot-first --rig=gc-toolkit",
+		"gc bd dep remove tk-member ot-second --rig=gc-toolkit",
+		"gctk bead park tk-member --waiting-on ot-first",
+		"gctk bead wait tk-member --for ot-second --then start --route " + pool,
+	} {
+		if !strings.Contains(err.Error(), cmd) {
+			t.Errorf("refusal %q, want it to name %s", err, cmd)
+		}
+	}
+	x.put("tk-member", func(b *fake.Bead) {
+		b.Edges = slices.DeleteFunc(b.Edges, func(e gcbd.Edge) bool { return e.ID == "ot-first" || e.ID == "ot-second" })
+	})
+	if _, err := (&park.Parks{Ledger: x.w.Ledger, Waits: x.w.record()}).Park(park.Request{Bead: "tk-member", WaitingOn: "ot-first"}); err != nil {
+		t.Fatalf("Park: %v", err)
+	}
+	if _, err := x.wait(Request{Bead: "tk-member", For: "ot-second", Then: Start, Route: pool}); err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	first, second, armed := x.index("DEP-ADD tk-member external:other:ot-first"), x.index("DEP-ADD tk-member external:other:ot-second"), x.index("ARM tk-member")
+	if first < 0 || second < 0 || armed < first || armed < second {
+		t.Errorf("writes %v, want both dependencies and then the arm", x.lines())
+	}
 }
 
 // A cross-repository dependency the bead carries is a wait of its own, which
