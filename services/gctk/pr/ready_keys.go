@@ -19,7 +19,7 @@ type reading interface {
 	Get(*ledger.Record) (string, bool, error)
 }
 
-// The holds a person sets by hand (lifecycle/lifecycle.toml, [holds] and
+// The holds a person sets by hand (lifecycle/lifecycle.toml,
 // [metadata.holds]). Every reader of a hold reads it through Holds.
 var (
 	mergeHoldKey = ledger.ReadOnly("merge_hold", ledger.String,

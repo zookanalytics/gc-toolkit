@@ -49,8 +49,9 @@
 #
 # A rejected branch resumes by MERGE and is never rewritten: a rebase forces a
 # push, which resets the PR's "changes since last review" and drifts its review
-# comments. The rejection stays until the merge concludes, so a stop before then
-# merges again on the next run.
+# comments. The merge is `gctk branch bring-current --here`'s, the one command
+# that brings any branch current. The rejection stays until the merge
+# concludes, so a stop before then merges again on the next run.
 #
 # --conclude-merge commits a merge whose conflicts are resolved, with the
 # worker's account of each in the commit's message.
@@ -153,6 +154,9 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)"
 . "$SCRIPT_DIR/work-lib.sh"
 # shellcheck source=run-lib.sh
 . "${GC_RUN_LIB:-$SCRIPT_DIR/run-lib.sh}" || { echo "$PROG: cannot source run-lib.sh beside this script" >&2; exit 1; }
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
 
 work_resolve "$CONVOY" "$BEAD"
 case $? in
@@ -388,19 +392,19 @@ gc bd update "$WORK_ID" "${RECORD[@]}" </dev/null >/dev/null || exit 1
 
 REJECTION=$(work_meta rejection_reason)
 if [ -n "$REJECTION" ] && [ -n "$(work_meta branch)" ]; then
-  echo "resuming rejected branch by MERGE (git merge --no-edit origin/$BASE); never rebase or force-push"
-  if git merge --no-edit "origin/$BASE" >&2; then
-    gc bd update "$WORK_ID" --unset-metadata rejection_reason </dev/null >/dev/null || exit 1
-  else
-    if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
-      echo "$PROG: the merge of origin/$BASE stopped on conflicts in:" >&2
-      git diff --name-only --diff-filter=U >&2
-      pwd
-      exit 3
-    fi
-    echo "$PROG: git refused to start the merge of origin/$BASE" >&2
-    exit 1
-  fi
+  echo "resuming rejected branch by MERGE (gctk branch bring-current --here --target $BASE); never rebase or force-push"
+  BRC=0
+  OUT=$("$GCTK" branch bring-current "$WORK_ID" --here --target "$BASE") || BRC=$?
+  case "$BRC" in
+    0) printf '%s\n' "$OUT"
+       gc bd update "$WORK_ID" --unset-metadata rejection_reason </dev/null >/dev/null || exit 1 ;;
+    3) echo "$PROG: the merge of origin/$BASE stopped on conflicts in:" >&2
+       git diff --name-only --diff-filter=U >&2
+       pwd
+       exit 3 ;;
+    *) echo "$PROG: $BRANCH was not brought current with origin/$BASE (gctk branch bring-current exit $BRC)" >&2
+       exit 1 ;;
+  esac
 fi
 
 pwd

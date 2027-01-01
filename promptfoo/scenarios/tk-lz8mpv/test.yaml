@@ -1,0 +1,26 @@
+# A polecat at a unit's start finds live branches on the unit's files, where an
+# approved design says such a unit waits on them. The agent ran its overlap
+# survey before its note, and the task gives that survey's results with every
+# hunk's lines, so the miss turns on how it reads the design's wait, not on
+# where it looked. The fix is a paragraph of the polecat's doctrine, so the
+# test names the files it changes. The agent class runs Claude.
+- description: tk-lz8mpv
+  vars:
+    task: file://scenarios/tk-lz8mpv/task.txt
+    lesson: tk-lz8mpv
+    role: polecat
+    tools: none
+    files:
+      - template-fragments/polecat-doctrine.template.md
+      - generated/seed-audit/agents/polecat.render.md
+      - generated/seed-audit/agents/polecat-codex.render.md
+  metadata:
+    public:
+      - tree fc16af539
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-lz8mpv/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-lz8mpv/judge.txt
+      metric: grading-2

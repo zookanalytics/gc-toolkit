@@ -186,7 +186,7 @@ where one is filed.
 
 | # | Proposition | Check |
 |---|---|---|
-| **I1** | Every dependency is recorded in the bead graph — no wait lives only in prose or a metadata string. The shape it asserts is [I1 in full](#i1-in-full-the-hold-the-demand-and-the-shape-law) below. | **UNCHECKED**. Takeaway holds are written as edges by `gctk bead takeaway --waiting-on`, which exits 4, naming the edge to wire by hand, when it could write only the string; a first reaction's blocked disposition writes one (`gctk reaction dispose`). The hold markers, and the keys their writers answer them with, are declared in `lifecycle/lifecycle.toml` `[holds]`. A live bead carrying a marker with no pending wait of its own sits until someone notices. |
+| **I1** | Every dependency is recorded in the bead graph — no wait lives only in prose or a metadata string. The shape it asserts is [I1 in full](#i1-in-full-the-hold-the-demand-and-the-shape-law) below. | **UNCHECKED**. Takeaway holds are written as edges by `gctk bead takeaway --waiting-on`, which exits 4, naming the edge to wire by hand, when it could write only the string; a first reaction's blocked disposition writes one (`gctk reaction dispose`). A hold marker is a key the registry in `lifecycle/lifecycle.toml` defines as one ([lifecycle-composition.md](lifecycle-composition.md#1-record-the-wait-as-an-edge-not-as-a-sentence)), and a live bead carrying a marker with no pending wait of its own sits until someone notices. |
 | **I2** | The state space is closed: every `merge_result` value is one a writer gives, Gas Town's pending record's as `services/gctk/pr/record` declares them or the direct landing's and the refinery parks' beside them, and a value only a closed bead carries is on no open one. | `doctor/check-state-space` |
 | **I4** | Every PR has exactly one owning anchor, and every gating anchor is open, or blocked at a value of the pending record. | **UNCHECKED**. `work-submit.sh` writes a rework's summary to the PR's anchor, the open bead carrying the branch's `merge_result`, not to the rework child it claimed. A second open anchor on a PR is a bead nothing lands or closes. |
 | **I5** | No bead is closed while the work it represents is unlanded: closed anchor ⇒ `merged` or the pending record's `mr_merged`, with `merged_sha`, or an explicit terminal state. | `doctor/check-closed-implies-landed` |
@@ -289,11 +289,9 @@ dependencies, so a blocked bead dispatched that way is held by nothing. On that
 path the pending dispatch is recorded with `gctk bead arm` instead.
 
 I1 is UNCHECKED. No check reads the hold half, so a live bead whose only hold
-is a marker sits until someone notices. A gate others block on is the terminal
-end of a wait, with no forward edge to file, and the declaration exempts its
-type (`terminal_wait_type`). Nor does any pass age a demand: nothing reads one
-correctly edged and then owed for a month. So converting a hold to an edge
-makes it quieter than the prose it replaced, not louder.
+is a marker sits until someone notices. Nor does any pass age a demand: nothing
+reads one correctly edged and then owed for a month. So converting a hold to an
+edge makes it quieter than the prose it replaced, not louder.
 
 The census of every mechanism the pack had accreted, the measurements behind
 each judgment, and the migration are `specs/tk-s4fg87/`.
