@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/conversation"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/epic"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/queue"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing"
 )
@@ -45,7 +46,7 @@ type index struct {
 	within map[string][]string
 	// reviews is the open conversations that review each epic, by id: each
 	// whose subject is the epic or one of its Deliveries, the epic a review
-	// held on that subject rules on (epicOf).
+	// held on that subject rules on (epic.RuledOn).
 	reviews map[string][]string
 }
 
@@ -81,7 +82,7 @@ func newIndex(g *gathered) *index {
 		}
 		subj, _, _ := conversation.Shape(conversationEdges(b))
 		ix.subject[id] = subj
-		if e := ix.epicOf(subj); e != "" {
+		if e := epic.RuledOn(subj, ix.beads, g.reading); e != "" {
 			ix.reviews[e] = append(ix.reviews[e], id)
 		}
 	}
@@ -129,28 +130,11 @@ func (ix *index) openDecision(id string) bool {
 	return ok && isOpen(b) && ix.kinds[id] == KindDecision
 }
 
-// epicOf is the epic a row stands for when it asks for a ruling, and the one a
-// review held on it rules on: the row itself when it is an epic, the nearest
-// epic above it when it is a Delivery, the parent skills/converse-epic-review
-// names as a Delivery's epic, and "" for any other row.
-func (ix *index) epicOf(id string) string {
-	switch ix.kinds[id] {
-	case KindEpic:
-		return id
-	case KindDelivery:
-		for _, a := range ix.ancestors(id) {
-			if ix.kinds[a] == KindEpic {
-				return a
-			}
-		}
-	}
-	return ""
-}
-
-// reviewOf is the open conversation that reviews the epic a row stands for,
-// the first by id when several do, and "" when none does.
+// reviewOf is the open conversation that reviews the epic a row stands for
+// when it asks for a ruling (epic.RuledOn), the first by id when several do,
+// and "" when none does.
 func (ix *index) reviewOf(id string) string {
-	if c := ix.reviews[ix.epicOf(id)]; len(c) > 0 {
+	if c := ix.reviews[epic.RuledOn(id, ix.beads, ix.g.reading)]; len(c) > 0 {
 		return c[0]
 	}
 	return ""

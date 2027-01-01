@@ -249,7 +249,7 @@ func (w *world) judgeAll(ls *listing.Listing, reading *standing.Reading, asked [
 		if !ok || a.Ask != standing.AskRuling || (k != standing.KindEpic && k != standing.KindDelivery) {
 			continue
 		}
-		if epic := w.epicOf(id); epic != "" {
+		if epic := RuledOn(id, w.beads, reading); epic != "" {
 			w.rows[epic] = append(w.rows[epic], id)
 		}
 	}
@@ -278,25 +278,35 @@ func (w *world) judgeAll(ls *listing.Listing, reading *standing.Reading, asked [
 	return w.readings(), nil
 }
 
-// epicOf is the epic a ruling row stands for: the row itself when the reader
-// reads it as an epic, and for a Delivery the nearest bead above it, through
-// its parent-child edges, that the reader reads as an epic, "" when none is
-// live.
-func (w *world) epicOf(id string) string {
-	seen := map[string]bool{}
-	for next := []string{id}; len(next) > 0; {
+// RuledOn is the epic that a ruling asked of a bead, or a review held on it,
+// rules on: the bead itself when the reader reads it as an epic, and for a
+// Delivery the nearest bead above it that the reader reads as an epic, through
+// the parent-child edges of the beads by id, the nearest by the fewest edges
+// and then by id. It is "" for any other bead, and for a Delivery with no such
+// bead above it. The sweep files a ruling row's evaluation on that epic, and
+// the helm board gives a ruling row the reviews held on it.
+func RuledOn(id string, beads map[string]listing.Bead, reading *standing.Reading) string {
+	switch reading.Kind(id) {
+	case standing.KindEpic:
+		return id
+	case standing.KindDelivery:
+	default:
+		return ""
+	}
+	seen := map[string]bool{id: true}
+	for next := parentsOf(beads[id]); len(next) > 0; {
+		slices.Sort(next)
 		var more []string
 		for _, cur := range next {
 			if seen[cur] {
 				continue
 			}
 			seen[cur] = true
-			if w.reading.Kind(cur) == standing.KindEpic {
+			if reading.Kind(cur) == standing.KindEpic {
 				return cur
 			}
-			more = append(more, parentsOf(w.beads[cur])...)
+			more = append(more, parentsOf(beads[cur])...)
 		}
-		slices.Sort(more)
 		next = more
 	}
 	return ""
