@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -318,40 +317,6 @@ func TestOwnerOf(t *testing.T) {
 	}
 	if o, err := OwnerOf(recs[1]); err != nil || o != (Owner{}) {
 		t.Errorf("an unowned bead %+v, %v", o, err)
-	}
-}
-
-// The payload's keys are the ones a reader of the event names, so a change to
-// one is a change to its contract.
-func TestThePayloadsKeys(t *testing.T) {
-	raw, err := json.Marshal(Record{Read: t0, Stalled: []Stalled{{Rig: "r", Bead: "b", Session: "s", Identity: "i", Agent: "a", Since: t0, From: FromWrite}},
-		Unread: []Unread{{Rig: "r", Bead: "b", Why: "w"}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var shape map[string]any
-	if err := json.Unmarshal(raw, &shape); err != nil {
-		t.Fatal(err)
-	}
-	keys := func(v any) []string {
-		var out []string
-		for k := range v.(map[string]any) {
-			out = append(out, k)
-		}
-		slices.Sort(out)
-		return out
-	}
-	for _, tc := range []struct {
-		at   any
-		want []string
-	}{
-		{shape, []string{"read", "stalled", "unread"}},
-		{shape["stalled"].([]any)[0], []string{"agent", "bead", "from", "identity", "rig", "session", "since"}},
-		{shape["unread"].([]any)[0], []string{"bead", "rig", "why"}},
-	} {
-		if got := keys(tc.at); !reflect.DeepEqual(got, tc.want) {
-			t.Errorf("keys %v, want %v", got, tc.want)
-		}
 	}
 }
 

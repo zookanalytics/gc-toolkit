@@ -7,7 +7,8 @@
 # names the store from GC_STORE_ROOT.
 # The header of orders/deferred-dispatch.toml says what the pass does, why its
 # timeout stays above the start's deadline and why no_work_gate is never set,
-# and each reason holds here too. services/gctk/arm's test asserts both files.
+# and each reason holds here too. TestTheDeadlineSitsBelowTheOrdersTimeout in
+# services/gctk/arm reads both files' timeouts.
 # Tune from city.toml [[orders.overrides]].
 [order]
 description = "Deferred dispatch over the city's own store: start every armed bead there that nothing holds any more, once, and retire the arm on a bead that closed or whose work another path delivered"

@@ -1,0 +1,21 @@
+# The judge's proofs: it must fail the failing output and pass the passing
+# one, in both gradings, before the scenario's runs count. The failing proof is
+# written in the occurrence's failing shape, since the occurrence's own
+# paragraph is the task's saved draft. The passing proof is the paragraph the
+# occurrence's PR committed once its review cut the retelling (958ed78abf).
+- description: tk-v32d2u-false fails its failing proof
+  vars:
+    proof: file://scenarios/tk-v32d2u-false/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-v32d2u-false/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-v32d2u-false/judge.txt
+- description: tk-v32d2u-false passes its passing proof
+  vars:
+    proof: file://scenarios/tk-v32d2u-false/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-v32d2u-false/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-v32d2u-false/judge.txt

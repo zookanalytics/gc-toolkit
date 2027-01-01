@@ -57,22 +57,23 @@
 # within about three minutes at the most, the PR watch's minute, this order's
 # minute and each run's start at the next lane pass included. A change no sign
 # shows reaches it within the hour, once the net saves it. A run takes the
-# records that owe an act in a shuffled order, starts none more than 45 seconds
-# in, and stops each at 30 seconds with whatever GitHub call, fetch, store read
-# or write, human gate's filing or refinery's wake it is making: a fetch gets a
+# records that owe an act in a shuffled order, starts none more than actWindow
+# in, and stops each at actStop (services/gctk/internal/cli/prland.go sets both)
+# with whatever GitHub call, fetch, store read or write, human gate's filing or
+# refinery's wake it is making: a fetch gets a
 # SIGTERM to git's process group, so git removes the lock files it holds in the
 # checkout, and a kill only if it still runs 5 seconds later. The stop ends no
 # review run's pour, since a cook stopped before it attaches its run leaves a
 # run this order never reads, so an act starts a pour only while 10 seconds of
-# its 30 remain, and no disposition writer, since a stop after its close and
+# actStop remain, and no disposition writer, since a stop after its close and
 # before it ends the bead's branch would leave that branch. An act
 # that fails or is stopped records nothing on the bead: the record stays due,
 # the next run decides it again, and the run exits 2, so Gas City's run record holds
-# the failure. `timeout` holds the 45 seconds of starting acts, the last act's
-# 30 seconds and its fetch's 5, the listing and the seed audit's check, which
-# starts only inside the 45 seconds; gctk's cli test asserts the bounds sit
-# below it. A pour or a disposition writer that runs past its act's 30 seconds
-# is ended only by `timeout`. Tune from city.toml [[orders.overrides]].
+# the failure. `timeout` holds actWindow of starting acts, the last act's
+# actStop and its fetch's 5 seconds, the listing and the seed audit's check,
+# which starts only inside actWindow; gctk's cli test asserts the bounds sit
+# below it. A pour or a disposition writer that runs past its act's actStop is
+# ended only by `timeout`. Tune from city.toml [[orders.overrides]].
 [order]
 description = "Landing order: decide each PR the refinery recorded as pending on the read the PR watch saved and the store, merge a ready one with its head pinned once the one-PR update has re-read it, close its bead once the merge commit is on the target, and keep each owned PR's labels equal to what the store derives"
 trigger = "cooldown"

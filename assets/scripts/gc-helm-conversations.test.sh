@@ -111,12 +111,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 SCRIPT="$HERE/gc-helm.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-gc-helm-conversations-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()    { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has()   { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
-hasnt() { case "$1" in *"$2"*) bad "$3 (unexpected '$2' in: $1)" ;; *) ok "$3" ;; esac; }
 
 # The session's own city must not reach a hermetic run, and GC_NO_API is the
 # script's own to set: the stub reads it to tell the store from the cache.
@@ -159,6 +156,11 @@ db_prefix() { case "${1:-${BEADS_DIR:-}}" in */rig/.beads) echo tk ;; */rig2/.be
 arg_after() { _want="$1"; shift; _prev=""; for a in "$@"; do [ "$_prev" = "$_want" ] && { printf '%s' "$a"; return; }; _prev="$a"; done; }
 case "$1 ${2:-}" in
   "rig list") cat "$STATE/rigs.json" ;;
+  "hook current")
+    # gc's answer for a call with no session identity and for a session that
+    # has claimed nothing, so a reaction's check asks from no run.
+    [ -n "${GC_SESSION_ID:-}" ] || { echo 'gc hook current: no session identity (set $GC_SESSION_ID); only a session that claimed work has a current bead' >&2; exit 1; }
+    echo "gc hook current: session $GC_SESSION_ID has no current claim (nothing claimed through gc hook --claim)" >&2; exit 1 ;;
   "session list")
     # A read with GC_NO_API=1 is the store's: $STATE/sessions.json. Any other
     # read is the supervisor's, which answers from its read cache:
@@ -622,7 +624,7 @@ GCTK_REACTION="$("$HERE/holds-store.stub.sh" build "$TMP/gctk")" || { echo "FAIL
 reaction_check() {
   set +e
   CHECK_OUT="$(HOLDS_STORE="$STATE/tk.json" HOLDS_SEAM="$HERE/holds-store.stub.sh" GC_RIG=gc-toolkit GC_NO_API=1 \
-    "$GCTK_REACTION" reaction check tk-newsubj --run tk-root 2>&1)"; CHECK_RC=$?
+    "$GCTK_REACTION" reaction check tk-newsubj 2>&1)"; CHECK_RC=$?
   set -e
 }
 reaction_check

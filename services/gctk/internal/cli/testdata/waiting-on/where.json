@@ -1,0 +1,6 @@
+{
+  "database_path": "/city/rigs/gc-toolkit/.beads/dolt",
+  "path": "/city/rigs/gc-toolkit/.beads",
+  "prefix": "tk",
+  "schema_version": 1
+}

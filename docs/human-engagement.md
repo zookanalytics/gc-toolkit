@@ -877,12 +877,11 @@ claimed and the session stays, because the converse templates keep
 `idle_timeout = "0"`. Before it posts its framing, the hold appends the
 `holding:` line to the conversation's notes, and writes what the operator owes
 as the subject's headline,
-`holding — <the one decision needed>`. The headline names the gate that holds
-the subject with `--waiting-on`, or says `--no-wait` when nothing holds it but
-the conversation, so the headline is never a hold on prose. On an open PR's
-anchor that wait is the conversation itself, whose edge holds the merge, and a
-review or rework of an open PR waits on nothing the conversation adds, because
-the edge holds the anchor and not the subject. The
+`holding — <the one decision needed>`. The headline names no wait: what holds
+the subject is the edges of its gates, so the headline is never a hold on
+prose. On an open PR's anchor the conversation itself holds the merge, through
+its own edge, and a review or rework of an open PR waits on nothing the
+conversation adds, because the edge holds the anchor and not the subject. The
 gates the conversation replies to stay open and owed. When something else must
 wait for the answer and no gate the conversation replies to holds it, as when
 a pre-open anchor's PR must not open before the operator rules, the sitting
@@ -938,25 +937,14 @@ words, which the comment it draws on the subject's PR lists as the visit's
 actions.
 
 A ruling that leaves the subject waiting on work the sitting sent also gets the
-subject checked once that work lands. Right after the headline, whose
-`--waiting-on` edges hold the subject until the work closes, the sign-off
-appends the sitting's `--close-brief` to the subject's notes and arms the
-subject's validating closer (`mol-validate-close`) in the subject's own rig,
-the waits skill's way of having a bead checked and closed once other work
-lands. A subject held for placement then has its `hold:mayor` lifted, every
-spelling of it, because the deferred-dispatch pass sends no arm while that
-label holds the subject. Each of these writes lands before any gate is
-answered, and one that does not land stops the sign-off. While the work is
-out, a decision subject is no question of the operator's: the board's row
-reads it as waiting on that work, in Queued, and a pull request it holds reads
-`working` (`person.Stays`). Once the work closes, the deferred-dispatch pass
-slings the closer, which checks the brief against what landed and closes the
-subject or puts it to the operator. No closer is
-armed for a subject that something else sends on once its wait clears: its own
-arm, a route or an assignee, the recommendation the ruling takes, or the
-refinery's merge or its members, for an anchor or an epic. A subject in the
-city's own store is refused, because no pool runs a closer there, so a person
-closes it on a human gate that names the work.
+subject checked once that work lands. The sitting makes that wait at the send,
+through `gctk bead wait --then close` (the converse-settle skill's "Send the
+work"), before the sign-off answers any gate. While the work is out, a decision
+subject is no question of the operator's: the board's row reads it as waiting
+on that work, in Queued, and a pull request it holds reads `working`
+(`person.Stays`). Once the work closes, the deferred-dispatch pass slings the
+closer, which checks the brief against what landed and closes the subject or
+puts it to the operator.
 
 It resolves no gate its conversation does not reply to: a gate the sitting
 never took up stays for whoever owes it, and a gate it replies to that the
@@ -1125,9 +1113,8 @@ change lands (`gctk bead wait --then close`, the waits skill). A subject the
 closer does not take, such as an anchor, keeps its course and takes the wait
 alone. So no pool takes the subject while the sitting edits, and a dismiss
 leaves the subject waiting on the change. The
-sitting also records the ruling and the change on the subject. At the sign-off
-it names the same wait, and the sign-off writes none of it a second time. An
-epic subject already waits on its member and takes no edge, brief or arm.
+sitting also records the ruling and the change on the subject. An epic subject
+already waits on its member and takes no edge, brief or arm.
 
 **The hold** is the change's `blocks` edge onto the conversation, which the
 sitting adds before the change's tree is cut. While the conversation is open, bd
@@ -1271,9 +1258,9 @@ bead out of `bd ready`. A parked subject whose routed work has all landed is
 ready again, and the board's Work queue lists it under Not scheduled
 ([services/helm/README.md](../services/helm/README.md)). The takeaway is never
 cleared: it is the record of what the sitting concluded. A subject a sitting's
-ruling leaves waiting on work comes back through the validating closer the
-sign-off arms instead ([The sitting](#the-sitting)), which checks it once that
-work lands.
+ruling leaves waiting on work comes back through the validating closer its wait
+arms at the send instead ([The sitting](#the-sitting)), which checks it once
+that work lands.
 
 **Routed work is wider than the subject's `blocks` edges.**
 `gctk bead takeaway --waiting-on` records a routed wait as a `blocks` edge.
@@ -1288,15 +1275,17 @@ the takeaway's prose, is invisible to the sweep.
 **So routed work is filed beside the subject.** A dependency the subject waits
 on sits beside it, under the subject's own parent when one applies, or under
 the nearest open bead above that parent once it has closed
-(`assets/scripts/converse-parent.sh`), and the sign-off's
-`takeaway --waiting-on <work>` then takes. Work that genuinely
+(`assets/scripts/converse-parent.sh`), and the subject's wait on it, made at
+the send, then takes. Work that genuinely
 decomposes an epic subject is the one exception: it is the epic's member, and
 containment carries the wait. Routed work already filed as a child stays where
 it is, and the sweep reads it there.
 
 **Where prose alone is correct.** `gctk bead takeaway` writes prose with no
-edge where nothing waits, and each such call passes `--no-wait`, which says
-so. The release's guards are `guardRelease` in
+edge where nothing waits. A release that parks the bead says so with
+`--no-wait`. A sitting's headline passes neither flag, because each of its
+waits is an edge of its own writer: the hold's gate, and the wait the sitting
+makes at the send. The release's guards are `guardRelease` in
 `services/gctk/takeaway/takeaway.go`.
 
 - **A settled sitting.** The takeaway records what the sitting concluded.
@@ -1312,10 +1301,11 @@ so. The release's guards are `guardRelease` in
   it removes the arm that would re-sling the work, and goes on to answer the gate,
   or to leave one that also holds another open bead, and close the bead.
 
-Everywhere else a takeaway carries its wait as an edge: `--waiting-on` for
-work a pool owes, a human gate for what a person owes. A headline written with
-neither the edge nor the flag is a subject parked on a sentence, which sits
-until someone notices. No agent in the pack writes a `triage.hold`.
+Everywhere else a wait is an edge: a `blocks` edge onto work a pool owes, which
+`gctk bead wait` and `takeaway --waiting-on` write, and a human gate for what a
+person owes. A headline that names a wait no edge holds is a subject parked on
+a sentence, which sits until someone notices. No agent in the pack writes a
+`triage.hold`.
 
 ## How a held sitting ends
 
@@ -1696,9 +1686,47 @@ it closes any conversation, and the stop it asks for leaves an asleep sitting
 asleep. On the board's fallback onto the supervisor's API, whose beads carry no
 await type, a conversation waiting on its gate reads as parked.
 
+**What the tab shows.** A Claude sitting's tab says whether the sitting waits on
+the operator or on the work it sent. As each of the sitting's turns ends,
+`gctk session waiting-on` marks the sitting's tmux session from the conversation
+it holds: the operator while the sitting holds the conversation, and work while
+it stays. A staying sitting that records a hand-back after the one it posted as
+it stayed, as when it puts a decision to the operator while its work is out,
+reads as waiting on the operator from the end of that turn until its stay ends,
+a report that asks nothing included, by the rule the board reads it by (*What
+reads it*, above). A sitting whose record reads neither, as when a stay's work
+is back and the sitting has not taken it up yet, carries no mark, and neither
+does one whose record did not read, so the mark never says more than the
+record. The verb's help names the option a reader reads, and when it is set and
+removed. Each `converse-<model>` template's title line leads with
+`waiting on work · ` while the mark reads work, and with `done · ` once the
+sitting has drained, whatever the mark reads (*Viewing a sitting holds its
+stop*, below). A restart or a sleep starts a fresh tmux session with no mark,
+and the end of the entry's turn marks it again. A Codex sitting's tab carries no
+mark, since Codex reads no `.claude` overlay, and neither does a po's or the
+mayor's, since no record says what one of those waits on.
+
+**When the mark lags the record.** The mark holds what the record read when the
+sitting's last turn ended, so a change to the record that starts no turn shows
+only at the end of the next one. When the work comes back while the sitting is
+up, the mark keeps its reading of the stay until the turn that Gas City's notice
+of the gate's close starts has ended, and in the one return measured, the notice
+reached the sitting six minutes after the gate closed
+([the search](../specs/tk-tpjra28/gas-city-search.md#the-lag-after-a-return)).
+A dismiss from outside the pane starts no turn either, and its drain flag puts
+`done · ` ahead of the mark, which a tab's status tool has to do the same way.
+A conversation closed by hand with no drain-ack keeps its mark until a turn
+ends or the sitting sleeps, and when two turns end within one read of each
+other, the earlier read can be the one that lands. A turn that ends while the
+sitting waits on its own background command reads as waiting on the operator,
+since the sitting holds the conversation, and a turn the operator takes in a
+staying sitting leaves the mark at work, since the stay stands, unless the
+sitting records a hand-back in it. Only the operator's eye on the tab notices
+any of these, and each mends at the end of the sitting's next turn.
+
 **What the record keeps.** The subject's wait, and its close brief and its
-validating closer's arm where the sign-off arms one, are written at the stay,
-as at a hand-off, so the subject's next steps stand whether or not the sitting
+validating closer's arm where the wait arms one, are written at the send,
+before the stay, so the subject's next steps stand whether or not the sitting
 comes back. A sitting cut off between a send and its promise leaves work that
 brings no return: if nobody picks the conversation up for a whole build and
 review, that PR turns ready with no hold, and still needs the operator's
@@ -1802,9 +1830,8 @@ So after a sign-off or a dismiss the pane stays live while any client is
 attached to it. A tab `gc-helm engage` opened detaches itself once the sitting
 has ended: engage runs `gctk session detach-when-ended` beside its attach,
 whose help says when it detaches. Any other client stays, and its title leads
-with `done`. That title is the `set-titles-string`
-each `converse-<model>` template's `session_live` sets,
-`#{?#{GC_DRAIN_ACK},done · ,}#T`, which tmux sends an attached client: the
+with `done`. That title is the `set-titles-string` each `converse-<model>`
+template's `session_live` sets, which tmux sends an attached client: the
 pane's own title, led by `done · ` while the session's tmux environment holds
 `GC_DRAIN_ACK`. Gas City sets that flag at every `gc runtime drain-ack` of the
 session, the sitting's own and an operator's alike
@@ -1914,11 +1941,11 @@ operator's *own* unsent words.
   views of the rig's work. Needs you is one entry per need, such as a
   question, a pull request waiting on the operator's review or a ruling, with
   the beads the need holds beneath it. It leads with how many needs count, and
-  how many of each kind, and folds apart the needs about parked work or work
-  held for the Product Owner. The Work queue is the work in the order it is
-  expected to land. The Epics tab shows both for each epic and each
-  Delivery, and the Needs you and Work queue tabs show them across the rig,
-  each object drawn and ordered one way wherever it appears.
+  how many of each kind, and folds apart the needs that do not count. The Work
+  queue is the work in the order it is expected to land. The Epics tab shows
+  both for each epic and each Delivery, and the Needs you and Work queue tabs
+  show them across the rig, each object drawn and ordered one way wherever it
+  appears.
   `helm-svc board --json` prints each rig's document for agents, from the
   reader behind the page's answer. `gc-helm.sh` keeps the write verbs (`open`,
   `engage`, `dismiss`) that have no Go equivalent, gctk holds the steering

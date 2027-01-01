@@ -28,10 +28,10 @@ func (c *Call) convoyStatus(s, d string, args []string) error {
 		}
 	}
 	if !jsonOut {
-		return c.fail(2, "gc stub: unsupported 'convoy status' without --json")
+		return c.unsupported("gc stub: unsupported 'convoy status' without --json")
 	}
 	refuse := func(msg string) error {
-		c.out(`{"schema_version":"1","ok":false,"error":{"code":"command_failed","message":"command failed; see stderr for diagnostics","exit_code":1}}` + "\n")
+		c.out(commandFailed + "\n")
 		return c.fail(1, "gc convoy status: "+msg)
 	}
 	if id == "" {

@@ -1,0 +1,6 @@
+A ruling is not an approval. The merge counts only an Approve review on GitHub
+from an account other than the city's (the merge condition in
+[state-machine.md](state-machine.md)), and nothing the sign-off writes is one.
+So the sitting passes on to the operator each line the sign-off prints about
+what a PR's merge still needs. The header of `converse-signoff.sh` says when it
+prints one and what the line says.

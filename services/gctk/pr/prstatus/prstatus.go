@@ -139,7 +139,7 @@ type Facts struct {
 	// open wait of its bead, the gate on the anchor or the open blocker the gate
 	// holds. So a gate reads as a hold, as merge_hold and rebase_hold do,
 	// whatever work is in flight. A conversation is no human gate, so it is
-	// never among them: one that holds the anchor's merge is among Owed.
+	// never among them.
 	Gates []person.Blocker
 	// Owed are the beads other than human gates that a person owes the next move
 	// on, on the anchor's own blockers or behind a bead it waits on, nearest
@@ -156,11 +156,9 @@ type Facts struct {
 	PRs []person.Blocker
 	// Staying are the beads a person would owe that the PR waits on, on its own
 	// blockers or behind a bead it waits on, while each waits on work of its own
-	// first, as [Holding] reads them ([Holds.Staying]): a conversation whose
-	// sitting stays for the work it sent, or a decision a ruling left waiting on
-	// the work it sent. Each holds the merge until that work closes, so the PR
-	// waits on that work first and is no person's move yet, approved or not.
-	// Once the work closes, the bead is among Owed.
+	// first ([person.Stays]), as [Holding] reads them ([Holds.Staying]). Each
+	// holds the merge, so the PR waits on that work first and is no person's
+	// move, approved or not.
 	Staying []person.Blocker
 	// InFlightCount is the size of the anchor's in-flight set: every bead
 	// carrying anchor_bead, any task_kind, at one of [InFlightStatuses].
@@ -208,9 +206,9 @@ var InFlightStatuses = []string{"open", "in_progress", "blocked", "deferred", "h
 // > needs-review. The PR reads needs-attention exactly while one of its
 // [Reasons] stands, whatever else does. Another open pull request it waits on
 // comes next, since nothing moves the PR until that one merges. A bead among
-// [Facts.Staying] holds the merge until the work it waits on closes, so the PR
-// is working while one does. Live city work comes before the review verdict it
-// leads to, and the verdict is what remains when neither stands.
+// [Facts.Staying] waits on work of its own first, so the PR is working while
+// one holds it. Live city work comes before the review verdict it leads to, and
+// the verdict is what remains when neither stands.
 func Derive(f Facts) State {
 	switch {
 	case len(Reasons(f)) > 0:

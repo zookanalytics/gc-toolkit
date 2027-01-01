@@ -109,8 +109,8 @@ func (w *world) armed(id string) bool {
 }
 
 // The arm is one write: every key, no attempts, and a note that keeps the
-// prefix the validating closer and the sign-off read. With no --on it records
-// the target's default formula.
+// prefix the validating closer reads. With no --on it records the target's
+// default formula.
 func TestArmWritesTheArmInOneWrite(t *testing.T) {
 	w := newWorld(t)
 	w.put(fake.Bead{ID: "b"})

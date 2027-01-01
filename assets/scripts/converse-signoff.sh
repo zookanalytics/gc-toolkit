@@ -19,12 +19,9 @@
 #      recorded there too once it is filed, so a re-run once it has closed files
 #      no second one;
 #   2. writes the subject's headline through gctk bead takeaway, and stops
-#      when the takeaway refuses it, then, when the ruling leaves the subject
-#      waiting on work, its close brief and the arm of its validating closer,
-#      and lifts a hold:mayor that would keep that arm from sending it, and
-#      last appends the ruling to the subject's notes through gctk bead note,
-#      under `## Ruled (<time>, conversation <id>)`, and stops when the note
-#      does not land;
+#      when the takeaway refuses it, then appends the ruling to the subject's
+#      notes through gctk bead note, under `## Ruled (<time>, conversation
+#      <id>)`, and stops when the note does not land;
 #   3. resolves each open gate the conversation replies to with
 #      `ruled: <ruling>`, except each one --leave names, and reads each back. bd
 #      resolves a closed gate without changing it and reports success either
@@ -48,11 +45,11 @@
 # on the PR shows the conversation's comments as the visit's actions.
 # A gate can hold a merge, and resolving it releases the merge, so everything
 # the ruling puts in the merge's way is written before step 3: the rework
-# child's blocks edge, the closed PR, and each wait the headline wires. The
-# beads each gate releases are read before the first write, so a gate that
-# releases an open PR other than the subject, such as an epic member's gate the
-# epic's sitting answers, or a gate about the subject and another PR, puts the
-# question of that PR to the ruling just as an open-PR subject does.
+# child's blocks edge and the closed PR. The beads each gate releases are read
+# before the first write, so a gate that releases an open PR other than the
+# subject, such as an epic member's gate the epic's sitting answers, or a gate
+# about the subject and another PR, puts the question of that PR to the ruling
+# just as an open-PR subject does.
 #
 # A ruling is not an approval: the merge counts only an Approve review on GitHub
 # from an account other than the city's. So a printed line gives the sitting
@@ -82,11 +79,11 @@
 #
 # A sitting that stays for the return (--stay) runs steps 1 to 4 as a sign-off
 # does, so the record is as complete as a sign-off leaves it: the subject's
-# headline, its wait on the work, its close brief and its validating closer's
-# arm, and the gates answered. Step 5 then keeps the conversation open for the
-# sitting's return. The sitting's entry (converse-entry.sh) reads the stay from
-# two `staying:` lines in the conversation's notes, so a restart anywhere in the
-# call finds what the call did. The first, `staying: <text>`, comes before every
+# headline and ruling, and the gates answered. Step 5 then keeps the
+# conversation open for the sitting's return. The sitting's entry
+# (converse-entry.sh) reads the stay from two `staying:` lines in the
+# conversation's notes, so a restart anywhere in the call finds what the call
+# did. The first, `staying: <text>`, comes before every
 # other write and names nothing to wait on: a restart that finds it newest finds
 # a stay whose sign-off has not finished, not a hold that stands or a sitting
 # that held nothing. Once steps 1 to 4 have landed, the second,
@@ -116,13 +113,12 @@
 # piece is what the call itself sends: the PR its --rework sends back, or else
 # the subject its --accept dispatches. The call files that piece's gate through
 # `gctk gate create` once the send and the waits it writes have landed, since
-# the verb's stall check reads the rework's ask and the headline's edges. A
-# piece that has closed by then needs no gate, and the second line names the
-# piece itself, which the entry reads as returned. Otherwise it names the gate.
-# A call that sends neither, on a conversation with no open gate, is refused
-# before any write, and so is one whose piece is in another store, which ends at
-# the hand-off. --waiting-on stays the subject's wait alone, as in a sign-off
-# that ends: the conversation waits on no --waiting-on bead and on no ask.
+# the verb's stall check reads the rework's ask. A piece that has closed by then
+# needs no gate, and the second line names the piece itself, which the entry
+# reads as returned. Otherwise it names the gate. A call that sends neither, on
+# a conversation with no open gate, is refused before any write, and so is one
+# whose piece is in another store, which ends at the hand-off. The conversation
+# waits on that gate and on no ask.
 #
 # A ruling given on a turn that does not sign off (--answer) runs steps 1 to 3
 # for the gates --answer names, and step 4 when it takes the recommendation,
@@ -144,40 +140,17 @@
 # its first write and fails closed, because a read that fails is no proof that
 # nothing stands.
 #
-# What waits on the subject is the caller's to state: one --waiting-on per bead
-# it ROUTED work into, --no-wait when it settled the subject and nothing is
-# waiting, and NEITHER where the subject is parked for a person. The scripts it
-# runs (bead-store.sh, rig-map.sh, converse-rework.sh, pr-dispose.sh,
+# The sign-off writes no wait on the subject. The sitting makes the subject's
+# wait on work it sent at the send (the converse-settle skill's "Send the
+# work"), so that wait holds the subject before any gate is answered. The
+# scripts the sign-off runs (bead-store.sh, converse-rework.sh, pr-dispose.sh,
 # pr-sitting-comment.sh) are its siblings in the pack's assets/scripts, found
 # through pack_script.
-#
-# A ruling that leaves the subject waiting on work, a bead in the subject's own
-# store that is no gate, also arms the subject's validating closer
-# (mol-validate-close), the waits skill's "Have a bead checked and closed once
-# other work lands". Once that work lands, the deferred-dispatch pass slings the
-# closer, which checks the close brief (--close-brief) against what landed and
-# closes the subject or puts it to a person. The headline's edges hold the
-# subject only until the work closes and send it nowhere, so the arm is what
-# brings it back. The brief and the arm are written in the subject's own rig,
-# whose polecat pool runs the closer, after the headline has written those
-# edges, and before any gate is answered. A subject held for placement carries
-# Gas City's hold:mayor, and the deferred-dispatch pass sends no arm while that
-# label holds its bead, so once the arm stands the sign-off lifts every spelling
-# of it there, also before any gate is answered: the ruling places the subject,
-# and its closer is its next actor. A closer already armed is the one the
-# ruling arms, so it is armed no second time. Once its arm has sent it, a
-# ruling made while its run works the subject arms it again, and Gas City
-# refuses that second launch while the run is live. No closer is armed for a
-# subject that something else sends on once its wait clears: an arm of another
-# dispatch, a route or an assignee, or its own merge or members, when it is an
-# anchor or an epic. Nor for one in the city's own store, whose closer no pool
-# runs: a person closes that one, on a human gate that names the work.
 #
 # Usage:
 #   converse-signoff.sh --conversation <task> --outcome "<headline, ≤140 chars>" \
 #     [--subject <id>] [--ruled yes|no] [--ruling "<one line>"] \
 #     [--leave <gate> ...] [--answer <gate> ...] \
-#     [--no-wait | --waiting-on <bead> ... [--close-brief "<text>"]] \
 #     [--rework [--check <check> ...] [--rework-waiting-on <bead> ...] | --no-rework | --retire <kind> [--successor <bead>]] \
 #     [--pr-anchor <bead>] [--accept [--var <key>=<value> ...]] [--stay "<text>"]
 #   --outcome is the subject's headline, and the close reason the sittings card
@@ -235,11 +208,11 @@
 #     it judges once it can take the ask.
 #   --rework-waiting-on <bead> (with --rework, repeatable) names a bead the
 #     ruling's rework waits on, such as the anchor of another PR that must land
-#     first. It is the rework's wait, where --waiting-on is the subject's. The
-#     ask carries it as its own blocks edge from the create that files it
-#     (gctk review ask --waiting-on), so no run takes the ask before that bead
-#     closes. The bead must carry the PR's id prefix and be in its store, or
-#     the ask is refused with nothing filed. A re-run whose earlier attempt
+#     first. It is the rework's wait, not the subject's. The ask carries it as
+#     its own blocks edge from the create that files it (gctk review ask
+#     --waiting-on), so no run takes the ask before that bead closes. The bead
+#     must carry the PR's id prefix and be in its store, or the ask is refused
+#     with nothing filed. A re-run whose earlier attempt
 #     filed the rework stops, with nothing written, while the PR is open,
 #     unless that rework waits on each bead it names, since a run can take it,
 #     or may have, before that work lands.
@@ -269,12 +242,6 @@
 #     design_gated=false, which takes the place of the recommendation's var of
 #     that key. Accept passes each one to its sling. A start an earlier Accept
 #     already made keeps the vars it was made with.
-#   --close-brief "<text>" (with a ruling and --waiting-on) is the claim the
-#     subject's validating closer checks once the work the subject waits on
-#     lands: what that landing settles on the subject, and what to check once
-#     it has. It is required when the closer is armed, refused where it is not,
-#     and appended to the subject's notes as its close brief, unless the
-#     subject's latest close brief is already this one, held on the same work.
 #   --stay "<text>" (with --ruled yes) keeps the conversation open for the
 #     sitting's return instead of closing it. <text> is what the sitting
 #     compares the work with on its return, what the operator agreed, in one
@@ -296,23 +263,17 @@
 #     store. A gate the verb refuses once the send has landed, as for a piece
 #     that cannot move until something the conversation holds has landed,
 #     stops the call, and the same call finishes the stay once that is
-#     settled. Each
-#     --waiting-on bead is the subject's wait alone, and may be the PR whose
-#     merge the conversation holds.
-#     The sitting signs off on its return with the same call less
-#     --stay, with --no-wait in place of its --waiting-on and --close-brief,
-#     and with --no-rework in place of a --rework, whose child has landed. The
+#     settled.
+#     The sitting signs off on its return with the same call less --stay, and
+#     with --no-rework in place of a --rework, whose child has landed. The
 #     return leaves out the --pr-anchor that named the PR the rework went to,
 #     since --pr-anchor goes only with --rework or --retire, and --no-rework
 #     leaves every PR the ruling reaches standing. It leaves out each --check
-#     and --rework-waiting-on too, which go only with --rework. The closer the
-#     stay armed already checks that work, and a --waiting-on on work that has
-#     landed would arm it again once its arm has sent it.
+#     and --rework-waiting-on too, which go only with --rework.
 # Exit: 0 signed off, or with --answer the named gates answered, or with --stay
 #   the conversation left waiting for its return; 1 stopped short — a read
 #   failed, the rework did not file or its record did not land, the PR did not
-#   retire, the headline, the close brief, the closer's arm or the lift of the
-#   subject's hold:mayor did not land, a gate did not close, the
+#   retire, the headline did not land, a gate did not close, the
 #   recommendation was not taken, the stay's gate was not filed, or the
 #   conversation did not close, hand back or stay — so do NOT post the
 #   sign-off, or report the ruling as carried out;
@@ -325,11 +286,7 @@
 #   not answer, no recommendation on the subject, or one Accept would not take
 #   once the ruling's other answers land, unless another answer closed its
 #   question first, or a --var without --accept or not of the
-#   form <key>=<value>, or a ruling that leaves the subject waiting on work its
-#   closer would check with no --close-brief, a --close-brief where no closer
-#   is armed, a subject waiting on work in the city's own store, or a
-#   --waiting-on that names the subject itself, or a stay refused as --stay
-#   says.
+#   form <key>=<value>, or a stay refused as --stay says.
 set -u
 
 # >>> control-char-scrub
@@ -353,9 +310,6 @@ ACCEPT=""
 ACCEPT_VARS=()
 CHECKS=()
 REWORK_WAITS=()
-WAIT=()
-WAIT_IDS=""
-CLOSE_BRIEF=""
 STAY=""
 LEAVE=()
 ANSWER_GATES=()
@@ -368,11 +322,6 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=bd-lib.sh
 . "$HERE/bd-lib.sh" || { echo "converse-signoff: cannot source bd-lib.sh from $HERE" >&2; exit 2; }
 DIE_STATUS=2
-# The arm of a subject's validating closer is gctk's, from the binary the city
-# builds.
-# >>> gctk-bin
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-# <<< gctk-bin
 # stopped <why> — refuse the sign-off (exit 1). Whatever ran before it is a write
 # a re-run repeats safely.
 stopped() {
@@ -403,23 +352,6 @@ accept_answer() { printf '%s' "$1" | grep -qE '^ruled: accepted: .* accept:[0-9a
 pack_script() {
   [ -x "$HERE/$1" ] || return 1
   printf '%s' "$HERE/$1"
-}
-
-# rig_map — read the city's rig map into RIG_MAP through rig-map.sh, once for
-# the call. Non-zero, with RIG_MAP_ERR saying why, when it does not read.
-# rig_row <prefix> — the map's one row for the store whose prefix is <prefix>,
-# one line of JSON, or nothing when no one rig carries it.
-RIG_MAP=""
-RIG_MAP_ERR=""
-rig_map() {
-  local rm out
-  [ -z "$RIG_MAP" ] || return 0
-  rm=$(pack_script rig-map.sh) || { RIG_MAP_ERR="no rig-map.sh beside $0"; return 1; }
-  out=$("$rm" 2>&1) || { RIG_MAP_ERR="the rig map did not read ($(printf '%s' "$out" | tr '\n' ' '))"; return 1; }
-  RIG_MAP="$out"
-}
-rig_row() {
-  printf '%s' "$RIG_MAP" | scrub | jq -c --arg p "$1" '[ .rigs[]? | objects | select(.prefix == $p) ] | if length == 1 then .[0] else empty end' 2>/dev/null
 }
 
 # record_action <text> — record an act this sign-off took on the conversation,
@@ -457,10 +389,6 @@ pr_label() {
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-# The one definition of a dispatch path, the route or the arm that sends a bead
-# on once nothing holds it. Exposes $DISPATCH_PATH_JQ.
-# shellcheck source=dispatch-path.sh
-. "$HERE/dispatch-path.sh" || die "cannot source dispatch-path.sh from $HERE"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -489,9 +417,6 @@ while [ $# -gt 0 ]; do
                     [!=]*=*) ACCEPT_VARS+=(--var "$1") ;;
                     *)       die "--var takes <key>=<value>, not '$1'" ;;
                   esac ;;
-    --no-wait)    WAIT+=(--no-wait) ;;
-    --waiting-on) shift; [ $# -gt 0 ] || die "--waiting-on needs a bead id"; WAIT+=(--waiting-on "$1"); WAIT_IDS="${WAIT_IDS:+$WAIT_IDS }$1" ;;
-    --close-brief) shift; [ -n "${1:-}" ] || die "--close-brief needs the brief's text"; CLOSE_BRIEF="$1" ;;
     --stay)       shift; [ -n "${1:-}" ] || die "--stay needs what the sitting compares the work with once it lands, in one line"; STAY="$1" ;;
     -h|--help)    sed -n '2,/^set -u$/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)            die "unknown argument '$1'" ;;
@@ -520,10 +445,6 @@ else
   [ -z "$PR_ANSWER" ] || die "--rework, --no-rework and --retire require a ruling (they answer what it does to an open PR)"
   [ "${#LEAVE[@]}" -eq 0 ] || die "--leave requires --ruled yes: a cut-short sign-off leaves every gate open"
   [ -z "$ACCEPT" ] || die "--accept requires a ruling (--ruled yes, or --answer): it takes the recommendation the operator ruled to take"
-fi
-if [ -n "$CLOSE_BRIEF" ]; then
-  [ "$RULED" = yes ] || die "--close-brief requires a ruling (--ruled yes, or --answer): it is the claim the subject's validating closer checks once the work the ruling sent lands"
-  [ -n "$WAIT_IDS" ] || die "--close-brief requires --waiting-on <the work>: it is the claim the subject's validating closer checks once that work lands"
 fi
 if [ -n "$STAY" ]; then
   [ "$RULED" = yes ] && [ -z "$ANSWERING" ] \
@@ -579,16 +500,6 @@ if [ -n "$SUBJECT" ] && [ "$SUBJECT" != "$TRACKED" ]; then
   die "--subject $SUBJECT is not the bead conversation $CONVERSATION tracks ($TRACKED), and its record goes on that bead alone; nothing was written"
 fi
 SUBJECT="$TRACKED"
-# A --waiting-on never names the subject, which waits on nothing of its own. A
-# ruling whose work is the subject itself, sent on a formula or taking its
-# recommendation, signs off with --no-wait, and a stay comes back for the
-# subject through its gate, whose await id names it with no edge.
-case " $WAIT_IDS " in
-  *" $SUBJECT "*)
-    [ -z "$STAY" ] \
-      || die "--waiting-on $SUBJECT names the subject itself, which waits on nothing of its own; nothing was written. A ruling that sends the subject itself as the work, or takes its recommendation, signs off with --no-wait, and the stay comes back for the subject through its gate: --accept files it once the dispatch lands, and a sitting that sends the subject itself files it first with gctk gate create --type $STAY_GATE_TYPE --await-id $SUBJECT --blocks $CONVERSATION"
-    die "--waiting-on $SUBJECT names the subject itself, which waits on nothing of its own; nothing was written. A ruling that sends the subject itself as the work, or takes its recommendation, signs off with --no-wait" ;;
-esac
 for g in "${LEAVE[@]+"${LEAVE[@]}"}"; do
   printf '%s\n' "$REPLIES" | grep -qxF -- "$g" \
     || die "--leave $g names a gate conversation $CONVERSATION does not reply to; nothing was written"
@@ -810,18 +721,15 @@ in_target_rig() { ( cd "$TARGET_PATH" && GC_RIG="$TARGET_RIG" GC_RIG_ROOT="$TARG
 # to gctk bead accept (`gctk bead accept --help`). The sign-off reads the
 # recommendation through Accept's dry run, which answers what Accept would do
 # once the ruling's other answers land and names the sitting's conversation as
-# Accept does, so a hold the ruling does not
-# answer refuses the take here, before any write, rather than after step 3 has
-# answered the others. A question another answer closed first is step 4's to
-# report, as the answer that stands, whether it closed before this read or
-# while the sign-off runs. A recommendation an earlier attempt's Accept took is
-# gone from the subject, and its question, a gate that holds the subject,
-# carries Accept's answer, so a re-run that finds that answer on such a
-# question the ruling answers goes on. A dry run that names no carries_on cannot
-# say whether the yes carries the subject on, so the sign-off takes it as one it
-# could not read.
+# Accept does, so a hold the ruling does not answer, such as the subject's wait
+# on work the sitting sent, refuses the take here, before any write, rather
+# than after step 3 has answered the others. A question another answer closed
+# first is step 4's to report, as the answer that stands, whether it closed
+# before this read or while the sign-off runs. A recommendation an earlier
+# attempt's Accept took is gone from the subject, and its question, a gate that
+# holds the subject, carries Accept's answer, so a re-run that finds that answer
+# on such a question the ruling answers goes on.
 REC_GATE=""
-REC_CARRIES_ON=""
 REC_AFTER_YES=""
 REC_TAKEN=""
 if [ -n "$ACCEPT" ]; then
@@ -837,10 +745,7 @@ if [ -n "$ACCEPT" ]; then
   OFFER=$(GCTK_SCRIPTS_DIR="$HERE" "$GCTK" bead accept "$SUBJECT" --dry-run "${ANSWERING_ARGS[@]+"${ANSWERING_ARGS[@]}"}" --conversation "$CONVERSATION" 2>/dev/null | scrub)
   printf '%s' "$OFFER" | jq -e 'type == "object"' >/dev/null 2>&1 \
     || stopped "$SUBJECT's recommendation could not be read (gctk bead accept $SUBJECT --dry-run says why), and it is taken only through its own question; nothing was written"
-  printf '%s' "$OFFER" | jq -e 'has("carries_on")' >/dev/null 2>&1 \
-    || stopped "$SUBJECT's recommendation could not be read: gctk bead accept $SUBJECT --dry-run names no carries_on, so it cannot say whether the yes carries $SUBJECT on, and the gctk at $GCTK is older than this script; nothing was written"
   REC_GATE=$(printf '%s' "$OFFER" | jq -r '(.recommendation // {}).question // ""')
-  REC_CARRIES_ON=$(printf '%s' "$OFFER" | jq -r '.carries_on')
   REC_AFTER_YES=$(printf '%s' "$OFFER" | jq -r '.after_yes // ""')
   if [ -z "$REC_GATE" ]; then
     for g in $ANSWERED_GATES; do
@@ -860,91 +765,11 @@ if [ -n "$ACCEPT" ]; then
       *) die "--accept takes $SUBJECT's recommendation by answering its question $REC_GATE, which this ruling does not answer, and the sign-off answers no gate its conversation does not reply to; nothing was written. Reply to it${ANSWERING:+ and name it with --answer}, then re-run" ;;
     esac
     if [ "$(printf '%s' "$OFFER" | jq -r '.question // ""')" != answered ]; then
-      # The ruling's own wait holds the subject once its headline lands, which
-      # the read above cannot see yet, and a yes that carries the subject on is
-      # made only once nothing but its question holds the subject.
-      [ "$REC_CARRIES_ON" != true ] || [ -z "$WAIT_IDS" ] \
-        || die "A yes to $SUBJECT's recommendation ${REC_AFTER_YES:-carries it on}, which Accept does only once nothing but its question holds $SUBJECT, and this ruling leaves $SUBJECT waiting on $WAIT_IDS; nothing was written. Leave the question owed with --leave $REC_GATE and without --accept, and its Accept is offered once that work lands"
       printf '%s' "$OFFER" | jq -e '.takes == true' >/dev/null 2>&1 \
         || die "Accept would not take $SUBJECT's recommendation: $(printf '%s' "$OFFER" | jq -r '.refused // "it gave no reason"'); nothing was written. Answer each gate that holds $SUBJECT in the same ruling once the operator rules on it, or sign off without --accept and with --leave $REC_GATE. The question then stays on the operator's page, and once nothing else holds $SUBJECT, the board's Accept or the sitting that answers it takes the recommendation"
     fi
   fi
 fi
-# The subject's validating closer. A ruling that leaves the subject waiting on
-# work arms it, so the subject is checked and closed once that work lands. Work
-# is a wait in the subject's own store that is no gate: a gate is what a person
-# owes, and a wait in another store is no edge, which the headline refuses. Each
-# wait is read here, with the other reads, because one that does not read could
-# be work. Something else sends the subject on once its wait clears when it is
-# an epic, whose members carry it, or an anchor (a merge_result), which the
-# refinery closes on its merge, and when it is assigned, has a dispatch path (a
-# route, or an arm of another dispatch, as dispatch-path.sh defines one), or is
-# at a status other than open, which is set deliberately. Then no closer is
-# armed. Taking the subject's recommendation is not one of them: above, the
-# sign-off refuses a take whose yes carries the subject on (the dry run's
-# carries_on) when the ruling leaves the subject waiting on work, and any other
-# yes leaves the subject's next step to its own wait. The closer's own arm is no
-# other dispatch path. A closer an earlier attempt armed is this one, so a
-# re-run arms it no second time. Once the arm has sent the closer, the arm is
-# gone, so a ruling made while the closer's run works the subject arms it again.
-# Gas City refuses that second launch while the run is live.
-CLOSER_WAITS=""
-CLOSER_RIG=""
-CLOSER_PATH=""
-CLOSER_ARMED=""
-if [ "$RULED" = yes ]; then
-  for w in $WAIT_IDS; do
-    [ "$w" != "$SUBJECT" ] && [ "${w%%-*}" = "${SUBJECT%%-*}" ] || continue
-    WROW=$(show_row "$w") \
-      || stopped "$w, which this ruling leaves $SUBJECT waiting on, could not be read to tell whether it is work whose landing $SUBJECT's validating closer checks; nothing was written"
-    printf '%s' "$WROW" | jq -e '(.issue_type // "") == "gate"' >/dev/null 2>&1 \
-      || CLOSER_WAITS="${CLOSER_WAITS:+$CLOSER_WAITS }$w"
-  done
-fi
-if [ -n "$CLOSER_WAITS" ]; then
-  ELSEWHERE=$(printf '%s' "$SUBJECT_ROW" | jq -r "$DISPATCH_PATH_JQ"'(.metadata // {}) as $m
-    | def v($k): ($m[$k] // "") | tostring;
-    (if v("gc.dispatch_when_ready_args") | contains("mol-validate-close")
-       then .metadata |= del(.["gc.dispatch_when_ready"]) else . end) as $other
-    | ($other.metadata // {}) as $o
-    | if (.issue_type // "") == "epic" then "is an epic, whose members carry it"
-    elif v("merge_result") != "" then "is an anchor (merge_result=\(v("merge_result"))), which the refinery closes on its merge"
-    elif ((.assignee // "") | tostring) != "" then "is assigned to \(.assignee), whose hook offers it once its wait clears"
-    elif ($other | has_dispatch_path)
-      then "has a dispatch path (\([ dispatch_path_keys[] as $k | select({metadata: {($k): $o[$k]}} | has_dispatch_path) | "\($k)=\($o[$k])" ] | join(", "))), which sends it on once its wait clears"
-    elif ((.status // "") | ascii_downcase) != "open" then "is \(.status // "of no status"), which is set deliberately"
-    else "" end' 2>/dev/null) \
-    || stopped "$SUBJECT could not be read to tell whether anything but its validating closer sends it on once its work lands; nothing was written"
-  if [ -n "$ELSEWHERE" ]; then
-    [ -z "$CLOSE_BRIEF" ] \
-      || die "--close-brief arms $SUBJECT's validating closer, and $SUBJECT $ELSEWHERE, so no closer is armed for it; nothing was written. Drop --close-brief to leave it to that, or, when the ruling sends it to the closer instead, withdraw that first (the converse-settle step's block) and re-run"
-    echo "no validating closer is armed for $SUBJECT: it $ELSEWHERE"
-    CLOSER_WAITS=""
-  else
-    # The closer runs in the subject's own rig: its pool claims the sling, and
-    # its deferred-dispatch pass sends the arm from its store. The rig map names
-    # that rig from the subject's prefix. The city's own store has no polecat
-    # pool and no such pass, so a person closes a subject there.
-    rig_map \
-      || stopped "$RIG_MAP_ERR, so the rig whose pool runs $SUBJECT's validating closer could not be resolved; nothing was written"
-    CLOSER_ROW=$(rig_row "${SUBJECT%%-*}")
-    [ -n "$CLOSER_ROW" ] \
-      || stopped "no one rig in the rig map carries the prefix ${SUBJECT%%-*}, so the rig whose pool runs $SUBJECT's validating closer could not be resolved; nothing was written"
-    if printf '%s' "$CLOSER_ROW" | jq -e '.hq == true' >/dev/null 2>&1; then
-      die "$SUBJECT is in the city's own store, where no polecat pool runs a validating closer, so nothing would check it once $CLOSER_WAITS lands; nothing was written. A person closes it then: file a human gate on $SUBJECT that asks them to close it once $CLOSER_WAITS lands (the waits skill, \"Wait on a person\"), and sign off with --waiting-on <that gate> in place of --waiting-on $CLOSER_WAITS, and no --close-brief"
-    fi
-    [ -n "$CLOSE_BRIEF" ] \
-      || die "this ruling leaves $SUBJECT waiting on work ($CLOSER_WAITS), and nothing else sends it on once that work lands, so the sign-off arms its validating closer, which checks a close brief against what landed; nothing was written. Re-run with --close-brief \"<what that work's landing settles on $SUBJECT, and what to check once it has>\""
-    CLOSER_RIG=$(printf '%s' "$CLOSER_ROW" | jq -r '.name // "" | tostring')
-    CLOSER_PATH=$(printf '%s' "$CLOSER_ROW" | jq -r '.path // "" | tostring')
-    [ -n "$CLOSER_RIG" ] && [ -n "$CLOSER_PATH" ] \
-      || stopped "the rig map names no rig and path for the prefix ${SUBJECT%%-*}, so the rig whose pool runs $SUBJECT's validating closer could not be resolved; nothing was written"
-    printf '%s' "$SUBJECT_ROW" | jq -e '((.metadata // {})["gc.dispatch_when_ready_args"] // "") | tostring | contains("mol-validate-close")' >/dev/null 2>&1 \
-      && CLOSER_ARMED=yes
-  fi
-fi
-[ -z "$CLOSE_BRIEF" ] || [ -n "$CLOSER_RIG" ] \
-  || die "--close-brief is the claim $SUBJECT's validating closer checks once the work it waits on lands, and none of --waiting-on${WAIT_IDS:+ ($WAIT_IDS)} is work in $SUBJECT's own store that it waits on, a bead that is no gate and no member of $SUBJECT, so no closer is armed; nothing was written. Drop --close-brief"
 # The ruling also goes into the subject's notes, under a `## Ruled` heading that
 # names the conversation, because a worker's opening read prints the subject's
 # notes and description and no gate it answers. gctk bead note writes it in the
@@ -1215,7 +1040,7 @@ case "$ACTING" in
     if [ -z "$CONSEQUENCE" ]; then
       echo "REWORK NOT COMPLETE on $PR_TARGET: $PR_OUT"
       echo "Nothing else was written${STAY:+ but the staying: line that records the stay}: no headline, gate answer or close. $UNDONE"
-      echo "Repair the cause and re-run. If $PR_TARGET is not an open PR, file the ruling's consequence as work, then re-run without --rework and with --waiting-on <that bead>. If it cannot be repaired, raise it in the thread."
+      echo "Repair the cause and re-run. If $PR_TARGET is not an open PR, file the ruling's consequence as work, with the subject's wait on it (the converse-settle skill's Send the work), then re-run without --rework. If it cannot be repaired, raise it in the thread."
       exit 1
     fi
     # The ask the writer names on its last line ("<ask> ask <filed|found>") is
@@ -1251,88 +1076,13 @@ EOF
 esac
 for p in "${STANDS[@]+"${STANDS[@]}"}"; do echo "the ruling leaves the branch of $p as it stands"; done
 
-# 2. The headline. An ARRAY, not a string: this city runs zsh, which does not
-# word-split an unquoted parameter, so "${WAIT[@]}" is what passes each flag as
-# its own argument, and nothing when it is empty. The resolves, the release and
-# the close below cannot be undone, so they wait on the takeaway's exit.
-"$GCTK" bead takeaway "$SUBJECT" "$OUTCOME" --by converse "${WAIT[@]+"${WAIT[@]}"}" \
+# 2. The headline. The resolves, the release and the close below cannot be
+# undone, so they wait on the takeaway's exit.
+"$GCTK" bead takeaway "$SUBJECT" "$OUTCOME" --by converse \
   || stopped "gctk bead takeaway did not finish on $SUBJECT, and its message above says which write it could not make; no gate was resolved and the conversation is not closed"
-# The subject's validating closer, once the headline's edges hold the subject
-# on the work: first the close brief the closer checks, then its arm, then the
-# lift of a hold that would keep the arm from sending it, all in the subject's
-# own rig and all before any gate is answered, so a write that does not land
-# stops the sign-off with every gate still open. A re-run finds the brief and
-# the arm an earlier attempt wrote, and writes neither again.
-# The closer checks the latest close brief in the subject's notes: the last
-# `## Close brief (` heading and the lines after it, up to the next heading.
-# The notes the arm's verbs append end it too: the arm's own note
-# follows the brief, and the record's clearing follows that once the closer
-# is sent. So the brief counts as written only when that heading is held on
-# these same waits and its lines are this brief. The same words anywhere
-# else, such as in an older brief or in a sitting's notes, do not count,
-# because the closer would then check the older claim.
-if [ -n "$CLOSER_RIG" ]; then
-  if printf '%s' "$SUBJECT_ROW" | jq -e --arg b "$CLOSE_BRIEF" --arg w "$CLOSER_WAITS" '
-      def rtrim: sub("[[:space:]]+$"; "");
-      ((.notes // "") | tostring | split("\n")) as $l
-      | ([ range(0; $l | length) | select($l[.] | startswith("## Close brief (")) ] | last) as $i
-      | if $i == null then false
-        else ([ range($i + 1; $l | length) | select($l[.] | startswith("## ") or startswith("deferred-dispatch: ")) ]
-                | first // ($l | length)) as $end
-          | ((($l[$i] | capture("^## Close brief \\(held on (?<w>[^ ]+), [^ ]+\\)$") | .w) // "")
-              | split(",") | map(select(. != "")) | unique) == ($w | split(" ") | map(select(. != "")) | unique)
-            and (($l[$i + 1:$end] | join("\n") | rtrim) == ($b | rtrim))
-        end' >/dev/null 2>&1; then
-    echo "$SUBJECT's latest close brief is already this one, held on $CLOSER_WAITS"
-  else
-    gc bd update "$SUBJECT" --rig="$CLOSER_RIG" --append-notes "## Close brief (held on $(printf '%s' "$CLOSER_WAITS" | tr ' ' ','), $(date -u +%Y-%m-%dT%H:%M:%SZ))
-$CLOSE_BRIEF" >/dev/null 2>&1 \
-      || stopped "the store refused the close brief on $SUBJECT, which its validating closer checks, so the closer was not armed; the headline is written, no gate was resolved and the conversation is not closed"
-  fi
-  if [ -n "$CLOSER_ARMED" ]; then
-    echo "$SUBJECT's validating closer is already armed"
-  else
-    [ -x "$GCTK" ] \
-      || stopped "no gctk binary at '$GCTK' (GCTK_BIN names one, or GC_CITY_PATH the city whose build it is), so $SUBJECT's validating closer was not armed; the headline and the close brief are written, no gate was resolved and the conversation is not closed"
-    # The closer's pool carries the binding the city imports the pack under,
-    # which only the roster knows.
-    CLOSER_POOL=$(GC_RIG="$CLOSER_RIG" "$HERE/resolve-route.sh" polecat) \
-      || stopped "the roster names no one polecat pool in rig $CLOSER_RIG, and resolve-route.sh's message above says why, so $SUBJECT's validating closer was not armed; the headline and the close brief are written, no gate was resolved and the conversation is not closed"
-    "$GCTK" bead arm "$SUBJECT" --db "$CLOSER_PATH/.beads" \
-        --target "$CLOSER_POOL" --on mol-validate-close \
-        --reason "waits for $CLOSER_WAITS, the work conversation $CONVERSATION's ruling sent; the validating closer checks it once that lands" \
-      || stopped "$SUBJECT's validating closer was not armed, and gctk bead arm's message above says why; the headline and the close brief are written, no gate was resolved and the conversation is not closed"
-  fi
-  # A subject held for placement carries Gas City's hold:mayor, and the
-  # deferred-dispatch pass sends no arm while a hold label holds its bead, so
-  # the closer would never be sent. The ruling places the subject: it waits on
-  # the work, and the closer is its next actor. So once the arm stands, the
-  # sign-off lifts the hold in the subject's own rig, before any gate is
-  # answered, in one write that removes each spelling of hold:mayor the subject
-  # carries, because Gas City reads the label trimmed and in any case and bd
-  # removes a label only by its exact text. The labels are read here, after
-  # the arm, so the lift removes the spellings the subject carries now. A
-  # re-run finds the brief and the arm, and lifts a hold an earlier attempt
-  # could not.
-  HOLD_ROW=$(show_row "$SUBJECT") \
-    && HOLD_SP=$(printf '%s' "$HOLD_ROW" | jq -r "$DISPATCH_PATH_JQ"'dispatch_hold_spellings("hold:mayor")[]' 2>/dev/null) \
-    || stopped "$SUBJECT's labels could not be read to tell whether hold:mayor keeps its validating closer from being sent; the headline, the close brief and the arm are written, no gate was resolved and the conversation is not closed"
-  if [ -n "$HOLD_SP" ]; then
-    HOLD_LIFT=()
-    while IFS= read -r sp; do
-      [ -z "$sp" ] || HOLD_LIFT+=(--remove-label "$sp")
-    done <<EOF
-$HOLD_SP
-EOF
-    gc bd update "$SUBJECT" --rig="$CLOSER_RIG" "${HOLD_LIFT[@]}" >/dev/null 2>&1 \
-      || stopped "the store refused the write that lifts hold:mayor from $SUBJECT, and the deferred-dispatch pass sends no arm while that label holds it, so its validating closer would never be sent; the headline, the close brief and the arm are written, no gate was resolved and the conversation is not closed. A re-run lifts it, and so does this write by hand: gc bd update $SUBJECT --rig=$(printf '%q' "$CLOSER_RIG")$(printf ' %q' "${HOLD_LIFT[@]}")"
-    echo "lifted hold:mayor from $SUBJECT, so its validating closer is sent once $CLOSER_WAITS lands"
-  fi
-  record_action "Arranged the check that closes this once the work it waits on lands."
-fi
-# The ruling into the subject's notes, after the headline and the closer and
-# before any gate is answered, so a note that does not land stops the sign-off
-# with every gate still open.
+# The ruling into the subject's notes, after the headline and before any gate
+# is answered, so a note that does not land stops the sign-off with every gate
+# still open.
 if [ "$RULED" = yes ]; then
   if [ -n "$RULED_WRITTEN" ]; then
     echo "$SUBJECT's notes already carry this ruling under conversation $CONVERSATION"
@@ -1398,8 +1148,8 @@ if [ "$RULED" = yes ]; then
     # sent, through gctk gate create, which also writes the conversation's
     # edge onto it. It is filed only here, once every other
     # write of the call has landed, because its stall check reads the waits
-    # the call wrote: the rework's ask and what that waits on, and the
-    # headline's edges. A piece that has closed by now needs no gate, and the
+    # the call wrote: the rework's ask and what that waits on. A piece that
+    # has closed by now needs no gate, and the
     # line names the piece itself, which the entry reads as back. A refused or
     # failed gate stops the call with every other write landed, and the same
     # call, run again once what stopped it is settled, files it.

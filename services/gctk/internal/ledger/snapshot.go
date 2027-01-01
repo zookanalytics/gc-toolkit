@@ -31,6 +31,17 @@ const (
 // EdgeRelatesTo is bd's relates-to link, which holds neither bead.
 const EdgeRelatesTo = gcbd.EdgeRelatesTo
 
+// External is bd's cross-repository dependency, and IsExternal and
+// ParseExternal tell its reference as bd tells it ([gcbd.External]).
+type External = gcbd.External
+
+// IsExternal reports whether id is a cross-repository dependency's reference.
+func IsExternal(id string) bool { return gcbd.IsExternal(id) }
+
+// ParseExternal reads a cross-repository dependency's reference, and reports
+// false for one bd leaves unmet as malformed.
+func ParseExternal(id string) (External, bool) { return gcbd.ParseExternal(id) }
+
 // Record is one bead as a pass read it. A domain reads its keys through the
 // Keys it declared, and its status, type and edges through the methods here.
 type Record struct {
@@ -216,8 +227,10 @@ func heldEdge(typ string) bool {
 // the blocked set once. A listing names an edge's far bead by its id alone, so
 // each record's wait and parent-child edges carry the far bead's title, status
 // and close time from that bead's own row, and an edge whose far bead the store
-// does not hold is left out, as a `gc bd show` row leaves it out. A record
-// carries no edge of any other type. A read that fails returns its
+// does not hold is left out, as a `gc bd show` row leaves it out. A wait onto a
+// cross-repository dependency's reference ([gcbd.External]) has no far bead in
+// the store and stays, as external, with the status the blocked set gives it.
+// A record carries no edge of any other type. A read that fails returns its
 // *gcbd.ReadError, and so does a bead named that the store holds no row for.
 func (l *Ledger) Read(ids ...string) (*Snapshot, error) { return l.ReadFrom(nil, ids...) }
 
@@ -259,7 +272,7 @@ func (l *Ledger) ReadFrom(listed []*Record, ids ...string) (*Snapshot, error) {
 			}
 			edges[id] = e
 			for _, x := range e {
-				if heldEdge(x.Type) && rows[x.ID] == nil && !slices.Contains(far, x.ID) {
+				if heldEdge(x.Type) && !gcbd.IsExternal(x.ID) && rows[x.ID] == nil && !slices.Contains(far, x.ID) {
 					far = append(far, x.ID)
 				}
 			}
@@ -288,6 +301,9 @@ func (l *Ledger) ReadFrom(listed []*Record, ids ...string) (*Snapshot, error) {
 		return nil, err
 	}
 	s.blocked = blocked
+	for id, r := range s.records {
+		external(id, r.row, blocked)
+	}
 	return s, nil
 }
 
@@ -315,6 +331,10 @@ func shown(b *gcbd.Bead, edges []gcbd.Edge, rows map[string]*gcbd.Bead) *gcbd.Be
 	out := *b
 	deps := make([]any, 0, len(edges))
 	for _, e := range edges {
+		if heldEdge(e.Type) && e.Type != gcbd.EdgeParentChild && gcbd.IsExternal(e.ID) {
+			deps = append(deps, map[string]any{"id": e.ID, "dependency_type": e.Type, "title": externalTitle(e.ID)})
+			continue
+		}
 		f := rows[e.ID]
 		if !heldEdge(e.Type) || f == nil {
 			continue
@@ -328,6 +348,41 @@ func shown(b *gcbd.Bead, edges []gcbd.Edge, rows map[string]*gcbd.Bead) *gcbd.Be
 	}
 	out.Dependencies = deps
 	return &out
+}
+
+// external gives each cross-repository dependency on the record row of id the
+// status bd's blocked listing gives it. bd lists every bead that is neither
+// closed nor pinned with each such dependency of its that is unmet, so the
+// dependency is open while the listing names it and closed once it does not,
+// which is once a bead that provides its capability has closed. The listing
+// names no closed or pinned bead, so on one the dependency's status stays
+// unread. bd's answer carries no close time for it.
+func external(id string, row *gcbd.Bead, blocked *gcbd.BlockedSet) {
+	deps, _ := row.Dependencies.([]any)
+	for _, d := range deps {
+		m, ok := d.(map[string]any)
+		if !ok {
+			continue
+		}
+		ref, _ := m["id"].(string)
+		switch {
+		case !gcbd.IsExternal(ref):
+		case blocked.Lists(id, ref):
+			m["status"] = "open"
+		case row.StatusLower() != "closed" && row.StatusLower() != "pinned":
+			m["status"] = "closed"
+		}
+	}
+}
+
+// externalTitle is the title bd gives a cross-repository dependency's node: its
+// capability, or the whole reference when it is malformed (externalTitle in
+// beads v1.4.2's internal/storage/externaldeps).
+func externalTitle(ref string) string {
+	if x, ok := gcbd.ParseExternal(ref); ok {
+		return x.Capability
+	}
+	return ref
 }
 
 // Record returns the bead's record, and whether the snapshot holds it.

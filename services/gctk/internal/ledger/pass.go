@@ -67,6 +67,10 @@ func (p *pass) AddEdge(id, target, typ string) (string, error) { return "", errP
 
 func (p *pass) Unrelate(id, other string) (string, error) { return "", errPassWrite }
 
+func (p *pass) SetConfig(key, value string) (string, error) { return "", errPassWrite }
+
+func (p *pass) Ship(capability string) (string, error) { return "", errPassWrite }
+
 func (p *pass) ResolveGate(id, reason string) (string, error) { return "", errPassWrite }
 
 func (p *pass) Reopen(id, reason string) (string, error) { return "", errPassWrite }
@@ -142,6 +146,9 @@ func (p *pass) Blocked() (*gcbd.BlockedSet, error) {
 
 // Prefix asks the store, since no row the pass keeps answers it.
 func (p *pass) Prefix() (string, error) { return p.store.Prefix() }
+
+// Config asks the store, since no row the pass keeps answers it.
+func (p *pass) Config(key string) (string, error) { return p.store.Config(key) }
 
 // Find answers q from the rows the pass holds, once it has read what those
 // rows cannot answer.

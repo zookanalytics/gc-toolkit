@@ -152,12 +152,11 @@ trap 'rm -rf "$TMP"' EXIT
 
 # The correctness method's size, rounded up, so the suite notices when the
 # method grows.
-METHOD_WORD_BUDGET=3300
+METHOD_WORD_BUDGET=3600
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1${2:+ ($2)}"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3" "got '$1' want '$2'"; fi; }
 
 # The check index and a rig's guidance, read through gctk built from this
 # checkout, with this checkout's index as the pack's.
@@ -269,8 +268,8 @@ echo "# the arch skill's rules on docs/architecture.md, and this repo's own arch
 # Text a reviewer reads, which no test of the mechanism that delivers it pins.
 # flat <file>: the file's prose on one line, so a pinned phrase may wrap.
 flat() { tr '\n' ' ' < "$1" | tr -s ' '; }
-hasF() { if flat "$1" | grep -qF -- "$2"; then ok "$3"; else bad "$3" "missing: $2"; fi; }
-notF() { if flat "$1" | grep -qF -- "$2"; then bad "$3" "unexpected: $2"; else ok "$3"; fi; }
+hasF() { if contains "$(flat "$1")" "$2"; then ok "$3"; else bad "$3" "missing: $2"; fi; }
+notF() { if contains "$(flat "$1")" "$2"; then bad "$3" "unexpected: $2"; else ok "$3"; fi; }
 ARCH_SKILL="$ROOT/skills/review-arch/SKILL.md"
 hasF "$ARCH_SKILL" 'When the reviewed commit carries no architecture document, read the one its target carries' "the arch skill judges a commit with no architecture document against the one its target carries"
 hasF "$ARCH_SKILL" 'A branch cut before its target gained the document is judged this way, and nothing is filed for it.' "…and files nothing for a branch cut before its target gained one"
@@ -297,7 +296,7 @@ FORM=$(flat "$ARCH_SKILL" | grep -o "\`$P_PATH: aggravated[^\`]*\`" | head -n 1 
 LISTED=$(flat "$ARCH_SKILL" | grep -o -- "--title-contains \"$P_PATH: aggravated[^\"]*\"" | head -n 1 | cut -d'"' -f2)
 LISTED=${LISTED//"$P_PATH"/lib/client.ts}
 token() { local t=${FORM//"$P_PATH"/lib/client.ts}; printf '%s' "${t//"$P_NAME"/$1}"; }
-holds() { grep -qiF -- "$2" <<< "$1"; }
+holds() { contains "${1,,}" "${2,,}"; }
 ONE=$(token 'retry'); TWO=$(token 'retry loop')
 T_ONE="Three clients retry by hand ($ONE)"; T_TWO="Three clients loop on a refused call ($TWO)"
 if [ -n "$FORM" ] && ! holds "$T_TWO" "$ONE" && ! holds "$T_ONE" "$TWO"; then

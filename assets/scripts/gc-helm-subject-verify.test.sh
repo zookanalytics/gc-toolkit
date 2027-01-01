@@ -18,16 +18,14 @@
 # verify_subject (a precondition refusing first would carry different words).
 set -u
 
-SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gc-helm.sh"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT="$HERE/gc-helm.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-gc-helm-subjverify.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { [ "$1" = "$2" ] && ok "$3" || bad "$3 (got '$1' want '$2')"; }
-has()    { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (got: $1)" ;; esac; }
-hasnot() { case "$1" in *"$2"*) bad "$3 (got: $1)" ;; *) ok "$3" ;; esac; }
 
 [ -f "$SCRIPT" ] && ok "gc-helm.sh present" || bad "gc-helm.sh missing at $SCRIPT"
 
@@ -125,7 +123,7 @@ check_verb() {
     eq "$RC" 4 "($_label DOWN) a wedged data plane exits 4 (fail closed)"
     has    "$ERR" "could not verify"   "($_label DOWN) says 'could not verify', not a typo"
     has    "$ERR" "data plane down"    "($_label DOWN) names the likely cause"
-    hasnot "$ERR" "no bead with that id" "($_label DOWN) never claims the bead is missing"
+    hasnt "$ERR" "no bead with that id" "($_label DOWN) never claims the bead is missing"
     has    "$ERR" "$_nothing"          "($_label DOWN) carries this verb's '$_nothing'"
     eq "$CALLS" "" "($_label DOWN) nothing written/dispatched/spawned"
 
@@ -133,13 +131,13 @@ check_verb() {
     eq "$RC" 4 "($_label DBERROR) an error payload exits 4 (fail closed)"
     has    "$ERR" "could not verify"   "($_label DBERROR) reported as unverifiable, not a typo"
     has    "$ERR" "connection refused" "($_label DBERROR) surfaces the underlying error"
-    hasnot "$ERR" "no bead with that id" "($_label DBERROR) a non-not-found error is not a missing bead"
+    hasnt "$ERR" "no bead with that id" "($_label DBERROR) a non-not-found error is not a missing bead"
     eq "$CALLS" "" "($_label DBERROR) nothing written/dispatched/spawned"
 
     run_verb missing "$@"
     eq "$RC" 4 "($_label MISSING) a well-formed not-found exits 4"
     has    "$ERR" "bead not found"      "($_label MISSING) says 'bead not found'"
-    hasnot "$ERR" "could not verify"    "($_label MISSING) a real not-found is not reported as an outage"
+    hasnt "$ERR" "could not verify"    "($_label MISSING) a real not-found is not reported as an outage"
     eq "$CALLS" "" "($_label MISSING) nothing written/dispatched/spawned"
 }
 
@@ -153,13 +151,13 @@ check_verb DISMISS "Nothing was written." dismiss tk-real1
 # spawns on the happy path; that path is proven in gc-helm-engage.test.sh.)
 run_verb found open tk-real1
 eq "$RC" 0 "(OPEN found) a resolvable subject exits 0"
-hasnot "$ERR" "could not verify" "(OPEN found) verify_subject passed"
+hasnt "$ERR" "could not verify" "(OPEN found) verify_subject passed"
 has    "$CALLS" "bd create" "(OPEN found) the conversation is filed — verify passed"
 
 run_verb found dismiss tk-real1
 eq "$RC" 0 "(DISMISS found) a resolvable subject exits 0 (no sitting to end)"
-hasnot "$ERR" "could not verify" "(DISMISS found) verify_subject passed"
-hasnot "$ERR" "bead not found"   "(DISMISS found) verify_subject passed"
+hasnt "$ERR" "could not verify" "(DISMISS found) verify_subject passed"
+hasnt "$ERR" "bead not found"   "(DISMISS found) verify_subject passed"
 
 echo ""
 echo "subject-verify: $PASS passed, $FAIL failed"

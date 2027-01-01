@@ -41,6 +41,28 @@ func Output(dir string, args ...string) (string, error) {
 	return string(out), nil
 }
 
+// Committable reports whether a commit of the worktree path sits in can take
+// the file at path: git ignores it in none of the ways that keep an untracked
+// file out, and it never ignores a tracked one. An error is a read that did
+// not answer, a path that sits in no worktree among them.
+func Committable(path string) (bool, error) {
+	cmd := exec.Command("git", "-C", filepath.Dir(path), "check-ignore", "-q", "--", filepath.Base(path))
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	err := cmd.Run()
+	var ee *exec.ExitError
+	switch {
+	case err == nil:
+		return false, nil
+	case errors.As(err, &ee) && ee.ExitCode() == 1:
+		return true, nil
+	}
+	if msg := strings.TrimSpace(stderr.String()); msg != "" {
+		return false, fmt.Errorf("git check-ignore: %s", msg)
+	}
+	return false, fmt.Errorf("git check-ignore: %w", err)
+}
+
 // Checkout is a worktree's place in its clone and the commit at its HEAD.
 type Checkout struct {
 	// Top is the worktree's top-level directory.

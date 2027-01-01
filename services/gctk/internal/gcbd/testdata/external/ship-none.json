@@ -1,0 +1,5 @@
+{
+  "error": "no issue found with label 'export:nolabel-x'",
+  "hint": "add the label first: bd label add \u003cissue-id\u003e export:nolabel-x",
+  "schema_version": 1
+}

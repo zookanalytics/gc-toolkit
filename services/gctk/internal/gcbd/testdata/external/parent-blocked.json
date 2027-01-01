@@ -1,0 +1,33 @@
+[
+  {
+    "id": "wa-86m",
+    "title": "the epic",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "epic",
+    "owner": "agent@example.com",
+    "created_at": "2026-12-31T05:59:01Z",
+    "created_by": "agent",
+    "updated_at": "2026-12-31T05:59:01Z",
+    "blocked_by_count": 1,
+    "blocked_by": [
+      "wa-7v0"
+    ]
+  },
+  {
+    "id": "wa-86m.1",
+    "title": "a member",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "task",
+    "owner": "agent@example.com",
+    "created_at": "2026-12-31T05:59:01Z",
+    "created_by": "agent",
+    "updated_at": "2026-12-31T05:59:01Z",
+    "blocked_by_count": 2,
+    "blocked_by": [
+      "wa-86m",
+      "external:pb:pb-sqg"
+    ]
+  }
+]

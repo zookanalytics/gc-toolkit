@@ -54,10 +54,9 @@ Go on to the check.
 ### The check, before you read S
 
 Your first act is the check your step's instructions give:
-`gctk reaction check <S> --run <root>`. It asks the refusals the sling asked,
-writes nothing, and passes over your own run and over a first-reaction gate
-whose message names your run. Exit 0: react. Exit 3, 4, 5 or 6 is a refusal: S
-is reacted to, spoken for, decided, or not a reaction's kind.
+`gctk reaction check <S>`. It asks the refusals the sling asked and writes
+nothing. Exit 0: react. Exit 3, 4, 5 or 6 is a refusal: S is reacted to,
+spoken for, decided, or not a reaction's kind.
 End the reaction with the decline your step gives, passing the refusal the check
 printed as its reason. The decline cancels your run with no gate and drains this
 session. Any other exit decided nothing, so run the check again once the store
@@ -244,11 +243,10 @@ reason (`--reason`, why this disposition and not the others, required) sit in
 quoted here-documents, as the card does. So do a ruling's and a recommend's
 question (`--question`), its title the first paragraph and the template's
 other parts the paragraphs after it, and a recommend's Accept line
-(`--sentence`). `--run` names your run, so the gate a ruling or a recommend
-files names it and a re-offered reaction's check passes over that gate:
+(`--sentence`):
 
 ```bash
-SUBJECT=<S>; ROOT=<root>
+SUBJECT=<S>
 TAKEAWAY=$(cat <<'HEADLINE'
 <headline>
 HEADLINE
@@ -273,7 +271,7 @@ ACCEPT
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 export GCTK_SCRIPTS_DIR="$(gc {{ .BindingName }} scripts-dir)"
-"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition <exit> <its flags>
+"$GCTK" reaction dispose "$SUBJECT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition <exit> <its flags>
 ```
 
 The block's last line, for each exit:
@@ -285,20 +283,19 @@ The block's last line, for each exit:
 # bead you reacted to: where several beads share one cause, the card says so
 # and one bead naming the cause is the one routed. A subject intake does not
 # admit is held for placement instead of routed.
-"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition actionable
+"$GCTK" reaction dispose "$SUBJECT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition actionable
 # An emergency, a red main or a broken gate: the exit checks main's checks and
 # routes at P0 only when the check it names is failing.
-"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition actionable --emergency "<the failing check on main>"
+"$GCTK" reaction dispose "$SUBJECT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition actionable --emergency "<the failing check on main>"
 # Work that is a named agent's own goes TO that agent: --assign hands the
 # subject to it in the form it finds its work in, a route for the mechanik
-# and the assignee for the refinery, and nudges the agent when bd reports
-# the bead ready.
+# and the assignee for the refinery.
 # A town-repo edit takes {{ .BindingPrefix }}mechanik. The exit refuses the po, which
 # takes no work by assignment: work no epic holds is routed, and the exit
 # holds what intake does not admit for placement. It refuses the witness,
 # which takes mail and no bead, and the keeper, which takes no first
 # reaction's bead.
-"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition actionable --assign {{ .BindingPrefix }}mechanik
+"$GCTK" reaction dispose "$SUBJECT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition actionable --assign {{ .BindingPrefix }}mechanik
 
 # blocked — the wait is an EDGE, never prose: an unheld bead is still ready
 # and still claimed by the next worker. The blocker must live in the same
@@ -311,34 +308,34 @@ The block's last line, for each exit:
 # blocked work bead left unrouted and unheld is the debt
 # doctor/check-blocked-work-armed flags. Waiting work that is a named agent's
 # own takes --then-assign <agent> instead: that arms its hand-off, so the
-# blocker closing hands the subject to the agent in its form and nudges it,
-# and the agent is handed nothing it cannot act on yet. Omit both only for a
+# blocker closing hands the subject to the agent in its form, and the agent
+# is handed nothing it cannot act on yet. Omit both only for a
 # bead nobody takes (a decision, a research note).
-"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition blocked --waiting-on <blocker-id> --then-route <rig>/{{ .BindingPrefix }}polecat
-"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition blocked --blocker "<what has to happen first>" --then-route <rig>/{{ .BindingPrefix }}polecat
-"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition blocked --waiting-on <blocker-id> --then-assign {{ .BindingPrefix }}mechanik
+"$GCTK" reaction dispose "$SUBJECT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition blocked --waiting-on <blocker-id> --then-route <rig>/{{ .BindingPrefix }}polecat
+"$GCTK" reaction dispose "$SUBJECT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition blocked --blocker "<what has to happen first>" --then-route <rig>/{{ .BindingPrefix }}polecat
+"$GCTK" reaction dispose "$SUBJECT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition blocked --waiting-on <blocker-id> --then-assign {{ .BindingPrefix }}mechanik
 
 # close — hand a bead that should close to the validating closer
 # (mol-validate-close on this rig's polecat pool; --route names another). The
 # reason is the closer's brief: why there is no work, the successor that
 # carries it when there is one, the counter-case for keeping the bead open, so
 # the closer can disagree, and whether the call is the operator's.
-"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition close
+"$GCTK" reaction dispose "$SUBJECT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition close
 # The subject's job ends once another bead lands, such as the bead that
 # retires its code: the exit holds the subject on that bead and arms the
 # closer for when it closes, so the reason says what that landing fixes and
 # what the closer should check once it has.
-"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition close --waiting-on <bead-id>
+"$GCTK" reaction dispose "$SUBJECT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition close --waiting-on <bead-id>
 
 # ruling — a fork, an irreversible action, or a policy call; Discuss-only.
 # The exit files the human gate itself (human-gate.sh, key
 # first-reaction), whose title and text are your question. It holds the
 # subject and reaches the operator on the board. You file nothing else.
-"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition ruling --question "$QUESTION"
+"$GCTK" reaction dispose "$SUBJECT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition ruling --question "$QUESTION"
 
 # recommend — the same gate, naming the execution mol the operator can
 # Accept, with your Accept line beside it.
-"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition recommend --question "$QUESTION" --sentence "$SENTENCE" --recommended-formula <mol>
+"$GCTK" reaction dispose "$SUBJECT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition recommend --question "$QUESTION" --sentence "$SENTENCE" --recommended-formula <mol>
 ```
 
 The exit's status says what to do next:

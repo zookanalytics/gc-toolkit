@@ -30,9 +30,21 @@
 #     says a rough sentence is enough, which the filer writes itself and files
 #     at once when the operator has stated none, and records on the epic whose
 #     words each field is;
-#   - the review records each field the ruling sets in its key, tests the
-#     hypothesis's signal at every review, and quotes each change it proposes,
-#     and the sitting's record step sends a review of an epic to it.
+#   - the review records each field the ruling sets in its key, starts from an
+#     evaluation, quotes each change it proposes and each of the evaluation's,
+#     names in its record the evaluation it ruled from, and parks an epic its
+#     ruling leaves with all its work closed, and the sitting's record step
+#     sends a review of an epic to it;
+#   - the evaluation's checklist numbers its items in order, each saying what
+#     to read or run and what the evaluation records, says every evaluation
+#     answers them one for one, "could not run this" included, and changes
+#     nothing else, judges the contract as it reads and tests the hypothesis's
+#     signal, and holds each read a review of an epic makes, and the review
+#     names the checklist and holds no copy of a read;
+#   - the po's portfolio sync lists the epics that ask for a review by the
+#     sweep's own command run dry, a call this checkout's gctk takes, gives
+#     each its evaluation's reading, evaluates nothing itself, and gives the
+#     command that calls each review.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -178,7 +190,7 @@ echo "# the skills give this create and name the keys"
 # pin <file> <text> <name>: <text> sits in <file>, its line breaks read as
 # spaces so a sentence that wraps still matches.
 pin() {
-    if grep -qF -- "$2" < <(tr '\n' ' ' < "$ROOT/$1" | tr -s ' '); then ok "$3"; else bad "$3 (no '$2' in $1)"; fi
+    if contains "$(tr '\n' ' ' < "$ROOT/$1" | tr -s ' ')" "$2"; then ok "$3"; else bad "$3 (no '$2' in $1)"; fi
 }
 pin skills/work/SKILL.md '"$(gc <binding> scripts-dir)/epic.sh" create' "the work skill files an epic through epic.sh"
 for f in --hypothesis --handle --boundaries; do
@@ -193,11 +205,75 @@ pin skills/work/SKILL.md '"Epics are mortal"' "...and says an area that is only 
 for k in epic_hypothesis epic_handle epic_boundaries epic_closure_condition epic_indicators; do
     pin skills/converse-epic-review/SKILL.md "--set-metadata $k=" "the review records $k in its key"
 done
-pin skills/converse-epic-review/SKILL.md 'Judge the contract as it reads, whoever wrote it and whatever a past ruling said' "...judges the contract as it reads at every review"
-pin skills/converse-epic-review/SKILL.md 'Would it still read true if a different design landed?' "...and tests each field against the outcome the epic seeks"
-pin skills/converse-epic-review/SKILL.md 'Could it still come out wrong once the work lands?' "...and tests its signal"
 pin skills/converse-epic-review/SKILL.md 'Quote each change you propose, as your proposal' "...and its framing quotes each change it proposes"
+pin skills/converse-epic-review/SKILL.md 'Start from the newest evaluation of the epic that closed after the epic'"'"'s last close' "...starts from an evaluation recorded since the epic's last close"
+pin skills/converse-epic-review/SKILL.md 'quoted as the evaluator'"'"'s proposal' "...and puts each of the evaluation's proposals to the operator as the evaluator's"
+pin skills/converse-epic-review/SKILL.md 'Evaluation: <the evaluation it ruled from and what it read again, or none>' "...and its record names the evaluation it ruled from"
+pin skills/converse-epic-review/SKILL.md 'A ruling that leaves the epic with no park and all its work closed parks it' "...and parks an epic its ruling leaves with all its work closed"
 pin skills/converse-settle/SKILL.md '`converse-epic-review` skill'"'"'s writes record it' "the settle step sends a review of an epic to the review's writes"
+
+echo "# the evaluation's checklist holds each read, and the review names it"
+EVAL=skills/epic-evaluation/SKILL.md
+REVIEW=skills/converse-epic-review/SKILL.md
+# unpin <file> <text> <name>: <text> is nowhere in <file>, read as pin reads it.
+unpin() {
+    if contains "$(tr '\n' ' ' < "$ROOT/$1" | tr -s ' ')" "$2"; then bad "$3 ('$2' is in $1)"; else ok "$3"; fi
+}
+pin $EVAL 'Answer every item, one for one and in its order' "every evaluation answers the checklist's items one for one, in their order"
+pin $EVAL 'An item you could not read or run is answered `could not run this`, with why.' "...answering one it could not read or run with could not run this"
+pin $EVAL 'no contract key, no ruling key, no close, no filing, no gate, no priority and no park' "...and changes nothing else"
+pin $EVAL 'Judge the contract as it reads, whoever wrote it and whatever a past ruling said' "the checklist judges the contract as it reads"
+pin $EVAL 'Would it still read true if a different design landed?' "...and tests each field against the outcome the epic seeks"
+pin $EVAL 'Could it still come out wrong once the work lands?' "...and tests its signal"
+pin $EVAL 'Print that commit before the first item, with `git rev-parse HEAD` in the checkout' "...and heads its account with the commit of the checkout it read"
+pin $REVIEW 'The reads are the checklist of the `gc-toolkit.epic-evaluation` skill' "the review names the checklist as its reads"
+# Each item of the checklist: its number, then 1 when it says what to read or
+# run and 1 when it says what the evaluation records for it.
+awk '
+    function flush() { if (n != "") printf "%s\t%d\t%d\n", n, rd, rc; n = "" }
+    /^[ \t]*```/ { fence = !fence; next }
+    fence { next }
+    /^## / { flush(); on = ($0 == "## The checklist"); next }
+    on && /^### [0-9]+\. / { flush(); n = $2; sub(/\.$/, "", n); rd = 0; rc = 0; next }
+    on && n != "" && /^\*\*(Read|Run)\*\* / { rd = 1 }
+    on && n != "" && /^\*\*Record\*\* / { rc = 1 }
+    END { flush() }
+' "$ROOT/$EVAL" > "$TMP/items"
+if [ -s "$TMP/items" ]; then ok "the checklist has items ($(grep -c . "$TMP/items"))"; else bad "the checklist has items (none under its heading in $EVAL)"; fi
+eq "$(awk -F '\t' '$1 != NR { print $1 }' "$TMP/items" | tr '\n' ' ')" "" "...numbered from 1 in their order"
+eq "$(awk -F '\t' '$2 != 1 { print $1 }' "$TMP/items" | tr '\n' ' ')" "" "...each saying what to read or run"
+eq "$(awk -F '\t' '$3 != 1 { print $1 }' "$TMP/items" | tr '\n' ' ')" "" "...and what the evaluation records for it"
+# Each read a review of an epic makes is an item's, and the review
+# keeps no copy of it.
+while IFS= read -r r; do
+    pin $EVAL "$r" "the checklist holds the read $r"
+    unpin $REVIEW "$r" "...and the review does not"
+done <<'READS'
+gc bd show "$EPIC" --json | jq -r '.[0].metadata | to_entries[] | select(.key | startswith("epic_"))
+gc bd history "$EPIC" --events --json
+gc bd list -t epic --status open,in_progress,blocked,deferred,hooked,pinned --limit 0 --json
+gc bd dep list "$EPIC" --direction=up -t parent-child --json | jq -r '[.[] | "\(.id) [\(.issue_type) \(.status)] \(.closed_at // "-") \(.title)"]
+gc bd dep list <delivery> --direction=up -t parent-child --json
+git show --stat <merged_sha>
+gc bd show <story>
+gh pr view <pr_url> --json url,title,state,body
+bead read <member> --full
+READS
+# No line of the checklist's shell blocks is a line of the review's.
+sed 's/^[[:space:]]*//' "$ROOT/$REVIEW" > "$TMP/review-lines"
+awk '/^[ \t]*```/ { f = !f; next } f { sub(/^[ \t]+/, ""); if ($0 != "") print }' "$ROOT/$EVAL" > "$TMP/eval-block-lines"
+if [ -s "$TMP/eval-block-lines" ]; then ok "the checklist's shell blocks are read ($(grep -c . "$TMP/eval-block-lines") lines)"; else bad "the checklist's shell blocks are read (none in $EVAL)"; fi
+eq "$(grep -xF -f "$TMP/eval-block-lines" "$TMP/review-lines" | head -3 | tr '\n' ' ')" "" "...and the review holds none of their lines"
+
+echo "# the po's sync names each epic that asks for a review with its evaluation's reading"
+SYNC=skills/portfolio-sync/SKILL.md
+pin $SYNC '"$GCTK" epic evaluate --rig <rig> --dry-run' "the po's sync lists the epics that ask for a review by the sweep's own command, run dry"
+has "$("$GCTK_BUILT" epic evaluate --help 2>&1)" "gctk epic evaluate [--rig <rig>] [--dry-run]" "...a call this checkout's gctk takes"
+pin $SYNC '`evaluated`: its evaluation'"'"'s proposed ruling, the `proposal`' "...and gives an evaluated epic its evaluation's proposed ruling"
+pin $SYNC '`running`: `evaluation running`' "...a running evaluation as evaluation running"
+pin $SYNC 'any other state: `not evaluated`, with its `why`' "...and any other state as not evaluated, with why"
+pin $SYNC 'evaluate nothing yourself' "...evaluating nothing itself"
+pin $SYNC 'gc-helm engage <epic> --reason "Review this epic: <why it is due>"' "...and gives the command that calls each review"
 
 echo "passed: $PASS  failed: $FAIL"
 [ "$FAIL" -eq 0 ]
