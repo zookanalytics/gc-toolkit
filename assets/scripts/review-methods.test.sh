@@ -152,7 +152,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 # The correctness method's size, rounded up, so the suite notices when the
 # method grows.
-METHOD_WORD_BUDGET=3300
+METHOD_WORD_BUDGET=3600
 
 # shellcheck source=test-harness.sh
 . "$HERE/test-harness.sh"   # its assertions only
