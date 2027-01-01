@@ -23,6 +23,12 @@ Each tool call starts a fresh shell, so set `EPIC` literally at the top of every
 call below. In an evaluation it is the epic its task names. When the task names
 a Delivery, it is the Delivery's parent, the bead a review rules on.
 
+An evaluation reads the repository in the checkout its session starts in, at
+the commit that checkout starts at. Print that commit before the first item,
+with `git rev-parse HEAD` in the checkout: it is the commit the evaluation read,
+which heads its account. A read the checklist makes at another commit, such as
+a measure at a landing's commit, names that commit in its answer.
+
 ## The checklist
 
 Answer every item, one for one and in its order, under its number. An item you
@@ -227,9 +233,8 @@ item it corrects.
 
 - **The evaluation**, the items answered in their order, goes in the epic's
   comment thread, as an account of work. Head it with the date and the commit
-  it read the repository at, the head of the default branch once fetched
-  (`git fetch origin`, then `git rev-parse origin/HEAD`). Post it with
-  `gc bd comment "$EPIC" --file <a file holding the evaluation>`.
+  it read the repository at, the one it printed before the first item. Post it
+  with `gc bd comment "$EPIC" --file <a file holding the evaluation>`.
 - **The proposed ruling**, in one line, goes in the epic's notes, in the `work`
   skill's form for a proposal to the epic's next review, where a review reads
   it among the proposals recorded since the last one:
