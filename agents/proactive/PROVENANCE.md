@@ -12,7 +12,7 @@ Components 5-6). A first reaction is a run of `formulas/mol-first-reaction.toml`
 slung on its subject (specs/tk-1tfzr71.105/design.md). A proactive worker claims
 the run's one step, `react`, reads the subject as the run's input convoy's one
 member, and runs the refusals check as its first act
-(`gctk reaction check <subject> --run <root>`). It then gives the
+(`gctk reaction check <subject>`). It then gives the
 subject a cheap first reaction: it writes a first-reaction card to the notes,
 headed with its run, and disposes the subject. It routes the subject to the pool
 that does that work or holds it with Gas City's `hold:mayor` label for the

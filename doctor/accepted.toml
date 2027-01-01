@@ -35,3 +35,8 @@ ruling = "The operator's ruling of 2026-11-28 in the sitting on PR #1726: \"yes 
 check = "census-owner-liveness"
 reason = "It warns on each owner_bead in a resource-census ledger that the bead store of the city or rig holding the ledger cannot find. The one ledger here is the gascity rig's, upstream Gas City's file unchanged, and every owner it names is one of upstream's beads, which no store in this city holds, so the warning cannot clear. The entry also hides a missing owner of this city's own, and no ledger here names one. It comes out once a Gas City build that checks only owners in the city's own prefixes runs here, which the upstream finding tk-50x2t4m asks for."
 ruling = "The operator's approval of the pull request that added this entry (tk-jeo36kf)."
+
+[[accepted]]
+check = "scale-check-work-query-correspondence"
+reason = "It warns on each rig's refinery, a cap-1 named-session template whose work_query lists only the beads assigned to it, and the one remedy it names, a scale_check, makes a cap-1 agent a pool, which gc lint refuses beside the [[named_session]] in pack.toml. No configuration passes both, the upstream finding tk-szr9a1w records it, and until Gas City resolves it a route to a refinery wakes sessions that take nothing. The acceptance covers every agent the city runs, and assets/scripts/pool-demand-wiring.test.sh holds each of the pack's agents to a scale_check beside its work_query, the refinery excepted."
+ruling = "The operator's approval of the pull request that added this entry (tk-keyqvmb)."

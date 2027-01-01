@@ -666,26 +666,40 @@ func TestTheSessionSocket(t *testing.T) {
 
 // The current claim is the bead gc hook current --id-only prints. gc exits 1
 // for a call from no session as for a session that has claimed nothing, and
-// either names no claim.
+// either names no claim. It exits 1 too for a session whose bead it cannot
+// load, and that read, like any other answer that names no bead, is an error.
+// gc's words here are those it printed for each case in this city.
 func TestCurrentClaimIsTheBeadGcHookCurrentNames(t *testing.T) {
 	c, log := stubGC(t, `[ -n "$GC_SESSION_ID" ] || { echo 'gc hook current: no session identity (set $GC_SESSION_ID); only a session that claimed work has a current bead' >&2; exit 1; }
+[ -z "$STUB_UNLOADED" ] || { echo "gc hook current: loading session \"$GC_SESSION_ID\": bead \"$GC_SESSION_ID\": bead not found: not found: issue $GC_SESSION_ID" >&2; exit 1; }
+[ -z "$STUB_EXIT" ] || exit "$STUB_EXIT"
 [ -n "$STUB_CLAIM" ] || { echo "gc hook current: session $GC_SESSION_ID has no current claim (nothing claimed through gc hook --claim)" >&2; exit 1; }
 echo "$STUB_CLAIM"
 `)
 	t.Setenv("GC_SESSION_ID", "lx-s")
 	t.Setenv("STUB_CLAIM", "tk-step")
-	if got := c.CurrentClaim(); got != "tk-step" {
-		t.Errorf("a session's claim = %q, want tk-step", got)
+	if got, err := c.CurrentClaim(); got != "tk-step" || err != nil {
+		t.Errorf("a session's claim = %q, %v; want tk-step", got, err)
 	}
 	if got := strings.Join(log(), " "); got != "hook current --id-only" {
 		t.Errorf("gc was called with %q", got)
 	}
+	t.Setenv("STUB_UNLOADED", "1")
+	if got, err := c.CurrentClaim(); got != "" || err == nil || !strings.Contains(err.Error(), `loading session "lx-s"`) {
+		t.Errorf("a session gc cannot load = %q, %v; want an error naming gc's answer", got, err)
+	}
+	t.Setenv("STUB_UNLOADED", "")
+	t.Setenv("STUB_EXIT", "0")
+	if got, err := c.CurrentClaim(); got != "" || err == nil {
+		t.Errorf("an exit 0 that prints no bead = %q, %v; want an error", got, err)
+	}
+	t.Setenv("STUB_EXIT", "")
 	t.Setenv("STUB_CLAIM", "")
-	if got := c.CurrentClaim(); got != "" {
-		t.Errorf("a session that claimed nothing names %q, want none", got)
+	if got, err := c.CurrentClaim(); got != "" || err != nil {
+		t.Errorf("a session that claimed nothing = %q, %v; want none", got, err)
 	}
 	t.Setenv("GC_SESSION_ID", "")
-	if got := c.CurrentClaim(); got != "" {
-		t.Errorf("a call from no session names %q, want none", got)
+	if got, err := c.CurrentClaim(); got != "" || err != nil {
+		t.Errorf("a call from no session = %q, %v; want none", got, err)
 	}
 }

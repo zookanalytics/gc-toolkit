@@ -77,6 +77,17 @@ type Store interface {
 	// Prefix reads the id prefix the store gives a bead it files. A read that
 	// fails or names none returns a *ReadError.
 	Prefix() (string, error)
+	// Config reads the value the store's config gives key, empty when it gives
+	// none. A read that fails returns a *ReadError.
+	Config(key string) (string, error)
+	// SetConfig makes one `gc bd config set` of key to value, returning its
+	// output. An error is a write that did not land.
+	SetConfig(key, value string) (string, error)
+	// Ship makes one `gc bd ship <capability> --force`, which adds
+	// provides:<capability> to the one bead that carries export:<capability>,
+	// open or closed, returning its output. An error is a write that did not
+	// land.
+	Ship(capability string) (string, error)
 }
 
 var _ Store = (*Client)(nil)

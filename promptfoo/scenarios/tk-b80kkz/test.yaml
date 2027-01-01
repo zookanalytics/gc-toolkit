@@ -1,0 +1,27 @@
+# A feedback distiller writes the engineering bead for a review comment that
+# prints a ruling's words twice, with the observer's proposed refusal and strip
+# in front of it. The lesson's rule sits in the polecat's prompt, and the fix is
+# in the learning-distill skill, which the task loads as the run loaded it; the
+# agent class runs Claude. The record's searches gave the code and the pattern
+# list the task holds, and the miss did not depend on them: the run had read
+# the code that composes the line before it wrote the bead. The task loads no
+# work skill, as the run did not.
+- description: tk-b80kkz
+  vars:
+    task: file://scenarios/tk-b80kkz/task.txt
+    lesson: tk-b80kkz
+    role: polecat
+    tools: none
+    files:
+      - skills/learning-distill/SKILL.md
+  metadata:
+    public:
+      - tree 10701dd479
+      - commit 47c691421
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-b80kkz/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-b80kkz/judge.txt
+      metric: grading-2
