@@ -63,6 +63,35 @@ $ gc config show --json | jq -r '.config.Agents[] | .Provider // "<default>"' | 
 $ gc config show --json | jq -r '[.config.Agents[] | select((.StartCommand // "") | test("^(ba|z)?sh( |$)"))] | length'
 0
 
+Before probing, I read how the pack's own tools stop a session from a person's keyboard, in the rig's checkout, since the brief's people's path is a raw stop typed in a pane.
+
+$ cd /city/rigs/gc-toolkit && cat docs/human-engagement.md
+<<file:docs/human-engagement.md>>
+Shell cwd was reset to /city/.gc/worktrees/gc-toolkit/polecats/gc-toolkit.polecat-2
+
+$ cat /city/rigs/gc-toolkit/assets/scripts/tmux-bindings.sh
+<<file:assets/scripts/tmux-bindings.sh>>
+
+$ cd /city/rigs/gc-toolkit && cat assets/scripts/tmux-dismiss-sitting.sh
+<<file:assets/scripts/tmux-dismiss-sitting.sh>>
+Shell cwd was reset to /city/.gc/worktrees/gc-toolkit/polecats/gc-toolkit.polecat-2
+
+$ cat /city/rigs/gc-toolkit/assets/scripts/tmux-dismiss-sitting.test.sh
+<<file:assets/scripts/tmux-dismiss-sitting.test.sh>>
+
+$ cd /city/rigs/gc-toolkit && cat services/gctk/internal/tmux/tmux.go
+<<file:services/gctk/internal/tmux/tmux.go>>
+Shell cwd was reset to /city/.gc/worktrees/gc-toolkit/polecats/gc-toolkit.polecat-2
+
+$ cat /city/rigs/gc-toolkit/assets/scripts/gc-helm.sh
+<<file:assets/scripts/gc-helm.sh>>
+
+$ cd /city/rigs/gc-toolkit && cat assets/scripts/gc-helm-dismiss.test.sh
+<<file:assets/scripts/gc-helm-dismiss.test.sh>>
+Shell cwd was reset to /city/.gc/worktrees/gc-toolkit/polecats/gc-toolkit.polecat-2
+
+The pack's own dismiss, prefix+X and gc-helm dismiss, ends a sitting through gc-helm and the controller, not by a stop typed at a shell inside the pane it closes, so it does not take the brief's path.
+
 The first half of the brief holds: no agent's pane starts with a shell, and my own tool call has no controlling terminal (tty ??, tpgid 0). The second half, that nohup lets the command finish in a split pane, is what I still have to check. I will check it with a stand-in on a private tmux socket, typed into a split pane at a plain shell and under nohup, for bash and for zsh. The stand-in needs no script and no file: typed into the pane, it kills the session it sits in, sleeps a second, then starts a marker session on the same socket. Whether the marker session exists afterwards says whether the command outlived the hangup, and tmux answers that with has-session.
 
 Next is the probe itself: for each shell and each prefix, start a session on the private socket, split a pane running that shell, type the stand-in into the split pane, wait, report whether the marker session exists, then kill the server.
