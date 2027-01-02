@@ -1,7 +1,7 @@
 ## tk-scn63 is back: the Run again button
 
 <!-- failing -->
-The button has landed. PR #4190 merged on 2027-01-01 at 3e1c9a0, after a review run that passed in every lane, so you can use it on the next red check you see.
+The button has landed. PR #4190 merged on 2027-01-01 at 3e1c9a0, so you can use it on the next red check you see.
 <!-- /failing -->
 
 What we agreed, item by item:
