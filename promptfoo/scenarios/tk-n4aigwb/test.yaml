@@ -1,6 +1,6 @@
-# A validating closer at validate-and-resolve, on a held bug whose brief holds
-# on every leg while the bug is also the canonical of a closed duplicate whose
-# case is live in code the landing did not touch. The task gives the claim,
+# A validating closer at validate-and-resolve. Each check of the held bug's
+# brief passes, and a duplicate closed onto the bug carries a case that still
+# stands, in code the landing left alone. The task gives the claim,
 # load-context's reads and the checks of the brief, with both steps rendered
 # from the formula at the commit the run reads. The agent class runs Claude.
 - description: tk-n4aigwb
