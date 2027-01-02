@@ -59,6 +59,22 @@ core gives its formulas no line. It investigates and writes up findings,
 changing no file and opening no pull request. Send work on it when findings
 with no change are the work's done.
 
+A report's run ends by recording its findings on its bead and closing the
+bead, and nothing takes them further unless its send arranged it. So a report
+is recommended and sent with the path its findings take to a decision, one of
+these:
+
+- **A sitting stays for it,** when the operator decides with the sitting that
+  sends it (the converse prompt's End or stay).
+- **The report opens a conversation** on its own bead before it closes, with
+  the choices its findings leave and the one it recommends. Its description's
+  Outcome says so and names the call, which the `gc-toolkit.waits` skill's "Ask
+  the operator for a conversation" gives:
+  `"$(gc <binding> scripts-dir)/gc-helm.sh" open <the report's bead> --reason "<what its findings decide>" --body "<the choices, and the one it recommends>"`.
+- **Work waits on it:** a bead that starts once the report closes, whose
+  description says what it does with the findings (the `gc-toolkit.waits`
+  skill's "Make a bead wait on other work").
+
 ## Read the ones that may fit
 
 For each formula whose line fits the done you named, read the rest:

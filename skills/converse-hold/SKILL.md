@@ -155,7 +155,12 @@ Post the framing as a hand-back whose decision leads with your recommendation,
 and record it on the conversation first (the prompt's hand-back). When the
 recommendation sends work, the decision says what the work does, with the
 formula it goes on as a reference beside those words, chosen as the `gc-toolkit.work`
-skill says. The decision also says whether you recommend
+skill says. Each piece of work it sends names who does it, what it starts
+from, as a set that worker can list, such as the run or the beads it reads,
+what it delivers, and what its result goes to next. Work whose done is
+findings, such as a report, names the path its findings take to the
+operator's decision, as the `gc-toolkit.choose-formula` skill's report
+paragraph gives. The decision also says whether you recommend
 that the sitting end at its hand-off or stay for the work's return, and why
 (the prompt's End or stay). It names the one piece of work a stay would be
 for, and says when the stay would come back, in the operator's terms, that it
