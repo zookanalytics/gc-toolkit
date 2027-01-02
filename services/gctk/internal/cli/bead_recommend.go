@@ -50,16 +50,16 @@ the act refuses when recorded, such as a start on a bead in the city's own
 store or in no rig's, which Accept's sling would find no target for, a start's
 formula the city does not resolve, one given without a var it requires that
 has no default, and a start on a bead with a route or an arm, which the
-question's answer would free beside Accept's own start. A close is refused on a bead that is assigned, is a
-step or a workflow root, records a pull request whose merge has not landed or
-work of its own, carries a route or an arm, is held by more than its question,
-or, as not needed, holds an open bead, and on one the disposition writer's own
-check refuses (bead-rehome.sh --check), which runs from the pack's scripts
-directory GCTK_SCRIPTS_DIR names. A close records a digest of <bead>'s title,
-description, notes and comment count, and the board's Accept refuses it once
-<bead> has changed. So record a close after every other write to <bead>. File
-the question first, with human-gate.sh or the native gate create, and record
-against the gate it prints.
+question's answer would free beside Accept's own start. A close is refused on
+a bead that is assigned, is a step or a workflow root, records a pull request
+whose merge has not landed or work of its own, carries a route or an arm, is
+held by more than its question, or, as not needed, holds an open bead, and on
+one the disposition writer's own check refuses (bead-rehome.sh --check),
+which runs from the pack's scripts directory GCTK_SCRIPTS_DIR names. A close
+records a digest of <bead>'s title, description, notes and comment count, and
+the board's Accept refuses it once <bead> has changed. So record a close after
+every other write to <bead>. File the question first, with human-gate.sh or
+the native gate create, and record against the gate it prints.
 
 --db names the store, a store's .beads directory. Without it the store is the
 one gc routes <bead> to.
