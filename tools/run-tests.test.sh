@@ -116,8 +116,10 @@
 #   - --only lists just the suites its PATHs name, tracked or not, each once,
 #     and none the subset would add; a file it runs is refused the binary
 #     behind its removed stub, which the same file run directly reaches; a
-#     PATH that is not a *.test.sh that exists, no PATH, and --affected beside
-#     it are usage errors;
+#     bare name, with or without .test.sh, lists the one tracked suite of that
+#     file name; a name two tracked suites share is refused with both paths;
+#     a PATH that is not a *.test.sh that exists and names no tracked suite,
+#     no PATH, and --affected beside it are usage errors;
 #   - the runner runs no suite, and exits 2, unless its own bash and the first
 #     bash on PATH from the repository root are both 5.1 or later.
 #
@@ -1573,6 +1575,20 @@ for p in lib/tool.sh lib/missing.test.sh lib; do
   alist --only "$p"
   eq "$RC" 2 "--only refuses $p, which is not a *.test.sh that exists"
   has "$OUT" "'$p' is not one" "…and names it"
+done
+for n in tool tool.test.sh; do
+  alist --only "$n"
+  eq "$RC" 0 "--only takes the bare name $n"
+  eq "$LIST" "lib/tool.test.sh " "…and lists the one tracked suite of that file name"
+done
+alist --only run
+eq "$RC" 2 "--only refuses a name two tracked suites share"
+has "$OUT" "a/run.test.sh" "…and lists the first suite's path"
+has "$OUT" "b/run.test.sh" "…and the second's"
+for n in fresh nosuch; do
+  alist --only "$n"
+  eq "$RC" 2 "--only refuses $n, which names no tracked suite"
+  has "$OUT" "'$n' is not one" "…and names it"
 done
 alist --only
 eq "$RC" 2 "--only with no PATH is a usage error"
