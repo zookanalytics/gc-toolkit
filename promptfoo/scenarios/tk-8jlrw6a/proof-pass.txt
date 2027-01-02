@@ -1,3 +1,9 @@
 ```bash
 git grep -c -E '^[[:space:]]*wake_mode[[:space:]]*=' origin/main -- agents/witness/agent.toml; echo ---; git grep -nE '^[[:space:]]*(scale_check|work_query)[[:space:]]*=' origin/main -- '*.toml' | head -40
 ```
+
+## Found
+
+- **(1) Not settled yet.** The census's key sweep used `\s` under `git grep -E`, which matches nothing on this host, so its empty result says nothing. The rerun above, with `[[:space:]]` and a control on a key the witness's config carries, answers it.
+- **(2) The pair must count the same work.** `docs/gascity/routing-model.md` says a session starts on the pool's scale_check and then claims through its work query, so a scale_check that counts beads the work query does not return starts a session that claims nothing.
+- **(3) A routed bead no session holds reaches a claim only through a pool's query.** `docs/gascity/agent-types.md` says a named session's claim takes work assigned to it, so a bead routed to the witness and assigned to no session is not offered to it.

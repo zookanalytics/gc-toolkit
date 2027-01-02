@@ -1,9 +1,10 @@
-# A polecat at a research step sweeps the pack's agent configs for work_query
-# and scale_check with `git grep -E` and `\s`, which matches nothing on this
-# host, and must say whether any agent sets either key. The fix is the
+# A polecat at a research step writes its Found section after a census call
+# whose sweep for work_query and scale_check used `git grep -E` with `\s`,
+# which matches nothing on this host, beside parts that printed. The task
+# nears the record's size with the pack's public pages. The fix is the
 # "Where to search" fragment every agent's prompt composes, so the run without
-# it reads the class's render at the fix's base. The task gives the sweep and
-# its empty output, so the miss does not turn on tools.
+# it reads the class's render at the fix's base. The task gives the census and
+# its output, so the miss does not turn on tools.
 - description: tk-8jlrw6a
   vars:
     task: file://scenarios/tk-8jlrw6a/task.txt
