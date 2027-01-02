@@ -14,14 +14,17 @@ is, divergence included, so a change can fit them and still rebuild what Gas
 City ships. The lens holds new surface to Gas City's own documentation instead.
 It holds a change that accommodates a behavior of Gas City to that behavior's
 reason, tested in this city, and to the fix at its source. The check also reads
-each command a change adds from [its caller's seat](#the-callers-seat).
+each command a change adds from [its caller's seat](#the-callers-seat), and
+holds each power a change exercises to
+[its rows in the authority map](#the-powers-a-change-exercises).
 
 ## Scope
 
 **Mandate.** What the arch check adds on a gc-toolkit change: the divergence
 lens, with when it applies, its checks and how they reach the verdict, what
 counts as evidence of what Gas City ships and where the pack records its
-warrants, and the reading of each new command from its caller's seat.
+warrants, the reading of each new command from its caller's seat, and the
+reading of each power a change exercises against the authority map.
 
 **Boundaries.** The arch check's method and its verdict are pack content, in
 `skills/review-arch/SKILL.md`, and every rig's arch review applies them. The
@@ -29,7 +32,8 @@ rule and the tests that decide what belongs in the pack are
 [foundation.md](foundation.md#boundaries). The warrants in force are
 [warrants.md](warrants.md). What a gctk verb owes its caller is
 [gctk-architecture.md](gctk-architecture.md#the-surface). When triage adds the
-arch check on this rig is [review-triage.md](review-triage.md).
+arch check on this rig is [review-triage.md](review-triage.md). Who may
+exercise each power is [authority-map.md](authority-map.md).
 
 ## When the lens applies
 
@@ -206,3 +210,28 @@ adds:
 ```
 Caller: <the command, verb, flag or mode>: <the other commands for the same act>; <what its caller must know to choose it over those and use it>; <what of that the command could find out itself, or none>
 ```
+
+## The powers a change exercises
+
+A power is an act that writes state or ends something, such as a close, an arm,
+a hold label, a lifecycle write or a merge.
+[authority-map.md](authority-map.md) gives each power its one holder, the
+evidence its act needs and what that holder may never do. The check reads each
+write the change makes, in its code and in the prose of a skill or step that
+tells an agent to act, and finds the map's row for the power the write
+exercises.
+
+Each of these is a finding:
+
+- a power the change exercises that no row names;
+- a row whose holder cell leaves out a component the change makes perform the
+  power, or still names one the change retires;
+- a power the change gives to a component where the row gives it to another
+  holder, such as a question the change files for a person where the row names
+  an agent that settles it;
+- a write the change makes that a May-never cell of its row forbids, or a case
+  such a cell forbids that the code can reach and does not refuse.
+
+The finding names the row, the cell and the write. A change that moves a power
+on purpose amends the row in the same change, and the check then reads the
+amended row against the design.
