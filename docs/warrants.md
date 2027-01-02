@@ -1355,7 +1355,7 @@ no warrant.
     `cmd/gc/reconcile_session_fence.go`, pinned as GUAR-006).
   - The search is
     [specs/tk-v37wefz/gas-city-search.md](../specs/tk-v37wefz/gas-city-search.md).
-- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4.
+- **Verified.** 2027-01-02, at `gastownhall/gascity` main cf4b41f9bd54.
 - **Retires when.** Gas City's attach leaves a session once the session has
   acknowledged its stop, or `gc session` detaches one client. Engage then runs
   that form, and the watch, its verb and the tmux adapter's client listing and
@@ -1368,7 +1368,7 @@ no warrant.
   the `@waiting_on` name, and the Stop hook the Claude converse sittings'
   overlay registers, which carries the `session waiting-on` name.
 - **Stands in for.** Gas City publishing who a session waits on, where a reader
-  on the terminal's side, such as a tab's title or status tool, reads it.
+  on the terminal's side, such as a tab's status tool, reads it.
 - **Evidence.** In `gastownhall/gascity`:
   - Program status carries a program's own report, whose root states are idle,
     working, done, blocked and error, with block kinds permission, question and
@@ -1393,9 +1393,9 @@ no warrant.
     converter.
   - The search is
     [specs/tk-tpjra28/gas-city-search.md](../specs/tk-tpjra28/gas-city-search.md).
-- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4.
+- **Verified.** 2027-01-02, at `gastownhall/gascity` main cf4b41f9bd54.
 - **Retires when.** Gas City's program status, or a session key a pack may
   write, carries who a session waits on. The verb, the overlay's Stop hook and
-  the tmux adapter's calls on a pane's own session then retire, and the
-  converse templates' title line reads Gas City's value. Upstream has no item
+  the tmux adapter's calls on a pane's own session then retire, and a tab's
+  status tool reads Gas City's value. Upstream has no item
   for either.

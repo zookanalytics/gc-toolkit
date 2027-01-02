@@ -14,9 +14,8 @@ import (
 )
 
 // WaitingOnOption is the tmux session user option that says who a converse
-// sitting waits on, for a reader on the terminal's side: the title line each
-// converse template sets, and a tab's status tool, which reads it in the query
-// that reads the title. It holds WaitingOnOperator or WaitingOnWork, and a
+// sitting waits on, for a reader on the terminal's side, such as a tab's status
+// tool. It holds WaitingOnOperator or WaitingOnWork, and a
 // session holds it only while its conversation's record reads one of them.
 const WaitingOnOption = "@waiting_on"
 

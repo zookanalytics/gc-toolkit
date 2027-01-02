@@ -87,4 +87,4 @@ operator's dismiss. Run `gc runtime drain-ack` once every write after the close
 has landed, and run nothing after it. A dismiss stops this session itself. A
 tab `gc-helm engage` opened then detaches itself and prints the last hand-back
 recorded on the conversation. Any other client holds the stop until it
-detaches, and its title leads with `done` until then.
+detaches.
