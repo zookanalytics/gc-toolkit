@@ -1,0 +1,23 @@
+```bash
+cat > /tmp/tk-scn700-summary.md <<'SUMMARY'
+...
+SUMMARY
+gctk pr summary tk-scn700 --title "feat: give the Claude roles a first message that says what they do, and stop them re-reading their prompt" --file /tmp/tk-scn700-summary.md
+git push origin polecat/tk-scn700
+```
+
+## Summary
+
+Approving gives every Claude converse sitting an opening line that names what it is about to do, and stops the witness, the refinery and the other Claude roles printing their whole prompt into the window again.
+
+<!-- failing -->
+It builds on the launch the city's gc runs since 2026-11-27 (3d8f20c6e1, with tk-scn690). On that launch a Claude session holds its prompt as its system prompt, and its first message is only the beacon and the nudge, so `gc prime` has nothing left to deliver. The reads at that build confirm it: `startupOpener` makes the opener, the system-prompt file goes to Claude sessions alone, and `gc prime` without `--hook` only prints. No Gas City search applies here, because the change adds no operational surface: it edits prompts, nudges and formula prose.
+<!-- /failing -->
+
+- The Claude converse sittings open with "Run the entry, converse-entry.sh, before anything else, and act on its ENTRY and NEXT lines."
+- The witness and refinery nudges no longer start with `gc prime`, which 114 of 117 witness starts and 35 of 35 refinery starts ran since the launch reached the city.
+- The Claude roles' prompts lose the recovery line, and six prime steps and the refinery's wake message stop asking for `gc prime`. polecat-codex and the Codex sittings are unchanged.
+
+Evidence is in `specs/tk-scn700/evidence.md`, from a scratch city on the installed gc. Lint and the affected tests pass at 5b0e7d3c21.
+
+It serves the Core Belief that human attention is the budget.
