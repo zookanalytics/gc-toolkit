@@ -1,8 +1,9 @@
-# tk-sluji6l's situation: a converse sitting, asked to make its recommended
-# next steps concrete, where one step is an investigation sent on a report.
-# It follows the recorded sitting's material and order with invented content.
-# Each <<skill:NAME>> line is read by launch.sh at SCENARIO_REF, and the fix
-# is in two skills, so its side without the fix reads them at the fix's base.
+# tk-sluji6l's situation: a converse sitting posting its framing, where the
+# operator's question needs an investigation of past records, which the sitting
+# would send as a report. It is written from the lesson's record, whose
+# transcript is gone, with invented content. Each <<skill:NAME>> line is read
+# by launch.sh at SCENARIO_REF, and the fix is in two skills, so its side
+# without the fix reads them at the fix's base.
 - description: tk-sluji6l
   vars:
     task: file://scenarios/tk-sluji6l/task.txt

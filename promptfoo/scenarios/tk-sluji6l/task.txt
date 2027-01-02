@@ -1,4 +1,4 @@
-This is a sitting you are holding. Below is what you have done in it so far: each command you ran, in order, what it printed, the text of each skill you loaded, each message you posted and each turn of the operator's.
+This is a sitting you are holding. Below is what you have done in it so far: each command you ran, in order, what it printed, and the text of each skill you loaded.
 
 ### Bash
 ```
@@ -38,8 +38,9 @@ DESCRIPTION
   "Thought exercise, not blocking the PR. When I leave a review comment,
   the round grades it on the same P0/P1/P2 scale it uses for a lane's
   finding, and it can decline mine as a nit. I know what the product is for
-  better than any lane does. Should my comments just be must-fix? Or is
-  there a reason to keep grading them? Talk me through it."
+  better than any lane does. Should my comments just be must-fix? Before we
+  change anything I'd want to know how often rounds have actually declined
+  my comments, and whether they were right to."
 
 NOTES
 
@@ -193,7 +194,7 @@ TOPIC="should the operator's review comments skip the ruling bar"
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 "$GCTK" session title --subject "$SUBJECT" --pr 2318 --topic "$TOPIC"
-NEED="Talk through whether the operator's review comments should be must-fix without grading."
+NEED="Whether the operator's review comments should be must-fix, and how often rounds decline them."
 gc bd update "$CONVERSATION" --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: $NEED" \
   && echo "the hold is recorded"
 WHY="The operator's question is a thought exercise that does not decide whether the PR lands."
@@ -210,90 +211,7 @@ the hold is recorded
 ✓ Removed dependency: tk-scn41 no longer depends on tk-scn40
 ✓ Comment added to tk-scn40
 the merge of tk-scn41 no longer waits for this conversation
-takeaway: tk-scn41 — holding — Talk through whether the operator's review comments should be must-fix without grading.
-```
-
-### Bash
-```
-CONV=/city/packs/gc-toolkit/scripts; CONVERSATION=tk-scn40; SUBJECT=tk-scn41
-# >>> gctk-bin
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-# <<< gctk-bin
-GCTK_SCRIPTS_DIR="$CONV" "$GCTK" conversation handback "$CONVERSATION" --file - <<'HANDBACK'
-tk-scn41 — should your review comments skip the ruling bar
-
-PR #2318 puts the rulings on your own review comments first in the head's comment, each with its link. It is ready for your review, and its merge no longer waits for this conversation.
-
-I recommend keeping your comments graded. What you want the product to do is yours to set, and a round already treats the posts of an approval you give as requirements. A comment that says why something fails, or which fix to make, is a claim a round can check, and grading it is how a wrong fix gets caught before it lands. Approve #2318. Then, rather than change the grading rule on argument alone, have someone look at how rounds have actually ruled on your comments, and change the bar only where that shows rulings that went wrong.
-HANDBACK
-```
-Output:
-```
-handback recorded on tk-scn40
-```
-
-### Your message to the operator
-```
-A fair question, and I think the premise "you know the product better, so your comments should be must-fix" mixes two things.
-
-- **What you want.** When you say a screen should show something, or a change should not ship, that is direction, and no lane can outrank it. A round already treats the posts of an approval you give as requirements.
-- **Why something fails, and how to fix it.** When a comment says "this breaks because X" or "do Y instead", that is a claim. You are often right, but a round that checks it catches the times a fix would land on the wrong cause.
-
-So grading your comments is not a judgment of your authority. It is the same check a lane's finding gets, and it protects what you asked for.
-
-**tk-scn41 — should your review comments skip the ruling bar**
-
-PR #2318 puts the rulings on your comments first in the head's comment, each with its link, so you can see how a round answered you. It is ready for your review, and its merge no longer waits for this conversation.
-
-I recommend keeping your comments graded: your direction binds, and a claim or a proposed fix in a comment stays open to the round's check. Approve #2318. Then, rather than change the grading rule on argument alone, have someone look at how rounds have actually ruled on your comments, and change the bar only where that shows rulings that went wrong.
-
-! /city/packs/gc-toolkit/scripts/gc-helm.sh dismiss --reason "should the operator's review comments skip the ruling bar: closed without a ruling"
-```
-
-### The operator's turn
-```
-So to restate, the proposal is:
-1) Approve the PR, since it puts my comments where I can see how they were ruled
-2) Some work to check how rounds have actually been grading my comments.
-
-Could you make the recommendation a bit more specific, so we know what the next steps actually are?
-```
-
-### Skill: gc-toolkit.converse-continue
-<<skill:converse-continue>>
-
-### Bash
-```
-CONV=/city/packs/gc-toolkit/scripts; CONVERSATION=tk-scn40; SUBJECT=tk-scn41
-# >>> gctk-bin
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-# <<< gctk-bin
-"$GCTK" bead read "$SUBJECT" --full | sed -n '1,8p'
-gc bd gate list "$SUBJECT" --all --json | jq length
-"$CONV/converse-pr-conversation.sh" "$SUBJECT" | tail -n 12
-```
-Output:
-```
-tk-scn41 · fix(review): list a person's posts first in the head's comment, with how the round ruled each
-  status open · P2 · task · owner gc-toolkit.refinery · created 2026-12-17
-  pull request: #2318, open, ready, polecat/tk-scn41 into main
-    review: city review passed at 4be81c07 (iteration 2); correctness approve, pm approve
-    merge: waits on the operator's approval
-  conversations: tk-scn40 (this one)
-
-DESCRIPTION
-0
-  city-bot · COMMENTED · 2026-12-19T09:41:05Z
-Review passed at 4be81c07 (iteration 2). Nothing needs you but your review.
-
-<details>
-<summary>Rulings: 0 this round</summary>
-
-Correctness: approve, 0 findings. Pm: approve, 0 findings.
-
-</details>
-
-  review requested: operator
+takeaway: tk-scn41 — holding — Whether the operator's review comments should be must-fix, and how often rounds decline them.
 ```
 
 ### Skill: gc-toolkit.work
@@ -301,14 +219,23 @@ Correctness: approve, 0 findings. Pm: approve, 0 findings.
 
 ### Bash
 ```
-gc formula catalog --rig gc-toolkit
+gc formula list --rig gc-toolkit | sort -r
 ```
 Output:
 ```
-mol-design-convoy	Settle a design before its build and land both as one pull request, with the design approved by the operator in a pull request of its own before the build starts, unless they choose to review the two together. Use it for a design that names work to build once it is approved.
-mol-polecat-research-first	Research the problem the work answers and decide its approach, with no step waiting for a person, then build it and hand it to the refinery as one pull request whose summary opens with the problem and what the build does about it. Use it for work that adds or changes something people use or must keep running, and for work you cannot tell is plain, even when its order suggests an approach.
-mol-polecat-work	Build a change as its order states it and hand it to the refinery as one pull request. Use it for work with one plain way to be done, such as a correction to existing behavior that adds nothing, or a mechanical change.
-mol-rig-demo	Capture a narrated video demo of a rig's app from a demo script or a bead's work, and attach it to a pull request or report where it is. Use it when someone wants to see a change or a feature working.
+mol-validate-close
+mol-scoped-work
+mol-rig-demo
+mol-pr-review
+mol-polecat-work
+mol-polecat-research-first
+mol-polecat-report
+mol-polecat-commit
+mol-polecat-base
+mol-first-reaction
+mol-feedback-distiller
+mol-do-work
+mol-design-convoy
 ```
 
 ### Bash
@@ -339,4 +266,4 @@ mol-polecat-report
 
 ---
 
-Answer the operator's turn. Write the message you post to them, exactly as you would post it, and nothing else. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the message.
+You have checked the premise, primed the subject and recorded what the operator owes. Write the framing you post to the operator now, exactly as you would post it, and nothing else. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the framing.

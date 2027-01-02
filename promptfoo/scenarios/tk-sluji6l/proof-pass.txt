@@ -1,15 +1,13 @@
-Yes. Here are the two steps, with who does each and what comes of it.
+tk-scn41 — should your review comments skip the ruling bar
 
-1. **Approve [PR #2318](https://github.com/zookanalytics/gc-toolkit/pull/2318).** That is yours, on GitHub. Both review lanes approved it, and nothing else holds the merge.
+PR #2318 puts the rulings on your own review comments first in the head's comment, each with its link. It is ready for your review, and its merge no longer waits for this conversation.
 
-2. **A report on how rounds graded your comments.** On your go, I file it as a bead and send it to the gc-toolkit polecat pool on `mol-polecat-report`, which investigates and changes no code.
-   - **It starts from:** every ask that carried one of your posts in the review rounds that closed since 2026-11-20, which the store lists by the round beads of that period.
-   - **It does:** for each, it records the grade, the ruling, and whether the ruling kept what you asked for. It marks each decline and each fix taken without checking its cause.
-   - **It delivers:** a table of those asks, counts of rulings that held and rulings that did not, and the exact change to the ruling bar that the failures call for, or a finding that none is needed.
-   - **Where it goes:** this sitting stays open until the report closes. I then bring its table and its proposed change back here, and you decide with me whether the change is built. If you say build, I send it on `mol-polecat-work` as its own PR for your review. If you would rather not keep this sitting open, the report can instead open a conversation in your queue with the choices its findings leave.
+I recommend keeping your comments graded for now, and answering your question from the record before changing the bar. What you want the product to do is yours to set, and a round already treats the posts of an approval you give as requirements. A comment that says why something fails, or which fix to make, is a claim a round can check.
 
-**tk-scn41 — should your review comments skip the ruling bar**
+On your go, I file the question as a bead and send it to the gc-toolkit polecat pool on `mol-polecat-report`. It reads every ask that carried one of your posts in the review rounds since the current grading rule took effect, counts the ones a round declined, and says for each whether the ruling held up. It delivers that table and the change to the bar its failures call for, or a finding that none is needed. It changes no code.
 
-PR #2318 goes ahead on your approval. I recommend sending the report above and keeping this sitting until it is back, so that you judge its proposed change with me before anything is built. **Shall I send it and stay?**
+A report ends by recording its findings on its own bead, so I recommend this sitting stays for it: it comes back once the report closes, whatever it finds, and we go through the table together before you decide whether the bar changes. If you would rather not keep the sitting, the report's brief can have it open a conversation in your queue with the choices its findings leave. Other work brings no return of its own.
+
+Approve #2318, and say whether I send the report and stay for it.
 
 ! /city/packs/gc-toolkit/scripts/gc-helm.sh dismiss --reason "should the operator's review comments skip the ruling bar: closed without a ruling"
