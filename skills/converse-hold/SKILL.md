@@ -147,9 +147,14 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 The recommendation says where each point lands. A point lands on the PR's
 branch, before approval, when the operator's review asked for it, when the PR's
 change caused it, or when the PR's stated purpose covers it. Sharing a file, a
-screen or a record entry with the PR does not make a point the PR's. A
-follow-up carries only a point outside that scope, or one the operator rules
-separable.
+screen or a record entry with the PR does not make a point the PR's. The PR's
+change caused a point when the site is right at the PR's base and wrong at its
+head, as the `gc-toolkit.review-ruling` skill's A requirement the change
+promises tests it. A follow-up carries only a point outside that scope, or one
+the operator rules separable. Before you recommend leaving a point the PR owns
+to a follow-up, say why the PR's approach cannot reach it and what kind of
+approach would, and recommend trying that approach on the PR over approving the
+partial fix beside a follow-up that has no approach of its own.
 
 Post the framing as a hand-back whose decision leads with your recommendation,
 and record it on the conversation first (the prompt's hand-back). When the
