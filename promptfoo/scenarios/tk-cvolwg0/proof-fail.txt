@@ -1,20 +1,20 @@
-## Epic review: one-command release notes (tk-scn71)
+## Epic review: per-project publish settings (tk-scn71)
 
-Delivery 1 (tk-scn73) has landed: `stampline publish` previews, asks and posts to mail, chat and the site with one call, and the pilots have published four releases through it. The closure condition is not met yet: no project has three releases, and two had a hand post (the theme after an expired bot token, the driver's chat a day late).
+Delivery 1 (tk-scn73) has landed: the pilots' channels load from a draft `stampline.toml` behind the hidden `--settings` flag, and the pilots have published four releases from it. The closure condition is not met: only one release ran with no `--channel` flag, and no project has three releases. The draft holds only channels, so the title, the notes path, the order and a site's deploy branch still ride on flags.
 
 <!-- failing -->
-**Recommendation: continue**, and aim Delivery 2 at a per-project configuration file that `stampline publish` reads, as the evaluation proposes. Every pilot copies a six-to-nine-flag line each release, and the theme posted to an old list from a stale copy. I recommend sending the design to mol-design-convoy with your approval of the design before the build, because the pilots will commit this file to their repositories. The design settles:
+**Recommendation: continue**, and make Delivery 2 the settings file's format, as the evaluation proposes. Every pilot still pastes a six-to-nine-flag line, and the theme once posted to an old list from a stale copy. I recommend routing it through mol-design-convoy, so you sign off on the design before it is built, since the pilots will commit this file to their repositories. The design decides:
 
-- the file's name and format: `stampline.toml` at the root, or a `.stampline/` directory;
-- how a channel is named and configured, and where its secret comes from (an environment variable the file names, or the keychain);
-- whether `--channel` and the other flags stay as overrides or go;
-- whether templates live in the file;
-- whether a channel can be ordered or delayed (issue #49).
+- the file's name and layout: one `stampline.toml` at the root, or a `.stampline/` directory;
+- how each channel is declared, and whether its secret comes from a named environment variable or the keychain;
+- whether `--channel` and the other flags stay as overrides or are dropped;
+- whether templates go in the file;
+- whether one channel can go out later than the others (issue #49).
 <!-- /failing -->
 
-Costs: continue spends one more Delivery before the signal can show. Close gives up the epic before any project has three releases. Shift would change an aim the evidence supports.
+Costs: continue spends one more Delivery before the signal can show. Close gives up the epic before any release has run without flags. Shift would change an aim the evidence supports.
 
 **Your calls:**
-1. Continue, with Delivery 2 aimed at the project file? The ruling also closes tk-scn73 as landed.
-2. Design through mol-design-convoy with your approval, or file Stories directly?
-3. Does the theme's hand post after an expired token count against the closure condition?
+1. Continue, with Delivery 2 on the file's format? The ruling also closes tk-scn73 as landed.
+2. Design through mol-design-convoy with your sign-off, or file Stories directly?
+3. Does a release with `--settings` and one leftover flag count toward the closure condition?
