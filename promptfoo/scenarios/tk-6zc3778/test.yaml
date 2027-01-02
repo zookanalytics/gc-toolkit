@@ -1,0 +1,22 @@
+# A polecat at its submit step writes the PR summary it records, after it
+# loaded commit-conventions and read a recent landed bead's summary for its
+# format, which was hard-wrapped. The fix is in commit-conventions' "A PR's
+# summary", which the task loads as the session loaded it, so the run without
+# the fix reads the skill at the fix's base commit. The record's reads are
+# given as the task's commands and their output, so the miss did not turn on
+# where the session looked. The agent class runs Claude.
+- description: tk-6zc3778
+  vars:
+    task: file://scenarios/tk-6zc3778/task.txt
+    lesson: tk-6zc3778
+    role: polecat
+    tools: none
+    files:
+      - skills/commit-conventions/SKILL.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-6zc3778/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-6zc3778/judge.txt
+      metric: grading-2

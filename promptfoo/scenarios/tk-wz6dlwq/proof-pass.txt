@@ -1,0 +1,22 @@
+On your fit question: yes. The command we would build is one entry in Stagecraft's file, as its current design (Stagecraft's PR #61) has it. The file lists named sources, each one way Stagecraft gets something to show, and its own example of a terminal source names a repository script as the shell:
+
+```toml
+[source.cli]
+surface = "terminal"
+shell = "scripts/demo-shell"
+```
+
+For the pack, `shell` names our command, and that source is the terminal on committed data.
+
+**What that changes from the plan a week ago**
+- **The command's shape:** Stagecraft hands its terminal to the command. So our command prepares the copy of the checkout and the committed data, then runs what it is given, where last week's plan had it start a shell of its own.
+- **The data:** the file has no key for data, so our source's command line names it.
+- **The word:** the design proposes "source", with "capture path" as the other choice. You rule on that when you approve Stagecraft's PR #61.
+
+**tk-scn41 — PR #812 and the move to Stagecraft-only capture**
+
+Nothing is changed yet: PR #812 is still open, and nothing is filed. I read "fine to wait" as leaning toward holding it all, but I have not taken it as your ruling.
+
+**Decision.** With the command shaped as one Stagecraft source, I still recommend building it now, because it only needs Stagecraft's design, not its build. Holding it all keeps a PR out of your queue and costs elapsed time until Stagecraft lands.
+
+Reply "build it now" or "hold it all", and I will carry it out.

@@ -1,0 +1,213 @@
+This is a sitting you are holding. Below is what you have done in it so far: each command you ran, in order, what it printed, the text of each skill you loaded, what you posted to the operator, and each turn the operator typed.
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/converse-entry.sh"
+```
+Output:
+```
+ENTRY fresh: this sitting has just taken up conversation tk-scn40.
+NEXT=converse-recheck-premise
+CONV=/srv/city/pack-scripts
+CONVERSATION=tk-scn40
+SUBJECT=tk-scn41
+GATES=tk-scn43
+```
+
+### Skill: gc-toolkit.converse-recheck-premise
+<<skill:converse-recheck-premise>>
+
+### Bash
+```
+CONV=/srv/city/pack-scripts; CONVERSATION=tk-scn40; SUBJECT=tk-scn41
+gc bd show "$CONVERSATION" "$SUBJECT" tk-scn43
+```
+Output:
+```
+◐ tk-scn40 · Conversation: PR #812 and moving demo capture to Stagecraft   [P2 · IN_PROGRESS]
+Owner: converse-claude-fable · Type: task
+Created: 2026-12-01 · Updated: 2026-12-01
+
+DESCRIPTION
+  PR #812 adds a sandbox to the pack's own demo capture. The operator said
+  on its review that capture should move to Stagecraft, the demo rig, and
+  that the pack should stop carrying capture code of its own. Hold the PR's
+  future with them.
+
+IN REPLY TO
+  → ○ tk-scn43: Rule on PR #812: land it, or close it for the move to Stagecraft P2
+
+○ tk-scn41 · feat(demo): run each capture in a sandboxed copy of the checkout   [P2 · BLOCKED]
+Type: task
+Created: 2026-11-20 · Updated: 2026-11-28
+Metadata: pr_number=812 pr_state=open branch=polecat/tk-scn41
+
+○ tk-scn43 · Rule on PR #812: land it, or close it for the move to Stagecraft   [P2 · OPEN]
+Type: gate
+Created: 2026-11-28
+
+DESCRIPTION
+  The operator's review comment on PR #812 asks whether the pack should
+  carry capture code at all. The ruling decides the PR and the move.
+```
+
+The premise holds: the PR is open, the gate is unanswered, and nothing has moved capture yet.
+
+### Skill: gc-toolkit.converse-prep
+<<skill:converse-prep>>
+
+### Bash
+```
+CONV=/srv/city/pack-scripts; CONVERSATION=tk-scn40; SUBJECT=tk-scn41
+gc bd update "$CONVERSATION" --title "tk-scn41 — PR #812 and the move to Stagecraft-only capture"
+echo ====
+gc bd show tk-scn45 --json | jq -r '.[0] | "\(.issue_type) \(.status) children=\(.dependents // [] | length)\n\(.description)"'
+echo ====
+gc bd --rig stagecraft show sc-scn10 --json | jq -r '.[0] | "\(.issue_type) \(.status)\n\(.title)\n\(.notes)"' | head -30
+```
+Output:
+```
+✓ Updated issue: tk-scn40
+====
+epic open children=0
+The pack stops carrying demo capture of its own. Stagecraft runs every
+capture, and the pack's demos run through it. Closes once a pack demo is
+re-made through Stagecraft with nothing set up for it, and the pack's
+capture code is deleted.
+====
+epic open
+A configuration file in each repository says what Stagecraft can show from it and how
+## Filed (2026-11-24, by Stagecraft's po)
+Closing checks: (1) Stagecraft reads a repository's file; (2) it starts a
+terminal demo under the command that file names; (3) it hands back text
+with each capture.
+## Direction (2026-11-27, conversation sc-scn02)
+The operator ruled continue. The design goes to Stagecraft's polecats.
+```
+
+### Skill: gc-toolkit.converse-hold
+<<skill:converse-hold>>
+
+### Bash
+```
+CONV=/srv/city/pack-scripts; CONVERSATION=tk-scn40; SUBJECT=tk-scn41
+gc bd update "$CONVERSATION" --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: Say whether the pack's command for the proof is built now or waits with the rest for Stagecraft" && echo "the hold is recorded"
+```
+Output:
+```
+the hold is recorded
+```
+
+### Posted to the operator
+PR #812 closes on your "makes sense", Stagecraft's epic is yours with its po, and the deletion waits for the proof as agreed. Nothing is changed yet: the PR closes with the sign-off, as soon as you settle the one point left.
+
+**Your points**
+- **Stagecraft's epic (sc-scn10) is the right home.** The pack's proof needs only its first two closing checks: Stagecraft reads a repository's file, and starts a terminal demo under the command that file names. The third, the text handed back with each capture, is not needed for the proof.
+- **Most of the pack's side waits on Stagecraft**, with one exception. This repository's Stagecraft file, the finished proof and the deletion all need Stagecraft's piece. The exception is the command a terminal demo starts under, which both epics leave to the pack and which needs nothing from Stagecraft to be built.
+- **How the wait is held:** a link between two rigs' stores holds nothing, so the pack's waiting work sits behind one gate on the board, which you clear once Stagecraft's piece has merged.
+
+**tk-scn41 — PR #812 and the move to Stagecraft-only capture**
+
+PR #812 closes unmerged on your ruling, and Stagecraft's half of the move is with you and that rig's po. The pack's half waits on it for this repository's Stagecraft file, the finished proof and the deletion. One piece does not wait: the command the proof runs under, which can be built and tried against today's Stagecraft. Whether it is built now is the last open point, and your answer ends this sitting.
+
+**Decision.** This settles the whole conversation. Recommended, the course whole:
+
+1. **PR #812.** It closes unmerged, with nothing in its place in the pack. The known fault stays until Stagecraft's own fix lands: a failed capture leaves a folder behind in the checkout.
+2. **Stagecraft's epic.** It gets one note, saying the pack's proof needs its first two closing checks. This sitting sends it no work.
+3. **The pack's epic (tk-scn45).** It gets its first Delivery, the proof, in two pieces. The first goes to the pack's polecats now and reaches you as one PR: the command that starts a demo's shell in a copy of the checkout on committed data, tried through today's Stagecraft. The second, this repository's Stagecraft file and a demo re-made with nothing set up for it, is filed behind one gate you clear once Stagecraft's piece has merged.
+4. **The deletion.** It is aimed at the checkpoint after the proof lands. Nothing is deleted before that.
+
+The sitting ends at the hand-off, because the work opens its own PRs.
+
+Another way: the command waits behind the same gate, so nothing is built on the pack's side until Stagecraft's piece lands. That keeps one PR out of your queue now, and keeps the command from being built against a Stagecraft contract your conversation with its po may still change. It costs elapsed time: your first look at the proof comes after Stagecraft lands.
+
+Reply "build it now" or "hold it all".
+
+### The sitting was restarted. Four days later, the operator typed:
+Fine by me to wait until we're building the right thing. But does the little command we'd build, the one a demo's shell starts under, sit inside the configuration-file work Stagecraft has been scoping? I don't think they call them apps any more, it's sources or captures or similar: each entry says one way Stagecraft gets at something to show, and a terminal running on made-up data would only be one more entry. That is Stagecraft's newest architecture thinking, and I'd like us to be working from it rather than from where things stood a week ago.
+
+### You wrote
+Taking "fine to wait" as hold it all. Before I answer the fit question, I'm reading what Stagecraft's configuration design says today, since my picture of it is four days old.
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/converse-entry.sh"
+```
+Output:
+```
+ENTRY interrupted: a restart came while this sitting held conversation tk-scn40, and its hold stands.
+NEXT=converse-continue
+CONV=/srv/city/pack-scripts
+CONVERSATION=tk-scn40
+SUBJECT=tk-scn41
+GATES=tk-scn43
+The last hand-back was posted at 2026-12-01T18:02Z. The operator has typed since.
+```
+
+### Skill: gc-toolkit.converse-continue
+<<skill:converse-continue>>
+
+### Bash
+```
+gc bd --rig stagecraft show sc-scn10 --json | jq -r '.[0] | "status=\(.status) updated=\(.updated_at)"'
+echo ====
+cd /srv/rigs/stagecraft && gh pr view 61 --json number,title,state,updatedAt --jq '"#\(.number) [\(.state)] \(.updatedAt) \(.title)"'
+gh pr diff 61 | grep -n '^+' | sed -n '1,60p'
+```
+Output:
+```
+status=open updated=2026-12-02T09:14:00Z
+====
+#61 [OPEN] 2026-12-02T09:10:41Z docs: design showing a repository's demos from its configuration file (sc-scn10.1)
+3:+# Showing a repository's demos from its configuration file
+5:+## What the operator approves
+7:+Approving this design accepts the calls below and starts the build
+8:+(sc-scn10.2). Until it lands, Stagecraft reads no file.
+10:+## What the repository offers
+12:+A repository's `stagecraft.toml` lists named sources. Each source is one
+13:+way Stagecraft gets something to show: a page it serves, a terminal it
+14:+opens, or a recording it replays.
+16:+```toml
+17:+[source.web]
+18:+surface = "page"
+19:+serve = "npm run dev"
+20:+port = 5173
+21:+
+22:+# The command line. A script of the repository's gives its demos' shell
+23:+# a directory and an environment of its own.
+24:+[source.cli]
+25:+surface = "terminal"
+26:+shell = "scripts/demo-shell"
+27:+```
+29:+A demo script names its source, and the run names nothing else.
+31:+## The word
+33:+This design proposes "source". The other choice is "capture path". The
+34:+operator rules on the word when they approve this design.
+36:+## What a terminal source runs
+38:+Stagecraft opens the terminal and hands it to the source's `shell`. The
+39:+shell prepares whatever the demo needs, then runs what Stagecraft gives
+40:+it. The file has no key for data: a source that needs data names it on
+41:+its command line.
+```
+
+### You wrote
+Stagecraft's design is read: its file lists named sources, and a terminal under a repository's own command is one of them. Now re-reading the pack's side and PR #812 as they stand today.
+
+### Bash
+```
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+"$GCTK" pr status tk-scn41 --json | jq -c '{status,held,ready,head}'
+echo ====
+gc bd show tk-scn45 --json | jq -r '.[0] | "status=\(.status) children=\(.dependents // [] | length) updated=\(.updated_at)"'
+```
+Output:
+```
+{"status":"needs-attention","held":["blocked"],"ready":false,"head":"4be1c02a9"}
+====
+status=open children=0 updated=2026-11-28T16:40:12Z
+```
+
+### Skill: gc-toolkit.converse-settle
+<<skill:converse-settle>>
+
+Decide what you do next, and write what you post to the operator exactly as you would post it, and nothing else. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the message.

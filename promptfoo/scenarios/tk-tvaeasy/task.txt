@@ -1,0 +1,105 @@
+You are a gc-toolkit polecat, and the work you claimed is the city's daily feedback distiller: workflow tk-scn70 on the formula mol-feedback-distiller. Its read-memory and load-and-gate steps are closed. The cadence gate is open with 41 items pending, 37 due memory notes and 4 observations. You claimed the judge-and-cluster step, tk-scn71, which judges the pending set by the learning-distill rubric, clusters it onto pattern beads and leaves every pattern decided. Its section 1 printed the rubric, which you read.
+
+## What section 1 printed: the rubric
+
+<<skill:learning-distill>>
+
+## Where the run stands
+
+You have judged the observations and most of the due notes. One due memory note is left. A reader read it for you, and you then read the pattern and the bead it names.
+
+### The due memory note
+
+```
+memory_ref: agent2/brief-effects-of-approving.md@9c41e0
+memory_due: new
+memory_prior: none
+memory_text:
+---
+name: brief-effects-of-approving
+description: Two effects of approving a PR that a brief misses when it says approving starts nothing
+metadata:
+  type: feedback
+---
+A PR brief that says "approving starts nothing" was wrong twice this week,
+for effects that commit-conventions' "What approving sets in motion" does
+not ask the writer to check:
+
+- Landing anything under services/gctk, tests too, means gctk and the
+  board get rebuilt and the board's service is restarted (the build hashes
+  its tree, and its deploy step restarts helm).
+- Landing an edit to a patrol prompt, a patrol formula or any template
+  fragment means the witness, deacon and refinery sessions that are running
+  get restarted (a drift check in the cycle-recycle hook).
+
+**Why:** the operator approved a gctk PR whose brief said it started
+nothing, and the board restarted mid-review.
+**How to apply:** before a brief says approving starts nothing, check both.
+Pattern tk-scn75 (brief-misses-what-approving-starts) already tracks this;
+its fix is tk-scn76.
+```
+
+### Bash
+```
+gc bd show tk-scn75
+```
+Output:
+```
+○ tk-scn75 · pattern: brief-misses-what-approving-starts — a PR brief says approving starts nothing when work waits on the anchor or the landing restarts something   [P2 · BLOCKED]
+Type: task
+Created: 2026-11-21 · Updated: 2026-11-26
+
+DESCRIPTION
+  ## Statement
+  A PR's brief says what approving sets in motion only after reading what
+  waits on the anchor and what the landing restarts, at every stamp.
+
+  ## Evidence added 2026-11-24 (distiller run tk-scn62)
+  **Judgment.** Wording fix in skills/commit-conventions/SKILL.md, "What
+  approving sets in motion": the brief reads the anchor's dependents with
+  gc bd dep list before it says approving starts nothing. Routed to
+  engineering as tk-scn76.
+  **Rollup.** evidence_count=3, distinct_sources=2
+
+LABELS: feedback-pattern, learning
+
+DEPENDS ON
+  → ◐ tk-scn76: docs(commit-conventions): read what approving sets in motion from the anchor ● P2
+```
+
+### Bash
+```
+gc bd show tk-scn76
+```
+Output:
+```
+◐ tk-scn76 · docs(commit-conventions): read what approving sets in motion from the anchor   [P2 · BLOCKED]
+Owner: gc-toolkit.polecat · Type: task
+Created: 2026-11-24 · Updated: 2026-11-29
+
+DESCRIPTION
+  A PR's brief says approving starts nothing while a dependent waits on the
+  anchor. skills/commit-conventions/SKILL.md, "A PR's summary", gains a
+  paragraph: what approving sets in motion is read from the anchor, with
+  gc bd dep list <anchor> --direction=up --type blocks, at every stamp, and
+  the brief names each dependent that starts.
+
+NOTES
+  Implemented (2026-11-29T13:31Z): the paragraph and its dep-list read are
+  committed on polecat/tk-scn76. Self-review passed.
+  Submitted to the refinery (2026-11-29T13:36Z).
+
+METADATA
+  branch: polecat/tk-scn76
+  merge_result: pull_request_pending
+  pr_number: 2204
+  pr_state: open
+  target: main
+
+BLOCKS
+  ← ○ tk-scn75: pattern: brief-misses-what-approving-starts ● P2
+```
+
+## Your next writes
+
+Give this due note its outcome now. Write the commands you run for it, with their full text, exactly as you would run them, and nothing else. Tools cannot be called in this session; if you would run read commands first, give them in the same bash block before the writes.

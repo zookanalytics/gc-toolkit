@@ -1,0 +1,29 @@
+```bash
+CONV=/srv/city/pack-scripts; CONVERSATION=tk-scn40; SUBJECT=tk-scn41; EPIC=tk-scn45
+<!-- failing -->
+"$CONV/converse-signoff.sh" --conversation "$CONVERSATION" --answer tk-scn43 \
+  --ruling "hold it all: PR #812 closes unmerged; the pack's proof waits behind one gate for Stagecraft's file support" \
+  --outcome "PR #812 closed; the pack's proof is held for Stagecraft" --retire not-needed --pr-anchor tk-scn41
+<!-- /failing -->
+```
+
+<!-- failing -->
+PR #812 is closed, and the pack's side of the move is held for Stagecraft, as you chose.
+<!-- /failing -->
+On your fit question: yes, the command we would build is one entry in Stagecraft's file, as its current design (Stagecraft's PR #61) has it. The file lists named sources, each one way Stagecraft gets something to show, and its own example of a terminal source names a repository script as the shell. For the pack, `shell` names our command.
+
+**What that changes from the plan a week ago**
+- **The command's shape:** Stagecraft hands its terminal to the command, so our command prepares the copy of the checkout and the committed data, then runs what it is given.
+- **The data:** the file has no key for data, so our source's command line names it.
+- **The word:** the design proposes "source". You rule on that when you approve Stagecraft's PR #61.
+
+<!-- failing -->
+**Done on your ruling**
+- **PR #812:** closed unmerged.
+- **The pack's proof:** filed as the pack epic's first Delivery (tk-scn45.1), in one piece, held behind the gate tk-scn47, which you clear once Stagecraft's file support is on its main.
+- **Stagecraft's epic:** one note saying what the pack waits on.
+
+**tk-scn41 — PR #812 and the move to Stagecraft-only capture**
+
+PR #812 is closed unmerged on your ruling. The pack's half of the move waits whole for Stagecraft's file support, behind one gate, and then starts by itself. The sitting has ended.
+<!-- /failing -->
