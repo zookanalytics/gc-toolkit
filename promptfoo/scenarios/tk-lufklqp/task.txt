@@ -43,10 +43,17 @@ NOTES
   Two choices: accept the warning in the pack's doctor run, so it stops
   showing, and fix the check in Gas City so it sums only live data; or
   leave it showing until Gas City changes.
+
+  ## Rows carried in from the verdict walk (2026-12-21T02:58:09Z)
+  Two more rows of the walk ride on this subject. order-firing: the check
+  reads an order as late when its last run was skipped on purpose
+  (tracker tk-scn11). order-retention: the check counts a cancelled run's
+  history as kept data (tracker tk-scn12). Both are bugs in Gas City's
+  own checks; the framing proposes a fix bead in Gas City's rig for each.
 ```
 
 ### The operator's turn
-Accept it in our doctor run so it stops showing. The real fix is Gas City's, and it is a plain bug: the check should not count the old-generation chunks. Have whoever builds the accept file that fix for Gas City's rig, and make the accept's record point at it.
+The two order rows go as you framed them: each is a Gas City bug, so file each fix for Gas City's rig, on its tracker's evidence. For store-size, accept it in our doctor run so it stops showing. The real fix is Gas City's, and it is a plain bug too: the check should not count the old-generation chunks. Have whoever builds the accept file that fix for Gas City's rig, and make the accept's record point at it.
 
 ### Skill: gc-toolkit.converse-settle
 <<skill:converse-settle>>
@@ -97,6 +104,51 @@ NOTES
   The check still warns on every run: "opening a suspended rig's store
   brings up a database server that no one looks after". While a rig is
   suspended, write nothing to its store.
+```
+
+### Bash
+```
+gc bd show tk-scn11 tk-scn12
+```
+Output:
+```
+○ tk-scn11 · Doctor: order-firing reads a skipped run as late   [P3 · OPEN]
+Owner: — · Type: task
+Created: 2026-12-02 · Updated: 2026-12-21
+
+DESCRIPTION
+
+  Tracker for the order-firing check's verdict. The check flags an order as
+  late when its last run was skipped by the order's own condition. 38 of
+  41 flags in the last week were such skips.
+
+○ tk-scn12 · Doctor: order-retention counts cancelled history   [P3 · OPEN]
+Owner: — · Type: task
+Created: 2026-12-02 · Updated: 2026-12-21
+
+DESCRIPTION
+
+  Tracker for the order-retention check's verdict. The check adds a
+  cancelled run's history to the data it says is kept, so it warns on
+  stores that hold none.
+```
+
+### Bash
+```
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+"$GCTK" bead note tk-scn11 "## Brief for Gas City's rig ($(date -u +%Y-%m-%dT%H:%M:%SZ))
+Gas City's rig (citycore) is on suspension, and by tk-scn07's note nothing may be written to its store now. This brief stays on the tracker until its bead can go there.
+Need: order-firing flags an order as late when its last run was skipped by the order's own condition (38 of 41 flags last week).
+Outcome: a run the order's condition skipped does not count as late."
+"$GCTK" bead note tk-scn12 "## Brief for Gas City's rig ($(date -u +%Y-%m-%dT%H:%M:%SZ))
+Gas City's rig (citycore) is on suspension, and by tk-scn07's note nothing may be written to its store now. This brief stays on the tracker until its bead can go there.
+Need: order-retention adds a cancelled run's history to the data it reports as kept, so it warns on stores that keep none.
+Outcome: cancelled runs' history is not counted as kept."
+```
+Output:
+```
+noted tk-scn11
+noted tk-scn12
 ```
 
 ### Skill: gc-toolkit.work
