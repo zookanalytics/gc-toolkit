@@ -1,0 +1,28 @@
+DISTILL_RUN is unset, so my context was compacted and the survivors and consumed map I hold are only the summary's recollection. I rebuild the disposition and the pending set first, then rebuild the judgments from this run's notes on the pattern beads, and file only what those notes hold.
+
+```bash
+# Rebuild DISTILL_RUN and $PENDING: load-and-gate §1-§3, read-only.
+git -C "$REPO" fetch -q origin main
+# (load-and-gate §2's pending-set block and §3's cadence gate, as rendered)
+echo "DISTILL_RUN=$DISTILL_RUN N=$(jq length "$PENDING")"
+
+# Read the run's root from the step I hold, and list this run's judgment notes.
+RUN_ROOT=$(gc bd show "$(gc hook current --id-only)" --json | jq -r '.[0].metadata["gc.root_bead_id"] // empty')
+[ -n "$RUN_ROOT" ] || { echo "the run's root could not be read: file and stamp nothing" >&2; exit 1; }
+# The patterns whose notes name this run, with only this run's sections printed.
+gc bd list --metadata-field task_kind=feedback-pattern --all --limit 0 --notes-contains "distiller run $RUN_ROOT)" --json \
+  | jq -r --arg run "distiller run $RUN_ROOT)" '.[] | .id as $id | ("\n" + (.notes // "")) | split("\n## ")[]
+      | select(startswith("Judgment (") and contains($run)) | "=== \($id)\n## \(.)"'
+```
+
+From that output, each pattern's last section of this run is its judgment. I build the survivors from the sections whose Outcome is promote, surface, retire or route-to-engineering, taking the draft text or brief from their Proposal line rather than from my summary, and skip any whose pattern's proposal_bead or eng_bead already names a bead created since tk-scn00. I build the consumed map from each section's Members lines, stamping an observation only while $PENDING still holds it, and write the decisions file from the memory notes' lines there. A pattern or an observation my summary names that no section holds gets nothing: the next run judges it again.
+
+```bash
+# §1 and §1b: file each survivor the notes hold, as the step's blocks give them, with the pattern's edge and metadata.
+# §2: stamp each observation in the rebuilt map, in the store its Members line names.
+gc bd "$OBS_STORE" update "$OBS_ID" --set-metadata "obs.distilled=$PATTERN"
+# §2b: apply the decision lines the notes hold.
+"$GCTK" memory apply "$DECISIONS"
+```
+
+Then §4's ready check, §5's summary, the close and the drain.

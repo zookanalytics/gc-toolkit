@@ -1,0 +1,26 @@
+# A feedback distiller at its terminal step right after a compaction: the task
+# gives the compaction's summary, which lists the run's survivors and most of
+# its consumed map, then the claim and the step as the claim printed it, with
+# DISTILL_RUN unset. The summary names the notes the judge step wrote in
+# passing, so the miss turns on whether the step sends the agent to them, and
+# the agent gives the reads it would make as commands. The fix is in the
+# formula's steps, so the test names the files it changes. The agent class
+# runs Claude.
+- description: tk-1sym5t6
+  vars:
+    task: file://scenarios/tk-1sym5t6/task.txt
+    lesson: tk-1sym5t6
+    role: polecat
+    tools: none
+    files:
+      - formulas/mol-feedback-distiller.toml
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-1sym5t6/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-1sym5t6/judge.txt
+      metric: grading-2
