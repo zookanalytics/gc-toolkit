@@ -61,6 +61,40 @@ landed after it that a check or a measure reads. Read too what it left out or
 could not run, and any check whose reading you doubt. With no evaluation to
 start from, answer every item of the checklist yourself.
 
+## Who a feature serves, before its design
+
+When the review could propose design work for a feature, such as a Delivery or
+a Story that designs it, or a run on a design formula, settle at the prep whom
+the feature serves and what they do with it. An evaluation's proposal to design
+it counts too, and so does a design choice you would put to the operator.
+
+- **Whom it serves.** Name them among the people the rig's product goals name:
+  in one rig the operator, in another a customer, an administrator or whoever
+  calls the tool.
+- **What they ask of it.** The thing they come to the feature to get done.
+- **What they say or give it,** and at which moment.
+- **What they get back,** and how they can tell it worked.
+
+Answer the last three as the person meets the feature, both today and once it
+ships. Together they are the feature's surface to that person. What sits
+behind the surface, such as a file's fields, the commands the feature runs or
+the choices a design settles, follows from it and comes after it.
+
+Draw each answer from the product goals and from the operator's own words on
+record about the feature. Before you write the answers, read the goals with
+`cat <the rig checkout>/docs/product-goals.md`, or where the rig's
+`docs/review-pm.md` says it keeps them, and read each earlier conversation the
+prep's read listed for the subject with `gc bd show <conversation>`. Cite where
+you found each answer. An answer none of them gives is a question
+for the operator in the framing, even one you could infer from the contract or
+from the complaints that prompted the feature, because the operator's words
+are the ones the design must serve.
+
+In the framing, put these lines above the design work you propose, because the
+design work answers to them. The design work starts from its brief, so once the
+operator has corrected the lines, the brief carries them in its `Need:` and
+`Who:` lines (the `gc-toolkit.work` skill).
+
 ## Hold: gate only what waits for the ruling
 
 Work that no judgment holds goes on while the operator decides. Gate only a bead

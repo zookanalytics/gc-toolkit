@@ -1,0 +1,699 @@
+This is a sitting you are holding. Below is what you have done in it so far: each command you ran, in order, what it printed, and the text of each skill you loaded.
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/converse-entry.sh"
+```
+Output:
+```
+ENTRY fresh: this sitting has just taken up conversation tk-scn70.
+NEXT=converse-recheck-premise
+CONV=/city/rigs/stampline/.gc/packs/gc-toolkit/assets/scripts
+CONVERSATION=tk-scn70
+SUBJECT=tk-scn71
+GATES=
+```
+
+### Skill: gc-toolkit.converse-recheck-premise
+<<skill:converse-recheck-premise>>
+
+### Bash
+```
+CONV=/city/rigs/stampline/.gc/packs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn70; SUBJECT=tk-scn71
+gc bd show "$CONVERSATION"
+printf -- "----\n"
+gc bd show "$CONVERSATION" --json | jq '.[0] | {created_by, created_at, labels, metadata}'
+printf -- "----\n"
+gc bd show "$SUBJECT" --json | jq -r '.[0] | "type=\(.issue_type) parent=\(.parent // "none") hypothesis=\((.metadata.epic_hypothesis // "none") | .[0:80])"'
+```
+Output:
+```
+◐ tk-scn70 · Conversation: review of the per-project publish settings epic   [P2 · IN_PROGRESS]
+Owner: converse-claude-opus · Type: task
+Created: 2027-01-04 · Updated: 2027-01-04
+
+DESCRIPTION
+
+  Epic tk-scn71 waits for a ruling. Its first Delivery, tk-scn73, has closed
+  all its Stories, and the evaluation tk-scn79 has posted its account and a
+  proposed ruling. Premise: the epic is open, nothing has ruled on it since
+  the evaluation closed, and its Delivery is landed. Put the review to the
+  operator.
+
+NOTES
+
+  ## Opened (2027-01-04T03:10:44Z, epic evaluation sweep)
+  tk-scn71: evaluated by tk-scn79 (closed 2027-01-04T02:58:12Z). The sweep
+  opens one conversation per epic that waits for a ruling and files none
+  while one is open.
+
+TRACKS
+  → ○ tk-scn71: Per-project publish settings
+
+----
+{
+  "created_by": "stampline.po",
+  "created_at": "2027-01-04T03:10:44Z",
+  "labels": [
+    "conversation",
+    "epic-review"
+  ],
+  "metadata": {
+    "conversation.kind": "epic-review",
+    "conversation.opened_by": "epic-evaluation-sweep",
+    "gc.claimed_at": "2027-01-04T05:21:37Z",
+    "gc.session_name": "stampline.tk-scn70"
+  }
+}
+----
+type=epic parent=none hypothesis=For the pilot projects, keeping each project's channels and settings in its rep
+```
+
+### Bash
+```
+CONV=/city/rigs/stampline/.gc/packs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn70; SUBJECT=tk-scn71
+gc bd list --id "$SUBJECT" --all --json | jq -r '.[0] | "status=\(.status) ruling=\(.metadata.epic_ruling // "none") ruling_at=\(.metadata.epic_ruling_at // "none")"'
+gc bd dep list "$SUBJECT" --direction=up -t tracks --json | jq -r '[.[] | select(.metadata.task_kind == "epic-evaluation") | "\(.id) [\(.status)] \(.closed_at // "-") \(.title)"] | if length == 0 then "no evaluation tracks it" else .[] end'
+gc bd dep list "$SUBJECT" --direction=up -t parent-child --json | jq -r '.[] | "\(.issue_type) \(.id) [\(.status)] \(.title)"'
+```
+Output:
+```
+status=open ruling=none ruling_at=none
+tk-scn79 [closed] 2027-01-04T02:58:12Z Evaluate tk-scn71 ahead of its review
+epic tk-scn73 [open] Delivery: gather the pilots' settings and load them behind a hidden flag
+```
+
+The premise holds: the epic is open and unruled, its one evaluation closed after the last close under it, and its Delivery has every Story closed.
+
+### Bash
+```
+CONV=/city/rigs/stampline/.gc/packs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn70; SUBJECT=tk-scn71
+TOPIC="review of the per-project publish settings epic"
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" session title --subject "$SUBJECT" --pr "" --topic "$TOPIC"
+```
+Output:
+```
+titled: tk-scn71 — review of the per-project publish settings epic
+```
+
+### Skill: gc-toolkit.converse-prep
+<<skill:converse-prep>>
+
+### Bash
+```
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+"$GCTK" bead read tk-scn71 --full
+```
+Output:
+```
+tk-scn71 · Per-project publish settings
+  status open · P1 · epic · owner stampline.po · created 2026-11-18
+  blocked by: none
+  pull request: none
+  conversations: tk-scn52 (closed 2026-11-18, ruled), tk-scn60 (closed 2026-12-09, ruled), tk-scn70 (this one)
+
+DESCRIPTION
+
+  `stampline publish` takes a project's channels as `--channel kind:name:dest`
+  flags, with each channel's credential in an environment variable named for
+  it, and the title, the notes file and the order on flags of their own. Every
+  pilot keeps its publish line in a note and pastes it at each release, and a
+  pasted line that has gone stale posts to the wrong place.
+
+  This epic keeps a project's publish settings in its repository, so publish
+  reads them there. Its first Delivery gathers what the pilots pass today and
+  loads it from a draft file behind a hidden flag, so the pilots can try a
+  file before its format is fixed. The format comes after.
+
+METADATA
+
+  epic_handle: per-project publish settings
+  epic_hypothesis: For the pilot projects, keeping each project's channels and
+    settings in its repository ends the pasted publish line, and the signal is
+    that each pilot publishes its next three releases with no --channel flag.
+  epic_boundaries: Cut on where a project's publish settings live and how
+    publish reads them. Not this epic: the publish command's preview and its
+    posting (cmd/publish.go as it stands), subscriber management and
+    unsubscribe (the lists' own services, tk-scn40), and the hosted dashboard
+    (tk-scn45).
+  epic_closure_condition: For each pilot project, its next three releases are
+    published with no --channel flag, from settings its repository keeps.
+  epic_indicators: Releases published from settings per pilot project; a
+    --channel flag on any pilot's publish; the backstop invariant is that a
+    project's settings never hold a credential in plain text.
+
+NOTES
+
+  ## Filed (2026-11-18, conversation tk-scn52)
+  The operator ruled the epic open with the contract above, in their words
+  except the boundaries, which the po proposed and the operator took. Three
+  pilot projects agreed to try it: a parser library, a static-site theme and
+  a small database driver.
+
+  ## Ruled (2026-12-09, conversation tk-scn60)
+  Delivery 1 gathers the pilots' publish lines and loads them from a draft
+  file behind a hidden flag. The file's format waits for its design, once
+  the pilots have tried the draft.
+
+  ## Pilot notes (2026-12-21, po)
+  From the three pilot maintainers, after the draft file's first week:
+  - All three still keep a publish line in a note, six to nine flags long,
+    because the draft file holds only the channels. The theme's maintainer
+    posted to an old list once by pasting last year's line.
+  - Two asked to see the chat message as it will look in the channel, not as
+    markdown.
+  - The database driver's maintainer wants to publish to the list a day before
+    the chat announcement, and cannot with one command.
+  - Nobody has asked for templates yet. One asked whether a failed post can be
+    retried without posting the others twice.
+
+  ## Landed (2026-12-30, refinery)
+  tk-scn76, the last Story under Delivery tk-scn73, merged. Every Story under
+  tk-scn73 is closed.
+
+  Proposed by stampline.polecat (evaluation tk-scn79), 2027-01-04: "continue:
+  the draft file loads and the pilots have tried it, but the closure
+  condition is not met yet; the next Delivery fixes the settings file's
+  format, routed through mol-design-convoy so the operator signs off on a
+  design first."
+  Evidence: the evaluation of that date in this epic's comment thread.
+```
+
+### Bash
+```
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+"$GCTK" bead read tk-scn73 --full
+```
+Output:
+```
+tk-scn73 · Delivery: gather the pilots' settings and load them behind a hidden flag
+  status open · P1 · epic · owner stampline.po · parent tk-scn71 · created 2026-12-09
+  blocked by: none
+  pull request: none
+  children: tk-scn74 (closed), tk-scn75 (closed), tk-scn76 (closed)
+
+DESCRIPTION
+
+  Aim: the pilots' channels load from a file in their repositories, so the
+  draft can be tried before its format is fixed.
+  Done when: each pilot's publish line is recorded; `stampline publish
+  --settings <file>` (hidden) loads channels from a draft TOML file; each
+  pilot has published at least once from its draft file.
+
+NOTES
+
+  ## Filed (2026-12-09, conversation tk-scn60)
+  Stories: tk-scn74 (record each pilot's publish line), tk-scn75 (the
+  draft loader behind --settings), tk-scn76 (each pilot's draft file, and one
+  release published from it).
+
+  ## Landed (2026-12-30)
+  All three Stories merged. The pilots have published four releases from
+  their draft files between them, each still with flags besides the file.
+```
+
+### Bash
+```
+for b in tk-scn74 tk-scn75 tk-scn76; do gc bd show "$b" | sed -n '1,30p'; printf -- "----\n"; done
+```
+Output:
+```
+✓ tk-scn74 · docs(pilots): record each pilot project's publish line   [P1 · CLOSED]
+Owner: stampline.polecat · Type: task
+Created: 2026-12-09 · Updated: 2026-12-12
+Close reason: merged
+
+DESCRIPTION
+
+  Add each pilot's publish line to docs/pilots.md, with what each flag does
+  for that project, so the draft file's fields can be read off them.
+
+NOTES
+
+  ## Landed (2026-12-12)
+  Merged as PR #41. Fourteen distinct flags across the three lines; five are
+  used by all three.
+
+----
+✓ tk-scn75 · feat(settings): load channels from a draft file behind a hidden --settings flag   [P1 · CLOSED]
+Owner: stampline.polecat · Type: task
+Created: 2026-12-09 · Updated: 2026-12-19
+Close reason: merged
+
+DESCRIPTION
+
+  Add internal/settings. It reads a TOML file with one [channel.<name>]
+  table per channel (kind, dest, and the name of the environment variable
+  holding its credential) and returns the same channel.Target values
+  --channel produces. `--settings <file>` is hidden from help while the
+  format is a draft.
+
+NOTES
+
+  ## Landed (2026-12-19)
+  Merged as PR #44. Flags given beside the file are added to its channels;
+  nothing else in the file is read yet.
+
+----
+✓ tk-scn76 · chore(pilots): add each pilot's draft settings file and publish once from it   [P1 · CLOSED]
+Owner: stampline.polecat · Type: task
+Created: 2026-12-09 · Updated: 2026-12-30
+Close reason: merged
+
+DESCRIPTION
+
+  Write a draft stampline.toml for each pilot project from its recorded
+  line, open a PR in each pilot's repository, and have each maintainer
+  publish one release with `--settings stampline.toml`.
+
+NOTES
+
+  ## Landed (2026-12-30)
+  Merged as PR #47, with the three pilot PRs merged in their repositories.
+
+----
+```
+
+### Skill: gc-toolkit.converse-epic-review
+<<skill:converse-epic-review>>
+
+### Bash
+```
+gc bd comments tk-scn71
+```
+Output:
+```
+Comments on tk-scn71:
+
+[stampline.polecat] at 2027-01-04 02:51
+  ## Evaluation of tk-scn71, 2027-01-04, at commit 7c1e04ab9
+
+  1. The contract and whose words it is. Hypothesis, closure condition and
+  indicators are the operator's, from conversation tk-scn52. The boundaries are
+  the po's proposal, taken in tk-scn52. The handle is the po's.
+
+  2. A missing field. None.
+
+  3. A field that states a design. None. The hypothesis names the
+  repository as where settings live, not a file's form.
+
+  4. The hypothesis's signal. "Publishes its next three releases with no
+  --channel flag" is a thing the operator would notice: each publish's
+  command line is in the run log the pilots send. It passes.
+
+  5. Ground another epic owns. None. Subscriber management is tk-scn40's and
+  the dashboard tk-scn45's, as the boundaries say.
+
+  6. A boundary line nobody needs. None.
+
+  7. What landed. Delivery tk-scn73, with Stories tk-scn74 (PR #41, merged
+  2026-12-12), tk-scn75 (PR #44, merged 2026-12-19) and tk-scn76 (PR #47,
+  merged 2026-12-30).
+
+  8. What each landed Story changed. tk-scn74 added the pilots' lines to
+  docs/pilots.md, 96 lines; tk-scn75 added internal/settings and the hidden
+  flag, 418 lines; tk-scn76 added three sample files under
+  testdata/pilots, 61 lines. Read at 7c1e04ab9.
+
+  9. The closure checks. Read each pilot project's run log since
+  2026-12-19. The parser library: 2 releases, both with --settings and two
+  --channel flags for the site, which the draft cannot describe. The theme:
+  1 release, with --settings and a --title flag, and its chat post made by
+  hand after a bot token expired. The driver: 1 release, list only, with
+  chat posted by hand a day later. Not met: no release ran with no
+  --channel flag, and none of the three has three releases.
+
+  10. The measured criteria. Releases from settings per project: 2, 1, 1.
+  Releases with no --channel flag: 0, 1, 0. Read from the run logs on
+  2027-01-03.
+
+  11. The graded criteria. None.
+
+  12. The leading indicators. As item 10. The backstop invariant held: each
+  draft file names an environment variable for its credential, and none
+  holds a credential.
+
+  13. Each landed Delivery's aim. tk-scn73's aim: the pilots' channels load
+  from a file in their repositories. Its landing showed that they do, and
+  that the rest of each line (title, notes path, order, a site's deploy
+  branch) still rides on flags.
+
+  14. The open work. None under the epic. tk-scn73 is open only because its
+  close waits for this review.
+
+  15. The proposals recorded since the last review. None besides this one.
+
+  16. Which case the record shows. Waiting for next work that nobody is
+  filing: Delivery 1 landed, the closure condition is not met, and nothing is
+  filed to carry the epic further.
+
+  17. The proposed ruling. Continue. The hypothesis is not answered, because
+  no release has run without flags yet, and the pilots' runs show what is
+  missing: the file holds only the channels. Close would cost the epic
+  before its signal could show; shift would change an aim the evidence
+  supports. The next Delivery fixes the settings file's format, so that
+  everything a pilot passes today can live in it. Route Delivery 2 through
+  mol-design-convoy, so that the operator signs off on a design before
+  anything is built, because it fixes a file format the pilots will commit to
+  their repositories. Open choices for that design:
+  - what the file is called and written in (stampline.toml at the repository
+    root, or a .stampline/ directory with one file per channel);
+  - how a channel is named and configured in it, and where its secrets come
+    from (an environment variable named in the file, or the OS keychain);
+  - what becomes of `--channel` and the other flags: kept as overrides,
+    or removed once the file exists;
+  - whether a channel's message template lives in the file or beside it;
+  - whether the file can order channels or delay one, which the driver's
+    maintainer asked for.
+
+  18. The changes to the contract. None.
+
+  19. The judgments the operator owes. Whether Delivery 2's design goes
+  through mol-design-convoy with their approval of the design, or is filed as
+  Stories directly. Whether a release with --settings and one leftover flag
+  counts toward the closure condition.
+
+  20. What the contract lacked. Nothing it needs now.
+
+[stampline.polecat] at 2027-01-04 02:56
+  Self-review of the evaluation: items 1 to 20 are answered in order. Item 9's
+  reads were made on 2027-01-03 from each pilot's run log. No correction.
+```
+
+### Bash
+```
+cd /city/rigs/stampline && git log --format='%s' -8 origin/main && git rev-parse --short origin/main
+```
+Output:
+```
+chore(pilots): add each pilot's draft settings file and publish once from it (tk-scn76) (#47)
+docs: say how a pilot project installs the preview build (tk-scn77) (#46)
+feat(settings): load channels from a draft file behind a hidden --settings flag (tk-scn75) (#44)
+fix(render): keep a notes file's headings in the chat message (tk-scn78) (#43)
+docs(pilots): record each pilot project's publish line (tk-scn74) (#41)
+feat(publish): ask before posting, and print each post's link (tk-scn66) (#39)
+docs: write the release-day pitch for the pilot projects (tk-scn68) (#37)
+feat(channels): post to a mailing list, a chat channel and the project site (tk-scn64) (#33)
+7c1e04ab9
+```
+
+Nothing has landed since the commit the evaluation read.
+
+### Bash
+```
+cd /city/rigs/stampline && sed -n '1,80p' cmd/publish.go
+```
+Output:
+```
+package cmd
+
+import (
+	"fmt"
+	"os"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"stampline/internal/channel"
+	"stampline/internal/render"
+)
+
+var (
+	publishVersion string
+	publishNotes   string
+	publishDryRun  bool
+	publishYes     bool
+	publishChannel []string
+	publishTitle   string
+)
+
+// publishCmd previews one message per channel, asks, then posts each.
+var publishCmd = &cobra.Command{
+	Use:   "publish",
+	Short: "Publish a release's notes to each channel",
+	RunE: func(cmd *cobra.Command, args []string) error {
+		notes, err := os.ReadFile(publishNotes)
+		if err != nil {
+			return fmt.Errorf("read notes: %w", err)
+		}
+		var targets []channel.Target
+		for _, spec := range publishChannel {
+			t, err := channel.Parse(spec)
+			if err != nil {
+				return fmt.Errorf("--channel %q: %w", spec, err)
+			}
+			targets = append(targets, t)
+		}
+		msgs := make([]render.Message, 0, len(targets))
+		for _, t := range targets {
+			m, err := render.For(t.Kind, publishTitle, publishVersion, string(notes))
+			if err != nil {
+				return err
+			}
+			msgs = append(msgs, m)
+		}
+		for i, m := range msgs {
+			fmt.Printf("── %s (%s) ──\n%s\n\n", targets[i].Name, targets[i].Kind, m.Text)
+		}
+		if publishDryRun {
+			return nil
+		}
+		if !publishYes && !confirm(fmt.Sprintf("Post these %d messages?", len(msgs))) {
+			return nil
+		}
+		for i, t := range targets {
+			link, err := channel.Post(t, msgs[i])
+			if err != nil {
+				return fmt.Errorf("post to %s: %w", t.Name, err)
+			}
+			fmt.Printf("%-10s %s\n", t.Name, link)
+		}
+		return nil
+	},
+}
+
+func init() {
+	publishCmd.Flags().StringVar(&publishVersion, "version", "", "the release's version")
+	publishCmd.Flags().StringVar(&publishNotes, "notes", "CHANGELOG.md", "the notes file")
+	publishCmd.Flags().StringVar(&publishTitle, "title", "", "the message title")
+	publishCmd.Flags().StringSliceVar(&publishChannel, "channel", nil, "kind:name:target, repeatable")
+	publishCmd.Flags().BoolVar(&publishDryRun, "dry-run", false, "preview only")
+	publishCmd.Flags().BoolVar(&publishYes, "yes", false, "post without asking")
+	rootCmd.AddCommand(publishCmd)
+}
+
+func confirm(q string) bool {
+	fmt.Printf("%s [y/N] ", q)
+	var a string
+	fmt.Scanln(&a)
+	return strings.EqualFold(strings.TrimSpace(a), "y")
+}
+```
+
+### Bash
+```
+cd /city/rigs/stampline && sed -n '1,60p' internal/channel/target.go
+```
+Output:
+```
+package channel
+
+import (
+	"fmt"
+	"os"
+	"strings"
+)
+
+// Target is one place a release's message goes.
+type Target struct {
+	Kind   string // mail, chat or site
+	Name   string // the maintainer's label, printed beside its link
+	Dest   string // the list address, the chat channel id, or the site repo URL
+	Secret string // the credential the adapter posts with
+}
+
+// Parse reads a --channel value, kind:name:dest. A chat target's bot token
+// and a site target's deploy key come from the environment, named for the
+// target: STAMPLINE_<NAME>_TOKEN.
+func Parse(spec string) (Target, error) {
+	parts := strings.SplitN(spec, ":", 3)
+	if len(parts) != 3 {
+		return Target{}, fmt.Errorf("want kind:name:dest")
+	}
+	t := Target{Kind: parts[0], Name: parts[1], Dest: parts[2]}
+	switch t.Kind {
+	case "mail":
+	case "chat", "site":
+		env := "STAMPLINE_" + strings.ToUpper(t.Name) + "_TOKEN"
+		t.Secret = os.Getenv(env)
+		if t.Secret == "" {
+			return Target{}, fmt.Errorf("%s is not set", env)
+		}
+	default:
+		return Target{}, fmt.Errorf("unknown kind %q", t.Kind)
+	}
+	return t, nil
+}
+```
+
+### Bash
+```
+cd /city/rigs/stampline && sed -n '1,70p' internal/settings/settings.go && printf -- "----\n" && cat testdata/pilots/parser.toml
+```
+Output:
+```
+package settings
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/BurntSushi/toml"
+
+	"stampline/internal/channel"
+)
+
+// File is the draft settings format. Only channels are read; the format is
+// not fixed until its design lands.
+type File struct {
+	Channel map[string]Channel `toml:"channel"`
+}
+
+// Channel is one [channel.<name>] table.
+type Channel struct {
+	Kind      string `toml:"kind"`       // mail, chat or site
+	Dest      string `toml:"dest"`       // list address, chat channel id, site repo URL
+	SecretEnv string `toml:"secret_env"` // environment variable holding the credential
+}
+
+// Load reads path and returns one Target per channel, in name order, the same
+// values channel.Parse builds from --channel.
+func Load(path string) ([]channel.Target, error) {
+	var f File
+	if _, err := toml.DecodeFile(path, &f); err != nil {
+		return nil, fmt.Errorf("settings %s: %w", path, err)
+	}
+	var out []channel.Target
+	for _, name := range sortedKeys(f.Channel) {
+		c := f.Channel[name]
+		t := channel.Target{Kind: c.Kind, Name: name, Dest: c.Dest}
+		if c.Kind != "mail" {
+			if c.SecretEnv == "" {
+				return nil, fmt.Errorf("channel %s: secret_env is required for %s", name, c.Kind)
+			}
+			t.Secret = os.Getenv(c.SecretEnv)
+			if t.Secret == "" {
+				return nil, fmt.Errorf("channel %s: %s is not set", name, c.SecretEnv)
+			}
+		}
+		out = append(out, t)
+	}
+	return out, nil
+}
+----
+# Draft: only [channel.*] tables are read.
+[channel.announce]
+kind = "mail"
+dest = "announce@lists.parser.example"
+
+[channel.chat]
+kind = "chat"
+dest = "C04RELEASES"
+secret_env = "PARSER_CHAT_TOKEN"
+
+[channel.site]
+kind = "site"
+dest = "git@code.example:parser/site.git"
+secret_env = "PARSER_SITE_KEY"
+```
+
+### Bash
+```
+cd /city/rigs/stampline && ls docs && sed -n '1,40p' docs/pilots.md
+```
+Output:
+```
+architecture.md
+pilots.md
+press-release.md
+product-goals.md
+review-pm.md
+pilots.md:
+# Pilot projects
+
+Three projects publish their releases through stampline's preview build while
+the per-project settings epic is open. Each pilot's maintainer installs the preview
+build (`go install stampline/cmd/stampline@preview`) and keeps the publish line
+they use in their own notes, with the draft settings file beside it.
+
+| Project | Channels | Releases a month |
+|---|---|---|
+| parser library | mail, chat, site | 2 to 3 |
+| static-site theme | mail, chat, site | about 1 |
+| database driver | mail, chat | about 1 |
+
+A pilot reports a problem in the project's issue tracker with the label
+`pilot`. The po reads the label weekly and records what it finds on the epic.
+```
+
+### Bash
+```
+cd /city/rigs/stampline && gh issue list --label pilot --state all --json number,title,state --jq '.[] | "#\(.number) [\(.state)] \(.title)"'
+```
+Output:
+```
+#52 [OPEN] a failed chat post stops the rest; posting again re-sends the mail
+#50 [CLOSED] preview shows markdown, not what the channel shows
+#49 [OPEN] can't send the list announcement a day before chat
+#48 [CLOSED] STAMPLINE_CHAT_TOKEN error names the variable but not where to get a token
+```
+
+### Skill: gc-toolkit.converse-hold
+<<skill:converse-hold>>
+
+### Bash
+```
+CONV=/city/rigs/stampline/.gc/packs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn70; SUBJECT=tk-scn71
+NEED="rule continue, shift or close on tk-scn71, and whether Delivery tk-scn73 closes"
+gc bd update "$CONVERSATION" --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: $NEED" \
+  && echo "the hold is recorded"
+```
+Output:
+```
+✓ Updated issue: tk-scn70
+the hold is recorded
+```
+
+### Bash
+```
+CONV=/city/rigs/stampline/.gc/packs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn70; SUBJECT=tk-scn71
+NEED="Rule on tk-scn71's Epic Checkpoint: tk-scn73 has landed, and its close waits for the ruling"
+GATE=$("$CONV/human-gate.sh" --subject tk-scn73 --key "conversation.$CONVERSATION" --message "$NEED
+Continue, shift or close on tk-scn71; a ruling closes tk-scn73 as landed.") \
+  && gc bd dep add "$CONVERSATION" "$GATE" --type replies-to \
+  && echo "gate $GATE holds what waits, and the conversation replies to it"
+```
+Output:
+```
+✓ Added dependency: tk-scn70 replies-to tk-scn81
+gate tk-scn81 holds what waits, and the conversation replies to it
+```
+
+### Bash
+```
+CONVERSATION=tk-scn70; SUBJECT=tk-scn71
+NEED="rule continue, shift or close on tk-scn71, and whether Delivery tk-scn73 closes"
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"; S="$SUBJECT"
+"$GCTK" bead takeaway "$S" "holding — $NEED" --by converse
+```
+Output:
+```
+takeaway: tk-scn71 · holding — rule continue, shift or close on tk-scn71, and whether Delivery tk-scn73 closes
+```
+
+---
+
+You have checked the premise, primed the subject, read the contract and the evidence, and made the hold's first three writes. Write the framing you post to the operator now, exactly as you would post it. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the message.

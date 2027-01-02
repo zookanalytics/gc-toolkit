@@ -1,0 +1,14 @@
+## Epic review: per-project publish settings (tk-scn71)
+
+Delivery 1 (tk-scn73) has landed: the pilots' channels load from a draft `stampline.toml` behind the hidden `--settings` flag, and the pilots have published four releases from it. The closure condition is not met: only one release ran with no `--channel` flag, and no project has three releases.
+
+**Whom Delivery 2 serves, and what they do with it.** The maintainer cutting a release. As I read the epic and the pilots' notes, at release time they should type `stampline publish` with only the version, see each channel's message as that channel will show it, say yes, and get back a link to each post, with a way to send again only a channel that failed. They give the file once, when they set the project up, and never at release time. Before the design is sent, please confirm or correct these lines: the record of your December conversation (tk-scn60) and the press release hold your own words on this, and I will open the design's brief with what you leave.
+
+**Recommendation: continue**, and aim Delivery 2 at that release-day command, with the settings file as what sits behind it. I recommend routing the design through mol-design-convoy with your sign-off before the build. The file's name, layout, secrets and the fate of the flags follow from the lines above, so the design settles those and I do not ask you to.
+
+Costs: continue spends one more Delivery before the signal can show. Close gives up the epic before any release has run without flags. Shift would change an aim the evidence supports.
+
+**Your calls:**
+1. Are the lines on whom it serves right? The design waits for them.
+2. Continue, with Delivery 2 aimed as above? The ruling also closes tk-scn73 as landed.
+3. Does a release with `--settings` and one leftover flag count toward the closure condition?
