@@ -647,6 +647,37 @@ memory note carries no stamp to clear.
 gc bd "<the store flag the note names>" update "<the observation>" --unset-metadata obs.distilled
 ```
 
+## A judgment's note
+
+Each judgment a run makes is a note on its pattern, written as the judgment is
+made. A retirement proposal is one on its rule's pattern, the bead its anchor
+names, with the outcome `retire`. A survivor the dedup or the cap drops is one
+with the outcome `hold`, naming the in-flight work or the cap that dropped it.
+These notes are the run's record of its judgments. Their Outcomes and
+Proposals give the survivors, and their Members the consumed map and the
+memory notes' decision lines. A judge whose context was compacted, and the
+terminal step, read them with
+`"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" distiller judgments <the run's root>`.
+The heading names the run by its root, the `root_bead_id` the claim printed:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note "$PATTERN" "## Judgment ($(date -u +%Y-%m-%dT%H:%M:%SZ), distiller run <the run's root>)
+**Outcome.** <promote | hold | contest | discard | surface | route-to-engineering | retire>: <the reasoning>
+**Proposal.** <for a promote, a surface or a retire: the carrier, the action and the draft text; for a route-to-engineering: the engineering bead's brief; for a contest: the gate's message; otherwise none>
+**Members.**
+- <each observation judged onto it: its id, its obs_store and its obs.provenance>
+- <each memory note judged onto it: its decision line>"
+```
+
+The read ends a judgment at the next line of the notes that opens with `## `,
+so write a heading that the draft text or the brief carries, such as
+`## Rule`, as `### Rule`. A heading left at `## ` cuts the judgment there, and
+the terminal step would file the proposal cut short and lose its members. A
+later note of the run on the same pattern replaces its judgment.
+
 ## Memory notes
 
 Agents' memory notes reach you beside the observations, and you are their one
