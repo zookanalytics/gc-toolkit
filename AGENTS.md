@@ -77,10 +77,13 @@ keeps in the platform's place, also lands the noun's warrant in
 recorded.
 
 A change that accommodates a behavior of Gas City, such as avoiding one of its
-routes, mirroring one of its skips, working around one of its faults or relying
-on a behavior only the city's fork of Gas City has, shows this record whether
-or not it adds surface. Its record also holds two things, gathered before the
-accommodation is built:
+routes, mirroring one of its skips or working around one of its faults, shows
+this record whether or not it adds surface. So does a change that is right only
+on a behavior the city's fork of Gas City has and upstream does not ship, such
+as a launch or a flag, even once the fork's change is approved and the city's gc
+runs it. Its record reads upstream's behavior and says what the change does
+there. Either record also holds two things, gathered before the accommodation
+is built:
 
 1. The reason Gas City gives for the behavior, cited the same way and tested
    against this city's own setup and data. Show the measurement: what was
