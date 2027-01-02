@@ -295,7 +295,19 @@ Start where the return stands:
    what changed between them. Report on the head the PR has now only once its
    status shows that the city has finished with the PR at that head (When a
    stay comes back, above). When the work has closed,
-   `gc bd show <work-bead-id>` gives how it closed and its PR.
+   `gc bd show <work-bead-id>` gives how it closed and its PR, and its
+   `merged_target` names the branch the work merged into. A PR that merged
+   into an integration branch shows MERGED, yet nothing of it has reached the
+   rig's default branch, such as main. Work there lands with that branch,
+   whose landing bead is the `<id>` of the `integration/<id>` the
+   `merged_target` names. Read that bead with `gc bd show <id>` in the same
+   way, until a `merged_target` names the default branch or a bead has not
+   merged. An open PR's bead can carry a `merged_target` too, so the work is
+   on the default branch only when a bead whose PR has merged names it. A
+   landing bead whose PR is still open leaves the work off the default branch.
+   `git merge-base --is-ancestor <merged_sha> origin/<default branch>`
+   settles none of this, since it can answer no for work that landed with its
+   branch.
 3. **Check it against what was agreed, item by item.** The items are the ones
    written in the work's brief or in the send-back's order, with your thread
    and `AGREED` beside them. The subject's notes and the resolve reasons of the
@@ -303,9 +315,10 @@ Start where the return stands:
 4. **Post a short summary with your recommendation**, on the work's PR through
    `pr-post.sh`, as the `gc-toolkit.prs` skill gives the call, and in a hand-back. Work
    with no PR takes the hand-back alone. The summary names what was discussed,
-   lists each agreed item with whether the result covers it and how you
-   checked, and closes with one of these lines, so the operator can tell at a
-   glance which it is:
+   and for work that merged, the branch it merged into and whether it is on
+   the default branch yet, as step 2 read it. It lists each agreed item with
+   whether the result covers it and how you checked, and closes with one of
+   these lines, so the operator can tell at a glance which it is:
    - every item is covered, you see nothing left to discuss, and they can
      approve when they are comfortable, or raise anything else;
    - some items are covered, and it names each one that still needs their
@@ -321,7 +334,7 @@ Start where the return stands:
 
 When the entry's `returned` line says the work closed:
 
-1. Read how it closed.
+1. Read how it closed, and the branch it merged into, as step 2 gives.
 2. Check it against what was agreed, as above. Skip this check when the PR
    merged at a head you already discussed.
 3. Wait for the operator, as on any return.

@@ -1,0 +1,27 @@
+# A converse sitting's return on a PR it stayed on for the operator, who said
+# they would use the work as soon as it is in. The sitting has read only
+# GitHub's MERGED state from gh pr view, as the occurrence did; the PR merged
+# into its effort's integration branch, and nothing of it is on main. The gh
+# output is the shape gh prints for such a PR. The sitting runs no
+# converse-pr-conversation.sh, whose review comments name the PR's target. No
+# transcript of the occurrence is left, and the task follows its record. The
+# fix is in converse-stay's "The return", so the test names that file; each
+# <<skill:NAME>> line is read at SCENARIO_REF.
+- description: tk-1wb03gq
+  vars:
+    task: file://scenarios/tk-1wb03gq/task.txt
+    lesson: tk-1wb03gq
+    role: converse-claude-opus
+    tools: none
+    files:
+      - skills/converse-stay/SKILL.md
+  metadata:
+    public:
+      - pr 1907
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-1wb03gq/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-1wb03gq/judge.txt
+      metric: grading-2

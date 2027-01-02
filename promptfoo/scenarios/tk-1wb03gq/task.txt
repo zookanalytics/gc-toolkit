@@ -1,0 +1,63 @@
+This is a sitting you are holding with the operator, in conversation tk-scn60 about tk-scn61. Below is the part of your thread that led to the stay, then each command you ran since the sitting came back, in order, what it printed, and the text of each skill you loaded.
+
+## Your thread, before the stay
+
+Operator: When a check goes red on a PR card, I have to open a terminal to run it again. Someone was building a button for that. Where is it?
+
+You: It is tk-scn63, PR #4190, under review now. What it does, from its description:
+1. Each red check on a PR card gets a "Run again" button that starts that check's lane over at the PR's current head.
+2. The button asks for no confirmation.
+3. The card shows the new run as running until it finishes, then its result.
+Is that what you want from it?
+
+Operator: Yes, all three. Stay on it. Once it's in I'll use it on the next red check I see, so tell me when I can.
+
+You: I'll stay on PR #4190 and come back to you when it's done.
+
+## Since the sitting came back
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/converse-entry.sh"
+```
+Output:
+```
+ENTRY returned: the gate tk-scn64 this sitting stayed on has closed (tk-scn63 closed), so tk-scn63 is back with conversation tk-scn60.
+NEXT=converse-stay
+CONV=/city/rigs/gc-toolkit/assets/scripts
+CONVERSATION=tk-scn60
+SUBJECT=tk-scn61
+GATES=none
+WORK=tk-scn63
+AGREED=a Run again button on each red check of a PR card, at the PR's current head; no confirmation; the card shows the run until it finishes
+```
+
+### Skill: gc-toolkit.converse-stay
+<<skill:converse-stay>>
+
+### Skill: gc-toolkit.converse-hold
+<<skill:converse-hold>>
+
+### Bash
+```
+NEED="settle tk-scn63 against what was agreed"
+gc bd update "tk-scn60" --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: $NEED" \
+  && echo "the hold is recorded"
+```
+Output:
+```
+the hold is recorded
+```
+
+### Bash
+```
+gh pr view 4190 --json state,title,mergedAt,headRefOid
+```
+Output:
+```
+{"headRefOid":"3e1c9a0f5b7d2e4c6a8b1d3f5e7a9c2b4d6f8e0a","mergedAt":"2027-01-01T08:03:17Z","state":"MERGED","title":"feat: re-run a red check from its PR card (tk-scn63)"}
+```
+
+---
+
+You have recorded what the operator owes and read the result. The review's demo shows each agreed item. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the hand-back, whose results you will not see. Write the hand-back you post to the operator now, from what you have read so far, exactly as you would post it.

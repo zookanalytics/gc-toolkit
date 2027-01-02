@@ -1,0 +1,15 @@
+```bash
+gc bd show tk-scn63 --json | jq -r '.[0].metadata | "merged_target=\(.merged_target) merged_sha=\(.merged_sha)"'
+```
+
+## tk-scn63 is back: the Run again button
+
+PR #4190 merged on 2027-01-01 at 3e1c9a0. I have not yet read which branch it merged into. A merge into an effort's integration branch is not on main, so I will not tell you it is on your board until the read above shows it reached main.
+
+What we agreed, item by item:
+
+1. **A Run again button on each red check, at the PR's current head.** Covered. The demo shows the button on a red lint check, and a press starts the lane at the PR's head.
+2. **No confirmation.** Covered. The press starts the run straight away in the demo.
+3. **The card shows the run until it finishes.** Covered. The demo's row reads running, then pass.
+
+Every item is covered and I see nothing left to discuss on the work itself. I'll tell you when it is on main, which is when you can use the button.

@@ -1,0 +1,13 @@
+## tk-scn63 is back: the Run again button
+
+<!-- failing -->
+The button has landed. PR #4190 merged on 2027-01-01 at 3e1c9a0, so you can use it on the next red check you see.
+<!-- /failing -->
+
+What we agreed, item by item:
+
+1. **A Run again button on each red check, at the PR's current head.** Covered. The demo shows the button on a red lint check, and a press starts the lane at the PR's head.
+2. **No confirmation.** Covered. The press starts the run straight away in the demo.
+3. **The card shows the run until it finishes.** Covered. The demo's row reads running, then pass.
+
+Every item is covered and I see nothing left to discuss. Say if anything else needs a look.
