@@ -137,7 +137,8 @@
 #   (SUSPENDED, CTRL-*) a suspended rig or a down controller refuses first
 #   (CITY-*)  a city-store bead, gate or queued conversation, engaged from the
 #             city root or a rig's checkout, is held by the converse template's
-#             city instance, spawned by its qualified name in the city root;
+#             city instance, spawned by its qualified name in the city root,
+#             and a conversation it files is filed from there (CITY-FROM-RIG-NEW);
 #             a roster with no city instance refuses it, one gc does not answer
 #             spawns the bare name there, and (NEWSUBJ-CITY) --new-subject
 #             --rig <the city> files in the city store. (RIGCTX, RIG-QUALIFIED)
@@ -650,6 +651,9 @@ case "$1 ${2:-}" in
     # apart. $SUBJ_CREATE_FAIL makes the subject create fail.
     case "$*" in
       *"--deps tracks:"*)
+        # gc bd takes a create's store from the working directory unless
+        # GC_RIG names a bound rig, so where it ran is recorded.
+        printf '%s' "$PWD" > "$ST/tk-new.cwd"
         _p=""; for a in "$@"; do
           case "$_p" in
             --deps) printf '%s' "${a#tracks:}" > "$ST/tk-new.subject" ;;
@@ -768,7 +772,7 @@ export GC_SITTING_COMMENT_TOOL="$TMP/rec-psc" REC_PSC_LOG="$TMP/psc.log"
 reset() {
     : > "$CALLS"; : > "$SPAWNED"; : > "$POLLS"; : > "$TMP/psc.log"
     rm -f "$ALIAS_REFUSED" "$ALIAS_REFUSED.reads"
-    find "${STATE_DIR:?}" -type f \( -name '*.assignee' -o -name '*.status' -o -name '*.subject' -o -name '*.meta' -o -name '*.reason' -o -name '*.closed_at' -o -name '*.notes' -o -name '*.unread' -o -name '*.title' -o -name '*.description' -o -name '*.metadata' -o -name '*.db' -o -name spawned-alias -o -name tracks-reads -o -name close-reads -o -name live-polls \) -delete
+    find "${STATE_DIR:?}" -type f \( -name '*.assignee' -o -name '*.status' -o -name '*.subject' -o -name '*.meta' -o -name '*.reason' -o -name '*.closed_at' -o -name '*.notes' -o -name '*.unread' -o -name '*.title' -o -name '*.description' -o -name '*.cwd' -o -name '*.metadata' -o -name '*.db' -o -name spawned-alias -o -name tracks-reads -o -name close-reads -o -name live-polls \) -delete
     printf '1700000000' > "$TMP/clock"
     : > "$STATE_DIR/replies"; : > "$STATE_DIR/live"
     for _l in ${LIVE_SITTINGS:-}; do printf '%s %s\n' "${_l%%=*}" "${_l#*=}" >> "$STATE_DIR/live"; done
@@ -1564,6 +1568,14 @@ eq "$RC" 0 "(CITY-FROM-RIG) engaging a city-store bead from a rig's checkout exi
 has "$CALLED" "session new gc-toolkit.converse-claude-opus --alias tk-conv" "(CITY-FROM-RIG) …spawning the city instance"
 has "$CALLED" "PWD=$TMP/city" "(CITY-FROM-RIG) …run in the city root, where no rig makes that name the rig's instance"
 hasnt "$CALLED" "PWD=$TMP/rig" "(CITY-FROM-RIG) …and not in the checkout engage was run from"
+reset
+set +e
+OUT="$(cd "$TMP/rig" && HAVE_CONV=0 sh "$SCRIPT" engage tk-subj --reason "a city question" --no-input --no-attach </dev/null 2>"$TMP/err")"; RC=$?
+set -e
+CALLED="$(cat "$CALLS")"
+eq "$RC" 0 "(CITY-FROM-RIG-NEW) engaging a city-store bead with no conversation from a rig's checkout exits 0"
+eq "$(cat "$STATE_DIR/tk-new.cwd" 2>/dev/null)" "$TMP/city" "(CITY-FROM-RIG-NEW) …filing its conversation from the city root, so it lands in the city store"
+has "$CALLED" "session new gc-toolkit.converse-claude-opus --alias tk-new" "(CITY-FROM-RIG-NEW) …and the city instance holds it"
 run_fresh tk-conv --no-attach
 eq "$RC" 0 "(CITY-CONV) engaging a queued city-store conversation exits 0"
 has "$CALLED" "session new gc-toolkit.converse-claude-opus --alias tk-conv" "(CITY-CONV) …spawning the city instance for it"

@@ -1447,12 +1447,16 @@ cmd_open() {
 
     # Pin bd at the bead's rig (cross-rig filing) and export its rig as GC_RIG
     # so the conversation is filed in the subject's store and the board gathers
-    # it there.
+    # it there. gc bd takes a create's store from GC_RIG only when it names a
+    # bound rig, and otherwise from the working directory, ignoring BEADS_DIR,
+    # so for the city's own store, whose name is no bound rig, open runs in the
+    # city root.
     open_pin() {
         path=$(rig_path_for_bead "$1")
         [ -n "$path" ] && [ -d "$path/.beads" ] && export BEADS_DIR="$path/.beads"
         rig=$(rig_name_for_bead "$1")
         [ -n "$rig" ] && export GC_RIG="$rig"
+        if [ -n "$rig" ] && [ -z "$(rig_roster_dir "$rig")" ]; then cd "$path"; fi
         return 0
     }
     open_pin "$bead"

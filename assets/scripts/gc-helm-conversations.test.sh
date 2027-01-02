@@ -214,8 +214,14 @@ case "$1 ${2:-}" in
     if [ -n "$deps" ]; then
       [ -n "${CONV_CREATE_FAIL:-}" ] && { echo '{"error":"store write refused"}'; exit 0; }
       printf '%s' "$title" > "$STATE/conv.title"; printf '%s' "$desc" > "$STATE/conv.description"
-      # A create that names no store writes the one BEADS_DIR names.
-      "$STUB_GC_BD" db "$STATE/rigs.json" "$@" > "$STATE/conv.db"; [ -s "$STATE/conv.db" ] || printf '%s' "${BEADS_DIR:-}" > "$STATE/conv.db"
+      # A create that names no store writes the store of the rig GC_RIG names
+      # when it names a bound rig, and otherwise the store of the row whose
+      # path holds the working directory, as gc bd does; BEADS_DIR picks none.
+      "$STUB_GC_BD" db "$STATE/rigs.json" "$@" > "$STATE/conv.db"
+      [ -s "$STATE/conv.db" ] || jq -r --arg r "${GC_RIG:-}" --arg pwd "$PWD" '
+          (first(.rigs[] | select(.name == $r and (.hq // false | not)) | .path)
+           // ([.rigs[] | select(.path as $p | $pwd == $p or ($pwd | startswith($p + "/")))] | max_by(.path | length) | .path)
+           // "") + "/.beads"' "$STATE/rigs.json" > "$STATE/conv.db"
       subj="${deps#tracks:}"; p="${subj%%-*}"
       jq --arg s "$subj" --arg t "$title" --arg c "$p-newconv" '. + [{id:$c, issue_type:"task", status:"open", assignee:"human", title:$t, dependencies:[{type:"tracks", depends_on_id:$s}]}]' "$STATE/$p.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/$p.json"
       printf '{"id":"%s-newconv"}\n' "$p"
@@ -689,8 +695,8 @@ seed; run open --new-subject --rig docs --reason "q"
 eq "$RC" 4 "(NEWSUBJ-RIG) a rig with no converse exits 4"
 has "$ERR" "carries no converse template" "(NEWSUBJ-RIG) …saying why"
 hasnt "$(cat "$CALLS")" "bd create" "(NEWSUBJ-RIG) …and nothing was created"
-seed; run open --new-subject --rig hq --reason "tidy the city config" --json
-eq "$RC" 0 "(NEWSUBJ-CITY) --new-subject --rig <the city> exits 0"
+seed; OUT="$(cd "$TMP/rig" && sh "$SCRIPT" open --new-subject --rig hq --reason "tidy the city config" --json 2>"$TMP/err")" && RC=0 || RC=$?; ERR="$(cat "$TMP/err")"
+eq "$RC" 0 "(NEWSUBJ-CITY) --new-subject --rig <the city>, run from a rig's checkout, exits 0"
 eq "$(printf '%s\n' "$OUT" | tail -n 1)" '{"subject":"hq-newsubj","conversation":"hq-newconv","filed":true}' "(NEWSUBJ-CITY) …naming the subject and its conversation"
 eq "$(cat "$STATE/subj.db")" "$TMP/.beads" "(NEWSUBJ-CITY) …the subject filed in the city store"
 eq "$(cat "$STATE/conv.db")" "$TMP/.beads" "(NEWSUBJ-CITY) …and its conversation filed there beside it"
