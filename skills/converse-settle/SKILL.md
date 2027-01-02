@@ -397,12 +397,13 @@ that close, list what the branch holds past its fork point:
 git diff --stat origin/main...origin/<the branch>
 ```
 
-Put on the bead what a later reader needs of it, such as a spec, which goes
-into the bead's design field, and say in its notes what became of each part:
+Put on the bead what a later reader needs of it, and say in its notes what
+became of each part. A spec goes into the bead's design field: write it to a
+file in your scratchpad with `git show origin/<the branch>:<the spec's path>`,
+then record it:
 
 ```bash
-git show origin/<the branch>:<the spec's path> > <a file in your scratchpad> \
-  && gc bd update <the bead> --design-file <that file's absolute path>
+gc bd update <the bead> --design-file <absolute path of that file>
 ```
 
 Keep no branch as the record of work that did not land.
