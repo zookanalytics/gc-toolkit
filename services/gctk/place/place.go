@@ -532,27 +532,32 @@ func (p *Places) holds(bead string) (bool, string) {
 
 func (p *Places) polecatPool() (string, error) { return PolecatPool(p.Runtime, p.Rig) }
 
-// PolecatPool is rig's polecat pool, by the city's roster: the one agent named
-// polecat that is scoped to the city or to rig. A roster that does not read, or
-// names none or several, names no pool.
+// PolecatPool is rig's polecat pool, by the city's roster, as Pool names it.
 func PolecatPool(rt gascity.Runtime, rig string) (string, error) {
+	return Pool(rt, rig, "polecat")
+}
+
+// Pool is rig's pool of the agent called name, by the city's roster: the one
+// agent of that name that is scoped to the city or to rig. A roster that does
+// not read, or names none or several, names no pool.
+func Pool(rt gascity.Runtime, rig, name string) (string, error) {
 	agents, err := rt.Agents()
 	if err != nil {
 		return "", fmt.Errorf("the city's roster did not read: %w", err)
 	}
 	var found []string
 	for _, a := range agents {
-		if a.Name == "polecat" && (a.Scope == "city" || a.Dir == rig) && !slices.Contains(found, a.QualifiedName) {
+		if a.Name == name && (a.Scope == "city" || a.Dir == rig) && !slices.Contains(found, a.QualifiedName) {
 			found = append(found, a.QualifiedName)
 		}
 	}
 	switch len(found) {
 	case 0:
-		return "", errors.New("the roster registers no agent named polecat there")
+		return "", fmt.Errorf("the roster registers no agent named %s there", name)
 	case 1:
 		return found[0], nil
 	}
-	return "", fmt.Errorf("the roster names several agents called polecat there (%s)", strings.Join(found, ", "))
+	return "", fmt.Errorf("the roster names several agents called %s there (%s)", name, strings.Join(found, ", "))
 }
 
 // priority runs queue-priority.sh, the pack's priority writer, in the bead's

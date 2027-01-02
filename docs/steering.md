@@ -65,8 +65,8 @@ A bead may be routed or armed to a work pool only when one of these holds:
   after landing the operator approved in the merge design's call 1
   ([design.md](../specs/tk-1tfzr71.66/design.md#what-the-operator-approves));
 - it is an epic's evaluation, the task the `epic-evaluation` order files for an
-  epic whose next move is the operator's ruling and slings to its rig's polecat
-  pool (`gctk epic evaluate --help`), a route the operator made standing by
+  epic whose next move is the operator's ruling and slings to a pool of its rig
+  (`gctk epic evaluate --help`), a route the operator made standing by
   approving call 1 of the evaluation's design, "A schedule starts each
   evaluation, not a person"
   ([epics-evaluated-before-review.md](../specs/tk-wmwcdlc.4/epics-evaluated-before-review.md#what-approving-this-does)).

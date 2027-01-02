@@ -39,8 +39,8 @@ const (
 	trialEval  = "tk-laxxypo"
 )
 
-// thePool is the rig's polecat pool as the city's roster names it.
-const thePool = "gc-toolkit/gc-toolkit.polecat"
+// thePool is the rig's evaluation pool as the city's roster names it.
+const thePool = "gc-toolkit/gc-toolkit.polecat-top"
 
 type fixtureRow struct {
 	ID          string            `json:"id"`
@@ -97,8 +97,9 @@ func newRigStore(t *testing.T) *rigStore {
 		s.Put(b)
 	}
 	rt := &rtfake.Runtime{Roster: []gascity.Agent{
-		{QualifiedName: "another/gc-toolkit.polecat", Name: "polecat", Dir: "another", Scope: "rig"},
-		{QualifiedName: thePool, Name: "polecat", Dir: "gc-toolkit", Scope: "rig"},
+		{QualifiedName: "another/gc-toolkit.polecat-top", Name: "polecat-top", Dir: "another", Scope: "rig"},
+		{QualifiedName: "gc-toolkit/gc-toolkit.polecat", Name: "polecat", Dir: "gc-toolkit", Scope: "rig"},
+		{QualifiedName: thePool, Name: "polecat-top", Dir: "gc-toolkit", Scope: "rig"},
 		{QualifiedName: "gc-toolkit/gc-toolkit.refinery", Name: "refinery", Dir: "gc-toolkit", Scope: "rig"},
 	}}
 	return &rigStore{t: t, store: s, rt: rt, e: &Evaluations{Ledger: ledger.New(s), Runtime: rt, Rig: "gc-toolkit", Locks: t.TempDir()}}
@@ -207,7 +208,7 @@ func TestAnEpicDueGetsOneEvaluationSentToThePool(t *testing.T) {
 	}
 	for _, s := range w.rt.Slings() {
 		if s.Target != thePool || s.Formula != "mol-polecat-report" || s.Rig != "gc-toolkit" || s.Merge != "" || s.NoFormula {
-			t.Errorf("the sling of %s is %+v; want the rig's polecat pool on mol-polecat-report", s.Bead, s)
+			t.Errorf("the sling of %s is %+v; want the rig's polecat-top pool on mol-polecat-report", s.Bead, s)
 		}
 	}
 	if len(w.rt.Slings()) != 2 || len(w.store.Writes()) != 0 {
@@ -565,7 +566,8 @@ func TestADryRunWritesNothing(t *testing.T) {
 }
 
 // A pass in no rig fails before it reads, and a roster that does not read, or
-// one that names no polecat in the rig, fails it before its first write.
+// one that names no polecat-top in the rig, fails it before its first write,
+// the rig's polecat pool beside it included.
 func TestAPassWithNoPoolFilesNothing(t *testing.T) {
 	w := newRigStore(t)
 	w.e.Rig = ""
@@ -573,8 +575,8 @@ func TestAPassWithNoPoolFilesNothing(t *testing.T) {
 		t.Errorf("a pass in no rig answered %v", err)
 	}
 	for name, set := range map[string]func(*rtfake.Runtime){
-		"the roster does not read": func(rt *rtfake.Runtime) { rt.RosterErr = errors.New("gc is down") },
-		"no polecat in the rig":    func(rt *rtfake.Runtime) { rt.Roster = rt.Roster[:1] },
+		"the roster does not read":  func(rt *rtfake.Runtime) { rt.RosterErr = errors.New("gc is down") },
+		"no polecat-top in the rig": func(rt *rtfake.Runtime) { rt.Roster = rt.Roster[:2] },
 	} {
 		w := newRigStore(t)
 		set(w.rt)

@@ -31,7 +31,9 @@ func TestPolecatIsTheClassAGCTemplateNames(t *testing.T) {
 	for template, want := range map[string]bool{
 		"gc-toolkit/gc-toolkit.polecat":       true,
 		"other-rig/gc-toolkit.polecat":        true,
-		"gc-toolkit/gc-toolkit.polecat-codex": false,
+		"gc-toolkit/gc-toolkit.polecat-codex": true,
+		"gc-toolkit/gc-toolkit.polecat-top":   true,
+		"gc-toolkit/gc-toolkit.polecatx":      false,
 		"gc-toolkit/gc-toolkit.refinery":      false,
 		"":                                    false,
 	} {

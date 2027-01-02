@@ -21,8 +21,8 @@ import (
 // command opens the rig's store, runs the pass, and prints each epic's line.
 
 const epicEvaluateLong = `Files the evaluation of each epic in the rig's store that is due one, and sends
-it to the rig's polecat pool on mol-polecat-report. The epic-evaluation order
-runs it in each rig once an hour.
+it on mol-polecat-report to the rig's polecat-top pool, the polecat pool on the
+city's top model. The epic-evaluation order runs it in each rig once an hour.
 
 An epic is due an evaluation when all three of these hold:
   - the shared reader the helm board reads gives the epic, or one of its
@@ -77,13 +77,13 @@ and any started by hand or by gc order run, the one that holds the lock
 reads, files and sends, and each other files and sends nothing, prints no
 line and exits 0. --dry-run takes no lock.
 
---rig names the rig whose store it reads and whose polecat pool runs each
+--rig names the rig whose store it reads and whose polecat-top pool runs each
 evaluation, as gc bd --rig takes it, and GC_RIG names it when --rig is unset.
 A --dry-run with neither reads the store gc resolves for this session.
 
 exit: 0 read, and every create and sling landed, or another pass holds the
         rig's evaluation lock
-      1 a read failed, the roster names no one polecat pool in the rig, no
+      1 a read failed, the roster names no one polecat-top pool in the rig, no
         rig is named, the deadline does not read, the evaluation lock could
         not be taken, or a create or a sling failed, which its line names
       2 usage, or a name gc bd --rig names no store for`
@@ -107,7 +107,7 @@ func newEpicEvaluateCmd(stdout, stderr io.Writer) *cobra.Command {
 			return exit(epicEvaluate(strings.TrimSpace(rig), dryRun, gascity.New(), stdout, stderr))
 		},
 	}
-	cmd.Flags().StringVar(&rig, "rig", "", "the `rig` whose epics it reads and whose polecat pool runs each evaluation; default GC_RIG")
+	cmd.Flags().StringVar(&rig, "rig", "", "the `rig` whose epics it reads and whose polecat-top pool runs each evaluation; default GC_RIG")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "file and send nothing, and print each epic with its state")
 	return cmd
 }

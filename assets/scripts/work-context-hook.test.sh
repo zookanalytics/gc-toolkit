@@ -259,6 +259,10 @@ run_hook "$notclaim"
 run_hook "$(claim_payload s5 '{"bead_id":"tk-solo"}')" GC_TEMPLATE="gc-toolkit/gc-toolkit.refinery"
 [ -z "$OUT" ] && ok "refinery template: silent" || bad "refinery template: silent" "got: ${OUT:0:120}"
 
+# (11b) a polecat pool of another name, polecat-<variant> -> injects.
+run_hook "$(claim_payload s5v '{"bead_id":"tk-solo"}')" GC_TEMPLATE="gc-toolkit/gc-toolkit.polecat-top"
+[ -n "$OUT" ] && ok "polecat-<variant> template: injects" || bad "polecat-<variant> template: injects" "got nothing"
+
 # (12) non-claude provider -> silent (this overlay is Claude-only).
 run_hook "$(claim_payload s6 '{"bead_id":"tk-solo"}')" GC_PROVIDER="codex"
 [ -z "$OUT" ] && ok "codex provider: silent" || bad "codex provider: silent" "got: ${OUT:0:120}"

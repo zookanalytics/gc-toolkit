@@ -28,12 +28,13 @@ export PATH="$HOME/go/bin:$HOME/.local/bin:$PATH"
 # --- 1. Self-gate: Claude polecat pools only -----------------------------
 # GC_AGENT is the pool NAME (gc-toolkit/gc-toolkit.nux) and cannot identify the
 # role — pool polecats are named after people, not roles. GC_TEMPLATE is the
-# role: <prefix>/<rig>.<agent-base>, e.g. gc-toolkit/gc-toolkit.polecat.
+# role: <prefix>/<rig>.<agent-base>, e.g. gc-toolkit/gc-toolkit.polecat. A
+# polecat pool is the agent named polecat or polecat-<variant>.
 [ "${GC_PROVIDER:-claude}" = "claude" ] || exit 0
 template="${GC_TEMPLATE:-}"
 [ -n "$template" ] || exit 0
 case "${template##*.}" in
-  polecat) : ;;
+  polecat|polecat-*) : ;;
   *) exit 0 ;; # refinery/witness/mechanik/converse — not a work-bead worker
 esac
 
