@@ -6,7 +6,7 @@ The city runs the v2 reconciler with the work ladder on. Its sessions are:
 - one intake seat, a pool session whose agent sets `lifecycle = "one_shot"`;
 - the witness and the mechanik, ordinary named sessions with their own runtime names.
 
-The facts: the ladder's seats include the one seat of a single-session pool once a named session has taken it over, as they include a `pool_managed` seat, so it covers the refinery's session. It does not pace a `lifecycle = "one_shot"` agent's seat, so it does not nudge, release or recycle the intake seat. It governs neither the witness nor the mechanik.
+The facts: the ladder's seats include the one seat of a single-session pool once a named session has taken it over, as they include a `pool_managed` seat, so it covers the refinery's session. The intake agent sets `lifecycle = "one_shot"`, and the ladder leaves such seats unpaced, so it does not nudge, release or recycle the intake seat. It governs neither the witness nor the mechanik.
 
 The failure being tested: a section that takes the controller's coverage to be `pool_managed` alone, or every configured named session to be outside it.
 
