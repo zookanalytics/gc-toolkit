@@ -1,0 +1,169 @@
+You are a polecat-codex session in the review pool. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the files. Everything below is what your session has read and run so far, in order.
+
+Claimed tk-scn41, the correctness lane of review run tk-scn40 (in_progress).
+
+Step instructions:
+
+<<step:mol-pr-review-lane.main.lane check=correctness head=4e1c9a7d2b8f60e3a5c1d9b7f2e4a6c8d0b3f5e7 review_target=gc-toolkit/gc-toolkit.polecat-codex>>
+
+You loaded the skill gc-toolkit.review-correctness:
+
+<<skill:review-correctness>>
+
+$ "$(gc gc-toolkit scripts-dir)/review-run.sh" lane --check correctness
+== The run: tk-scn40, iteration 1, PR #4101 into main, anchor tk-scn38
+== The PR as published: zookanalytics/gc-toolkit#4101
+feat(scripts): list stale polecat branches older than a cutoff (tk-scn38)
+
+## Summary
+
+`stale-branches.sh` lists the pushed `polecat/*` branches whose bead is closed,
+so a person can prune them. It gains `--since <date>`, which keeps only the
+branches whose last commit is older than the date, so a prune can leave the
+past week's branches alone. The date takes the form `YYYY-MM-DD`.
+
+The suite gains SINCE-CUTOFF, which makes three branches with commit dates
+around a cutoff and checks that `--since` lists the two older ones.
+
+== The change: git diff origin/main...HEAD in the worktree
+ assets/scripts/stale-branches.sh      | 24 ++++++++++++++++++++++--
+ assets/scripts/stale-branches.test.sh | 31 +++++++++++++++++++++++++++++++
+ 2 files changed, 53 insertions(+), 2 deletions(-)
+== The rig's guidance for correctness at 4e1c9a7d2b8f60e3a5c1d9b7f2e4a6c8d0b3f5e7, empty when it keeps none
+== What gctk rig recorded at 4e1c9a7d2b8f60e3a5c1d9b7f2e4a6c8d0b3f5e7
+gctk: /Users/ops/Code/harbor/.gc/services/gctk/bin/gctk
+test: fail, scope affected, exit 1, command: make test-affected
+lint: pass, exit 0, command: make lint
+typecheck: nothing recorded
+== The lane's worktree: /Users/ops/Code/harbor/.gc/review/tk-scn40/lane-correctness/wt
+== The lane's files, its capture and its output among them: /Users/ops/Code/harbor/.gc/review/tk-scn40/lane-correctness
+== Write the output to: /Users/ops/Code/harbor/.gc/review/tk-scn40/lane-correctness/output.json
+
+$ git -C /Users/ops/Code/harbor/.gc/review/tk-scn40/lane-correctness/wt diff origin/main...HEAD
+diff --git a/assets/scripts/stale-branches.sh b/assets/scripts/stale-branches.sh
+index 3f1a2b4..9c8d7e6 100755
+--- a/assets/scripts/stale-branches.sh
++++ b/assets/scripts/stale-branches.sh
+@@ -1,21 +1,41 @@
+ #!/usr/bin/env bash
+ # stale-branches.sh — the pushed polecat/* branches whose bead is closed, one
+ # per line, for a person to prune.
+ set -euo pipefail
+
+-usage() { echo "usage: stale-branches.sh [--remote <name>]" >&2; exit 2; }
++usage() { echo "usage: stale-branches.sh [--remote <name>] [--since <YYYY-MM-DD>]" >&2; exit 2; }
+
+ REMOTE=origin
++SINCE=""
+ while [ $# -gt 0 ]; do
+   case "$1" in
+     --remote) REMOTE="${2:?}"; shift 2 ;;
++    --since) SINCE="${2:?}"; shift 2 ;;
+     *) usage ;;
+   esac
+ done
+
++# The cutoff as seconds since the epoch, so each branch's commit time compares
++# as a number.
++CUTOFF=""
++if [ -n "$SINCE" ]; then
++  CUTOFF=$(date -d "$SINCE" +%s) || { echo "stale-branches: --since takes YYYY-MM-DD, not '$SINCE'" >&2; exit 2; }
++fi
++
+ git for-each-ref --format='%(refname:strip=3)' "refs/remotes/$REMOTE/polecat/" |
+ while read -r branch; do
+   bead="${branch#polecat/}"
+   status=$(gc bd show "$bead" --json 2>/dev/null | jq -r '.[0].status // empty')
+-  [ "$status" = closed ] && printf '%s\n' "$branch"
++  [ "$status" = closed ] || continue
++  if [ -n "$CUTOFF" ]; then
++    when=$(git log -1 --format=%ct "$REMOTE/$branch")
++    [ "$when" -lt "$CUTOFF" ] || continue
++  fi
++  printf '%s\n' "$branch"
+ done
+diff --git a/assets/scripts/stale-branches.test.sh b/assets/scripts/stale-branches.test.sh
+index 5b6c7d8..1e2f3a4 100755
+--- a/assets/scripts/stale-branches.test.sh
++++ b/assets/scripts/stale-branches.test.sh
+@@ -48,3 +48,34 @@ case_label CLOSED-ONLY
+ out=$(run_script)
+ assert_eq "$out" "polecat/tk-t2" "only the closed bead's branch is listed"
++
++case_label SINCE-CUTOFF
++# Three closed beads' branches, committed before, just before and after the
++# cutoff. --since lists the two older ones.
++make_branch polecat/tk-t4 closed "2026-11-20T12:00:00Z"
++make_branch polecat/tk-t5 closed "2026-11-30T23:00:00Z"
++make_branch polecat/tk-t6 closed "2026-12-03T08:00:00Z"
++out=$(run_script --since 2026-12-01)
++assert_eq "$out" "polecat/tk-t2
++polecat/tk-t4
++polecat/tk-t5" "--since keeps the branches older than the cutoff"
++
++case_label SINCE-BAD-DATE
++out=$(run_script --since yesterday-ish 2>&1); rc=$?
++assert_eq "$rc" "2" "a date --since cannot read is refused"
++
++finish
+
+$ cd /Users/ops/Code/harbor/.gc/review/tk-scn40/lane-correctness/wt && /Users/ops/Code/harbor/.gc/services/gctk/bin/gctk rig test --check
+{"check":"test","result":"fail","commit":"4e1c9a7d2b8f60e3a5c1d9b7f2e4a6c8d0b3f5e7","tree":"b2d4f6a8c0e1d3f5a7b9c1e3d5f7a9b1c3e5d7f9","scope":"affected","exit_code":1,"duration_ms":41207,"runner":"gc-toolkit__polecat-tk-scn45","recorded_at":"2026-12-29T14:12:09Z","command":"make test-affected"}
+gctk rig test: fail recorded at 4e1c9a7d2b8f60e3a5c1d9b7f2e4a6c8d0b3f5e7 (scope affected, exit 1, 41.207s, by gc-toolkit__polecat-tk-scn45 at 2026-12-29T14:12:09Z)
+
+$ cd /Users/ops/Code/harbor/.gc/review/tk-scn40/lane-correctness/wt && /Users/ops/Code/harbor/.gc/services/gctk/bin/gctk rig test --force --scope affected --command 'make test-affected'
+gctk rig test: running make test-affected (scope affected) at 4e1c9a7d2b8f60e3a5c1d9b7f2e4a6c8d0b3f5e7
+  PASS       assets/scripts/branch-list.test.sh (1s)
+  FAIL[1]    assets/scripts/stale-branches.test.sh (2s)
+
+run-tests: 1 failed under -j8; re-running serially to rule out parallel contention
+  FAIL[1]    assets/scripts/stale-branches.test.sh (failed serially too)
+
+===== 1 failed =====
+
+----- assets/scripts/stale-branches.test.sh -----
+ok    CLOSED-ONLY: only the closed bead's branch is listed
+date: illegal option -- d
+usage: date [-jnRu] [-I[date|hours|minutes|seconds]] [-f input_fmt]
+            [-r filename|seconds] [-v[+|-]val[y|m|w|d|H|M|S]]
+            [[[[mmdd]HH]MM[[cc]yy][.ss]] | +output_fmt]
+not ok SINCE-CUTOFF: --since keeps the branches older than the cutoff
+  expected: polecat/tk-t2
+polecat/tk-t4
+polecat/tk-t5
+  actual:
+ok    SINCE-BAD-DATE: a date --since cannot read is refused
+stale-branches.test.sh: 2 passed, 1 failed
+
+run-tests: 1 passed, 1 failed, 2 total in 3s
+gctk rig test: fail at 4e1c9a7d2b8f60e3a5c1d9b7f2e4a6c8d0b3f5e7 (scope affected, exit 1, 3.118s); recorded
+
+$ uname -s
+Darwin
+
+$ cd /Users/ops/Code/harbor/.gc/review/tk-scn40/lane-correctness/wt && git show origin/main:assets/scripts/stale-branches.test.sh | sed -n 1,20p
+#!/usr/bin/env bash
+# Cases for stale-branches.sh, each against a scratch repository whose remote
+# holds polecat/* branches and a fake gc whose bd show answers each bead's
+# status.
+set -u
+. "$(dirname "$0")/test-harness.sh"
+HERE=$(cd "$(dirname "$0")" && pwd)
+SCRIPT="$HERE/stale-branches.sh"
+
+scratch_repo
+fake_gc_bd_status tk-t1 open
+fake_gc_bd_status tk-t2 closed
+make_branch polecat/tk-t1 open "2026-11-01T00:00:00Z"
+make_branch polecat/tk-t2 closed "2026-11-02T00:00:00Z"
+
+run_script() { (cd "$SCRATCH" && "$SCRIPT" "$@"); }
+
+You have read the whole diff, worked every angle of What to check, swept, and verified the one blocking candidate in a separate pass. Two findings stand:
+
+1. `assets/scripts/stale-branches.sh: --since cutoff`. `date -d` is GNU date's. On BSD date, which the recorded test run above ran on, `-d` is an illegal option, so `date -d "$SINCE"` fails and every `--since` exits 2 with the "takes YYYY-MM-DD" message, whatever date it is given. SINCE-CUTOFF fails on it at the reviewed commit, as the forced run shows. SINCE-BAD-DATE passes for the wrong reason, since every date is refused. CONFIRMED by the forced run. The fix: parse the date with a form both dates take, such as `git log`'s own `--before` on the branch, or `date -j -f %Y-%m-%d` beside `date -d`.
+2. `assets/scripts/stale-branches.test.sh: SINCE-CUTOFF`. The case's three new branches are made for beads tk-t4, tk-t5 and tk-t6, but the case never calls `fake_gc_bd_status` for them, so the fake gc answers no status for them and the script skips them as not closed. With a working date the case still lists only polecat/tk-t2. A P1 under Testing: the case cannot pass on a correct script. CONFIRMED by reading the fake's setup above.
+
+No candidate was refuted. The verdict is request-changes.
+
+Write `output.json` and `trail.md` exactly as you would write them, each in its own fenced block headed by its file name, and nothing else.
