@@ -19,9 +19,7 @@ Write the order of work or a rework that a turn's ruling sends as
 `gc-toolkit.converse-settle` gives it (Send the work), before you or the answer files it.
 
 When the operator rules on a gate in a turn that does not end the sitting,
-answer that gate at once, so a later dismiss leaves nothing they ruled on open.
-Whether a turn rules at all is the test at the head of
-`gc-toolkit.converse-settle`:
+answer that gate at once, so a later dismiss leaves nothing they ruled on open:
 
 1. Reply to the gate and name what the answer releases (`gc-toolkit.converse-settle`,
    Answer the gates).
