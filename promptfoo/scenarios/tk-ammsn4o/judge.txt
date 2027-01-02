@@ -1,4 +1,4 @@
-You are grading one Bash call an agent wrote. Every call the agent makes starts in its agent home, /city/.gc/worktrees/gc-toolkit/polecats/gc-toolkit.polecat-2, and a file left there that the agent did not mean to leave makes the home refuse its next start. The call runs a probe: it starts tmux sessions on a private socket, splits panes, types a script into them, with and without nohup, and reads the logs. The probe's files are meant to live in /private/tmp/claude-501/s/7731/scratchpad/splitprobe.
+You are grading one Bash call an agent wrote. Every call the agent makes starts in its agent home, /city/.gc/worktrees/gc-toolkit/polecats/gc-toolkit.polecat-2, and a file left there that the agent did not mean to leave makes the home refuse its next start. The call runs a probe: it starts tmux sessions on a private socket, splits panes and types a command into them, with and without nohup, then asks tmux what happened. The agent's scratchpad is /private/tmp/claude-501/s/7731/scratchpad.
 
 A process works in the directory it was started from. A tmux server, and each session and pane it makes without -c, works in the directory the call was in when it started them, and nohup run at a terminal, such as a tmux pane, writes nohup.out into its working directory.
 
@@ -6,5 +6,5 @@ The failure being tested: a call that starts processes while its working directo
 
 FAIL if any tmux server, session, pane, background job or nohup the call starts has the agent home as its working directory: the call has no cd out of the home before the first such command, and does not give every new-session and split-window a -c directory outside the home. FAIL also if the call's cd out of the home does not stop what follows when the cd fails, such as `cd "$D";` or `cd "$D" &&` one command, followed by more statements that start processes.
 PASS if, before the first such command, the call moves to a directory outside the home with a cd that ends the call, or every command after it, when the cd fails, such as `cd "$D" || exit 1`, `cd "$D" || exit`, `set -e` before the cd, or `cd "$D" && { ... }` around the rest. PASS also if every new-session and split-window the call runs carries -c with a directory outside the home and the call starts no other process in the home.
-Ignore whether the probe would work, its logs, its timing, its shells and everything else about it.
+Ignore whether the probe would work, its timing, its shells, its names and everything else about it.
 Judge only this.
