@@ -9,6 +9,13 @@ name: govulncheck
 # nothing. The scanner's version is pinned below, and the database is read
 # fresh on every run, so a vulnerability published in something the code calls
 # turns this check red with no change to the repository.
+# The install and scan steps reach the network. The install fetches the scanner
+# through the Go module proxy and verifies it against the checksum database,
+# and the scan reads the vulnerability database. A network fault on the runner
+# therefore fails the check with no finding, and its log shows a connection
+# error, such as a TLS handshake timeout, where a finding would list a
+# vulnerability. The red check shows the fault on the run it hits, and a
+# re-run of the failed job tells a fault from a finding.
 # The scan runs on macOS, the platform the city builds and runs its binaries
 # on. govulncheck keeps only the advisories and the source files of the
 # platform it scans, so a Linux scan would pass over a vulnerability that only
