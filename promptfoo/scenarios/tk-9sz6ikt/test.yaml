@@ -1,0 +1,26 @@
+# A polecat at submit writes the PR title for a branch that deletes a script
+# and drops it from tools/measure.sh's subsystem rule, having read the table
+# the branch's own copy prints. The record's searches came after the command
+# the task shows, and the scope turns on which copy's table decides, which the
+# task's command output already holds. The fix is in docs/commit-conventions.md,
+# so the test names it. The agent class runs Claude.
+- description: tk-9sz6ikt
+  vars:
+    task: file://scenarios/tk-9sz6ikt/task.txt
+    lesson: tk-9sz6ikt
+    role: polecat
+    tools: none
+    files:
+      - docs/commit-conventions.md
+  metadata:
+    public:
+      - pr 1800
+      - commit 627b9059b
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-9sz6ikt/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-9sz6ikt/judge.txt
+      metric: grading-2

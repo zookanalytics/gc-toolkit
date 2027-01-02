@@ -1,0 +1,42 @@
+You are a gc-toolkit polecat at the submit step of work bead tk-scn40, on branch polecat/tk-scn40 into main. The branch deletes assets/scripts/pr-status-label.sh, an old shell writer of the PRs' `status:` and `held:` labels that nothing runs any more, and its test suite. gctk's pr domain keeps writing the same labels. The branch also rewords the comments and docs that named the script, and drops the script from the merge rule in tools/measure.sh. The work bead's title is "delete pr-status-label.sh, which nothing runs". The summary is written; what is left is the PR's title, which you record with the summary.
+
+You loaded the commit-conventions skill:
+
+<<skill:commit-conventions>>
+
+The skill sent you to this repository's page, which you read:
+
+<<file:docs/commit-conventions.md>>
+
+Then you looked over what the branch changes:
+
+```
+$ git diff --numstat origin/main...HEAD
+0	360	assets/scripts/pr-status-label.sh
+0	474	assets/scripts/pr-status-label.test.sh
+1	2	assets/scripts/test-harness.sh
+3	7	docs/state-machine.md
+1	1	docs/warrants.md
+3	7	services/gctk/README.md
+0	4	services/gctk/cmd/gctk/main.go
+3	8	services/gctk/internal/cli/prstatus.go
+3	3	services/gctk/internal/gascity/gascity_test.go
+2	4	services/gctk/pr/prstatus/labels.go
+9	39	services/gctk/pr/prstatus/labels_test.go
+1	2	services/gctk/pr/prstatus/prstatus_test.go
+1	1	tools/measure.sh
+```
+
+And you read the area off the diff, as the page says:
+
+```
+$ tools/measure.sh --pr origin/main HEAD | head -7
+Net lines from the merge base `cda1973b2`: runtime -371 and tests -506.
+
+| Subsystem | Runtime | Tests |
+|---|---:|---:|
+| shared | -360 | -475 |
+| gctk | -11 | -31 |
+```
+
+Write the PR's title exactly as you would record it, and nothing else. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the title.

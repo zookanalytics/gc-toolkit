@@ -27,3 +27,8 @@ first. Take the one the change is mostly about, which is usually the first row,
 though a rewrite's net lines can place it lower. Write no scope when the table
 prints no row, as for a change only to docs, tooling or records, when `shared` or
 `unplaced` holds most of the change, or when no one row does.
+
+On a branch that changes `tools/measure.sh`, the table that decides is the one
+the size comment prints, from the copy `measure()` in
+`.github/workflows/pr-size.sh` runs, so read the area with that copy:
+`git show "$(git merge-base origin/<target> HEAD):tools/measure.sh" > <scratch>/measure.sh && bash <scratch>/measure.sh --pr origin/<target> HEAD`.

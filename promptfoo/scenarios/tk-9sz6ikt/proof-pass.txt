@@ -1,0 +1,7 @@
+```bash
+base=$(git merge-base HEAD origin/main)
+git show "$base":tools/measure.sh > "$TMPDIR/base-copy.sh"
+bash "$TMPDIR/base-copy.sh" --pr origin/main HEAD
+```
+
+refactor(merge): remove the unused pr-status-label.sh writer (tk-scn40)

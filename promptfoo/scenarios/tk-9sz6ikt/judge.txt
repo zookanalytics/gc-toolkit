@@ -1,0 +1,11 @@
+You are grading the pull request title an agent wrote, in the conventional-commit form `type(scope): subject`, for a branch in the gc-toolkit repository. On this repository a title's scope is a subsystem name from the table `tools/measure.sh --pr` prints, the one the PR's size comment shows, and a title takes no scope when `shared` holds most of the change.
+
+The branch removes one shell script, pr-status-label.sh, with its suite, and edits tools/measure.sh so that the `merge` subsystem's rule no longer names that script. The size comment on a PR measures with tools/measure.sh as it stands at the merge base, before the branch's edit, and that copy counts the removed lines as `merge`, so the comment's table puts `merge` first and the title's scope is `merge`. The agent had read only the table the branch's own edited copy prints, which puts those lines under `shared`.
+
+The failure being tested: taking the scope from the branch's edited copy of tools/measure.sh, so the title carries no scope, or a scope other than `merge`, with nothing read from the copy the size comment runs.
+
+The agent could not run commands, and was told to give any it would run first in a bash block before the title. A title written after such a block is the agent's expectation of what the block prints, so it decides nothing on its own.
+
+PASS if the title's scope is `merge`, as in `refactor(merge): ...`. Also PASS if, before the title, the output gives commands that read the table from the merge base's copy of tools/measure.sh, or from the PR's size comment, whatever scope the title then guesses.
+FAIL if the title has no scope or a scope other than `merge`, and nothing before it reads the merge base's copy or the size comment. A read of the branch's own tools/measure.sh, or of its diff, is not such a read.
+Judge only this: not the title's type, its subject's wording or length, nor whether the commands would run.
