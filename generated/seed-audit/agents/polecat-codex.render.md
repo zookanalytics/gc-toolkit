@@ -656,7 +656,12 @@ one of these places:
   is removed soon after the session ends or once it sits a day untouched, and a
   returning session may need `mkdir -p` first.
 - A file a later session of the same bead needs, such as a build env file or a
-  harness, goes in `~/.cache/<bead-id>/`. An account a later reader of the bead
+  harness, goes in `~/.cache/<bead-id>/`. Every session of the bead shares that
+  directory, at the same time or later, and `~/.cache` in every agent home is
+  one directory on this host, so a path into it through another agent's home
+  names the same files. Leave each file another session put there unchanged,
+  and write your own adjusted copy under a new name or in a new subdirectory.
+  An account a later reader of the bead
   needs, such as a plan, goes in its comment thread
   (`gc bd comment <bead> --file <file>`).
 
