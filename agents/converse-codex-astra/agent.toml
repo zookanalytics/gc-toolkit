@@ -1,18 +1,17 @@
 # converse-codex-astra — a converse sitting on Codex's GPT-6-Astra. One of the
 # per-model converse templates (converse-*), which share the converse role and
-# prompt and differ only in provider and model. `gc-helm engage` opens one with
-# `gc session new converse-codex-astra --alias <conversation> --no-attach`,
-# whose alias is the conversation task's id: an origin=manual session, which is
-# not pool_managed, so the controller's pacing of pool work never reaches it.
-# The naming and the field rationale are documented on converse-claude-opus.
-scope = "rig"
+# prompt and differ only in provider and model. Its instances serve the city
+# and each rig. `gc-helm engage` opens one as a session whose alias is the
+# conversation task's id: an origin=manual session, which is not pool_managed,
+# so the controller's pacing of pool work never reaches it. The naming and the
+# field rationale are documented on converse-claude-opus.
 provider = "codex"
 option_defaults = { model = "gpt-6-astra" }
 prompt_template = "agents/_converse/prompt.template.md"
-work_dir = ".gc/worktrees/{{.Rig}}/converse-codex-astra/{{.AgentBase}}"
+work_dir = "{{if .Rig}}.gc/worktrees/{{.Rig}}/converse-codex-astra/{{.AgentBase}}{{else}}.gc/agents/converse-codex-astra/{{.AgentBase}}{{end}}"
 # Codex reads no .claude overlay, so the gh origin guard is registered in the
 # Codex home before the session starts (docs/gh-origin-guard.md, "Codex").
-pre_start = ["{{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} {{.WorkDir}} {{.AgentBase}} --sync", "{{.ConfigDir}}/assets/scripts/gh-origin-guard-codex.sh"]
+pre_start = ["{{if .Rig}}{{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} {{.WorkDir}} {{.AgentBase}} --sync{{end}}", "{{.ConfigDir}}/assets/scripts/gh-origin-guard-codex.sh"]
 prune_worker_dir = true
 wake_mode = "resume"
 attach = true

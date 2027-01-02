@@ -4,10 +4,9 @@
 # carries the longer per-field documentation the others point back to. Each is
 # named converse-<provider>-<model>: engage takes the name after `converse-` as
 # its --model and shows it in its menu with each word capitalized, so this one
-# is claude-opus and reads Claude-Opus. `gc-helm engage` opens one with
-# `gc session new converse-claude-opus --alias <conversation> --no-attach`: the
-# alias is the conversation task's id (`c-<id>` where the runtime refuses the
-# bare id), and the conversation's assignee is that alias, which is how its
+# is claude-opus and reads Claude-Opus. `gc-helm engage` opens one as a session
+# whose alias is the conversation task's id (`c-<id>` where the runtime refuses
+# the bare id), and the conversation's assignee is that alias, which is how its
 # claim finds it, through the default work query, so the template needs no work
 # query of its own. That is an origin=manual session, which is not pool_managed,
 # so the controller's pacing of pool work never reaches it: the work ladder
@@ -17,7 +16,13 @@
 # Session-ending mechanics (when a sitting's conversation is done, and when its
 # agent runs and stops) are documented in docs/human-engagement.md, which links
 # the Gas City facts beneath them; read that before tuning.
-scope = "rig"
+# No scope: Gas City makes an instance of an unscoped template in the city and
+# one in each rig, so a conversation in the city's own store and one in a rig's
+# store each get a sitting that claims in that store. In the city instance
+# {{.Rig}} and {{.RigRoot}} are empty, which work_dir and pre_start test to give
+# each scope its home. From a rig, the bare name matches both instances and
+# resolves to neither, so a spawn names the instance by its qualified name
+# (resolveSessionTemplate in gascity's cmd/gc/cmd_session.go).
 provider = "claude"
 option_defaults = { model = "claude-opus-5-5" }
 # Share the converse role's prompt rather than carry a copy; a variant differs
@@ -31,13 +36,22 @@ option_defaults = { model = "claude-opus-5-5" }
 # template is gone keeps the sitting's home, because Gas City reads
 # prune_worker_dir (below) from the template when the record closes.
 prompt_template = "agents/_converse/prompt.template.md"
-# A rig worktree, not a plain dir under the city tree: the sitting shells gh/git
-# to inspect the rig's PRs and branches, and those tools resolve the repo from
-# the working directory. Under .gc/agents/ that resolves to the city repo the
-# .gc tree sits in, not the rig this sitting serves. worktree-setup.sh cuts the
-# checkout from the rig root, as the polecat/proactive/refinery pools already do.
-work_dir = ".gc/worktrees/{{.Rig}}/converse-claude-opus/{{.AgentBase}}"
-pre_start = ["{{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} {{.WorkDir}} {{.AgentBase}} --sync"]
+# A rig sitting's home is a rig worktree, not a plain dir under the city tree:
+# the sitting shells gh/git to inspect the rig's PRs and branches, and those
+# tools resolve the repo from the working directory. Under .gc/agents/ that
+# resolves to the city repo the .gc tree sits in, not the rig this sitting
+# serves. worktree-setup.sh cuts the checkout from the rig root, as the
+# polecat/proactive/refinery pools already do.
+# A city sitting's home is a plain folder under .gc/agents/, with no worktree
+# and no pre_start, which renders empty there. Its subject's repository is the
+# town repo the .gc tree sits in, so gh and git resolve to it from that folder,
+# and bd finds the city's own store by walking up, as a rig sitting's bead
+# redirect points it at the rig's. The town repo ignores .gc/, so nothing the
+# sitting writes in its home reaches the town repo. The folder sits inside the
+# live city root, where the running city reads its files, and a city sitting
+# makes no edit (the converse-edit skill), so it needs no tree of its own.
+work_dir = "{{if .Rig}}.gc/worktrees/{{.Rig}}/converse-claude-opus/{{.AgentBase}}{{else}}.gc/agents/converse-claude-opus/{{.AgentBase}}{{end}}"
+pre_start = ["{{if .Rig}}{{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} {{.WorkDir}} {{.AgentBase}} --sync{{end}}"]
 # A sitting's home serves one conversation, so this has Gas City remove it when
 # the sitting's session record closes (How a sitting ends, below). Unset, Gas
 # City keeps a manual session's folder. The home is the sitting's alone:

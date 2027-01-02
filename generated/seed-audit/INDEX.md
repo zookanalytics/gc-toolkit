@@ -105,10 +105,10 @@ runs to re-prime after compaction.
 | claude | `city`, `gascity`, `gc-toolkit` | 1 | _none_ |
 | codex | `city`, `gascity`, `gc-toolkit` | 1 | _none_ |
 | control-dispatcher | `city`, `gascity`, `gc-toolkit` | 1 | _none_ |
-| converse-claude-fable | `gascity`, `gc-toolkit` | 1 | _none_ |
-| converse-claude-opus | `gascity`, `gc-toolkit` | 1 | _none_ |
-| converse-codex-astra | `gascity`, `gc-toolkit` | 1 | _none_ |
-| converse-codex-sol | `gascity`, `gc-toolkit` | 1 | _none_ |
+| converse-claude-fable | `city`, `gascity`, `gc-toolkit` | 1 | _none_ |
+| converse-claude-opus | `city`, `gascity`, `gc-toolkit` | 1 | _none_ |
+| converse-codex-astra | `city`, `gascity`, `gc-toolkit` | 1 | _none_ |
+| converse-codex-sol | `city`, `gascity`, `gc-toolkit` | 1 | _none_ |
 | dog | `city` | 1 | _none_ |
 | gemini | `city`, `gascity`, `gc-toolkit` | 1 | _none_ |
 | keeper | `gascity` | 1 | _none_ |
