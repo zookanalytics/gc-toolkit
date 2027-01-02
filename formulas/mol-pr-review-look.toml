@@ -53,7 +53,14 @@ On exit 2, run it again. When it exits 2 again, cancel the run:
 goes on or stops for a person's answer.
 
 **4. Write the output** as one JSON object, in the shape the read printed. Put
-it in a file of your own, in a new directory from `mktemp -d`. Then record it:
+it in a file of your own, in a new directory from `mktemp -d`. The round's
+comment on the PR shows the output's text as written, and a post on a public
+repository cannot be taken back once it is indexed. So the output names a tool
+by its command, such as `gctk rig test --check`, and never by its installed
+path. It names a store or a session in general words, such as the city store or
+a polecat session, and never by its id. It gives another rig's evidence as
+counts, with neither the rig's name nor its bead ids. The detail goes in the
+notes of the bead that owns the PR. Then record it:
 
 `GCTK_SCRIPTS_DIR="$(b='{binding_prefix}'; gc "${b%.}" scripts-dir)" "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" review look "$(gc hook current --id-only)" --file "<the output's file>"`
 
