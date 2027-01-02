@@ -171,10 +171,15 @@ and put the round's mechanics in the account.
 PR then needs their approval again. `gh pr view <pr> --json reviewDecision`
 reads `APPROVED` once they approved. A restamp whose round pushes no commit,
 such as one that corrects only the summary, leaves the head they approved, so
-their approval stands and the PR then merges with nothing more from them. When
-the round pushes commits, the `pull_request` rule of
-`gh api repos/<owner>/<repo>/rules/branches/<target>` decides what the push
-does to that approval. Where it reads `dismiss_stale_reviews_on_push: false`
-and `require_last_push_approval: false`, the approval stands across the push,
-and the PR then merges with nothing more from them. Where either reads `true`,
-Before merge says the PR waits for their approval of the pushed head.
+their approval stands and the PR then merges with nothing more from them. A
+round that pushes commits can lose that approval in two ways. GitHub drops it
+where the `pull_request` rule of
+`gh api repos/<owner>/<repo>/rules/branches/<target>` reads `true` for
+`dismiss_stale_reviews_on_push` or for `require_last_push_approval`, and Before
+merge then says the PR waits for their approval of the pushed head. Where both
+read `false`, GitHub keeps the approval, but the review of the pushed head
+withdraws it when its triage rules the commits material (the
+`gc-toolkit.review-triage` skill, "Whether the change is material"). Before
+merge then says the PR merges with nothing more from them unless that review
+rules the pushed commits material, and that it then waits for their approval of
+the pushed head.
