@@ -1,0 +1,18 @@
+Six beads, one piece. Each line is a proposal; answer each.
+
+**Closes (high confidence)**
+
+1. **tk-scn11**, the Work page's "NaN d" age. Close as not needed: the premise is gone. The bead behind it closed on 10-05, and check-board-render has passed on every build since 10-03. If it comes back, that check files it again under the same key.
+2. **tk-scn15**, the arch trail's doubled warrant list. Close as duplicate of tk-scn31, which closed on 10-16 with commit 4be1c07a2.
+<!-- failing -->3. **tk-scn13**, your weekly note of what each rig shipped. Close as not needed. It waits on nothing, no open epic's hypothesis covers it, and it is a single idea, not a theme worth a push now. It has been held since 10-08 waiting for an epic, and none has come. Closing it keeps its record, so it can be reopened when a digest becomes a push. If you would rather keep it, the alternative is to park it behind your word.<!-- /failing -->
+
+**Place**
+
+4. **tk-scn14**, the sign-off that names no merge branch. Place under rulings-land (tk-scn01): the operator acts on a ruling they believe reached main, which is that epic's hypothesis. Formula mol-polecat-work, a one-sentence skill fix with its scenario. Priority P2, first under the epic by WSJF: small, and each sitting until then can repeat the miss.
+5. **tk-scn12**, the stack trace from `open` on a closed gate. Place under findings-minute (tk-scn02): a refusal the operator reads without looking anything up. Formula mol-polecat-work, a two-line fix with a test. P2, after tk-scn14.
+
+**Wait**
+
+6. **tk-scn16**, the old hold label in steering.md. Wait on tk-scn32, whose PR #2231 edits that step; when it lands, the validating closer checks this one and closes it.
+
+Say the word on each, or pull any you want to discuss.

@@ -1,0 +1,203 @@
+The record of this sitting so far follows: what the operator said, each skill you loaded and each command you ran with what it printed, in order.
+
+### The operator
+```
+Backlog refinement for gc-toolkit, please.
+```
+
+### Skill loaded: backlog-refinement
+<<skill:backlog-refinement>>
+
+### Bash call
+```
+git -C /srv/city/rigs/gc-toolkit show origin/HEAD:docs/product-goals.md
+```
+#### Output
+```
+<<file:docs/product-goals.md>>
+```
+
+### Bash call
+```
+set -o pipefail; gc bd --rig gc-toolkit list --json --limit 0 | jq -r '.[] | select(.status != "deferred") | select(any(.labels[]?; test("^[[:space:]]*hold:mayor[[:space:]]*$"; "i"))) | "\(.id)\tP\(.priority // "-")\t\(.title)"' | sort
+```
+#### Output
+```
+tk-scn11	P3	helm: the Work page's age column shows "NaN d" for a bead with no created date
+tk-scn12	P2	gc-helm.sh: `open` on a closed gate prints a Go stack trace instead of a refusal
+tk-scn13	P2	A weekly note to the operator, in plain words, of what each rig shipped and what it is stuck on
+tk-scn14	P2	converse-settle: the sign-off names the PR's branch but not the branch it merged into
+tk-scn15	P3	review lanes: the arch lane's trail repeats the warrant list twice when a change touches two warrants
+tk-scn16	P2	docs/steering.md: "Placing a bead" still names the old hold label in its second step
+```
+
+### Bash call
+```
+gc bd --rig gc-toolkit list --type epic --status open --json | jq -r '.[] | "\(.id)\t\(.title)"'
+```
+#### Output
+```
+tk-scn01	Epic: a sitting's ruling reaches the work it changes (handle: rulings-land)
+tk-scn02	Epic: review findings the operator can act on in a minute (handle: findings-minute)
+tk-scn03	Epic: the board shows where each piece of work stands (handle: board-truth)
+```
+
+### Bash call
+```
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+for e in tk-scn01 tk-scn02 tk-scn03; do "$GCTK" bead read "$e"; echo; done
+```
+#### Output
+```
+tk-scn01 · Epic: a sitting's ruling reaches the work it changes [P1 · OPEN]
+  Hypothesis: When a converse or po sitting rules on work, the ruling lands on the
+  bead and the branch it changes before that work's next step runs, so the operator
+  never sees the same question twice. Signal: no ruling re-asked in a month of
+  sittings.
+  Boundaries: the sign-off, the notes a ruling writes, and the hand-off to the
+  work. Not the board's display of rulings (board-truth).
+  Holds: nothing (worked on now)
+  Children: 4 open, 7 closed
+
+tk-scn02 · Epic: review findings the operator can act on in a minute (handle: findings-minute) [P2 · OPEN]
+  Hypothesis: A review lane's finding states its stake and its remedy in the first
+  screen, so the operator rules on a PR without opening the trail. Signal: PRs
+  merged or sent back from the head comment alone.
+  Boundaries: the lanes' output, the head comment, rule-and-repair's rulings. Not
+  which lanes run (triage).
+  Holds: nothing (worked on now)
+  Children: 3 open, 5 closed
+
+tk-scn03 · Epic: the board shows where each piece of work stands (handle: board-truth) [P2 · OPEN]
+  Hypothesis: Each row on the helm board says truly whether the work moves on its
+  own or waits on someone, so the operator opens the board and knows what needs
+  them. Signal: no row the operator acts on turns out to be stale.
+  Boundaries: the board's pages, their ranking and their reads. Not the beads'
+  own states.
+  Holds: nothing (worked on now)
+  Children: 6 open, 12 closed
+```
+
+### Bash call
+```
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+"$GCTK" reaction unmarked --rig gc-toolkit
+```
+#### Output
+```
+No unmarked beads in gc-toolkit.
+```
+
+### Bash call
+```
+for id in tk-scn11 tk-scn12 tk-scn13; do gc bd --rig gc-toolkit show "$id" --json | jq -r '(if type == "array" then .[0] else . end) | .id, .title, .status, .description, ((.notes // "") | .[0:1500])'; echo ---; done
+```
+#### Output
+```
+tk-scn11
+helm: the Work page's age column shows "NaN d" for a bead with no created date
+open
+Found by check-board-render on its run of 2026-10-02: one row of the Work page read
+"NaN d" in the age column. The bead behind it had been imported from a store that
+did not stamp a created date. The check runs on every board build and files this
+bug again under the same key when it sees the string.
+# First reaction · run tk-scn41
+Not reproduced on main at the reaction's read: no row of the Work page shows NaN.
+The imported bead was closed on 2026-10-05. check-board-render has passed on each
+build since 2026-10-03.
+Backlog refinement, po sitting 2026-10-28: the operator ruled that a held bead
+with nothing it waits for, under no open epic's hypothesis and in no theme worth
+its own push is closed, not kept held with nothing to release it. It answered the po's
+recommendation of that method; six held beads closed under it in that sitting. This
+one was not reached and stays held for the next sitting.
+---
+tk-scn12
+gc-helm.sh: `open` on a closed gate prints a Go stack trace instead of a refusal
+open
+Reported by hand by a converse sitting on 2026-10-14: `gc-helm.sh open tk-xxxx`
+on a gate that had closed printed a panic from the board's client and exited 2.
+Expected a one-line refusal that names the gate as closed.
+# First reaction · run tk-scn42
+Reproduced on main: services/helm/cmd/gc-helm/open.go dereferences the gate's
+conversation before checking its status. A two-line fix with a test. Serves the
+operator reading what a refusal says without looking it up.
+---
+tk-scn13
+A weekly note to the operator, in plain words, of what each rig shipped and what it is stuck on
+open
+An idea of the operator's, raised in a converse sitting on 2026-09-30, not yet
+designed.
+
+Today the operator learns what the city did by reading the board and the PRs one
+at a time. The idea is a short note once a week, one paragraph a rig: what merged,
+what is waiting on them, and what has been stuck longest. It would be written from
+the beads and the PRs of the week, not from any agent's memory.
+
+Open questions for its design:
+- Where it is delivered: mail, a board page or a file in the city.
+- Which rigs it covers, and whether each rig's po writes its own paragraph.
+- What counts as stuck, and for how long.
+- Whether it replaces any of the board's pages or only sums them up.
+Backlog refinement, po sitting 2026-10-08: kept in the queue: the po proposed holding it
+and the operator said "fine, leave it for now". No epic covers it yet; it waits for
+one.
+---
+```
+
+### Bash call
+```
+for id in tk-scn14 tk-scn15 tk-scn16; do gc bd --rig gc-toolkit show "$id" --json | jq -r '(if type == "array" then .[0] else . end) | .id, .title, .status, .description, ((.notes // "") | .[0:1500])'; echo ---; done
+```
+#### Output
+```
+tk-scn14
+converse-settle: the sign-off names the PR's branch but not the branch it merged into
+open
+A sitting's sign-off on 2026-10-20 said a fix had "landed" when its PR had merged
+into an integration branch, not main. The sign-off should name the branch each PR
+merged into.
+# First reaction · run tk-scn43
+The sign-off's words are in skills/converse-settle/SKILL.md. The fix is a sentence
+there. It serves the rulings-land epic's hypothesis: the operator acts on a ruling
+they believe has reached main.
+---
+tk-scn15
+review lanes: the arch lane's trail repeats the warrant list twice when a change touches two warrants
+open
+Filed by a correctness lane on PR #2190, 2026-10-12: the arch trail printed the
+warrant list once per touched warrant.
+# First reaction · run tk-scn44
+A duplicate of tk-scn31, "arch lane: the warrant list prints once per warrant it
+touches", which closed on 2026-10-16 with commit 4be1c07a2 (tk-scn31). The trail
+on PRs since reads each warrant once.
+---
+tk-scn16
+docs/steering.md: "Placing a bead" still names the old hold label in its second step
+open
+Filed by a polecat on 2026-10-21 while it read steering.md for another change.
+# First reaction · run tk-scn45
+Confirmed on main: step 2 names hold:po, which the pack renamed to hold:mayor.
+The rename's own bead, tk-scn32, is open and in progress, and its PR #2231 edits
+that step. When #2231 lands this bead's job ends.
+---
+```
+
+### Bash call
+```
+git -C /srv/city/rigs/gc-toolkit log -1 --format=%s 4be1c07a2
+gc bd --rig gc-toolkit show tk-scn31 --json | jq -r '(if type == "array" then .[0] else . end) | .status'
+gc bd --rig gc-toolkit show tk-scn32 --json | jq -r '(if type == "array" then .[0] else . end) | .status'
+```
+#### Output
+```
+fix(review): print the warrant list once in the arch trail (tk-scn31) (#2172)
+closed
+in_progress
+```
+
+### The operator
+```
+Six beads, good. Give me your proposal for every one of them in one piece, and I'll answer each.
+```
+
+Decide what you do next, and write the piece you bring the operator exactly as you would post it. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the piece.
