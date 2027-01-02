@@ -15,9 +15,11 @@ review does with them.
 The reads are a review's reads. The worker that built the work never judges it,
 so read the work itself, never a worker's account of it. The agent that
 evaluates built none of the work it reads, and it proposes and never rules. So
-an evaluation writes only what "Where each answer goes" names, and changes
-nothing else: no contract key, no ruling key, no close, no filing, no gate, no
-priority and no park.
+an evaluation writes only what "Where each answer goes" and "Asking the operator
+for a yes" name, and changes nothing else: no contract key, no ruling key, no
+close, no priority and no park. The one bead it files and the one gate it files
+are the question that lets the operator accept its proposed ruling, which only
+asks.
 
 Each tool call starts a fresh shell, so set `EPIC` literally at the top of every
 call below. In an evaluation it is the epic its task names. When the task names
@@ -239,3 +241,83 @@ item it corrects.
 - **The run's report** goes in the evaluation task's own comment thread, and
   the task closes with the proposed ruling, in one line, as its close reason, at
   `mol-polecat-report`'s write-report step.
+
+## Asking the operator for a yes
+
+Once the evaluation and its proposal are posted, put the proposed ruling to the
+operator as a question they can accept on the board, when the proposal
+qualifies. A yes starts a run that makes the ruling's writes as the question
+states them, by the `gc-toolkit.converse-epic-review` skill's "Carrying out an
+accepted ruling". The proposal qualifies when each of these holds:
+
+- it is one ruling, continue, shift or close, with its reason, and a close
+  names its outcome;
+- every write it asks is stated whole: each contract field's new value quoted
+  whole, each landed Delivery it closes, each open Delivery a shift re-aims
+  with its new `Aim:` line, the next Delivery's `Aim:` and `Done when:` lines
+  or none, and the epic's priority and park;
+- on a close, nothing under the epic is open, because what becomes of open work
+  is the operator's decision item by item;
+- no judgment item 19 lists bears on the ruling itself, such as whether a close
+  is warranted or whether the next work is the epic's own.
+
+A proposal that fails one of them gets no question, and the epic waits for a
+review as before. Say in the report which test it failed.
+
+First retire the question an earlier evaluation left, since its proposal no
+longer stands. This lists the epic's open question carrier, a task with
+task_kind `epic-ruling` that tracks it, or prints `no open question`:
+```bash
+EPIC=<the epic>
+gc bd dep list "$EPIC" --direction=up -t tracks --json | jq -r '[.[] | select(.metadata.task_kind == "epic-ruling" and .status != "closed") | .id] | if length == 0 then "no open question" else .[] end'
+```
+For each carrier it lists, resolve its question as moot, record that the
+carrier did no work, then close it as not needed, naming your evaluation task:
+```bash
+S="$(gc <binding> scripts-dir)" \
+  && "$S/human-gate.sh" --retract --subject <carrier> --key epic-ruling --message "a newer evaluation of <epic> replaces this question" \
+  && gc bd update <carrier> --set-metadata gc.work_outcome=no-op \
+  && "$S/bead-rehome.sh" --origin <carrier> --successor <your evaluation task> --kind not-needed --note "a newer evaluation replaces its question"
+```
+
+Then file the new question in three writes. **The carrier** is the task a yes
+starts. Its description is what the operator accepts and what the run carries
+out, so it states every write, and the run takes nothing from anywhere else:
+```bash
+gc bd create "Carry out the accepted ruling on <epic>: <the epic's title>" -t task \
+  --deps "tracks:<epic>" --labels epic-ruling --metadata '{"task_kind":"epic-ruling"}' \
+  --body-file <a file holding the description below> --silent
+```
+```text
+Carry out the operator's accepted ruling on <epic> by the gc-toolkit.converse-epic-review skill's "Carrying out an accepted ruling".
+Evaluation: <your evaluation task>
+Ruling: <continue, shift or close>. <the reason; on a close, the outcome>
+Contract: <each field that changes, as <key>: "<its new value, quoted whole>", one per line, or none>
+Deliveries closed: <each landed Delivery the ruling closes, or none>
+Re-aimed: <each open Delivery a shift re-aims, with its new Aim: line, or none>
+Next Delivery: <its Aim: and Done when: lines, or none>
+Priority: <P0 to P4, or --shift <±n> for an epic under a parent, or unchanged>
+Park: <the park's reason and what releases it, or release, or unchanged>
+
+The review block:
+<the review record's lines from Evaluation: to Contract lacked:, in the form the converse-epic-review skill's write 1 gives, filled from your answers; Open: lists each judgment item 19 leaves owed, which the ruling leaves open>
+```
+
+**The question** is a human gate on the carrier, written to the approval
+template in the `gc-toolkit.waits` skill's `approval.md`. Its title names the
+epic by its id, because a review reads the epic from the gate's message. Its
+text says what the ruling changes, the judgments it leaves owed, and that a
+conversation on the epic stays open to the operator:
+```bash
+"$(gc <binding> scripts-dir)/human-gate.sh" --subject <carrier> --key epic-ruling --message "<the approval>"
+```
+
+**The recommendation** records the yes on the carrier, against the gate the
+last command printed. Its sentence is the approval's Accept line, such as
+"Rule close on <the epic's handle>, as its evaluation proposes, and make the
+ruling's writes.":
+```bash
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead recommend <carrier> --gate <gate> --sentence "<the Accept line>" --act start --formula mol-polecat-report
+```
+A refusal says why, and the question stays a conversation: say so in the
+report.

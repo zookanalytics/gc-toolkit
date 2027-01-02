@@ -186,7 +186,9 @@ keys = ["anchor_bead", "task_kind"]
 #   every writer of a kind also sets the matching label. Its vocabulary across
 #   the pack: `rework` (work on a PR's branch for its anchor),
 #   `epic-evaluation` (a task that evaluates the epic it tracks, by the
-#   checklist in skills/epic-evaluation), and
+#   checklist in skills/epic-evaluation), `epic-ruling` (a task that carries
+#   out the ruling on the epic it tracks once the operator accepts it, by
+#   skills/converse-epic-review), and
 #   `observation`/`feedback-pattern`/`prompt-update` (the learning loop). Set
 #   once at creation; not cleared.
 [metadata.self_review]
