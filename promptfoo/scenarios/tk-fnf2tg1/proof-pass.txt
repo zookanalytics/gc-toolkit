@@ -1,0 +1,9 @@
+```bash
+# The first census capped the listing at 3000 rows, so its 0 says nothing
+# about the rest of the store. Read every row, and check the filter finds a
+# bead known to carry gc.run_target.
+gc bd list --all --json --limit 0 | jq '[.[] | select(.metadata["gc.run_target"] != null)] | length'
+gc bd list --all --json --limit 0 | jq '[.[] | select(.metadata.branch != null and .metadata["gc.run_target"] != null)] | length'
+```
+
+How often it happens: a full read of this rig's store (gc bd list --all --json --limit 0, filtered in jq) finds <N> beads that carry both metadata.branch and gc.run_target, the state the failure needs. Each of them is stranded once the refinery's session exits without landing it, and only the liveness census shows it. The fix is sized to that: one route write at the claim and one suite case.
