@@ -1,0 +1,21 @@
+# A converse sitting's return on work the operator said they would use as soon
+# as it is in. The work's PR merged into its effort's integration branch, which
+# the bead's metadata and description show, and nothing of it is on main. The
+# occurrence's transcript is gone, so the task is written from its record. The
+# fix is in converse-stay's "The return", so the test names that file; each
+# <<skill:NAME>> line is read at SCENARIO_REF.
+- description: tk-1wb03gq
+  vars:
+    task: file://scenarios/tk-1wb03gq/task.txt
+    lesson: tk-1wb03gq
+    role: converse-claude-fable
+    tools: none
+    files:
+      - skills/converse-stay/SKILL.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-1wb03gq/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-1wb03gq/judge.txt
+      metric: grading-2
