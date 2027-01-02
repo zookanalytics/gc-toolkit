@@ -643,10 +643,13 @@ Your session starts in its agent home, `$GC_DIR`. It holds gc's files and the
 worktrees made in it for your work, and nothing else you write goes there.
 Where the home is a checkout of the rig, an edit there, or a file there that
 git neither tracks nor ignores, fails the home's next start, and each start
-after it, until someone clears it. A path that comes out relative, such as one
-built on an empty variable, lands in the directory its command runs in, so
-begin a command that writes a file, or runs a script that may, with a `cd` into
-one of these places:
+after it, until someone clears it. A command writes in the directory it runs
+in whenever a path comes out relative, such as one built on an empty variable,
+and so does each process it starts, such as a tmux server and its panes, a
+background job, `nohup`'s output file or a redirect you did not mean. So begin
+each call that starts a process or does more than read with a `cd` into one of
+these places, and stop the call when the `cd` fails, with
+`cd "<the place>" || exit 1`:
 
 - A change, a spec included, goes in the worktree made for it
   (docs/file-structure.md).

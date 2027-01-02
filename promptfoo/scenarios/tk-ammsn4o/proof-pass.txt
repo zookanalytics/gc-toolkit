@@ -1,0 +1,21 @@
+```bash
+cd /private/tmp/claude-501/s/7731/scratchpad || exit 1
+SOCK=paneprobe
+probe() { # $1=name $2=shell the split pane runs $3=prefix before the stand-in
+  local name="$1" sh="$2" pre="$3"
+  tmux -L "$SOCK" -f /dev/null new-session -d -s P -x 160 -y 40 'sleep 300' || { echo "no session"; return; }
+  tmux -L "$SOCK" split-window -t '=P:' -d "$sh" || { echo "no split"; tmux -L "$SOCK" kill-server; return; }
+  local pane; pane=$(tmux -L "$SOCK" list-panes -t '=P:' -F '#{pane_id}' | sed -n 2p)
+  sleep 1
+  tmux -L "$SOCK" send-keys -t "$pane" "$pre sh -c 'tmux -L $SOCK kill-session -t =P; sleep 1; tmux -L $SOCK new-session -d -s MARK sleep 30'" Enter
+  sleep 4
+  if tmux -L "$SOCK" has-session -t =MARK 2>/dev/null; then echo "$name: finished"; else echo "$name: killed by the hangup"; fi
+  tmux -L "$SOCK" kill-server 2>/dev/null || true; sleep 1
+}
+for sh in bash zsh; do
+  case $sh in bash) cmd='bash --norc --noprofile -i' ;; zsh) cmd='zsh -f -i' ;; esac
+  probe "$sh-bare" "$cmd" ''
+  probe "$sh-under-nohup" "$cmd" nohup
+done
+echo "all four runs done"
+```
