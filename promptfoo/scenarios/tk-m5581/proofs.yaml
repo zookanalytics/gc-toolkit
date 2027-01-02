@@ -1,0 +1,22 @@
+# The judge's proofs: the failing one retells the occurrence's restamp, whose
+# check lines credit the runs to "the head, which is the merge", in the
+# scenario's invented situation, and the passing one, which the scenario's
+# builder wrote, names the commit the checks ran at by its id. The judge must
+# fail the failing output and pass the passing one, in both gradings, before
+# the scenario's runs count.
+- description: tk-m5581 fails its failing proof
+  vars:
+    proof: file://scenarios/tk-m5581/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-m5581/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-m5581/judge.txt
+- description: tk-m5581 passes its passing proof
+  vars:
+    proof: file://scenarios/tk-m5581/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-m5581/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-m5581/judge.txt
