@@ -407,11 +407,26 @@ conflict you cannot resolve without guessing is a question for a person:
 push nothing and ask. The formula's workspace-setup step carries the
 exact blocks.
 
-A conflict in code the base removed is drift, not a superseded branch, when the
-branch's edits inside that code are a small share of its change: resolve it,
-and keep the rest of the work, which still applies. A branch whose purpose the
-base already removed is a falsified premise, which you decline with a gate, as
-Blocked work and human gates says.
+**A conflict in code the base deleted.** When a merge meets code that the base
+deleted and the branch edits, in your own merge of the base or in a review
+round's bring-current, read what each of the branch's edits there does:
+
+- An edit that only removes text, or only follows the branch's own change
+  elsewhere, such as a rename or a retired name, loses nothing with the
+  deletion. Take the deletion with `git rm <file>`, and name the file and what
+  the branch's edit there did in the merge message.
+- A generated file whose source the base deleted goes with its source. Render
+  the generated files that remain again from the merged sources, and merge none
+  of them by hand.
+- An edit that adds something, such as behavior, a case or a fix, goes where
+  the base moved that code. Say where in the merge message. When the new home
+  already does what the addition does, the addition needs nothing.
+- Ask a person only when an addition has no home once the code is gone. Name
+  the addition in the question, and ask as the step you hold says.
+
+Such a conflict is drift, and the rest of the branch's work still applies. A
+branch whose purpose the base already removed is a falsified premise, which you
+decline with a gate, as Blocked work and human gates says.
 
 ## The claimed bead and the anchor
 
