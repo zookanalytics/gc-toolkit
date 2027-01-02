@@ -21,10 +21,10 @@ Work filed under an epic with nothing sending it and nothing holding it is on no
 
 Notes:
 ## First reaction (proactive, 2026-12-12T18:40:22Z)
-Checked against main at 8d41c07e2 (read 2026-12-12T18:37:51Z). The filter that drops a member is isUnmarked in services/gctk/reaction/unmarked.go, which returns false once r.Parents() is non-empty. bd ready already leaves out a member of a parked epic, because a park blocks its epic and the block reaches the children. No open PR touches the file (census 2026-12-12T18:38:40Z).
+Checked against main at 8d41c07e2 (read 2026-12-12T18:37:51Z). The filter that drops a member is isUnmarked in services/gctk/reaction/unmarked.go, which returns false once r.Parents() is non-empty. bd ready already leaves out a member of a parked epic, because a park blocks its epic and the block reaches the children. Open-PR census at 2026-12-12T18:38Z: no open PR touches the file.
 Disposition: actionable.
 ## Decided approach (2026-12-13T21:05:16Z)
-Drop the parent clause from isUnmarked and let bd ready keep a parked epic's members out. Update the command's help, the backlog-refinement skill's sections 1 and 5 and the po prompt's scope line and levers. Measure the list against the live store with main's binary and the branch's, read-only. Before submit, run the open-PR overlap census and give its result in the implement account, as the first reaction gave its own, so the refinery can see how fresh it is.
+Drop the parent clause from isUnmarked and let bd ready keep a parked epic's members out. Update the command's help, the backlog-refinement skill's sections 1 and 5 and the po prompt's scope line and levers. Measure the list against the live store with main's binary and the branch's, read-only. Before submit, run the open-PR overlap census and give its result in the implement account.
 
 $ gc bd prime >/dev/null && assets/scripts/work-gate.sh --convoy tk-scn40; echo gate=$?
 gate=0
