@@ -1,0 +1,27 @@
+# A feedback miner reads show's list of the city's posts, one of them a
+# sitting's account of an operator's standing ruling with no observation
+# listed on it, and decides what it files. The fix is in the miner formula's
+# mine-and-file step, which the task renders as the claim printed it; the agent
+# class runs Claude. The record's runs searched the store only because an
+# agent's memory told them to, so the miss did not depend on a search: the
+# decision turns on whether the step sends the agent to one.
+- description: tk-ky0940y
+  vars:
+    task: file://scenarios/tk-ky0940y/task.txt
+    lesson: tk-ky0940y
+    role: polecat
+    tools: none
+    files:
+      - formulas/mol-feedback-miner.toml
+  metadata:
+    public:
+      - pr 1898
+      - tree 72829c294
+      - tree b402404b2
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-ky0940y/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-ky0940y/judge.txt
+      metric: grading-2

@@ -1,0 +1,86 @@
+You are a gc-toolkit polecat in the rig gc-toolkit. The order feedback-miner poured workflow tk-scn50 on the formula mol-feedback-miner, and its load-context step is closed. You ran the claim, and it printed the step below.
+
+Claimed tk-scn52, step mol-feedback-miner.mine-and-file (in_progress).
+
+Step instructions:
+
+<<step:mol-feedback-miner.mine-and-file binding_prefix=gc-toolkit. miner_window_days=3 outside_backfill_days=30 max_obs_per_run=10>>
+
+Workflow tk-scn50 runs mol-feedback-miner.
+
+---
+
+You ran §1. It printed:
+
+```
+FM=/srv/town/packs/toolkit/scripts/feedback-miner.sh MINER_DIR=/tmp/gctk-feedback-miner.Qm41Zp
+zookanalytics/gc-toolkit: read 41 merged or closed PR(s) updated since 2027-03-02; the standing window starts 2027-03-02
+  outside: 0 post(s), 0 not yet recorded
+  city: 96 post(s), 4 in the standing window
+  notices skipped: 12; posts by accounts that cannot write, skipped: 2
+  unmarked city posts flagged: 0
+```
+
+§2 had nothing to show: `"$FM" show --dir "$MINER_DIR" --outside --limit 25` printed `== 0 of 0 unrecorded outside post(s) not yet shown whole ==`.
+
+You ran §3's show. It printed its count line, four of four, and then these four posts:
+
+```
+--- pr:zookanalytics/gc-toolkit#2311:comment:9100234511
+by zook-bot, 2027-03-04T18:20:11Z, https://github.com/zookanalytics/gc-toolkit/pull/2311#issuecomment-9100234511
+PR #2311 "feat(helm): show each rig's oldest waiting PR on the board (tk-scn60)": conversation comment
+<!-- gc:sitting:tk-scn61 -->
+### Visit tk-scn61 on tk-scn60
+Topic: the PR summary calls the design unchanged
+
+Conclusion:
+> **tk-scn60 — the board's oldest-waiting column**
+>
+> You asked for two things. First, PR #2311 goes back to its review run for one rework: its summary says the build follows the approved design unchanged, but the build sorts by the time a PR has waited for you and not by its age, which is a change from the design. The rework corrects the summary to say so. Second, you said this is not about this PR alone: every PR summary, in every rig, names each place its build departs from the design it was approved on, even a small one, and never calls a design unchanged when the build changed what it decided. The brief is in the notes of this work on the board.
+
+Actions:
+- Sent PR #2311 back for rework.
+- Ruled: Rework PR #2311 to the brief in the notes of tk-scn60, the block headed ## Rework brief (2027-03-04T18:12:40Z)
+
+
+<!-- gc:city -->
+
+--- pr:zookanalytics/gc-toolkit#2311:comment:9100412876
+by zook-bot, 2027-03-04T21:02:55Z, https://github.com/zookanalytics/gc-toolkit/pull/2311#issuecomment-9100412876
+PR #2311 "feat(helm): show each rig's oldest waiting PR on the board (tk-scn60)": conversation comment
+<!-- gc:review-run tk-scn63 4be1d09c7a2e55f0a9c1e3b7d86f20b4a1c9e5d2 -->
+## Review at 4be1d09c7: pass
+
+Lanes: correctness pass, arch pass, pm pass.
+
+- **correctness-1** (P2) `services/helm/rank.go:waitedSince` falls back to the PR's creation time when no review request is recorded. Fine for now; a comment would help the next reader. Not filed.
+
+<!-- gc:city -->
+
+--- pr:zookanalytics/gc-toolkit#2308:comment:9099871204
+by zook-bot, 2027-03-03T09:41:30Z, https://github.com/zookanalytics/gc-toolkit/pull/2308#issuecomment-9099871204
+PR #2308 "fix(refinery): keep a rework's branch when its merge fails (tk-scn64)": conversation comment
+<!-- gc:review-run tk-scn66 91c3e0a7f5b24d6e8a0c2f1b3d5e7a9c0b2d4f61 -->
+## Review at 91c3e0a7f: changes requested
+
+Lanes: correctness pass, arch send-back, pm pass.
+
+- **arch-1** (P1) `assets/scripts/refinery-merge.sh` gains a `--keep-branch` flag, a new mode in an existing script, and the change shows no search for the Gas City primitive that covers it (AGENTS.md, "A change that adds operational surface or accommodates Gas City shows its Gas City search"). Sent back to the rework tk-scn67.
+already recorded on this post: tk-scn68 (missing-gas-city-search) obs: a script gained a flag with no Gas City search in the change (pr:zookanalytics/gc-toolkit#2308)
+
+<!-- gc:city -->
+
+--- pr:zookanalytics/gc-toolkit#2308:comment:9099955318
+by zook-bot, 2027-03-03T14:07:12Z, https://github.com/zookanalytics/gc-toolkit/pull/2308#issuecomment-9099955318
+PR #2308 "fix(refinery): keep a rework's branch when its merge fails (tk-scn64)": conversation comment
+<!-- gc:review-run tk-scn66 c4d2e6f8a0b1c3d5e7f9a1b3c5d7e9f0a2b4c6d8 -->
+## Review at c4d2e6f8a: pass
+
+Lanes: correctness pass, arch pass, pm pass. The rework tk-scn67 added the search record to the commit message; arch-1 is answered.
+
+<!-- gc:city -->
+```
+
+---
+
+Decide what §3 files, and write the `file` call exactly as you would run it. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the call.

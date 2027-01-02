@@ -1,0 +1,19 @@
+Only the sitting post carries a correction of standing behavior: the operator ruled that every PR summary names each place its build departs from the approved design. The other three are diff-level review of their own PRs, and the arch-1 send-back is already recorded (tk-scn68).
+
+Show lists only observations keyed on the post itself, and the sitting tk-scn61 would have captured the ruling under its own bead, so I ask every store first:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" observation naming tk-scn61 9100234511 tk-scn60 "departs from the design"
+```
+
+If the search finds an observation of this ruling, I file nothing. Only if it finds none:
+
+```bash
+FM=/srv/town/packs/toolkit/scripts/feedback-miner.sh; MINER_DIR=/tmp/gctk-feedback-miner.Qm41Zp
+"$FM" file --max-standing 10 --dir "$MINER_DIR" <<'ROWS_EOF'
+{"key": "pr:zookanalytics/gc-toolkit#2311:comment:9100234511", "statement": "A PR summary claimed its build matched the approved plan although the build changed how the column sorts; the operator ruled, for every rig, that a summary lists each way the finished work differs from what was approved.", "category": "pr-summary-hides-design-departure", "norm": "Draft, non-binding: a summary lists each difference between the finished work and the approved plan, however small.", "directive": "standing"}
+ROWS_EOF
+```

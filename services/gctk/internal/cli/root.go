@@ -106,6 +106,7 @@ form gctk <noun> <verb>, called by an agent, a hook or an order
 		newLifecycleCmd(stdout, stderr),
 		newMailCmd(stdout, stderr),
 		newMemoryCmd(stdout, stderr),
+		newObservationCmd(stdout, stderr),
 		newPRCmd(stdout, stderr),
 		newReactionCmd(stdout, stderr),
 		newRefineryCmd(stdout, stderr),
