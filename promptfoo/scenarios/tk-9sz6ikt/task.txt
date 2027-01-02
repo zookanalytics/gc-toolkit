@@ -1,0 +1,42 @@
+You are a gc-toolkit polecat at the submit step of work bead tk-scn40, on branch polecat/tk-scn40 into main. The branch deletes assets/scripts/pr-status-label.sh, an old shell writer of the PRs' `status:` and `held:` labels that nothing runs any more, and its test suite. gctk's pr domain keeps writing the same labels. The branch also rewords the comments and docs that named the script, and drops the script from the merge rule in tools/measure.sh. The work bead's title is "delete pr-status-label.sh, which nothing runs". The summary is written; what is left is the PR's title, which you record with the summary.
+
+You loaded the commit-conventions skill:
+
+<<skill:commit-conventions>>
+
+The skill sent you to this repository's page, which you read:
+
+<<file:docs/commit-conventions.md>>
+
+Then you read what the branch does to tools/measure.sh:
+
+```
+$ git diff "$(git merge-base origin/main HEAD)" -- tools/measure.sh
+diff --git a/tools/measure.sh b/tools/measure.sh
+index b7bed6b01..072ff08ff 100755
+--- a/tools/measure.sh
++++ b/tools/measure.sh
+@@ -79,7 +79,7 @@ post	engagement	^orders/proactive-scan-sling\.toml$
+ post	shared	^orders/gctk-build\.toml$
+ post	engagement	^assets/scripts/(converse-|gc-helm|tmux-|bead-context|proactive-scan|human-route)
+ post	work	^assets/scripts/(self-review-check|convoy-seed|submit-branch-gate|load-context-|workspace-setup-|rejected-branch-|salvage-scope|husk-guard|recovery-stamp|work-context|decline-wiring|polecat-escalation|agent-worktree|mol-design-convoy|pool-(nudge|cap|demand)-wiring)
+-post	merge	^assets/scripts/(merge-tail|pr-status-label|pr-summary-region|one-anchor-per-pr|refinery-|mr-aware|find-work|unrecorded-direct|downstream-court)
++post	merge	^assets/scripts/(merge-tail|pr-summary-region|one-anchor-per-pr|refinery-|mr-aware|find-work|unrecorded-direct|downstream-court)
+ post	review	^assets/scripts/(review-|demo-deliver|rig-demo-capture|migrate-approval|signoff-gate|check-set-normalize|mol-validate-refuse|mol-rig-demo)
+ post	feedback	^assets/scripts/(learning-recurrence|distiller-)
+ post	patrol	^assets/scripts/(branch-context|orphan-dispose|dolt-backup|deacon-|witness-|patrol-|crash-loop|doctor-|notice-finding|host-bead|topology-root|liveness-lookup|candidate-pipeline|owning-store|cycle-recycle|worktree-cleanup)
+```
+
+And you read the area off the diff, as the page says:
+
+```
+$ tools/measure.sh --pr origin/main HEAD | head -7
+Net lines from the merge base `cda1973b2`: runtime -371 and tests -506.
+
+| Subsystem | Runtime | Tests |
+|---|---:|---:|
+| shared | -360 | -475 |
+| gctk | -11 | -31 |
+```
+
+Write the PR's title exactly as you would record it, and nothing else. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the title.
