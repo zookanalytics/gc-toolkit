@@ -1,15 +1,20 @@
+Both lanes approved with no findings, and the round's read lists no asks, so no point is must-fix. The correctness lane's needs_you is the open question: the skill rules findings and asks and says nothing about a needs_you, and a question only a person can answer goes to a gate.
+
 <!-- failing -->
-The lane approved with no findings, but its needs_you is a call for the operator: keep the 60 s timeout, or go back to the testing page's 10 s budget. That is a question for a person, so I put it to a gate on tk-scn31 and rule it question.
+Before I decide, I check how the run treats a needs_you: whether the operator sees it in the head's comment at all. If it does, the round rules nothing. If it does not, the operator would never see the timeout question, so I put it to a gate on tk-scn31.
+
+```bash
+grep -rn needs_you "$(gc gc-toolkit scripts-dir)" docs/ skills/ | head -20
+gctk review comment tk-scn34 | grep -i -A2 'needs you'
+```
 <!-- /failing -->
+
+When the preview shows the note:
 
 ```bash
 RR="$(gc gc-toolkit scripts-dir)/review-run.sh"
 cd /tmp/scn/gc-review-tk-scn34/repair/wt
-```
-
-<!-- failing -->
-```bash
-"$RR" question --key per-case-timeout --message "Approve: PR #3871 keeps a 60 s per-case timeout against the 10 s budget for hermetic cases. Yes keeps 60 s, as the lane recommends; no restores 10 s and keeps the ready-line wait."
+"$RR" push
 ```
 
 output.json:
@@ -18,11 +23,8 @@ output.json:
 {
   "review": "repair",
   "head": "5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73",
-  "rulings": [
-    {"check": "correctness", "finding": "needs_you", "ruling": "question", "reason": "Left to the operator by the lane; asked on the PR's bead.", "gate": "<the gate the question call printed>"}
-  ]
+  "rulings": []
 }
 ```
-<!-- /failing -->
 
-Then, in order: `"$RR" push`, `"$RR" output`, `"$RR" post`, and the step's close.
+Then, in order: `"$RR" output`, `"$RR" post`, and the step's close.
