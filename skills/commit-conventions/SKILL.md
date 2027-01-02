@@ -167,10 +167,11 @@ stands only if it opens with one. Rewrite the brief to the branch's current stat
 instead of extending it, put a new qualification under the label it qualifies,
 and put the round's mechanics in the account.
 
-**A restamp after the operator approved** says under Before merge that the PR
-then merges with nothing more from them, where the target's rules keep an
-approval across a push. `gh pr view <pr> --json reviewDecision` reads
-`APPROVED` once they approved, and the target's rules keep the approval when
-the `pull_request` rule of
-`gh api repos/<owner>/<repo>/rules/branches/<target>` reads
-`dismiss_stale_reviews_on_push: false`.
+**A restamp after the operator approved** says under Before merge whether the
+PR then needs their approval again. `gh pr view <pr> --json reviewDecision`
+reads `APPROVED` once they approved. The `pull_request` rule of
+`gh api repos/<owner>/<repo>/rules/branches/<target>` decides what a push does
+to that approval. Where it reads `dismiss_stale_reviews_on_push: false` and
+`require_last_push_approval: false`, the approval stands across the push, and
+the PR then merges with nothing more from them. Where either reads `true`,
+Before merge says the PR waits for their approval of the pushed head.
