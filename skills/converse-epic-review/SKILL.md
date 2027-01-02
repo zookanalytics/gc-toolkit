@@ -61,6 +61,35 @@ landed after it that a check or a measure reads. Read too what it left out or
 could not run, and any check whose reading you doubt. With no evaluation to
 start from, answer every item of the checklist yourself.
 
+## Who a feature serves, before its design
+
+When the review could propose design work for a feature, such as a Delivery or
+a Story that designs it, or a run on a design formula, settle at the prep whom
+the feature serves and what they do with it. An evaluation's proposal to design
+it counts too, and so does a design choice you would put to the operator.
+
+- **Whom it serves.** Name them among the people the rig's product goals name:
+  in one rig the operator, in another a customer, an administrator or whoever
+  calls the tool. Read the goals in the rig's `docs/product-goals.md`, or where
+  its `docs/review-pm.md` says it keeps them.
+- **What they do with it.** Say what they ask of the feature, what they say or
+  give it, and what they get back, today and once it ships. That is the
+  feature's surface to them. What sits behind the surface, such as a file's
+  fields, the commands the feature runs or the choices a design settles,
+  follows from it and comes after it.
+
+Draw each answer from the product goals and from the operator's own words on
+record about the feature, and cite where you found each one. Those words can
+be in the epic's description, its contract and its notes, which you read at the
+prep, and in each earlier conversation about it, which you read with
+`gc bd show <conversation>`. An answer the record does not give is a question
+for the operator, never one you answer for them.
+
+In the framing, put these lines above the design work you propose, because the
+design work answers to them. The design work starts from its brief, so once the
+operator has corrected the lines, the brief carries them in its `Need:` and
+`Who:` lines (the `gc-toolkit.work` skill).
+
 ## Hold: gate only what waits for the ruling
 
 Work that no judgment holds goes on while the operator decides. Gate only a bead
