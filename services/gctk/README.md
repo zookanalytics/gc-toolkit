@@ -311,5 +311,8 @@ tools/run-tests.sh --only assets/scripts/epic.test.sh           # epic through i
 tools/run-tests.sh --only assets/scripts/gctk-resolve.test.sh   # which binary a bridge runs
 ```
 
+The store acceptance cases and the contract test also run on GitHub, in
+[store-acceptance.yml](../../.github/workflows/store-acceptance.yml).
+
 A shell suite that reaches `lifecycle.sh` or `epic.sh` builds the
 binary from the checkout itself, and fails if it cannot.

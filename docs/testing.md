@@ -325,6 +325,12 @@ next run, whatever change that run is for. A case it fails is a difference
 between the fake and bd: change the fake to bd's rule, or, where a suite still
 depends on the fake's own rule, list the difference in the fake's package doc.
 
+The store-acceptance check
+([.github/workflows/store-acceptance.yml](../.github/workflows/store-acceptance.yml))
+runs the contract test and the store acceptance cases on GitHub. It pins the
+bd and the dolt it installs, so a change that moves the city to another bd or
+dolt moves those pins in the same change.
+
 ## A check against the real gc
 
 A fake stands in for what a script reads and writes. A behavior that shows
