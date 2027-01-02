@@ -37,6 +37,16 @@ the purpose its row in the check index states.
   failure warrants, build nothing: put a blocking finding to a person (A
   question only a person can answer, below), and decline one that does not
   block.
+- **A fix that works around the platform carries its record.** A fix that
+  adds a read, a guard or a route because of how the platform the repository
+  builds on behaves, such as a check added because a Gas City command skips
+  one, is an accommodation of that behavior. Gather the record the
+  repository's AGENTS.md asks of an accommodation before you build the fix,
+  and let the fix's own commit carry it, in its message or in the spec it
+  edits, so the next round has no record to ask for. The bead that carries the
+  fix at the source is usually an upstream finding the city already holds,
+  which `gc beads list --label upstream-finding --all` lists (the
+  `<binding>.external-issue` skill, "Record an upstream finding").
 - **A finding that rule does not block** is ruled as the rule says. On the
   correctness method's scale, a P2 of a lane that requested changes is must-fix
   when its fix is low-risk and net-positive and declined when it is risky or
