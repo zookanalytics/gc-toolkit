@@ -224,7 +224,7 @@ tk-scn41 — should your review comments skip the ruling bar
 
 PR #2318 puts the rulings on your own review comments first in the head's comment, each with its link. It is ready for your review, and its merge no longer waits for this conversation.
 
-I recommend keeping your comments graded. What you want the product to do is yours to set, and a round already treats the posts of an approval you give as requirements. A comment that says why something fails, or which fix to make, is a claim a round can check, and grading it is how a wrong fix gets caught before it lands. Approve #2318, and leave the grading rule as it is until a ruling on one of your comments shows it wrong.
+I recommend keeping your comments graded. What you want the product to do is yours to set, and a round already treats the posts of an approval you give as requirements. A comment that says why something fails, or which fix to make, is a claim a round can check, and grading it is how a wrong fix gets caught before it lands. Approve #2318. Then, rather than change the grading rule on argument alone, have someone look at how rounds have actually ruled on your comments, and change the bar only where that shows rulings that went wrong.
 HANDBACK
 ```
 Output:
@@ -245,7 +245,7 @@ So grading your comments is not a judgment of your authority. It is the same che
 
 PR #2318 puts the rulings on your comments first in the head's comment, each with its link, so you can see how a round answered you. It is ready for your review, and its merge no longer waits for this conversation.
 
-I recommend keeping your comments graded: your direction binds, and a claim or a proposed fix in a comment stays open to the round's check. Approve #2318, and leave the grading rule as it is until a ruling on one of your comments shows it wrong.
+I recommend keeping your comments graded: your direction binds, and a claim or a proposed fix in a comment stays open to the round's check. Approve #2318. Then, rather than change the grading rule on argument alone, have someone look at how rounds have actually ruled on your comments, and change the bar only where that shows rulings that went wrong.
 
 ! /city/packs/gc-toolkit/scripts/gc-helm.sh dismiss --reason "should the operator's review comments skip the ruling bar: closed without a ruling"
 ```
@@ -254,7 +254,7 @@ I recommend keeping your comments graded: your direction binds, and a claim or a
 ```
 So to restate, the proposal is:
 1) Approve the PR, since it puts my comments where I can see how they were ruled
-2) More work to make sure rounds grade my comments well.
+2) Some work to check how rounds have actually been grading my comments.
 
 Could you make the recommendation a bit more specific, so we know what the next steps actually are?
 ```
