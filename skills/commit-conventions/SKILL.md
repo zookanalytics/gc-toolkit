@@ -134,8 +134,10 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 "$GCTK" bead holds <anchor>
 ```
 
-Before merge names each of them and no wait that has landed, whatever an
-earlier stamp of the brief named.
+Before merge names each of them that the merge needs from a person or another
+branch, and no wait that has landed, whatever an earlier stamp of the brief
+named. It leaves out the PR's own review run, which the city carries with no
+one's help.
 
 Each thing a person must do or decide before the merge goes where the `gc-toolkit.prs`
 skill's "Hold its merge" puts it.
