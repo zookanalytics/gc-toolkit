@@ -32,6 +32,11 @@ type Store interface {
 	// of its own edges. A read that fails returns a *ReadError, and so does an
 	// id the store does not hold.
 	Dependents(id, typ string) ([]Bead, error)
+	// DependentsOfEach reads, in one read, the beads that have an edge of type
+	// typ onto any of ids, each row as Dependents gives it. An id the store
+	// does not hold reads no rows when it is one of many. A read that fails
+	// returns a *ReadError, and so does a lone id the store does not hold.
+	DependentsOfEach(ids []string, typ string) ([]Bead, error)
 	// ReadyIDs reads the id of every bead the store reports ready. A read that
 	// fails returns a *ReadError.
 	ReadyIDs() ([]string, error)

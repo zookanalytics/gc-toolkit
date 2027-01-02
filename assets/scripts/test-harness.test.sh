@@ -682,9 +682,11 @@ eq "$out" "tomllib needs Python 3.11 or newer, and PATH has no python3" "…and 
 
 # The dep stub's reads and writes, as real bd answers them: a row is the far-end
 # bead plus the edge's dependency_type; many ids read up answer bead rows and
-# many ids read down answer edge records; an id that does not resolve is an error
-# object at exit 1; a --file batch commits whole or not at all; and a create's
-# --deps rides the create, refusing it whole when a target does not resolve.
+# many ids read down answer edge records; a lone id that does not resolve is an
+# error object at exit 1, and one among many is skipped with a warning on stderr
+# while the rest answer at exit 0; a --file batch commits whole or not at all;
+# and a create's --deps rides the create, refusing it whole when a target does
+# not resolve.
 store '[{"id":"tk-a","status":"open","metadata":{}},{"id":"tk-b","status":"open","metadata":{}},
         {"id":"tk-c1","status":"open","metadata":{"anchor_bead":"tk-a"}},{"id":"tk-c2","status":"closed","metadata":{"anchor_bead":"tk-b"}}]'
 printf '%s\n' 'tk-c1|related|tk-a' 'tk-c2|related|tk-b' 'tk-c1|blocks|tk-a' > "$STUB_DEPS"
@@ -698,8 +700,9 @@ out=$(gc bd dep list tk-a tk-b --direction=down --json)
 eq "$(printf '%s' "$out" | jq -c '.[0] | keys')" '["depends_on_id","issue_id","type"]' "dep list down, many ids: edge records"
 out=$(gc bd dep list tk-gone --direction=up --json); rc=$?
 eq "$rc:$(printf '%s' "$out" | jq -r 'type')" "1:object" "dep list: an id that does not resolve is an error object at exit 1"
-out=$(gc bd dep list tk-a tk-gone --direction=up --json); rc=$?
-eq "$rc:$(printf '%s' "$out" | jq -r 'type')" "1:object" "…and with many ids the error is the whole answer"
+out=$(gc bd dep list tk-a tk-gone --direction=up --json 2>"$TMP/dep-err"); rc=$?
+eq "$rc:$(printf '%s' "$out" | jq -c '[ .[] | .id ]')" '0:["tk-c1"]' "…and among many ids it is skipped and the rest answer"
+eq "$(cat "$TMP/dep-err")" 'warning: resolving tk-gone: no issue found matching "tk-gone" (skipped)' "…with bd's warning on stderr"
 for knob in STUB_DEP_GARBAGE STUB_DEP_PARTIAL STUB_DEP_TRAILING; do
   out=$(env "$knob=--direction=down" gc bd dep list tk-a --direction=up --json 2>/dev/null); rc=$?
   eq "$rc:$(printf '%s' "$out" | jq -c '[ .[].id ]' 2>/dev/null)" '0:["tk-c1"]' "$knob=<text>: a dep read whose argv lacks the text answers normally"

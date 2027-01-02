@@ -267,9 +267,10 @@ func foreignOf(listed, shown []ledger.Edge, held map[string]bool) []Foreign {
 // none. The work gate ends its run on a bead that still waits and arms it to be
 // sent again once nothing holds it (the work skill, "Release its wait first"),
 // and a run whose formula marks no step as running it reads nothing that holds
-// the bead. Each run is told as WorkOf tells it (tell), so a first reaction
-// neither puts its bead in flight nor is named as a run at load-context, since
-// it begins none of the bead's work.
+// the bead. Each run is told as WorkOf tells it (tellSteps), so a first
+// reaction neither puts its bead in flight nor is named as a run at
+// load-context, since it begins none of the bead's work. The runs' steps are
+// read together (stepsOf), so many live runs cost two reads.
 func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 	var unsettled []string
 	for _, id := range ids {
@@ -291,14 +292,16 @@ func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 	if err != nil {
 		return err
 	}
+	runs = slices.DeleteFunc(runs, func(r Run) bool { return r.Bead == "" || !slices.Contains(unsettled, r.Bead) })
+	steps, err := stepsOf(l, runs)
+	if err != nil {
+		return err
+	}
 	for _, r := range runs {
-		if r.Bead == "" || !slices.Contains(unsettled, r.Bead) || s.flight[r.Bead] != "" {
+		if s.flight[r.Bead] != "" {
 			continue
 		}
-		run, reacts, err := tell(l, r)
-		if err != nil {
-			return err
-		}
+		run, reacts := tellSteps(r, steps[r.Root])
 		switch {
 		case reacts:
 		case run.past:

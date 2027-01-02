@@ -234,6 +234,30 @@ func TestPassReadsTheBlockedSetOnceAndTakesNoWrite(t *testing.T) {
 	}
 }
 
+// A pass reads the dependents of the same many beads once, and answers a read
+// of other beads, or of another edge type, from the store.
+func TestPassReadsTheDependentsOfManyBeadsOnce(t *testing.T) {
+	s := passStore()
+	s.Put(fake.Bead{ID: "s1", Status: "closed", Edges: []gcbd.Edge{{Type: "tracks", ID: "a"}}})
+	s.Put(fake.Bead{ID: "s2", Status: "open", Edges: []gcbd.Edge{{Type: "tracks", ID: "b"}}})
+	l := New(s).Pass()
+	for i := range 2 {
+		rows, err := l.DependentsOfEach([]string{"a", "b"}, "tracks")
+		if err != nil || !slices.Equal(recordIDs(rows), []string{"s1", "s2"}) {
+			t.Errorf("read %d = %v, %v; want s1 and s2", i, recordIDs(rows), err)
+		}
+		s.DependentsErr = &gcbd.ReadError{Reason: "a second read of the same dependents"}
+	}
+	for _, q := range []struct {
+		ids []string
+		typ string
+	}{{[]string{"a"}, "tracks"}, {[]string{"a", "b"}, "blocks"}} {
+		if _, err := l.DependentsOfEach(q.ids, q.typ); err == nil {
+			t.Errorf("DependentsOfEach(%v, %s) answered from the pass", q.ids, q.typ)
+		}
+	}
+}
+
 // A record carries the row's own fields, and its metadata whole for a reader
 // outside gctk.
 func TestRecordCarriesTheRowsFields(t *testing.T) {

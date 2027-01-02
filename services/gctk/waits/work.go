@@ -182,17 +182,23 @@ func CallersRun(l *ledger.Ledger, c Claims) (string, error) {
 }
 
 // tell reads the steps of the live run r once, open and closed, and tells what
-// the run is to its bead: a first reaction, which works none of it, when a step
-// carries the first reaction's mark, and otherwise its work, with the marks its
-// steps carry and where it stands. A first reaction's one step closes before
-// the dispatcher closes its root, and its run is still a first reaction then. A
-// read that fails returns an error that names the run and wraps its
-// *ledger.ReadError.
+// the run is to its bead (tellSteps). A read that fails returns an error that
+// names the run and wraps its *ledger.ReadError.
 func tell(l *ledger.Ledger, r Run) (run WorkRun, reacts bool, err error) {
 	steps, err := l.Find(ledger.Matching(rootBeadKey, r.Root).WithClosed())
 	if err != nil {
 		return WorkRun{}, false, fmt.Errorf("the steps of %s's run %s did not read: %w", r.Bead, r.Root, err)
 	}
+	run, reacts = tellSteps(r, steps)
+	return run, reacts, nil
+}
+
+// tellSteps is what the live run r is to its bead, from its steps, open and
+// closed: a first reaction, which works none of it, when a step carries the
+// first reaction's mark, and otherwise its work, with the marks its steps carry
+// and where it stands. A first reaction's one step closes before the
+// dispatcher closes its root, and its run is still a first reaction then.
+func tellSteps(r Run, steps []*ledger.Record) (run WorkRun, reacts bool) {
 	run = WorkRun{Run: r, past: true}
 	for _, st := range steps {
 		gate := marked(str(workGateKey, st))
@@ -208,7 +214,49 @@ func tell(l *ledger.Ledger, r Run) (run WorkRun, reacts bool, err error) {
 		run.gated = run.gated || gate
 	}
 	if reacts {
-		return WorkRun{}, true, nil
+		return WorkRun{}, true
 	}
-	return run, false, nil
+	return run, false
+}
+
+// stepsOf reads the steps of the live runs, open and closed, by root, in two
+// reads whatever the number of runs: the live beads that carry a root, which a
+// pass that holds every live bead answers from its rows, and the beads with a
+// tracks edge onto any of the roots, which Gas City's pour wires from each
+// step of a graph.v2 run to its root (internal/molecule/graph_apply.go at
+// gastownhall/gascity 3ee2dec663). A step is its root's by the root it
+// carries, as tell selects it. A member Gas City adds to a run after its pour,
+// such as a loop's iteration, has no tracks edge onto the root, so a closed one
+// is left out: a mark on a closed step in a loop body would go unread. A read
+// that fails returns an error that wraps its *ledger.ReadError.
+func stepsOf(l *ledger.Ledger, runs []Run) (map[string][]*ledger.Record, error) {
+	if len(runs) == 0 {
+		return nil, nil
+	}
+	steps := map[string][]*ledger.Record{}
+	var roots []string
+	for _, r := range runs {
+		if _, ok := steps[r.Root]; !ok {
+			steps[r.Root] = nil
+			roots = append(roots, r.Root)
+		}
+	}
+	open, err := l.Find(ledger.Carrying(rootBeadKey))
+	if err != nil {
+		return nil, fmt.Errorf("the open steps of the runs %s did not read: %w", strings.Join(roots, ", "), err)
+	}
+	closed, err := l.DependentsOfEach(roots, tracks)
+	if err != nil {
+		return nil, fmt.Errorf("the steps of the runs %s did not read: %w", strings.Join(roots, ", "), err)
+	}
+	seen := map[string]bool{}
+	for _, st := range append(open, closed...) {
+		root := str(rootBeadKey, st)
+		if _, ok := steps[root]; !ok || seen[st.ID] {
+			continue
+		}
+		seen[st.ID] = true
+		steps[root] = append(steps[root], st)
+	}
+	return steps, nil
 }

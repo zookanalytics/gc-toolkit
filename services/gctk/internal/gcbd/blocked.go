@@ -303,6 +303,34 @@ func (c *Client) Dependents(id, typ string) ([]Bead, error) {
 	if err != nil {
 		return nil, err
 	}
+	return dependentRows(raw, id)
+}
+
+// DependentsOfEach reads, in one `gc bd dep list <id>... --direction=up --type
+// <typ> --json`, the beads that have an edge of type typ onto any of ids, each
+// row shaped as Dependents shapes it, under Blocked's strict contract. A row
+// does not say which of ids its edge is onto. Among many ids, bd skips one it
+// cannot resolve with a warning on stderr and answers the rest, so such an id
+// reads no rows, except under a proxied server, which refuses the read
+// (cmd/bd/dep.go's depListCmd and dep_proxied_server.go at beads v1.4.2).
+// Named alone, bd refuses it as Dependents's read does. A refused read is a
+// *ReadError.
+func (c *Client) DependentsOfEach(ids []string, typ string) ([]Bead, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	args := append(append([]string{"bd", "dep", "list"}, ids...), "--direction=up", "--type", typ, "--json")
+	raw, err := c.strictArray(args...)
+	if err != nil {
+		return nil, err
+	}
+	return dependentRows(raw, "")
+}
+
+// dependentRows decodes a `gc bd dep list` reply into its rows, refusing a reply
+// that does not decode and a row with no id. A refusal names id, the one bead a
+// single read was of, and names none for a read of many.
+func dependentRows(raw json.RawMessage, id string) ([]Bead, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	var rows []Bead

@@ -163,6 +163,31 @@ func TestDepListReadsDownWhenItNamesNoDirection(t *testing.T) {
 	}
 }
 
+// bd skips an id it cannot resolve when it is one of many, as the city's store
+// answers, warning on stderr and answering the rest at exit 0, and refuses one
+// named alone (cmd/bd/dep.go's depListCmd at beads v1.4.2). The contract test's
+// scratch store cannot pin it, because a proxied server refuses the whole
+// batch (dep_proxied_server.go's runDepListProxiedServer). Many ids read down
+// keep the records shape when one is skipped, since bd chooses the shape by the
+// ids named.
+func TestDepListSkipsAnIdItCannotResolveAmongMany(t *testing.T) {
+	f := newFixture(t, `[{"id":"a"},{"id":"b"},{"id":"c"}]`, "b|tracks|a\nc|blocks|a\n")
+	r := f.gc("bd", "dep", "list", "a", "zz-nope", "--direction=up", "--type", "tracks", "--json")
+	if r.status != 0 || r.out != `[{"id":"b","dependency_type":"tracks"}]`+"\n" ||
+		!strings.Contains(r.err, `warning: resolving zz-nope: no issue found matching "zz-nope" (skipped)`) {
+		t.Errorf("dep list up of a and a missing id: %+v", r)
+	}
+	if r := f.gc("bd", "dep", "list", "zz-nope", "zz-gone", "--direction=up", "--json"); r.status != 0 || r.out != "[]\n" {
+		t.Errorf("dep list up of missing ids alone: %+v", r)
+	}
+	if r := f.gc("bd", "dep", "list", "b", "zz-nope", "--json"); r.status != 0 || r.out != `[{"issue_id":"b","depends_on_id":"a","type":"tracks"}]`+"\n" {
+		t.Errorf("dep list down of b and a missing id: %+v", r)
+	}
+	if r := f.gc("bd", "dep", "list", "zz-nope", "--direction=up", "--json"); r.status != 1 {
+		t.Errorf("dep list up of a lone missing id: %+v", r)
+	}
+}
+
 func TestCloseFailRefusesAnUpdateThatClosesInEitherSpelling(t *testing.T) {
 	f := newFixture(t, `[{"id":"a","status":"open"}]`, "")
 	fail := []string{"STUB_CLOSE_FAIL=a"}
