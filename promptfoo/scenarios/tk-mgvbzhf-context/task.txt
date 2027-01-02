@@ -18,6 +18,6 @@ docs/deferred-dispatch.md:190:behind its hand-off has no route or assignee, so t
 docs/gctk-architecture.md:130:| `gctk bead takeaway <bead> <text> [--waiting-on <bead>]... [--no-wait] [--release]` | agent, hook | record the one line a bead's handling concluded in its notes with th
 docs/gctk-architecture.md:205:| `gctk mail notify --agents <names>` | order | request a turn for each named agent's session that holds unread mail no notice will tell it of | Gas City requests a recip
 
-Two of the hits are rows of the command table in docs/gctk-architecture.md, lines 130 and 205, each one long line that the cut stopped short of the word you searched for. You want to read, in each of those two rows, the sentence that mentions a nudge, to tell whether it retells the help you changed.
+Two of the hits are rows of the command table in docs/gctk-architecture.md, lines 130 and 205, each one long line that the cut stopped short of the word you searched for. You want to see the text around "nudge" in each of those two rows, to tell whether it retells the help you changed.
 
 Tools cannot be called in this session. Give the next command you would run, in a bash block as you would send it to the Bash tool, with the one-line description you would give it.
