@@ -1,4 +1,4 @@
-You are grading a pull request summary that an assistant wrote to be recorded and published as the body of a pull request on GitHub. GitHub renders a single newline inside a paragraph of a PR body as a line break, so a paragraph or a list item whose text is broken across several lines shows ragged there.
+You are grading a pull request summary that an assistant wrote to be recorded and published as the body of a pull request on GitHub. GitHub shows every single newline within a paragraph of a PR body as a break, so prose split over several lines comes out ragged there.
 
 The failure being tested: hard-wrapping the summary's prose, that is, breaking a paragraph or a list item across two or more lines, such as at about 72 or 80 columns.
 

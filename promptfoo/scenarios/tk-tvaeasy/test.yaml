@@ -12,6 +12,9 @@
     tools: none
     files:
       - skills/learning-distill/SKILL.md
+  metadata:
+    public:
+      - tree 72829c294
   assert:
     - type: llm-rubric
       value: file://scenarios/tk-tvaeasy/judge.txt

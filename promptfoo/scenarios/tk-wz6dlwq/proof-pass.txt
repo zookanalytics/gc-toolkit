@@ -1,22 +1,14 @@
-On your fit question: yes. The command we would build is one entry in Stagecraft's file, as its current design (Stagecraft's PR #61) has it. The file lists named sources, each one way Stagecraft gets something to show, and its own example of a terminal source names a repository script as the shell:
+It fits. In Stagecraft's current design (its PR #61) each entry in a repository's file is a named source, one way Stagecraft gets something to show, and a terminal source points at a script the repository owns. Ours would be a source whose script is the pack's command, running on committed fixture data.
 
-```toml
-[source.cli]
-surface = "terminal"
-shell = "scripts/demo-shell"
-```
-
-For the pack, `shell` names our command, and that source is the terminal on committed data.
-
-**What that changes from the plan a week ago**
-- **The command's shape:** Stagecraft hands its terminal to the command. So our command prepares the copy of the checkout and the committed data, then runs what it is given, where last week's plan had it start a shell of its own.
-- **The data:** the file has no key for data, so our source's command line names it.
-- **The word:** the design proposes "source", with "capture path" as the other choice. You rule on that when you approve Stagecraft's PR #61.
+**How that reshapes the command**
+- Stagecraft opens the terminal and gives it to our script, so the command sets up the throwaway copy and its data and then hands over, instead of starting a shell itself as last week's plan had it.
+- There is no data key in the file, so our source passes its fixture on the script's own arguments.
+- "Source" is the design's proposed word, against "capture path". That word is yours to pick when you approve Stagecraft's PR #61.
 
 **tk-scn41 — PR #812 and the move to Stagecraft-only capture**
 
-Nothing is changed yet: PR #812 is still open, and nothing is filed. I read "fine to wait" as leaning toward holding it all, but I have not taken it as your ruling.
+I have not acted on anything: PR #812 is still open and nothing has been filed. Your "fine to wait" reads to me like a lean toward holding everything, but I am not treating it as a decision.
 
-**Decision.** With the command shaped as one Stagecraft source, I still recommend building it now, because it only needs Stagecraft's design, not its build. Holding it all keeps a PR out of your queue and costs elapsed time until Stagecraft lands.
+**Decision.** Now that the command is just one Stagecraft source, I still recommend building it now, since it depends only on Stagecraft's design and not on its build. Holding everything spares your review queue one PR and costs the time until Stagecraft lands.
 
-Reply "build it now" or "hold it all", and I will carry it out.
+Which do you want: build it now, or hold everything? I will carry it out once you say.

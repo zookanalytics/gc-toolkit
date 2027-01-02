@@ -13,6 +13,9 @@
     tools: none
     files:
       - skills/commit-conventions/SKILL.md
+  metadata:
+    public:
+      - tree 72829c294
   assert:
     - type: llm-rubric
       value: file://scenarios/tk-6zc3778/judge.txt

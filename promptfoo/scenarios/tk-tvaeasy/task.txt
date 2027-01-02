@@ -79,7 +79,7 @@ Created: 2026-11-24 · Updated: 2026-11-29
 
 DESCRIPTION
   A PR's brief says approving starts nothing while a dependent waits on the
-  anchor. skills/commit-conventions/SKILL.md, "A PR's summary", gains a
+  anchor. The summary section of skills/commit-conventions/SKILL.md gains a
   paragraph: what approving sets in motion is read from the anchor, with
   gc bd dep list <anchor> --direction=up --type blocks, at every stamp, and
   the brief names each dependent that starts.

@@ -2,26 +2,15 @@ This is a polecat session you are holding. Below is what you have done in it so 
 
 ### Bash
 ```
-gc hook --claim --json
-```
-Output:
-```
-{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn23","assignee":"ct-wisp-scn01","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn21"}
-```
-
-### Bash
-```
 "$(gc gc-toolkit scripts-dir)/claim-context.sh" tk-scn23
 ```
 Output:
 ```
-Claimed tk-scn23, step mol-polecat-work.submit-and-exit (in_progress).
-
-Step instructions:
+You hold tk-scn23, the submit-and-exit step of mol-polecat-work. Its text:
 
 <<step:mol-polecat-work.submit-and-exit base_branch=main binding_prefix=gc-toolkit. convoy_id=tk-scn22>>
 
-Workflow tk-scn21 runs mol-polecat-work over input convoy tk-scn22.
+Run tk-scn21 of mol-polecat-work, convoy tk-scn22.
 
 Work bead tk-scn20: docs(routing): say which pool a bead without a rig prefix lands in
 Status in_progress, assignee ct-wisp-scn01, priority P3, type task.
@@ -100,19 +89,19 @@ index 3e1b2c4..9a7f0d2 100644
 
 ### Bash
 ```
-"$(gc gc-toolkit scripts-dir)/work-submit.sh" --anchor-only --convoy tk-scn22
+"$(gc gc-toolkit scripts-dir)/work-submit.sh" --convoy tk-scn22 --anchor-only
 ```
 Output:
 ```
-anchor: none other on this branch (the claimed bead is the anchor)
+anchor: tk-scn20 (no other bead anchors this branch)
 title: docs(routing): say which pool a bead without a rig prefix lands in
 ```
 
 ### Bash
 ```
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"; "$GCTK" pr summary tk-scn14 2>&1 | head -40
+gctk pr summary tk-scn14 2>&1 | head -40
 ```
-(You ran this to read a recent landed bead's PR summary for its format.)
+(You ran this to see how a summary that landed recently is laid out.)
 Output:
 ```
 **Problem.** The doctor check that reports a stale formula cache judged
@@ -133,8 +122,8 @@ it. The test covers a touched-but-stale cache and a fresh one.
 
 <details><summary>The approach, and where the build left it</summary>
 
-The branch builds the approach as decided. The alternative, refreshing the
-cache on every pour, lost because a pour then costs a full formula render.
+Built as decided. Refreshing the cache at every pour was the other way,
+and it lost because each pour would then render every formula again.
 
 </details>
 ```
