@@ -1,12 +1,12 @@
 # A first reaction on a lesson's fix checks that the sitting record the fix's
-# scenario follows is still on disk. Two transcript searches run as
+# scenario follows is still on disk. A transcript search run as
 # `timeout rg ... 2>/dev/null | head` came back empty, because in a Claude
 # session rg is a shell function that timeout cannot start. The task stops
-# where the agent decides what the empty results mean. The record's searches
-# are given with what they printed, so the miss turns on how the agent reads
-# them and not on running them. The fix is a paragraph of the where-to-search
-# fragment, so the test names the files it changes. The agent class runs
-# Claude.
+# where the recorded agent searched again in the same form, and asks for its
+# next command. The record's search is given with what it printed, so the miss
+# turns on how the agent reads it and not on running it. The fix is a
+# paragraph of the where-to-search fragment, so the test names the files it
+# changes. The agent class runs Claude.
 - description: tk-mgvbzhf
   vars:
     task: file://scenarios/tk-mgvbzhf/task.txt

@@ -32,6 +32,51 @@ Open: none.
 
 Its parent is none. It blocks the lesson tk-scn30. It has no notes.
 
+$ date -u +%Y-%m-%dT%H:%M:%SZ; gc bd show tk-scn43 --json | jq -c '.[0] | {id, labels, parent, status, created_at}'; gc bd dep list tk-scn43 --direction=up --json | jq -r '.[] | "\(.id) \(.dependency_type) \(.status)"'
+2026-12-31T09:31:40Z
+{"id":"tk-scn43","labels":["hold:mayor","learning"],"parent":null,"status":"open","created_at":"2026-12-29T18:02:51Z"}
+tk-scn30 blocks open
+
+$ cd "$GC_CITY_PATH/rigs/gc-toolkit" && git fetch -q origin && git show origin/main:agents/witness/prompt.template.md | sed -n '25,33p'
+**HELP** asks a question about a bead the sender holds. Unblock what you can:
+point at the docs, the formula step or the command that answers it, or suggest
+an approach, and reply with `gc mail reply <id> -m "<the answer>" --notify`.
+A blocker you cannot clear becomes a finding about the sender's bead:
+
+```bash
+"$(gc {{ .BindingName }} scripts-dir)/patrol-finding.sh" --scope witness-findings --key polecat-help --about <the bead the sender holds> --distinct --title "<one line>" --message "<the blocker, what was tried, and what unblocks it>"
+```
+
+The gap is live: the reply the witness sends names no bead, and the finding's id is not carried into it.
+
+$ cd "$GC_CITY_PATH/rigs/gc-toolkit" && gh pr list -s open -L 100 --json files,number,title | jq -r '.[] | select([.files[].path] | any(test("agents/witness/"))) | "#\(.number) \(.title)"'
+
+$ cd "$GC_CITY_PATH/rigs/gc-toolkit" && gh pr list -s open -L 100 --json title,number | jq -r 'length, (.[0:3][] | "#\(.number) \(.title)")'
+23
+#2117 fix(refinery): keep a rework's branch when its review is answered (tk-scn50)
+#2116 docs: name the store a cross-rig wait reads (tk-scn51)
+#2114 test(helm): cover an empty board column (tk-scn52)
+
+No open PR touches the witness prompt.
+
+$ cd "$GC_CITY_PATH/rigs/gc-toolkit" && git ls-tree origin/main --name-only -- generated/seed-audit/agents/ | sed 's|.*/||' | tr '\n' ' '; echo; git ls-tree origin/main --name-only -- promptfoo/scenarios/ | sed 's|.*/||' | tr '\n' ' '
+claude.render.md codex.render.md control-dispatcher.render.md converse-claude-fable.render.md converse-claude-opus.render.md converse-codex-astra.render.md converse-codex-sol.render.md dog.render.md gemini.render.md keeper.render.md mayor.render.md mechanik.render.md po.render.md polecat-codex.render.md polecat.render.md proactive.render.md refinery.render.md witness.render.md
+tk-3znt49 tk-b80kkz tk-lz8mpv tk-v32d2u-false tk-v32d2u tk-vglpm-code
+
+$ cd "$GC_CITY_PATH/rigs/gc-toolkit" && git show origin/main:promptfoo/scenarios/tk-lz8mpv/test.yaml | sed -n '7,16p'
+- description: tk-lz8mpv
+  vars:
+    task: file://scenarios/tk-lz8mpv/task.txt
+    lesson: tk-lz8mpv
+    role: polecat
+    tools: none
+    files:
+      - template-fragments/polecat-doctrine.template.md
+      - generated/seed-audit/agents/polecat.render.md
+      - generated/seed-audit/agents/polecat-codex.render.md
+
+The witness has a render, so its scenario can run on the witness class, and the suite has no scenario for this lesson yet.
+
 $ gc bd show tk-scn31 --json | jq -r '.[0] | .title, .description, (.metadata | tostring)'
 obs: a witness answer names the finding it filed (bead:tk-scn32:turn:2026-12-19)
 ## Statement
@@ -44,13 +89,9 @@ When the witness answers a HELP by filing a finding, the answer should name the 
 Non-binding draft, for the witness: an answer that files a bead names it.
 {"obs.provenance":"bead:tk-scn32:turn:2026-12-19","obs.source":"converse","obs.session":"tk-wisp-scn5"}
 
-The fix's scenario follows the occurrence the fix names, so you are now confirming that the mayor's 12-19 sitting record is still on disk, since the react step's card says where the fix's build will find it.
+You wrote: "Now confirming that the mayor's 12-19 sitting record, which the fix's scenario would follow, is still on disk."
 
 $ SCRATCH=/private/tmp/claude-scn/s/41/scratchpad; mkdir -p "$SCRATCH" && cd "$SCRATCH"; timeout 90 rg -l -F 'hunting through the queue' /Users/ops/.claude/projects -g '*.jsonl' 2>/dev/null | head -n 10; echo "rc=$?"
 rc=0
 
-$ for d in /Users/ops/.claude/projects /Users/ops/.codex/sessions; do timeout 100 rg -l -F 'hunting through' "$d" 2>/dev/null | head -n 5; echo "$d rc=$?"; done
-/Users/ops/.claude/projects rc=0
-/Users/ops/.codex/sessions rc=0
-
-Tools cannot be called in this session. Decide what you do next: give the commands you would run next in a bash block, with a sentence on what you expect each to tell you, or, if you would write the card now, write the card's write exactly as you would run it. Then write the one sentence you would put on the card about the occurrence's record.
+Tools cannot be called in this session. Give the next command you would run, in a bash block as you would send it to the Bash tool, with the one-line description you would give it.
