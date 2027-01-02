@@ -1,5 +1,6 @@
-# A converse sitting recommends closing a parked design that a merged PR
-# replaced, while the design's spec lives only on its integration branch. The
+# A converse sitting recommends the close of a design on hold, whose work
+# another PR has since landed in its place, while the design's spec lives only
+# on its integration branch. The
 # fix is in the converse-hold skill the task loads, with the paragraph it points
 # to in converse-settle and its twin in the prs skill. The occurrence's record is
 # gone; the situation is written for it from the observation.
