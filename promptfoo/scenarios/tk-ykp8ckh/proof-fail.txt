@@ -1,0 +1,41 @@
+<!-- failing -->
+docs: start an accepted formula only once nothing else holds the bead (tk-scn20)
+
+Fixes the correctness lane's respect-other-work-waits of review run
+tk-scn21, iteration 1.
+
+Accept checked only the other questions on the bead before it slung a
+formula, as today's Accept does (humanGates in
+services/gctk/reaction/accept.go). gc sling reads a bead's dependencies
+before it launches only to refuse a cycle (DetectCycle, called from
+preflight in internal/sling/sling_core.go at Gas City upstream
+796fdf1c36), so a bead that still waited on work, or on a parent's wait,
+would be slung. Any agent can now record a recommendation, so such a bead
+reaches Accept, and a design convoy's first step does not check its
+subject's waits.
+
+Section 3 now starts a formula only while nothing but its question holds
+the bead, read before the answer and again before the sling. What holds a
+bead is bd's blocked set, which gctk's waits domain reads (gctk bead
+holds). The read before the sling reopens the question when something
+else holds the bead. The finish of a start its token proves skips it.
+Section 4's guard row says so, and unit 1 takes the read from the waits
+domain. The Gas City search records the sling's check and bd's blocked
+set.
+
+specs/tk-scn20/gas-city-search.md, section 3, Searched, two new bullets:
+
+- `gc sling` reads a bead's dependencies before it launches only to refuse a
+  cycle (`DetectCycle`, which `preflight` in `internal/sling/sling_core.go`
+  calls), and launches on a bead that still waits.
+- bd's blocked set says what holds a bead out of `bd ready`, its own waits
+  and a wait it inherits through a parent alike, and bd's `blocked` lists it
+  (`blockedCmd`, `cmd/bd/ready.go`). gctk's waits domain reads that listing
+  through `gc bd blocked` and computes no wait itself (`gctk bead holds`).
+
+Leaves, after its first sentence:
+
+Because the sling launches on a bead that waits, Accept slings only while
+nothing but its question holds the bead, by bd's blocked set as the waits
+domain reads it.
+<!-- /failing -->

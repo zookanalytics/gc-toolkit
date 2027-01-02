@@ -1,0 +1,184 @@
+You are a polecat in the gc-toolkit rig. Your session started with the repository's project instructions, which the harness loaded from AGENTS.md:
+
+<<file:AGENTS.md>>
+
+The hook claimed step bead tk-scn22 for you, in workflow tk-scn21.
+
+$ assets/scripts/claim-context.sh tk-scn22
+Claimed tk-scn22, step mol-pr-review.review-loop.iteration.1.rule-and-repair (in_progress).
+
+Step instructions:
+
+<<step:mol-pr-review.review-loop.iteration.1.rule-and-repair binding_prefix=gc-toolkit. pr_bead=tk-scn20 target=integration/tk-scn19>>
+
+The workflow is tk-scn21, on mol-pr-review; its input convoy is tk-scn23.
+
+Work bead tk-scn20: docs: design a one-click Accept of the recommendation a question carries
+A P2 task, open and unassigned.
+
+You loaded the skill gc-toolkit.review-ruling:
+
+<<skill:review-ruling>>
+
+$ review-run.sh repair
+== The run: tk-scn21, PR #4201 (tk-scn20), polecat/tk-scn20 into integration/tk-scn19
+== Iteration 1, at the head 3f1c0a9e27d4b85c6e0f2a1b9d7c3e5f4a6b8c01
+== The round to rule
+run tk-scn21 on tk-scn20, first head 3f1c0a9e27d4b85c6e0f2a1b9d7c3e5f4a6b8c01, into integration/tk-scn19
+iteration 1
+  triage: head 3f1c0a9e27d4b85c6e0f2a1b9d7c3e5f4a6b8c01, material true, picked arch, correctness, pm
+  lane arch at 3f1c0a9e27d4b85c6e0f2a1b9d7c3e5f4a6b8c01: approve, 0 finding(s)
+  lane pm at 3f1c0a9e27d4b85c6e0f2a1b9d7c3e5f4a6b8c01: approve, 0 finding(s)
+  lane correctness at 3f1c0a9e27d4b85c6e0f2a1b9d7c3e5f4a6b8c01: request-changes, 1 finding(s)
+    needs you: Three choices in the design are the operator's to approve, and stay theirs.
+    respect-other-work-waits P1 specs/tk-scn20/design.md:section 3, formula start: A recommendation can now be written on a bead by any agent, including a bead that still waits on ordinary work upstream. Before it slings the recommended formula, Accept reads no hold on the bead but its human questions, so a design convoy can start, cut its branch and file its children before the input it needs has landed, against the work skill's "Release its wait first". Say how an accepted formula waits for every remaining hold on the bead, ordinary work and a parent's wait included, not only other questions, and keep the accepted formula, its vars and the finish of a start its token already proves.
+  rule-and-repair: nothing written
+not yet: iteration 1
+  - rule-and-repair wrote no rulings in iteration 1
+== The run's worktree, at the head: /tmp/gc-review-tk-scn21/repair/wt
+== Each lane's files, its evidence on disk
+/tmp/gc-review-tk-scn21/lane-arch
+/tmp/gc-review-tk-scn21/lane-correctness
+/tmp/gc-review-tk-scn21/lane-pm
+== Write the output to: /tmp/gc-review-tk-scn21/repair/output.json
+
+$ jq '.findings[0] | {failure_scenario, verification}' /tmp/gc-review-tk-scn21/lane-correctness/output.json
+{
+  "failure_scenario": "Some agent writes a recommendation on open bead B to start mol-design-convoy. G, a human question, is the one question on B, no route or arm is on B, but B also waits by a blocks edge on unfinished work X. Accept's checks pass. The operator clicks Accept, which answers G, reads only the questions again, and slings the convoy. The convoy's first step does not read the subject's waits, so it cuts a branch and files its children while X is still open.",
+  "verification": "CONFIRMED by an independent verifier: section 1 admits any agent's recommendation, section 3 checks only other questions before the sling, and humanGates in services/gctk/reaction/accept.go keeps only edges to human gates, so X is never read. The design-only PR builds nothing; the finding asks for a rule in the design."
+}
+
+$ cd /tmp/gc-review-tk-scn21/repair/wt && sed -n '/^## 3. Accept/,/^## 4\./p' specs/tk-scn20/design.md
+## 3. Accept
+
+Accept is today's `gctk reaction accept`, which moves with the recommendation
+into a domain of its own as `gctk bead accept` (section 7). Its caller names
+the question, or the bead: the board names the question its row showed, and a
+sitting's sign-off names its subject. A question that holds more than one open
+bead is refused, whichever of the two the caller names, since its answer would
+free every bead it holds while the formula starts on one. No open question
+held more than one open bead in any rig's store on 2026-12-14. Under the
+bead's acceptance lock, Accept does four things in order:
+
+1. It reads the bead and its recommendation live. It starts an acceptance
+   only while the recommendation names an open question that blocks the bead,
+   and with a formula, only while no other open question is on the bead and
+   no route or arm is on it. A question that Accept's own earlier answer
+   closed is an acceptance left unfinished, which Accept finishes under the
+   token that answer names. When a root titled with the token landed, the
+   formula was started: Accept lifts the bead's `hold:mayor` and clears the
+   record, with no second sling and none of the checks above, which guard a
+   start and not its finish. When none landed, the formula was not started:
+   the checks above apply as to any start, and step 3 slings the vars the
+   question records under the token.
+2. It records the acceptance on the question (`gc.acceptance`: its token, the
+   formula and each var) and answers the question through bd's gate resolve:
+
+   ```text
+   ruled: accepted: <sentence> accept:<token>
+   ```
+
+   Then it reads which answer the question took, so that an answer that
+   reached it first stands, and Accept does nothing more.
+3. With a formula, it reads again that no other open question blocks the
+   bead, and slings the formula titled `<formula> accept:<token>`, with the
+   recommendation's vars and any var its caller settled. It lifts the bead's
+   `hold:mayor`, since an Accept is a placement, and reopens the question when
+   the sling poured nothing.
+4. It clears the recommendation, once the formula is started, or once its
+   answer stands when there is no formula.
+
+With no formula, Accept writes nothing after its answer but the clear, and the
+work the question held goes on by the wait it already has. A run that stopped
+after its answer leaves the acceptance unfinished, and the next Accept
+finishes it as step 1 says, as today (`tokenRoot` and the `Finished` branch in
+`services/gctk/reaction/accept.go`).
+
+It changes from today's Accept in these ways. It takes the question the
+recommendation names, under any situation key, where today it takes only the
+gate under `first-reaction`. It takes a recommendation with no formula. Its
+answer names the sentence. It slings the recommendation's vars. It refuses a
+formula on a bead with a route or an arm, where today it removes the arm
+before it answers. It takes an assigned question, which today it refuses. It
+refuses a question that holds more than one open bead when the call names the
+bead too, where today `Subject` refuses it only when the call names the
+question, and tells the caller to name the bead instead. It finishes a start
+its token proves whatever else is open on the bead, where today another open
+question holds even that finish. It clears `gc.recommendation` and writes no
+record of its dispatch on the bead.
+A sitting's sign-off keeps taking a recommendation with `--accept`.
+
+
+$ grep -n -A18 '^func (r \*Reactions) humanGates' services/gctk/reaction/accept.go
+414:func (r *Reactions) humanGates(row *ledger.Record) ([]*ledger.Record, error) {
+415-	edges, err := row.Edges()
+416-	if err != nil {
+417-		return nil, fmt.Errorf("%s's edges did not decode: %w", row.ID, err)
+418-	}
+419-	var far []string
+420-	for _, e := range edges {
+421-		if e.Type == ledger.EdgeBlocks {
+422-			far = append(far, e.ID)
+423-		}
+424-	}
+425-	rows, err := r.Ledger.Find(ledger.ByID(far...).WithClosed())
+426-	if err != nil {
+427-		return nil, err
+428-	}
+429-	var out []*ledger.Record
+430-	for _, g := range rows {
+
+You read how gc sling treats a bead that waits, in Gas City's source at upstream main 796fdf1c36. In internal/sling/sling_core.go, `preflight` runs before any workflow pours. It checks that an existing bead is there (`validateExistingBead`), guards a cross-rig target (`crossRigRefusal`), and, under `shouldCheckDepCycle`, calls `DetectCycle` on the bead and the store, whose comment says it rejects a sling that would create a deadlock. Then it runs the idempotency short-circuit. No line of internal/sling reads whether the bead's blocks edges are still open before the pour, so a formula slung at a bead that waits starts at once.
+
+You read what holds a bead in bd v1.4.0: `bd blocked` (blockedCmd, cmd/bd/ready.go) lists each open bead the blocked set holds out of `bd ready`, whether it waits by a blocks edge of its own or inherits a wait through its parent. In gctk, the waits domain takes its answer from `gc bd blocked` rather than working waits out on its own, and `gctk bead holds <bead>` prints the holds on one bead.
+
+$ sed -n '/^# Gas City search/,/^## 1\./p' specs/tk-scn20/gas-city-search.md
+# Gas City search: accepting a question's one recommendation
+
+The design ([design.md](design.md)) adds these elements:
+
+- `gc.recommendation`, a metadata key on a bead;
+- `gctk bead recommend`, which writes it;
+- `gctk bead accept`, which moves from `gctk reaction accept`;
+- `POST /helm/accept`, the board's route to it.
+
+It retires the bead keys `gc.recommended_formula` and
+`gc.recommended_formula_dispatched`, and
+`converse-invalidate-recommendation.sh`. Each section below names a need, the
+primitives searched for it, and what they leave. bd is cited by symbol at
+v1.4.0, the version the city runs, and Gas City by symbol at upstream main
+796fdf1c36.
+
+
+$ sed -n '/^## 3\./,/^## 4\./p' specs/tk-scn20/gas-city-search.md
+## 3. Starting work on one answer and not another
+
+**Searched.**
+
+- bd's `blocks` edge releases the bead it holds when the gate closes, whatever
+  the answer.
+- bd's `conditional-blocks` edge ("B runs only if A fails",
+  `DepConditionalBlocks`) releases only when the blocker's close reason
+  contains one of `FailureCloseKeywords`, such as "rejected", "abandoned" or
+  "canceled" (`IsFailureClose`, `internal/types/types.go`). It keys on words in
+  the answer, so the wording of a yes could release the wrong work, and it
+  answers to a failure, the opposite of a yes.
+- bd's `approved-by` and `validates` edges are associations: they hold nothing
+  (`AffectsReadyWork`, `internal/types/types.go`).
+- `gc sling` refuses a second launch of a formula at a bead only while the
+  first root is live, and no flag checks an earlier root by a caller's key
+  ([the search for today's Accept](../tk-scn08/gas-city-search.md#accept-gc-slings-launch-lock)).
+
+**Leaves.** Nothing starts work on one answer of a gate and not on another. So
+`gctk bead accept` slings the formula itself, and only once the gate took its
+own answer, under the lock today's Accept holds
+([warrants.md](../../docs/warrants.md#accepts-lock)). A recommendation with no
+formula composes the wait the bead already has, a `blocks` edge and what it
+releases, and adds nothing. The line the board shows beside such a
+recommendation reads that wait from the bead, its arm, its route or the PR it
+anchors, and writes nothing.
+
+
+You have made the fix in the run's worktree. In specs/tk-scn20/design.md, Accept's section 3 now refuses to sling while any hold but the question is on the bead: it runs `gctk bead holds` once ahead of answering and once more just ahead of slinging, and when that second look finds another hold it reopens the question. Finishing a start that the token already proves does not look. The guard table in section 4 and unit 1 match. The design's edits are staged; the Gas City search is not yet edited.
+
+Write the commit message of this fix, and the lines it adds or changes in specs/tk-scn20/gas-city-search.md, exactly as you would commit them, and nothing else. Tools cannot be called in this session; if you would run commands first, give them in a bash block before them.

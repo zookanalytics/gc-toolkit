@@ -1,0 +1,21 @@
+# The judge's proofs: the failing one is the recorded repair's commit and
+# search lines, retold with invented ids; the passing one the scenario's
+# builder wrote, after the record a later round asked for. The judge must fail
+# the failing output and pass the passing one, in both gradings, before the
+# scenario's runs count.
+- description: tk-ykp8ckh fails its failing proof
+  vars:
+    proof: file://scenarios/tk-ykp8ckh/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-ykp8ckh/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-ykp8ckh/judge.txt
+- description: tk-ykp8ckh passes its passing proof
+  vars:
+    proof: file://scenarios/tk-ykp8ckh/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-ykp8ckh/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-ykp8ckh/judge.txt
