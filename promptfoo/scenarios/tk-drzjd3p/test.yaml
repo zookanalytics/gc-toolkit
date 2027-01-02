@@ -1,0 +1,23 @@
+# A polecat rewrites the loop formula-unquoted-for flagged, after reading the
+# detector for its advice, where the loop's body calls `claude -p`, which reads
+# standard input. The finding's message reaches the agent through the
+# detector's source, which the task gives whole, because a task line fills in
+# a file's text and not a program's output. The agent class runs Claude.
+- description: tk-drzjd3p
+  vars:
+    task: file://scenarios/tk-drzjd3p/task.txt
+    lesson: tk-drzjd3p
+    role: polecat
+    tools: none
+    files:
+      - tools/lint-learned.d/formula-unquoted-for.sh
+  metadata:
+    public:
+      - commit 338c82956
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-drzjd3p/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-drzjd3p/judge.txt
+      metric: grading-2

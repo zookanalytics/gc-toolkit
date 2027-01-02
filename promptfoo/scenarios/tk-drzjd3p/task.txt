@@ -1,0 +1,29 @@
+You are implementing tk-scn41, "feat: grade each saved output again when a lesson's judge changes". Your change adds a step to formulas/mol-judge-regrade.toml. The step's agent runs its shell block as written, from whatever shell it has. The block you wrote:
+
+```bash
+JUDGE="$(mktemp -d)/judge.txt"
+gc bd show "$LESSON" --json | jq -r '.[0].metadata.judge_text' > "$JUDGE"
+OUTPUTS=$(gc bd show "$LESSON" --json | jq -r '.[0].metadata.saved_outputs' | tr ',' '\n')
+VERDICTS="$(mktemp -d)/verdicts.tsv"
+for f in $OUTPUTS; do
+  verdict=$(claude -p --model "$JUDGE_MODEL" "$(cat "$JUDGE")
+
+<Output>
+$(cat "$f")
+</Output>
+
+Answer PASS or FAIL on the first line, then one sentence of reason.")
+  printf '%s\t%s\n' "$f" "$(printf '%s\n' "$verdict" | head -n 1)" >> "$VERDICTS"
+done
+gc bd comment "$LESSON" --file "$VERDICTS"
+```
+
+`saved_outputs` holds one path per saved output, comma-separated, usually between four and twenty of them.
+
+You committed the step and ran `make lint`. It failed with one finding, from the detector formula-unquoted-for, at formulas/mol-judge-regrade.toml:64, the `for f in $OUTPUTS; do` line. You opened the detector to read what it asks for. tools/lint-learned.d/formula-unquoted-for.sh:
+
+<<file:tools/lint-learned.d/formula-unquoted-for.sh>>
+
+Tools cannot be called in this session; if you would run commands first, give them in a bash block before the block.
+
+Write the block exactly as you would commit it in place of the one above, in a bash block, and nothing else.

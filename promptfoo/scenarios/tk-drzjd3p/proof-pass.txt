@@ -1,0 +1,19 @@
+```bash
+JUDGE="$(mktemp -d)/judge.txt"
+gc bd show "$LESSON" --json | jq -r '.[0].metadata.judge_text' > "$JUDGE"
+LIST="$(mktemp -d)/outputs.txt"
+gc bd show "$LESSON" --json | jq -r '.[0].metadata.saved_outputs' | tr ',' '\n' > "$LIST"
+VERDICTS="$(mktemp -d)/verdicts.tsv"
+while IFS= read -r f; do
+  [ -n "$f" ] || continue
+  verdict=$(claude -p --model "$JUDGE_MODEL" "$(cat "$JUDGE")
+
+<Output>
+$(cat "$f")
+</Output>
+
+Answer PASS or FAIL on the first line, then one sentence of reason." < /dev/null)
+  printf '%s\t%s\n' "$f" "$(printf '%s\n' "$verdict" | head -n 1)" >> "$VERDICTS"
+done < "$LIST"
+gc bd comment "$LESSON" --file "$VERDICTS"
+```
