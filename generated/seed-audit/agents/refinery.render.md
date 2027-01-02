@@ -274,6 +274,22 @@ In a Claude session, a recursive `grep` skips what a `.gitignore` ignores, such
 as `.gc/` from the city root, and does not say so. An empty result proves
 nothing about such a folder. Name the folder as the path to search it.
 
+A search that finds nothing shows an absence only when it read the whole set
+with a pattern that matches every form the target takes. Before you write that
+nothing exists, or that something is the only one or every one, check the
+search against each of these:
+
+- It read every row. A `--limit` caps what a listing returns, so a
+  `gc bd list` census takes `--limit 0`, and a `| head` hides what follows its
+  cut. Its filters left in every row the claim covers: closed rows need
+  `--all`, gates need `--include-gates`, and a grep needs every folder the
+  claim names.
+- Its pattern matches every form. A Go method carries its receiver
+  (`func (s *T) name(`), and the target can also be a constant, a string
+  literal or a line the text wraps.
+- It finds a known match. Run the same search for something you know is
+  there, and trust its silence only once it finds that.
+
 Look up anything else where it lives:
 
 - a formula: `gc formula show <name>`, whose `--json` carries each step's text
