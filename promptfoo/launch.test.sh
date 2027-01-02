@@ -33,7 +33,8 @@
 #   (g) a step the base formula lacks stands for nothing on the side that
 #       reads SCENARIO_WITHOUT, and refuses the run on the other;
 #   (h) a formula gc cannot render at the side's commit, and a step line that
-#       does not parse, refuse the run on either side.
+#       does not parse, refuse the run on either side;
+#   (i) a class that names no provider runs on the workspace's provider.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -63,8 +64,9 @@ cat > "$STUB_CONFIG" <<'JSON'
 {"Name":"converse-codex-sol","Dir":"gc-toolkit","Provider":"codex-high","StartCommand":"","Args":null,"OptionDefaults":{"model":"gpt-6.1-sol"}},
 {"Name":"split","Dir":"gc-toolkit","Provider":"claude","StartCommand":"","Args":null,"OptionDefaults":null},
 {"Name":"split","Dir":"<rig>","Provider":"claude","StartCommand":"","Args":null,"OptionDefaults":{"effort":"low"}},
-{"Name":"odd","Dir":"gc-toolkit","Provider":"claude-odd","StartCommand":"","Args":null,"OptionDefaults":null}
-]}}
+{"Name":"odd","Dir":"gc-toolkit","Provider":"claude-odd","StartCommand":"","Args":null,"OptionDefaults":null},
+{"Name":"proactive","Dir":"gc-toolkit","Provider":"","StartCommand":"","Args":null,"OptionDefaults":null}
+],"Workspace":{"Name":"loomington","Provider":"claude"}}}
 JSON
 cat > "$STUB_PROVIDERS/claude.json" <<'JSON'
 {"ok":true,"name":"claude","builtin_ancestor":"claude","resolved":{"command":"claude-pick","args":null,"option_defaults":{"effort":"high","model":"claude-opus-5-5","permission_mode":"unrestricted"}}}
@@ -111,7 +113,7 @@ done
 REPO="$TMP/repo"
 "$REAL_GIT" init -q "$REPO"
 mkdir -p "$REPO/generated/seed-audit/agents"
-for role in polecat witness converse-claude-fable converse-claude-default polecat-codex converse-codex-sol split odd; do
+for role in polecat witness converse-claude-fable converse-claude-default polecat-codex converse-codex-sol split odd proactive; do
   printf '# %s\n\nYou are terse.\n' "$role" > "$REPO/generated/seed-audit/agents/$role.render.md"
 done
 "$REAL_GIT" -C "$REPO" add -A
@@ -191,6 +193,11 @@ eq "$RC" 2 "e: a class with an option the run does not handle refuses the run"
 has "$ERR" "sets verbosity," "e: the refusal names the option"
 hasnt "$ERR" "permission_mode" "e: the moot options are not named"
 eq "$ARGV" "(the CLI did not start)" "e: the CLI is not started"
+
+# --- (i) a class that names no provider -----------------------------------------
+run proactive claude-haiku-5-5
+eq "$RC" 0 "i: a class that names no provider runs ($ERR)"
+has "$ARGV" $'--model\nclaude-haiku-5-5\n--effort\nhigh\n' "i: it is started on the workspace's provider, claude, at that provider's effort"
 
 # fill <arm> <ref> <without> <task>: one run of the polecat class on that side,
 # at SCENARIO_REF <ref> and, when <without> is not empty, SCENARIO_WITHOUT

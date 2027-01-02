@@ -7,10 +7,11 @@
 #
 # The run starts the class's CLI through the command the class's provider names
 # in the city's config, so it takes the account the city's own sessions take:
-# gc config show names the class's provider, and gc config explain resolves the
-# provider's command and the CLI it derives from. Its model is the test's model
-# variable, which the eval gives with --var model=<model>, since a scenario's
-# test.yaml names none.
+# gc config show names the class's provider, or the workspace's for a class
+# that names none, as Gas City's ResolveProvider does, and gc config explain
+# resolves the provider's command and the CLI it derives from. Its model is the
+# test's model variable, which the eval gives with --var model=<model>, since a
+# scenario's test.yaml names none.
 #
 # Its effort is the class's, read from the same two answers when the run
 # starts: the agent's own option default, else its provider's, as Gas City
@@ -64,7 +65,8 @@ esac
 
 config="$(gc config show --json)" || { echo "launch: gc config show failed" >&2; exit 2; }
 provider="$(jq -er --arg a "$role" '
-  [.config.Agents[] | select(.Name == $a) | .Provider] | unique
+  (.config.Workspace.Provider // "") as $ws
+  | [.config.Agents[] | select(.Name == $a) | if (.Provider // "") != "" then .Provider else $ws end] | unique
   | if length == 1 and .[0] != "" then .[0] else empty end' <<<"$config")" ||
   { echo "launch: the city's config names no one provider for the agent $role" >&2; exit 2; }
 spec="$(gc config explain --provider "$provider" --json)" ||

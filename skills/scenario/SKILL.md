@@ -334,11 +334,12 @@ scenario's class, given as the eval's `model` variable. The class's own setting
 comes first:
 
 ```bash
-jq -r --arg class <the class> '[.config.Agents[] | select(.Name == $class) | if .OptionDefaults.model then "model \(.OptionDefaults.model)" else "provider \(.Provider)" end] | unique | .[]' <<<"$(gc config show --json)"
+jq -r --arg class <the class> '(.config.Workspace.Provider // "") as $ws | [.config.Agents[] | select(.Name == $class) | if .OptionDefaults.model then "model \(.OptionDefaults.model)" elif (.Provider // "") != "" then "provider \(.Provider)" else "provider \($ws)" end] | unique | .[]' <<<"$(gc config show --json)"
 ```
 
 It prints `model <the model>`, or `provider <the provider>` when the class sets
-none, and then the provider's default is the model:
+none, the workspace's provider for a class that names no provider of its own,
+and then the provider's default is the model:
 
 ```bash
 jq -r .resolved.option_defaults.model <<<"$(gc config explain --provider <the provider> --json)"
