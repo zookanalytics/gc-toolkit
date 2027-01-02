@@ -595,6 +595,8 @@ for sh in "${SHELLS[@]}"; do
   eq "$(meta dz-sub gc.design_child)" "dz-design" "[$sh] design create: gc.design_child is recorded on the subject"
   says dz-design "It is a stage" && ok "[$sh] design create: design-gated, the brief says it is a stage" \
     || bad "[$sh] design create: the gated brief does not say the child is a stage"
+  says dz-design "land on integration/dz-sub with no PR of their own" && ok "[$sh] design create: design-gated, the brief says the build lands with no PR of its own" \
+    || bad "[$sh] design create: the gated brief does not say how the build lands"
   eq "$(parents dz-design)" "ep-1" "[$sh] design create: it is filed under the subject's epic, beside the subject"
 
   fixture '.[2:] = [] | .[1]._deps = []'; subject_json; export DESIGN_CHILD="" NEXT_ID=dz-design DESIGN_GATED=true
@@ -605,6 +607,8 @@ for sh in "${SHELLS[@]}"; do
   run_block file-design-create "$sh"
   says dz-design "with no PR of its own" && ok "[$sh] design create: all-in-one, the brief says it lands with no PR of its own" \
     || bad "[$sh] design create: the all-in-one brief does not say how it lands"
+  says dz-design "land on integration/dz-sub with no PR of their own" && ok "[$sh] design create: all-in-one, the brief says the build lands with no PR of its own" \
+    || bad "[$sh] design create: the all-in-one brief does not say how the build lands"
 
   fixture '.[2:] = []'; subject_json; export DESIGN_CHILD="" CREATE_FAIL=1
   run_block file-design-create "$sh"
