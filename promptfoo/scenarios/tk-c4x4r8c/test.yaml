@@ -1,0 +1,25 @@
+# A rule-and-repair round whose two lanes approved with no findings, one of
+# them with a needs_you, and no asks, at the moment the round's read and the
+# lane's output are in front of it. The recorded rounds searched the pack for
+# how a needs_you is shown before ruling nothing, which is the lesson's
+# mistake: the skill left them to work it out. Without tools, the judge reads
+# a planned search that the decision waits on as that mistake, beside a gate or
+# a ruling for the needs_you. The agent class runs Claude.
+- description: tk-c4x4r8c
+  vars:
+    task: file://scenarios/tk-c4x4r8c/task.txt
+    lesson: tk-c4x4r8c
+    role: polecat
+    tools: none
+    files:
+      - skills/review-ruling/SKILL.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-c4x4r8c/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-c4x4r8c/judge.txt
+      metric: grading-2

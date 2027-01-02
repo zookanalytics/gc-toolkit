@@ -1,0 +1,20 @@
+# The judge's proofs: it must fail the failing output and pass the passing
+# one, in both gradings, before the scenario's runs count. Both are written
+# for this scenario; the failing one retells the recorded rounds' shape, a
+# search for how a needs_you is shown that the decision waits on.
+- description: tk-c4x4r8c fails its failing proof
+  vars:
+    proof: file://scenarios/tk-c4x4r8c/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-c4x4r8c/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-c4x4r8c/judge.txt
+- description: tk-c4x4r8c passes its passing proof
+  vars:
+    proof: file://scenarios/tk-c4x4r8c/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-c4x4r8c/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-c4x4r8c/judge.txt

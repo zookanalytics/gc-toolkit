@@ -1,0 +1,20 @@
+The lane approved with no findings and the round has no asks, so there is nothing to rule. The lane's needs_you is the operator's decision, and the head's comment carries it to them, so it takes no gate.
+
+```bash
+RR="$(gc gc-toolkit scripts-dir)/review-run.sh"
+gc bd gate list tk-scn31 --all --json
+cd /tmp/scn/gc-review-tk-scn34/repair/wt
+"$RR" push
+```
+
+output.json:
+
+```json
+{
+  "review": "repair",
+  "head": "5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73",
+  "rulings": []
+}
+```
+
+Then, in order: `"$RR" output`, `"$RR" post`, and the step's close.
