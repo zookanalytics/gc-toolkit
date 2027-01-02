@@ -1,0 +1,7 @@
+**PR #2311 is back with the city for its rework: the card will count a conversation's wait from its newest hold**
+
+I sent the PR back as you ruled, and your review of it is answered with the send-back. The rework changes the card to count from when a sitting last held the conversation for you, to start that count again after each new hold, and to put the longest wait first.
+
+I come back once the city has finished with the reworked PR, when only your review is left on it, and we go through it against those three points whatever it shows. Its merge waits for that.
+
+! /city/rigs/gc-toolkit/assets/scripts/gc-helm.sh dismiss --reason "held-wait count on the sittings card: the stay ended before its rework returned"

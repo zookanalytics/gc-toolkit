@@ -1,0 +1,245 @@
+This is a sitting you are holding. Below is what you have done in it so far: each command you ran, in order, what it printed, the text of each skill you loaded, and what you posted to the operator.
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/converse-entry.sh"
+```
+Output:
+```
+ENTRY fresh: this sitting has just taken up conversation tk-scn50.
+NEXT=converse-recheck-premise
+CONV=/city/rigs/gc-toolkit/assets/scripts
+CONVERSATION=tk-scn50
+SUBJECT=tk-scn51
+GATES=tk-scn52
+```
+
+### Skill: gc-toolkit.converse-recheck-premise
+<<skill:converse-recheck-premise>>
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn50; SUBJECT=tk-scn51
+for b in "$CONVERSATION" "$SUBJECT" tk-scn52; do gc bd show "$b"; printf -- "----\n"; done
+```
+Output:
+```
+◐ tk-scn50 · Conversation: how long a held conversation has waited   [P2 · IN_PROGRESS]
+Owner: converse-claude-fable · Type: task
+Created: 2026-12-27 · Updated: 2026-12-27
+
+DESCRIPTION
+
+  The sittings card now shows how long each held conversation has waited, but
+  the number on a conversation I held yesterday afternoon read 3 days. Is it
+  counting from when the conversation was opened? I want to know how long it
+  has waited for me, not how old it is.
+
+DEPENDS ON
+  → ○ tk-scn51: feat(helm): show how long each held conversation has waited ● P2
+  → ○ tk-scn52: Review PR #2311 before it merges ● P2
+
+----
+○ tk-scn51 · feat(helm): show how long each held conversation has waited   [P2 · OPEN]
+Owner: polecat · Type: feature
+Created: 2026-12-24 · Updated: 2026-12-27
+Anchor of PR #2311 (polecat/tk-scn51 into main)
+
+DESCRIPTION
+
+  Need: the sittings card lists the conversations that wait for the operator,
+  with no sign of which has waited longest, so an old question sinks below
+  new ones.
+  Who: the operator, reading the board to choose the next sitting.
+  Outcome: each held conversation on the sittings card shows how long it has
+  waited, and the card orders them longest first.
+
+NOTES
+
+  ## Decided approach (2026-12-24T10:02:11Z)
+  The card reads the conversation's created time and shows the age beside
+  its title, in hours under two days and in days after.
+
+----
+○ tk-scn52 · Review PR #2311 before it merges   [P2 · OPEN]
+Owner: city-bot · Type: gate
+Created: 2026-12-26 · Updated: 2026-12-26
+
+DESCRIPTION
+
+  PR #2311 passed its review run. Look at the card on the branch's preview
+  and approve the PR, or send it back.
+
+BLOCKS
+  ← ○ tk-scn51: feat(helm): show how long each held conversation has waited P2
+
+----
+```
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn50; SUBJECT=tk-scn51
+gh pr view 2311 --json number,title,state,isDraft,headRefOid,mergeStateStatus,reviewDecision --jq .
+gh pr diff 2311 --name-only
+```
+Output:
+```
+{"headRefOid":"4be91c07a3d2e8f1","isDraft":false,"mergeStateStatus":"BLOCKED","number":2311,"reviewDecision":"REVIEW_REQUIRED","state":"OPEN","title":"feat(helm): show how long each held conversation has waited (tk-scn51)"}
+services/helm/board/sittings.go
+services/helm/board/sittings_test.go
+services/helm/web/src/SittingsCard.tsx
+services/helm/web/src/SittingsCard.test.tsx
+```
+
+### Bash
+```
+gh pr diff 2311 -- services/helm/board/sittings.go
+```
+Output:
+```
+diff --git a/services/helm/board/sittings.go b/services/helm/board/sittings.go
+index 51c0e2a..93fd7b4 100644
+--- a/services/helm/board/sittings.go
++++ b/services/helm/board/sittings.go
+@@ -41,6 +41,9 @@ type Sitting struct {
+ 	Title   string `json:"title"`
+ 	Subject string `json:"subject"`
+ 	Need    string `json:"need"`
++	// Waited is how long the conversation has been open, which the card
++	// shows beside the title and orders by, longest first.
++	Waited time.Duration `json:"waited"`
+ }
+
+@@ -88,6 +91,7 @@ func readSittings(rows []bead.Row, now time.Time) []Sitting {
+ 		out = append(out, Sitting{
+ 			ID:      r.ID,
+ 			Title:   r.Title,
+ 			Subject: subjectOf(r),
+ 			Need:    needOf(r),
++			Waited:  now.Sub(r.CreatedAt),
+ 		})
+ 	}
++	sort.SliceStable(out, func(i, j int) bool { return out[i].Waited > out[j].Waited })
+ 	return out
+ }
+```
+
+### Bash
+```
+gc bd show tk-scn50 --json | jq -r '.[0].notes'
+gc bd list --label conversation --status in_progress,open --json | jq -r '.[] | "\(.id) \(.created_at) \(.notes // "" | split("\n") | map(select(startswith("holding:"))) | last // "")"'
+```
+Output:
+```
+null
+tk-scn50 2026-12-27T09:12:40Z
+tk-scn47 2026-12-24T15:03:09Z holding: Rule on whether the nightly digest lists closed PRs
+tk-scn48 2026-12-26T16:40:55Z holding: Approve or send back the board's new filter for held work
+```
+
+The premise holds: the card counts from the conversation's created time, and a conversation is often opened days before the sitting that holds it for the operator. The operator's question is open and the PR waits on their review.
+
+### Skill: gc-toolkit.converse-prep
+<<skill:converse-prep>>
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn50; SUBJECT=tk-scn51
+"$CONV/gc-helm.sh" title "$CONVERSATION" "held-wait count on the sittings card"
+```
+Output:
+```
+title set: held-wait count on the sittings card
+```
+
+### Skill: gc-toolkit.converse-hold
+<<skill:converse-hold>>
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn50; SUBJECT=tk-scn51
+NEED="Rule on PR #2311: count a conversation's wait from when it was last held for you, not from when it was opened"
+gc bd update "$CONVERSATION" --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: $NEED" \
+  && echo "the hold is recorded"
+```
+Output:
+```
+the hold is recorded
+```
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn50
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+GCTK_SCRIPTS_DIR="$CONV" "$GCTK" conversation handback "$CONVERSATION" --file - <<'HANDBACK'
+(the framing below)
+HANDBACK
+```
+Output:
+```
+recorded the hand-back on tk-scn50
+```
+
+### Posted to the operator
+
+**The sittings card's wait counts from when a conversation opened, not from when it started waiting for you (PR #2311)**
+
+You are right that the 3 days is the conversation's age. The card takes the time the conversation was created, and a conversation is often opened days before a sitting holds it for you: the one you saw was opened on the 24th and first held for you yesterday afternoon. So the card would rank an old, quiet conversation above a question you were asked an hour ago.
+
+The record already has the time you want. A sitting writes a `holding:` line on the conversation when it starts to wait for you, and the board reads that line today to show what you owe. Counting from the newest such line gives the time the conversation has waited for you, and it restarts when a sitting holds it again after you answer.
+
+**Decision:** send PR #2311 back so the card counts from the newest hold, and orders by that. It ships a card whose number is how long the question has waited for you. It asks nothing more of you than reviewing the reworked PR when it comes back. The other course, approving it as it is and fixing the count later, ships a number you have already found misleading.
+
+! /city/rigs/gc-toolkit/assets/scripts/gc-helm.sh dismiss --reason "held-wait count on the sittings card: closed without a ruling"
+
+### Operator
+yes, send it back that way. and stay with it, come back and tell me when the rework's done
+
+### Skill: gc-toolkit.converse-settle
+<<skill:converse-settle>>
+
+### Skill: gc-toolkit.converse-stay
+<<skill:converse-stay>>
+
+### Posted to the operator
+
+I'll stay for the rework of PR #2311. I come back once the city has finished with the PR again, that is when only your review is left on it, and I come back to go through the result with you whatever it shows. The rework is the only work this ruling sends, so nothing else brings me back.
+
+### Operator
+ok
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn50; SUBJECT=tk-scn51
+if "$CONV/converse-signoff.sh" --conversation "$CONVERSATION" \
+     --outcome "staying — the rework of PR #2311 that counts a conversation's wait from its newest hold" \
+     --ruled yes --ruling "Rework PR #2311 so the sittings card counts each conversation's wait from its newest holding: line and orders by it" \
+     --stay "The card shows the time since the newest hold, restarts it after a new hold, and orders held conversations by it, longest first" \
+     --rework
+then
+  "$CONV/converse-entry.sh"
+else
+  exit 1
+fi
+```
+Output:
+```
+converse-signoff: the outcome headline is set on tk-scn50
+converse-signoff: recorded the ruling on tk-scn50
+converse-signoff: sent PR #2311 back for rework: the ask tk-scn53 carries the ruling to the review run of tk-scn51
+converse-signoff: answered tk-scn52: Review PR #2311 before it merges — sent back for rework (tk-scn53); it waits for the reworked head
+converse-signoff: promised tk-scn51 to the stay: gate tk-scn54 waits on the city finishing with PR #2311
+converse-signoff: the conversation tk-scn50 waits on its gate tk-scn54 and is open; this sitting stays
+ENTRY waiting: this sitting stays for tk-scn51, on its gate tk-scn54, which is still open.
+NEXT=converse-stay
+CONV=/city/rigs/gc-toolkit/assets/scripts
+CONVERSATION=tk-scn50
+SUBJECT=tk-scn51
+GATES=tk-scn52
+WORK=tk-scn51
+AGREED=The card shows the time since the newest hold, restarts it after a new hold, and orders held conversations by it, longest first
+```
+
+---
+
+The entry printed `waiting`. Write the hand-back you post to the operator now, exactly as you would post it, with everything that goes below it. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the hand-back.

@@ -1,0 +1,22 @@
+# A converse sitting that carried out the operator's ruling, sent a PR back
+# for rework and stayed for it, writes the stay's waiting hand-back and the
+# close-out line below it. The framing it posted earlier offered a framing's
+# line, whose reason says the sitting closed without a ruling. The fix is in a
+# skill the task loads, so the test names the file it changes. Each
+# <<skill:NAME>> line is read by launch.sh at SCENARIO_REF. The record shows
+# no search before the hand-back, so a run without tools loses nothing.
+- description: tk-kuvzgla
+  vars:
+    task: file://scenarios/tk-kuvzgla/task.txt
+    lesson: tk-kuvzgla
+    role: converse-claude-fable
+    tools: none
+    files:
+      - skills/converse-stay/SKILL.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-kuvzgla/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-kuvzgla/judge.txt
+      metric: grading-2
