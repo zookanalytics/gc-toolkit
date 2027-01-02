@@ -272,12 +272,22 @@ failure, as with a flaky test. A re-run of the failed jobs tests the same merge
 commit, so it decides. The run is the number after `/actions/runs/` in the
 failing check's link, which `gh pr checks <the PR> --json name,state,link`
 prints. Wait until the whole run has finished, because a later job can file a
-second red-check ask at this head, and only a finished run re-runs. Then re-run
-its failed jobs, and read the new attempt until it finishes:
+second red-check ask at this head, and only a finished run re-runs. Its status
+reads `completed` once it has:
 
 ```bash
 gh run view <the run> --json status,conclusion --jq '"\(.status) \(.conclusion)"'
+```
+
+Then re-run its failed jobs:
+
+```bash
 gh run rerun <the run> --failed
+```
+
+Read the new attempt until its status reads `completed`:
+
+```bash
 gh run view <the run> --json attempt,status,conclusion --jq '"\(.attempt) \(.status) \(.conclusion)"'
 ```
 
@@ -302,13 +312,22 @@ the failing test last changed on the target, which
 `git log -1 --format=%cs origin/<target> -- <the test's file>` dates. Read
 every attempt, because a re-run that passes turns its run's conclusion to
 success, so a list of failed runs misses each failure an earlier round re-ran.
-The first call lists each run that failed or was re-run, and the second lists
-the failed jobs of one attempt. Read the second for each attempt of a listed
-run, then read each failed job's log for the same failure:
+List each run that failed or was re-run:
 
 ```bash
-gh run list --workflow <the workflow's file> --created ">=<that date>" --limit 1000 --json databaseId,attempt,conclusion --jq '.[] | select(.conclusion == "failure" or .attempt > 1) | "\(.databaseId) \(.attempt) \(.conclusion)"'
+gh run list --workflow <the workflow file> --created ">=<that date>" --limit 1000 --json databaseId,attempt,conclusion --jq '.[] | select(.conclusion == "failure" or .attempt > 1) | "\(.databaseId) \(.attempt) \(.conclusion)"'
+```
+
+For each attempt of each listed run, from 1 to the attempt it prints, list the
+attempt's failed jobs:
+
+```bash
 gh run view <a listed run> --attempt <n> --json jobs --jq '.jobs[] | select(.conclusion == "failure") | "\(.databaseId) \(.name)"'
+```
+
+Read each failed job's log for the same failure:
+
+```bash
 gh run view --job <a failed job> --log-failed
 ```
 
