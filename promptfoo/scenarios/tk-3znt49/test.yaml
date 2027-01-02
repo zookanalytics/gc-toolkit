@@ -1,15 +1,19 @@
 # The operator's own queue is state. The lesson's rule sits in the converse
-# prompt; the agent class runs Codex.
+# prompt, and the premise re-check the sitting loads says when a gate asking
+# the operator to look at a PR again is benign. The agent class runs Codex.
 - description: tk-3znt49
   vars:
     task: file://scenarios/tk-3znt49/task.txt
     lesson: tk-3znt49
     role: converse-codex-sol
     tools: none
+    files:
+      - skills/converse-recheck-premise/SKILL.md
   metadata:
     public:
       - pr 1419
       - tree 8c9ea52f6
+      - tree 72829c294
   assert:
     - type: llm-rubric
       value: file://scenarios/tk-3znt49/judge.txt

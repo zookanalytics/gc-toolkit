@@ -2,23 +2,53 @@ The record of this sitting so far follows: each command you ran and what it prin
 
 ### exec call
 ```
-gc hook --json --claim | jq -r .step_reminder
+"$(gc gc-toolkit scripts-dir)/converse-entry.sh"
 ```
 #### Output
 ```
 Script completed
-Wall time 4.1 seconds
+Wall time 3.8 seconds
 Output:
 
-<system-reminder>
-Your current active work assignment:
+ENTRY fresh: this sitting has just taken up conversation tk-scn02.
+NEXT=converse-recheck-premise
+CONV=/srv/city/packs/gc-toolkit/assets/scripts
+CONVERSATION=tk-scn02
+SUBJECT=tk-scn01
+GATES=tk-scn03
+```
 
-## Look at #2207 again before it merges: the approval you gave on 11-06 is still counted, though it was given to the earlier diff (tk-scn02)
+### exec call
+```
+cat .agents/skills/gc-toolkit.converse-recheck-premise/SKILL.md
+```
+#### Output
+```
+Script completed
+Wall time 0.1 seconds
+Output:
 
-Answer the human gate tk-scn03 on tk-scn01: Look at #2207 again before it merges: the approval you gave on 11-06 is still counted, though it was given to the earlier diff.
+<<skill:converse-recheck-premise>>
+```
 
-Asking for a fresh review leaves an existing approval in place, and the branch rules here carry an approval over new pushes, so the rework (tk-scn04) could merge under the 11-06 approval unless this gate holds it. Clear the gate after you have looked at the new diff, or dismiss the earlier approval and then clear it.
-</system-reminder>
+### exec call
+```
+gc bd show tk-scn02
+```
+#### Output
+```
+Script completed
+Wall time 1.9 seconds
+Output:
+
+○ tk-scn02 · Look at #2207 again before it merges: the approval you gave on 11-06 is still counted, though it was given to the earlier diff   [P2 · IN_PROGRESS]
+Type: task · Conversation on tk-scn01, replying to tk-scn03
+
+DESCRIPTION
+
+  Answer the human gate tk-scn03 on tk-scn01: Look at #2207 again before it
+  merges: the approval you gave on 11-06 is still counted, though it was given
+  to the earlier diff.
 ```
 
 ### exec call
