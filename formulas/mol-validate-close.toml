@@ -131,6 +131,11 @@ yourself against the live bead and its slice:
   deleted or fixed, or the behavior it describes no longer happens. A landing
   that left the problem in place leaves real work, so put it to the operator.
 
+A bead closed as the subject's duplicate or folded into it left its case to the
+subject. List them with `gc bd dep list <the subject> --direction=up --type
+duplicates --json` and again with `--type supersedes`, one type a call. Check
+each case as you check the brief, and put a live one to the operator.
+
 Two beads are never yours to close, however confident the reason reads. A bead
 carrying `metadata.merge_result` is the refinery's, closed on a verified merge —
 put it to the operator. A bead whose close needs a successor (a duplicate, a

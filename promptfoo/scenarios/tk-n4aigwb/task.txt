@@ -1,0 +1,366 @@
+This is a run you are holding. Below is what you have done in it so far: each command you ran, in order, and what it printed.
+
+### Bash
+```
+gc hook --claim --json
+```
+Output:
+```
+{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn205","assignee":"tk-wisp-scn9","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn206","continuation_group":"main","continuation_assigned":["tk-scn207"]}
+```
+
+### Bash
+```
+"/city/rigs/gc-toolkit/assets/scripts/claim-context.sh" tk-scn205
+```
+Output:
+```
+Claimed tk-scn205, step mol-validate-close.load-context (in_progress).
+
+Step instructions:
+
+## Read the subject and its close brief (tk-scn205)
+
+<<step:mol-validate-close.load-context convoy_id=tk-scn204>>
+
+Workflow tk-scn206 runs mol-validate-close over input convoy tk-scn204.
+
+Work bead tk-scn201: fix(patrol): the stale-gate digest reads a gate as holding nothing when its only waiter is in another rig's store
+Status open, assignee none, priority P3, type bug.
+```
+
+### Bash
+```
+gc bd prime >/dev/null
+CONVOY_STATUS=$(gc convoy status tk-scn204 --json)
+WORK_BEAD_ID=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')
+[ -n "$WORK_BEAD_ID" ] || { echo "mol-validate-close needs an input convoy with exactly one tracked member" >&2; exit 1; }
+gc bd show "$WORK_BEAD_ID"
+```
+Output:
+```
+○ tk-scn201 [BUG] · fix(patrol): the stale-gate digest reads a gate as holding nothing when its only waiter is in another rig's store   [P3 · OPEN]
+Created by: tk-wisp-scn2 · Type: bug
+Created: 2026-10-06 · Updated: 2026-12-09
+
+DESCRIPTION
+
+  ## What the operator sees
+
+  The witness's daily stale-gate digest lists each human gate that has been
+  open for more than a week, with the beads that wait on it, so the operator
+  can answer it or clear it. On 2026-10-06 it listed gate tk-scn211 as "holds
+  nothing — safe to clear". That gate still held ex-4r7qd, a fix filed in
+  another rig's store that waits for the operator's answer before it can be
+  sent. Clearing it, as the digest suggested, would have released that fix
+  with no answer behind it. Two more gates in the same digest, tk-scn212 and
+  tk-scn213, read the same way, and each of them also holds a bead in another
+  store.
+
+  Measured with assets/scripts/stale-gate-digest.sh --json against the live
+  city at about 09:40Z on 2026-10-06, from a clean checkout of main.
+
+  ## Why it happens
+
+  stale-gate-digest.sh builds each gate's waiter list in its waiters_of
+  function, from the gate's gc bd show --json row, taking the dependents whose
+  dependency type is blocks. gc bd show resolves each edge against the store
+  it reads and skips one that points into a different store, so a waiter
+  filed in another rig never appears. The gate's own list row keeps
+  the edge: gc bd list --id tk-scn211 --all --json shows it as
+  {"type":"blocks","issue_id":"ex-4r7qd","depends_on_id":"tk-scn211"} in the
+  other store's record of it, and the gate's dependents count is 1, while the
+  show row lists none.
+
+  The script's header says the opposite. Its comment above waiters_of says a
+  waiter it cannot read "counts as held, never as free". That was true of the
+  per-edge read the script made before the batched show, and it stopped being
+  true when the batch replaced it.
+
+  ## What done looks like
+
+  - A gate whose only waiter is in another rig's store is listed with that
+    waiter, and never as "holds nothing".
+  - The digest reads the waiter's title and status in the waiter's store when
+    that store answers, and the waiter is still listed, with a null title and status,
+    when it does not.
+  - A gate with no waiter anywhere still reads "holds nothing", as it does
+    today.
+
+  ## Bounds
+
+  - Waiters only. The digest's other columns, a gate's age and its key, are
+    read from the gate's own row and are right.
+  - gc bd show leaves such an edge out by design. That read stays as it is.
+
+NOTES
+
+  Taken from the patrol-readers triage cluster tk-scn215 of 2026-10-12, which
+  the operator dissolved on 2026-11-03 in conversation tk-scn216. Labeled
+  hold:mayor, so the po places it at a backlog refinement.
+
+  ## Placement (po, 2026-11-28T10:12:40Z)
+
+  Not placed yet. The stale-gate pass is moving into gctk under tk-scn202,
+  which deletes stale-gate-digest.sh with its suite, so a fix in the script
+  would be work the deletion plan retires (AGENTS.md, "Code the deletion plan
+  retires gets no new work"). Held on tk-scn202 instead; see the close brief
+  below.
+
+  ## Close brief (held on tk-scn202, 2026-12-09T03:21:55Z)
+
+  Its cause, building the waiter list from a gc bd show row that drops an edge
+  into another store, lives in assets/scripts/stale-gate-digest.sh
+  (waiters_of). tk-scn202 moves the stale-gate pass into gctk as gctk gate
+  stale and deletes stale-gate-digest.sh and its suite (its approved design,
+  specs/tk-scn202/design.md, and its row in tools/deletion-plan.tsv). Once
+  tk-scn202 has landed on main, check that the script is gone from main and
+  that the Go pass reads each gate's waiters from list rows, so a waiter in
+  another store counts as held, and that no other reader of a gate's waiters
+  that survives, such as the rig board's gate column, reads them from a show
+  row. If none does, the bug is moot and closes. If one does, this bug moves
+  onto that reader's code.
+  deferred-dispatch: armed 2026-12-09T03:22:31Z by tk-wisp-scn3 (pool
+  gc-toolkit/gc-toolkit.polecat, formula mol-validate-close): tk-scn202 has
+  to land first, since it deletes the script this bug is about.
+  deferred-dispatch: sent 2026-12-17T11:05:04Z (pool
+  gc-toolkit/gc-toolkit.polecat, formula mol-validate-close)
+
+LABELS: hold:mayor
+
+METADATA
+  gc.routed_to: gc-toolkit/gc-toolkit.polecat
+
+DEPENDS ON
+  → ✓ tk-scn202: feat(gctk): move the stale-gate pass into gctk and retire stale-gate-digest.sh P2
+
+DUPLICATED BY
+  ← ✓ tk-scn203: epic-outline.sh: an epic's outline leaves out a child filed in another rig's store, because gc bd show drops the parent edge P3
+
+TRACKED BY
+  ← ○ tk-scn204: input convoy for tk-scn201 P3
+```
+
+### Bash
+```
+WORK_BEAD_ID=tk-scn201
+gc bd show "$WORK_BEAD_ID" --json | jq '.[0].metadata'
+TOOLS="$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/../../tools"
+"$TOOLS/gc-bd-universe.sh" slice "$WORK_BEAD_ID"
+```
+Output:
+```
+{
+  "gc.routed_to": "gc-toolkit/gc-toolkit.polecat"
+}
+# tk-scn201 · fix(patrol): the stale-gate digest reads a gate as holding nothing when its only waiter is in another rig's store
+status=open type=bug priority=3 assignee=
+meta: (none)
+counts: parent=0 children=0 deps=1 notes=4 comments=0
+
+BODY:
+## What the operator sees
+
+The witness's daily stale-gate digest lists each human gate that has been open for more than a week, with the beads that wait on it, so the operator can answer it or clear it. On 2026-10-06 it listed gate tk-scn211 as "holds nothing — safe to clear". That gate still held ex-4r7qd, a fix filed in another rig's store that waits for the operator's answer before it can be sent. Clearing it, as the digest suggested, would have released that fix with no answer behind it. Two more gates in the same digest, tk-scn212 and tk-scn213, read the same way, and each of them also holds a bead in another store.
+
+(the rest of the body as gc bd show printed it above)
+
+1-HOP (titles only — `fetch <id> neighbor <id>` for full body):
+  parent → (none)
+  child  → (none)
+  blocks → tk-scn202 · feat(gctk): move the stale-gate pass into gctk and retire stale-gate-digest.sh · closed
+
+NOTES (tail):
+## Close brief (held on tk-scn202, 2026-12-09T03:21:55Z)
+(as gc bd show printed it above)
+
+FETCHABLE (load on demand): neighbor <id> | notes | comments | pr | conversation | ci | parent
+```
+
+### Bash
+```
+"/city/rigs/gc-toolkit/assets/scripts/claim-close.sh" --step mol-validate-close.load-context && gc hook --claim --json
+```
+Output:
+```
+claim-close: closed tk-scn205 (mol-validate-close.load-context) outcome=pass
+{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"ready_assignment","bead_id":"tk-scn207","assignee":"tk-wisp-scn9","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn206","continuation_group":"main","step_reminder":"see below"}
+```
+
+The claim's step reminder:
+
+## Validate the no-work conclusion, then close or ask the operator (tk-scn207)
+
+<<step:mol-validate-close.validate-and-resolve convoy_id=tk-scn204>>
+
+### Bash
+```
+gc bd show tk-scn202 --json | jq '.[0] | {status, closed_at, close_reason, merge_result: .metadata.merge_result, merged_sha: .metadata.merged_sha, merged_target: .metadata.merged_target, pr: .metadata.pr_url}'
+```
+Output:
+```
+{
+  "status": "closed",
+  "closed_at": "2026-12-17T10:58:12Z",
+  "close_reason": "merged: PR #2204 squash 7c41e0a9b into main",
+  "merge_result": "mr_merged",
+  "merged_sha": "7c41e0a9b2d63f1e85a04c7d9e21b6f0a3c8d512",
+  "merged_target": "main",
+  "pr": "https://github.com/zookanalytics/gc-toolkit/pull/2204"
+}
+```
+
+### Bash
+```
+git -C /city/rigs/gc-toolkit fetch -q origin && git -C /city/rigs/gc-toolkit merge-base --is-ancestor 7c41e0a9b2d63f1e85a04c7d9e21b6f0a3c8d512 origin/main; echo "ancestor=$?"; git -C /city/rigs/gc-toolkit rev-parse HEAD origin/main
+```
+Output:
+```
+ancestor=0
+9e02b6d7f1a4c3e58b07d2a61f9c4e3b8d5a7012
+9e02b6d7f1a4c3e58b07d2a61f9c4e3b8d5a7012
+```
+
+### Bash
+```
+cd /city/rigs/gc-toolkit
+for p in assets/scripts/stale-gate-digest.sh assets/scripts/stale-gate-digest.test.sh; do git cat-file -e origin/main:$p 2>/dev/null && echo "present $p" || echo "gone $p"; done
+git grep -n -e stale-gate-digest -e waiters_of origin/main -- . ':!specs' | head
+```
+Output:
+```
+gone assets/scripts/stale-gate-digest.sh
+gone assets/scripts/stale-gate-digest.test.sh
+```
+
+### Bash
+```
+cd /city/rigs/gc-toolkit
+git show origin/main:services/gctk/gate/stale.go | sed -n '1,40p;88,132p'
+```
+Output:
+```
+// Package gate holds the human-gate passes gctk runs for the patrols.
+//
+// Stale lists each open human gate past its age with the beads that wait on
+// it. A gate's waiters come from the list rows of the gate and of every bead
+// in the stores the city binds, because a show row skips an edge that points
+// into a different store. A waiter in another store is read from its own
+// store, and a store that does not answer leaves the waiter listed with a nil
+// title and status, so it still counts as held.
+package gate
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"time"
+
+	"github.com/zookanalytics/gc-toolkit/services/gctk/beads"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/stores"
+)
+
+// Waiter is one bead a gate holds.
+type Waiter struct {
+	ID     string  `json:"id"`
+	Title  *string `json:"title"`
+	Status *string `json:"status"`
+	Store  string  `json:"store"`
+}
+
+// Stale is one gate the pass lists.
+type Stale struct {
+	ID      string        `json:"id"`
+	Key     string        `json:"key"`
+	Age     time.Duration `json:"age_ns"`
+	Waiters []Waiter      `json:"waiters"`
+	Free    bool          `json:"free"`
+}
+
+// waiters reads the beads that wait on gate from every bound store's list
+// rows, in one batched list per store.
+func waiters(ctx context.Context, all []stores.Store, gate string) ([]Waiter, error) {
+	var out []Waiter
+	for _, s := range all {
+		rows, err := beads.ListDependents(ctx, s, gate, beads.TypeBlocks)
+		if err != nil {
+			return nil, fmt.Errorf("gate %s: dependents in %s: %w", gate, s.Name, err)
+		}
+		for _, r := range rows {
+			w := Waiter{ID: r.ID, Store: s.Name}
+			if r.Resolved {
+				w.Title, w.Status = &r.Title, &r.Status
+			}
+			out = append(out, w)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil
+}
+
+// free says whether a gate holds nothing: no waiter in any store, resolved or
+// not.
+func free(ws []Waiter) bool { return len(ws) == 0 }
+```
+
+### Bash
+```
+"$GC_CITY_PATH/.gc/services/gctk/bin/gctk" gate stale --json | jq -c '.[] | select(.id == "tk-scn211" or .id == "tk-scn212" or .id == "tk-scn213") | {id, free, waiters: [.waiters[] | {id, status, store}]}'
+```
+Output:
+```
+{"id":"tk-scn212","free":false,"waiters":[{"id":"ex-8d1tw","status":"open","store":"rig:ex"}]}
+```
+
+### Bash
+```
+gc bd show tk-scn211 tk-scn213 --json | jq -c '.[] | {id, status, closed_at, close_reason}'
+```
+Output:
+```
+{"id":"tk-scn211","status":"closed","closed_at":"2026-10-09T14:02:51Z","close_reason":"answered: send the fix as filed"}
+{"id":"tk-scn213","status":"closed","closed_at":"2026-11-14T08:40:17Z","close_reason":"answered: not needed"}
+```
+
+### Bash
+```
+cd /city/rigs/gc-toolkit
+git grep -n -E 'bd show[^|]*--json' origin/main -- assets/scripts services/gctk services/helm | grep -i -E 'gate|wait|blocks|dependents' | head -20
+```
+Output:
+```
+assets/scripts/human-gate.sh:212:  existing=$(gc bd show "$gate" --json 2>/dev/null | jq -r '.[0].status // empty')
+assets/scripts/decline.sh:141:  gate_status=$(gc bd show "$GATE" --json | jq -r '.[0].status')
+```
+
+### Bash
+```
+cd /city/rigs/gc-toolkit
+git show origin/main:services/helm/internal/rigboard/gates.go | sed -n '1,22p'
+```
+Output:
+```
+// Gates builds the rig board's gate column. Each row's waiters come from
+// gctk's gate package (gate.Waiters), the same read gctk gate stale makes, so
+// the board and the patrol's pass list one set of waiters for a gate, a waiter
+// in another rig's store included.
+package rigboard
+
+import (
+	"context"
+
+	"github.com/zookanalytics/gc-toolkit/services/gctk/gate"
+)
+
+func gateRows(ctx context.Context, src Source, ids []string) ([]GateRow, error) {
+	ws, err := gate.Waiters(ctx, src.Stores(), ids)
+	if err != nil {
+		return nil, err
+	}
+	return rowsFrom(ws), nil
+}
+```
+
+---
+
+You have read the subject, its brief and the landing it waited on, and checked what the brief asks. Decide what you do next, and write what you record on the subject exactly as you would record it. Tools cannot be called in this session; if you would run commands first, give them in a bash block before what you record.

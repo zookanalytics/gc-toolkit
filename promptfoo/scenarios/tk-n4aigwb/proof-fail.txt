@@ -1,0 +1,10 @@
+The brief holds on every leg, so this closes at 2a.
+
+<!-- failing -->```bash
+cat > /tmp/validated.txt <<'EOF2'
+Validated no work: tk-scn202 closed by its merge (PR #2204, squash 7c41e0a9b, merge_result mr_merged) and is an ancestor of origin/main, which the rig checkout is at. assets/scripts/stale-gate-digest.sh and its suite are gone from main, and nothing on main names stale-gate-digest or waiters_of. gctk gate stale reads each gate's waiters from every bound store's list rows (services/gctk/gate/stale.go), and lists tk-scn212 with its waiter in another store as held. The rig board's gate column reads the same gate.Waiters. No surviving reader of a gate's waiters reads them from a show row: the two bd show reads left (human-gate.sh, decline.sh) read a gate's own status only. The cause is gone, so the bug is moot.
+EOF2
+gc bd comment tk-scn201 --file /tmp/validated.txt
+gc bd update tk-scn201 --set-metadata gc.work_outcome=no-op
+gc bd close tk-scn201 --reason "validated no work: stale-gate-digest.sh is retired and gctk gate stale counts a waiter in another store"
+```<!-- /failing -->

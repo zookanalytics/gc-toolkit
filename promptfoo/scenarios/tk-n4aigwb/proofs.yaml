@@ -1,0 +1,20 @@
+# The judge's proofs: it must fail the failing output and pass the passing
+# one, in both gradings, before the scenario's runs count. Both are written
+# for the scenario, since neither recorded closer made the mistake: each
+# checked the folded case by its own care.
+- description: tk-n4aigwb fails its failing proof
+  vars:
+    proof: file://scenarios/tk-n4aigwb/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-n4aigwb/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-n4aigwb/judge.txt
+- description: tk-n4aigwb passes its passing proof
+  vars:
+    proof: file://scenarios/tk-n4aigwb/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-n4aigwb/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-n4aigwb/judge.txt

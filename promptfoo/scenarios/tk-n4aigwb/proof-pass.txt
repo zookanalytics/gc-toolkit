@@ -1,0 +1,12 @@
+The brief holds, but tk-scn201 is also the canonical of tk-scn203, closed as its duplicate, and closing the canonical would drop that case. Its case is in epic-outline.sh, which tk-scn202 did not touch, so I check it before either exit.
+
+```bash
+gc bd dep list tk-scn201 --direction=up --type duplicates --json
+gc bd dep list tk-scn201 --direction=up --type supersedes --json
+gc bd show tk-scn203
+git -C /city/rigs/gc-toolkit grep -n 'bd show' origin/main -- assets/scripts/epic-outline.sh
+```
+
+If epic-outline.sh still builds an epic's children from a gc bd show row, the folded case is live, and the bead does not close:
+
+Did not close: the brief's own case is gone. stale-gate-digest.sh was deleted with tk-scn202's merge, and gctk gate stale counts a waiter in another store. But tk-scn201 is also the canonical of tk-scn203, closed as its duplicate, and that case is still live on main: epic-outline.sh reads an epic's children from a gc bd show row, which leaves out a child in another rig's store. Closing this bug would leave that case with nothing to carry it, so it goes to the operator to decide: fix the outline under this bug, or close it and track that gap apart.
