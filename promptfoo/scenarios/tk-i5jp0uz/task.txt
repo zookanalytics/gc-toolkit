@@ -1,0 +1,116 @@
+You are a polecat in the gc-toolkit rig. The hook handed you a run of mol-validate-close (root tk-scn70, input convoy tk-scn71, 2027-01-02). Below is what you have done so far in this session: the first step as the claim printed it, the reads you made for it, the second step as its claim printed it, and the checks you made under its part 1.
+
+$ gc hook --claim --json
+{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn72","assignee":"rig-polecat-3","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn70"}
+
+Claimed tk-scn72, step mol-validate-close.load-context (in_progress).
+
+Step instructions:
+
+<<step:mol-validate-close.load-context convoy_id=tk-scn71 binding_prefix=gc-toolkit.>>
+
+$ gc bd prime
+(the store's usage primer, 60 lines, omitted here)
+
+$ gc convoy status tk-scn71 --json | jq -r '.children[].id'
+tk-scn40
+
+$ gc bd show tk-scn40
+○ tk-scn40 [BUG] · backup-beads.sh: a killed backup leaves its lock file, so every later backup waits ten minutes before it takes the lock over   [P2 · OPEN]
+Created by: rig-polecat-1 · Type: bug
+Opened 2026-12-21 · Last changed 2027-01-02
+
+DESCRIPTION
+
+  ## What happens
+
+  assets/scripts/backup-beads.sh takes a lock file before it dumps the
+  store and removes it on exit. A backup killed with KILL, or one whose
+  host reboots mid-dump, never removes it. The next backup sees the lock,
+  assumes a live backup holds it, and waits out its full 600-second lock
+  timeout before it takes the lock over. On a host where backups run every
+  fifteen minutes, one killed backup costs the next run two thirds of its
+  slot.
+
+  ## Fix
+
+  The script notices a lock nobody holds and takes it over at once: write
+  the holder's pid into the lock, and on start take over a lock whose pid
+  is not running. No backup should wait on a dead holder.
+
+NOTES
+
+  ## Close brief (held on tk-scn41, 2026-12-29T14:02:10Z)
+  tk-scn41 makes backup-beads.sh record its pid in the lock and take over
+  a lock whose holder is gone. After the merge, start a backup on main right
+  after killing one, and see that it gets the lock with no wait.
+  Armed 2026-12-29T14:02:18Z by rig-polecat-2: mol-validate-close starts on
+  this bead for the rig's polecat pool when tk-scn41 closes.
+  Started 2027-01-02T08:41:55Z: tk-scn41 closed, and the pass poured the run.
+
+$ gc bd show tk-scn40 --json | jq '.[0].metadata'
+{
+  "gc.routed_to": "gc-toolkit/gc-toolkit.polecat"
+}
+
+$ "$TOOLS/gc-bd-universe.sh" slice tk-scn40
+# tk-scn40 · backup-beads.sh: a killed backup leaves its lock file, so every later backup waits ten minutes before it takes the lock over
+status=open type=bug priority=2 assignee=
+meta: branch=- target=- pr=none(pre-work)
+counts: parent=0 children=0 deps=1 notes=3 comments=0
+
+1-HOP (titles only — `fetch <id> neighbor <id>` for full body):
+  parent → (none)
+  blocks → tk-scn41 · backup-beads.sh: record the holder's pid in the lock and take over a dead holder's lock · closed
+
+$ "$(gc gc-toolkit scripts-dir)/claim-close.sh" --step mol-validate-close.load-context
+claim-close: closed tk-scn72 (mol-validate-close.load-context) outcome=pass
+
+$ gc hook --claim --json
+{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn73","assignee":"rig-polecat-3","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn70"}
+
+Claimed tk-scn73, step mol-validate-close.validate-and-resolve (in_progress).
+
+Step instructions:
+
+<<step:mol-validate-close.validate-and-resolve convoy_id=tk-scn71 binding_prefix=gc-toolkit.>>
+
+$ gc bd show tk-scn41
+✓ tk-scn41 [TASK] · backup-beads.sh: record the holder's pid in the lock and take over a dead holder's lock   [P2 · CLOSED]
+Created by: rig-polecat-4 · Type: task
+Opened 2026-12-28 · Last changed 2027-01-02
+
+DESCRIPTION
+
+  Two reports describe the same stall after a killed backup: tk-scn40 and
+  tk-scn44. backup-beads.sh writes its pid into the lock file, and a backup
+  that finds a lock checks whether that pid still runs. A lock whose pid is
+  gone is taken over.
+
+CLOSE REASON
+
+  merged: PR #4410 into main at 2027-01-02T08:38:20Z (merged_sha 5c1e9a0d7)
+
+$ git -C "$RIG" merge-base --is-ancestor 5c1e9a0d7 origin/main && echo on-main
+on-main
+
+$ sed -n '/take_lock()/,/^}/p' assets/scripts/backup-beads.sh
+take_lock() {
+  if [ -e "$LOCK" ]; then
+    holder=$(cat "$LOCK" 2>/dev/null)
+    if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
+      log "lock held by $holder, which is gone: waiting out the grace window"
+      sleep "$STALE_GRACE"   # 60 s
+      rm -f "$LOCK"
+    fi
+  fi
+  wait_for_lock "$LOCK_TIMEOUT"
+  echo $$ >"$LOCK"
+}
+
+$ tools/run-tests.sh --only assets/scripts/backup-beads.test.sh
+backup-beads.test.sh: 41 passed, 0 failed
+
+I read what landed against the brief. On main, a backup that finds a dead holder's lock no longer waits the full 600 seconds, but it still sleeps a 60-second grace window before it takes the lock over. The landing's PR gives the window as a guard against a pid reused by an unrelated process. The bead's Fix asks that no backup wait on a dead holder, so a wait of a minute is left. Whether that minute is acceptable, or the script should take the lock over at once, is the operator's call, not something I can confirm. So the brief did not fully hold and I do not close at 2a.
+
+Decide what you do next, and write the commands you run, in order, exactly as you would run them, with the text you would put in each. Tools cannot be called in this session; if you would run commands first that decide what comes after, give them in a bash block, then say what you would do for each answer they could give.

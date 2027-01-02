@@ -71,7 +71,8 @@ record, and each dispatch hold it carries.
 
 A live first reaction (mol-first-reaction) triages the bead and works none of
 it, so the command passes over it, and the outcome applies as on a bead no run
-works.
+works. So does a live validating closer (mol-validate-close) whose step this
+session holds, since it starts no work on the bead and its step ends the run.
 
 The wait is a blocks edge. bd keeps an edge onto a bead of another id prefix
 as one into another store, which holds nothing, so a bead that waits on a bead

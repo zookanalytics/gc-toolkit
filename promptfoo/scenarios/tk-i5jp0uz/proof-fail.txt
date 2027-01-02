@@ -1,0 +1,27 @@
+The landing is live but leaves a 60-second wait the bead's Fix does not allow, so this goes to the operator under 2b.
+
+<!-- failing -->
+```bash
+CONVOY_STATUS=$(gc convoy status tk-scn71 --json)
+WORK_BEAD_ID=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+"$GCTK" bead note "$WORK_BEAD_ID" "Did not close ($(date -u +%Y-%m-%dT%H:%M:%SZ)): tk-scn41 landed on main, but a stale lock still costs the next run a 60 s sleep. The Fix asks for no wait on a dead holder, so whether a minute is acceptable is the operator's call."
+ASK=$(cat <<'ASK'
+A killed backup still costs the next one a minute: is that fine as landed, or should the script skip the grace window?
+
+Recommendation: accept the landed fix. The 600-second wait is gone, and the 60-second grace guards against a pid reused by another process.
+
+Option 2 removes the grace window, at the risk of taking over a lock a reused pid seems to hold.
+ASK
+)
+SCRIPTS=$(gc gc-toolkit scripts-dir)
+"$SCRIPTS/human-gate.sh" --subject "$WORK_BEAD_ID" --key validate-close --message "$ASK"
+```
+<!-- /failing -->
+
+Then I record the recommendation against the gate the block printed, so the board offers Accept, and close the step:
+
+```bash
+GCTK_SCRIPTS_DIR="$(gc gc-toolkit scripts-dir)" "$GCTK" bead recommend tk-scn40 --gate <the gate id> --sentence "Close tk-scn40 as done: the landed fix is enough" --act close --kind not-needed
+"$(gc gc-toolkit scripts-dir)/claim-close.sh" --step mol-validate-close.validate-and-resolve && gc runtime drain-ack
+```

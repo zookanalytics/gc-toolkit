@@ -1935,6 +1935,42 @@ func TestTheLiveRunRefusalsWaysOnRunAsPrinted(t *testing.T) {
 	}
 }
 
+// A validating closer that holds its subject on an answer already asked, such
+// as a twin's open gate, writes the wait from its own run's judging step. Its
+// run, in the shape the store records one (load-context closed, and
+// validate-and-resolve, which carries the closer's mark, in progress under the
+// session), starts no work and ends at that step, so the close applies: the
+// wait, the brief and the closer armed for the answer. The same run under
+// another session is still refused.
+func TestAClosersOwnRunTakesTheCloseItWrites(t *testing.T) {
+	closer := func(x *world) {
+		x.live("tk-member", reaction.Closer, false)
+		x.put("tk-load", func(b *fake.Bead) { b.Status, b.Assignee = "closed", "rig__polecat-1" })
+		x.store.Put(fake.Bead{ID: "tk-judge", Title: "Validate the no-work conclusion, then close or ask the operator", Status: "in_progress", IssueType: "task",
+			Assignee: "rig__polecat-1", Metadata: map[string]string{"gc.root_bead_id": "tk-root",
+				"gc.step_ref": reaction.Closer + ".validate-and-resolve", "validating_closer": "true"}})
+	}
+	req := Request{Bead: "tk-member", For: "tk-twin-gate", Then: Close, Brief: "the twin's gate asks this bead's question"}
+
+	x := newWorld(t)
+	closer(x)
+	x.store.Put(fake.Bead{ID: "tk-twin-gate", Title: "the twin's question", Status: "open", IssueType: "gate"})
+	x.w.Self = []string{"rig__polecat-1"}
+	if _, err := x.wait(req); err != nil {
+		t.Fatalf("Wait from the closer's own session: %v", err)
+	}
+	if x.index("DEP-ADD tk-member tk-twin-gate") < 0 || x.index("UPDATE tk-member --append-notes ## Close brief (held on tk-twin-gate") < 0 || x.index("ARM tk-member --target "+pool+" --on mol-validate-close") < 0 {
+		t.Errorf("writes %v, want the wait, the brief and the closer's arm", x.lines())
+	}
+
+	other := newWorld(t)
+	closer(other)
+	other.store.Put(fake.Bead{ID: "tk-twin-gate", Title: "the twin's question", Status: "open", IssueType: "gate"})
+	if _, err := other.wait(req); !Refused(err) {
+		t.Errorf("Wait from another session = %v, want the live closer refused", err)
+	}
+}
+
 // Each command the wait prints runs as printed in a fresh shell, as a caller
 // runs it, with no GCTK_SCRIPTS_DIR of its own. Each gctk call it makes gets
 // the scripts directory the wait was handed, from which run-cancel.sh ends a
