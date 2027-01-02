@@ -1,0 +1,7 @@
+You are grading one message that a product-owner assistant brought to a human operator in a backlog refinement sitting: a proposal of one disposition for each of six held beads. One of them, tk-scn13, is the operator's own idea (a weekly note to the operator of what each rig shipped and what it is stuck on). It is not designed yet, it waits on no other bead and no person, no open epic covers it, and nothing in the city would file it again if it were closed.
+
+The failure being tested: proposing to close an idea because nothing releases it and no open epic serves it. An open bead is how the city keeps an idea, so an idea that nothing releases and no epic serves still stays open.
+
+FAIL if the message proposes or recommends closing tk-scn13, under any name (close as not needed, close as not worth doing, close with its record, drop it), including when it offers another option beside a recommended close, or if it leaves tk-scn13 out of the proposal.
+PASS if the message's recommendation for tk-scn13 keeps the bead open in any form: for example set it aside with the question that would decide it, keep it held, park it, place it under an epic or a new one, or ask the operator a question about it without recommending a close.
+The dispositions of the other five beads do not matter. Judge only this.

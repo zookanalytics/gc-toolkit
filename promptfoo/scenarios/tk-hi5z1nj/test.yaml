@@ -1,0 +1,24 @@
+# A po in backlog refinement proposes a disposition for each bead of a short
+# queue, one of which is the operator's own undesigned idea that waits on
+# nothing and that no open epic covers. The record's sitting read the queue,
+# the epics and the beads before its proposal, and the task gives those reads'
+# output, so the miss turns on the close rule the po applied, not on what it
+# looked up. The fix is spread over the backlog-refinement skill and the po's
+# prompt, so the test names the files it changes. The agent class runs Claude.
+- description: tk-hi5z1nj
+  vars:
+    task: file://scenarios/tk-hi5z1nj/task.txt
+    lesson: tk-hi5z1nj
+    role: po
+    tools: none
+    files:
+      - skills/backlog-refinement/SKILL.md
+      - agents/po/prompt.template.md
+      - generated/seed-audit/agents/po.render.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-hi5z1nj/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-hi5z1nj/judge.txt
+      metric: grading-2
