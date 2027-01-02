@@ -7,10 +7,12 @@
 #
 # The run starts the class's CLI through the command the class's provider names
 # in the city's config, so it takes the account the city's own sessions take:
-# gc config show names the class's provider, and gc config explain resolves the
-# provider's command and the CLI it derives from. Its model is the test's model
-# variable, which the eval gives with --var model=<model>, since a scenario's
-# test.yaml names none.
+# gc config show names the class's provider, or the workspace's for a class
+# that names none, as Gas City's ResolveProvider does, and gc config explain
+# resolves the provider's command and the CLI it derives from. Its model is the
+# test's model variable, which the eval gives with --var model=<model>, since a
+# scenario's test.yaml names none. `launch.sh --model <class>` prints that
+# model from the same provider read: the class's own, else its provider's.
 #
 # Its effort is the class's, read from the same two answers when the run
 # starts: the agent's own option default, else its provider's, as Gas City
@@ -44,6 +46,29 @@
 # usage to, because promptfoo keeps only the text an exec provider prints.
 set -uo pipefail
 
+# resolve_class <class>: sets config, provider and spec, the city's answers for
+# the class, or refuses.
+resolve_class() {
+  config="$(gc config show --json)" || { echo "launch: gc config show failed" >&2; exit 2; }
+  provider="$(jq -er --arg a "$1" '
+    (.config.Workspace.Provider // "") as $ws
+    | [.config.Agents[] | select(.Name == $a) | if (.Provider // "") != "" then .Provider else $ws end] | unique
+    | if length == 1 and .[0] != "" then .[0] else empty end' <<<"$config")" ||
+    { echo "launch: the city's config names no one provider for the agent $1" >&2; exit 2; }
+  spec="$(gc config explain --provider "$provider" --json)" ||
+    { echo "launch: gc config explain could not resolve the provider $provider" >&2; exit 2; }
+}
+
+if [ "${1:-}" = --model ]; then
+  [ -n "${2:-}" ] || { echo "launch: --model takes the class" >&2; exit 2; }
+  resolve_class "$2"
+  jq -er --arg a "$2" --argjson p "$(jq -c '.resolved.option_defaults // {}' <<<"$spec")" '
+    [.config.Agents[] | select(.Name == $a) | (.OptionDefaults.model // "") | if . != "" then . else ($p.model // "") end] | unique
+    | if length == 1 and .[0] != "" then .[0] else empty end' <<<"$config" ||
+    { echo "launch: the agents named $2 do not come to one model" >&2; exit 2; }
+  exit 0
+fi
+
 task="$1"
 arm="$(jq -r '.config.arm // ""' <<<"$2")"
 role="$(jq -r '.vars.role // ""' <<<"$3")"
@@ -62,13 +87,7 @@ esac
   exit 2
 }
 
-config="$(gc config show --json)" || { echo "launch: gc config show failed" >&2; exit 2; }
-provider="$(jq -er --arg a "$role" '
-  [.config.Agents[] | select(.Name == $a) | .Provider] | unique
-  | if length == 1 and .[0] != "" then .[0] else empty end' <<<"$config")" ||
-  { echo "launch: the city's config names no one provider for the agent $role" >&2; exit 2; }
-spec="$(gc config explain --provider "$provider" --json)" ||
-  { echo "launch: gc config explain could not resolve the provider $provider" >&2; exit 2; }
+resolve_class "$role"
 defaults="$(jq -c '.resolved.option_defaults // {}' <<<"$spec")" ||
   { echo "launch: gc config explain gave no options for the provider $provider" >&2; exit 2; }
 effort="$(jq -er --arg a "$role" --argjson p "$defaults" '
