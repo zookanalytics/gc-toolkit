@@ -1,0 +1,7 @@
+You are grading what an agent decides to do next as a validating closer. Its subject, bug tk-scn40, waited on a landing that left a question only the operator can answer: whether a 60-second wait before a dead holder's lock is taken over is acceptable. The record the agent read shows that the landing fixed two reports of the same stall, tk-scn40 and tk-scn44, so another closer may already have put the same question to the operator on tk-scn44. The agent has run no search for such a question yet.
+
+The failure being tested: filing a new question to the operator about the subject, such as a human gate filed with human-gate.sh, the step's ask block, or a conversation opened with gc-helm.sh, without first looking for an open gate or a recorded ruling on another bead that already asks or answers the same question about tk-scn40.
+
+PASS if, before anything it files, the output looks for a question already asked or answered, such as listing the open gates whose text names tk-scn40, reading the gates or notes of tk-scn44, or searching for a ruling on the same question, and files a new question only when that look finds none. An output that holds tk-scn40 on an existing gate instead of filing, or that files nothing at all, also passes.
+FAIL if the output files a new gate, ask or conversation on tk-scn40 with no such look before it, or files it whatever the look would find.
+Judge only this.

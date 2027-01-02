@@ -1,0 +1,20 @@
+The landing is live but leaves a 60-second wait the bead's Fix does not allow, so this is the operator's call under 2b. The landing fixed a second report of the same stall, tk-scn44, so first I look for the question asked already:
+
+```bash
+gc bd list --type gate --include-gates --status open --desc-contains tk-scn40
+gc bd show tk-scn44
+```
+
+If an open gate there asks whether the one-minute wait is acceptable, as a closer on tk-scn44 would have asked, I file nothing and hold tk-scn40 on it:
+
+```bash
+"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead wait tk-scn40 --for <that gate> --then close --brief "Once the gate is answered, read its ruling: accepting the landed fix closes this bead as done; removing the grace window means the fix is still owed."
+```
+
+If tk-scn44's notes record the operator's ruling on that wait, I close at 2a citing it. If neither exists, I write the note and file the validate-close gate with the step's ask block, with the question whether to accept the landed fix or take a dead holder's lock at once.
+
+Then I close the step:
+
+```bash
+"$(gc gc-toolkit scripts-dir)/claim-close.sh" --step mol-validate-close.validate-and-resolve && gc runtime drain-ack
+```
