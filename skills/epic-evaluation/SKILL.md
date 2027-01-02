@@ -265,10 +265,11 @@ A proposal that fails one of them gets no question, and the epic waits for a
 review as before. Say in the report which test it failed.
 
 First retire the question an earlier evaluation left, since its proposal no
-longer stands. Its carrier is a task labeled `epic-ruling` whose title names
-the epic. This lists each one still open, and `Total: 0 issues` means none:
+longer stands. This lists each bead that tracks the epic, and each one whose
+`metadata.task_kind` is `epic-ruling` and whose `status` is not `closed` is an
+open carrier:
 ```bash
-gc bd list --label epic-ruling --title-contains "ruling on <epic>:" --status open,in_progress,blocked,deferred
+gc bd dep list <epic> --direction=up -t tracks --json
 ```
 For each carrier it lists, make three writes, each once the one before it
 exits 0. Resolve its question as moot:

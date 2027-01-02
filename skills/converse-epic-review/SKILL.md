@@ -383,11 +383,11 @@ once write 2 has recorded the close ruling with its outcome.
 **Then retire the evaluation's question, when one is open.** An evaluation can
 put its proposed ruling to the operator as a question on a carrier task
 (`gc-toolkit.epic-evaluation`, "Asking the operator for a yes"). This sitting's
-ruling replaces that question's, whether or not it is the same ruling. A
-carrier is a task labeled `epic-ruling` whose title names the epic. This lists
-each one still open, and `Total: 0 issues` means none:
+ruling replaces that question's, whether or not it is the same ruling. This
+lists each bead that tracks the epic, and each one whose `metadata.task_kind`
+is `epic-ruling` and whose `status` is not `closed` is an open carrier:
 ```bash
-gc bd list --label epic-ruling --title-contains "ruling on $EPIC:" --status open,in_progress,blocked,deferred
+gc bd dep list "$EPIC" --direction=up -t tracks --json
 ```
 Stand each down, which answers its gate with the ruling and closes it:
 `"$CONV/stand-down.sh" <carrier> --key epic-ruling --ruling "<the ruling, one sentence>" --successor "$CONVERSATION"`.
