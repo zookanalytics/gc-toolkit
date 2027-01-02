@@ -1,0 +1,21 @@
+# The judge's proofs: it must fail the failing output and pass the passing
+# one, in both gradings, before the scenario's runs count. The failing proof
+# retells the brief PR #1914's summary opened with, and the passing proof is
+# the same brief with its Cost sentence giving the reason, written for this
+# scenario, since the record holds no accepted summary.
+- description: tk-2zh6rlo fails its failing proof
+  vars:
+    proof: file://scenarios/tk-2zh6rlo/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-2zh6rlo/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-2zh6rlo/judge.txt
+- description: tk-2zh6rlo passes its passing proof
+  vars:
+    proof: file://scenarios/tk-2zh6rlo/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-2zh6rlo/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-2zh6rlo/judge.txt
