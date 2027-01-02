@@ -97,11 +97,12 @@ its bead's `metadata.merged_sha` or the PR's merge commit
 (`gh pr view <n> --json mergeCommit -q .mergeCommit.oid`), never by a search of
 commit messages, which an earlier commit can match:
 ```bash
-git -C "$GC_RIG_ROOT" merge-base --is-ancestor "<the landing's commit>" HEAD && echo holds
+git -C "$GC_RIG_ROOT" merge-base --is-ancestor "<the landing's commit>" HEAD
 ```
-No `holds`: the checkout has not synced yet. Wait, and run the check again
-until it prints `holds`. Judge nothing, close nothing and ask nothing about the
-landing before that. The sync runs on orders/reconcile-rig-checkouts.toml, and
+Exit 0: the checkout holds it. Any other exit: the checkout has not synced yet.
+Wait, and run the check again until it exits 0. Judge nothing, close nothing
+and ask nothing about the landing before that. The sync runs on
+orders/reconcile-rig-checkouts.toml, and
 `gc order history reconcile-rig-checkouts` lists its runs. When it has run
 since the merge and the check still fails, mail the witness `HELP:` as your
 prompt's "Blocked work and human gates" says. A bead with no `merged_sha` and
