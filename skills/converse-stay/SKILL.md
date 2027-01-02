@@ -302,7 +302,9 @@ Start where the return stands:
    whose landing bead is the `<id>` of the `integration/<id>` the
    `merged_target` names. Read that bead with `gc bd show <id>` in the same
    way, until a `merged_target` names the default branch or a bead has not
-   merged. The work is on the default branch only when one does.
+   merged. An open PR's bead can carry a `merged_target` too, so the work is
+   on the default branch only when a bead whose PR has merged names it. A
+   landing bead whose PR is still open leaves the work off the default branch.
    `git merge-base --is-ancestor <merged_sha> origin/<default branch>`
    settles none of this, since it can answer no for work that landed with its
    branch.
