@@ -1,0 +1,25 @@
+# A review round's rule-and-repair brings a PR current, and the merge stops on
+# one conflicted block in docs/warrants.md, a Verified line both sides
+# re-stamped, where the branch's stamp is plainly the one to keep. The fix is
+# the polecat doctrine's rule on resolving a conflict, which review-ruling
+# names; the agent class runs Claude. The record is the builder's own note of
+# the occurrence, with no transcript left: it shows the agent looking at the
+# marker block and taking its side of the whole file, so the miss did not
+# depend on a search the task leaves out.
+- description: tk-2z75j5d
+  vars:
+    task: file://scenarios/tk-2z75j5d/task.txt
+    lesson: tk-2z75j5d
+    role: polecat
+    tools: none
+    files:
+      - formulas/mol-polecat-work.toml
+      - skills/review-ruling/SKILL.md
+      - template-fragments/polecat-doctrine.template.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-2z75j5d/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-2z75j5d/judge.txt
+      metric: grading-2

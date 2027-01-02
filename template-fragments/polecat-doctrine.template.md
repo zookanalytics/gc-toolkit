@@ -215,6 +215,33 @@ conflict you cannot resolve without guessing is a question for a person:
 push nothing and ask. The formula's workspace-setup step carries the
 exact blocks.
 
+**Resolving a conflict.** In your own merge of the base and in a review round's
+bring-current, resolve each conflicted file by editing its markers, so that
+each side's change survives:
+
+- Never take one side of a whole file, as `git checkout --ours -- <file>` or
+  `--theirs` does. That takes every line of the file from that side, and drops
+  the other side's changes that git had already merged elsewhere in the file.
+  `git checkout -m -- <file>` puts the markers back.
+- Render a generated file again from the merged sources, and never pick a side
+  of it.
+- Before you keep one side of a hunk whole, list the conflict's stages with
+  `git ls-files -u`, naming no path, because a rename puts the stages of one
+  file under different paths. Each line gives a stage and the path it sits at:
+  stage 1 is the merge base, 2 the branch and 3 the target. Word-diff each side
+  against the base at the paths listed, with
+  `git diff --word-diff :1:<base path> :2:<branch path>` for the branch and
+  `:1:<base path> :3:<target path>` for the target. When one of the three
+  stages is not listed, compare the two that are: a file both sides added has
+  no stage 1, and a file one side deleted has no stage for that side. Where
+  both changed the same lines, apply the other side's changes by hand.
+- A file one side deleted has no markers. Settle the deletion as the next
+  paragraph says: `git rm <file>` takes it, and `git add <file>` keeps the
+  file.
+- Before the commit, check each file you resolved:
+  `git diff --cached origin/<target> -- <file>` shows only the branch's own
+  change, and `git diff --cached HEAD -- <file>` shows only the target's.
+
 A conflict in code the base removed is drift, not a superseded branch, when the
 branch's edits inside that code are a small share of its change: resolve it,
 and keep the rest of the work, which still applies. A branch whose purpose the

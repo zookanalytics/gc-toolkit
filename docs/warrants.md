@@ -169,7 +169,7 @@ no warrant.
   `workspace-setup`, `self-review` and `submit-and-exit`, cuts its tree at
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, and at the handoff detaches the tree and deletes its branch.
-- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4, with
+- **Verified.** 2027-01-02, at `gastownhall/gascity` main cf4b41f9bd54, with
   #5188, #6344, #6442, #9483, #9630 and #9778 open, and
   `gastownhall/gascity-packs` main d2eca32560b1.
 - **Retires when.** A step at a time.
@@ -742,7 +742,7 @@ no warrant.
     request is filed armed to be handed to the refinery once that lands, which
     the deferred dispatch residual below stands in for. The search is
     [specs/tk-1tfzr71.243/gas-city-search.md](../specs/tk-1tfzr71.243/gas-city-search.md).
-- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4 and
+- **Verified.** 2027-01-02, at `gastownhall/gascity` main cf4b41f9bd54 and
   `gastownhall/gascity-packs` main d2eca32560b1.
 - **Retires when.** Gas City ships a way to ask the worker of a branch to bring
   it current with its target, which work can wait on and which closes once the

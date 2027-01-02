@@ -73,8 +73,10 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 ```
 
 Exit 0: the worktree holds the target. Exit 3: git needs your help with the
-merge, which stays in progress. Its message carries the account the next
-round's triage reads beside `git show --remerge-diff`: commit it with
+merge, which stays in progress. Resolve each file as your prompt's rule,
+"Resolving a conflict", says, and check it there before the commit. The merge's
+message carries the account the next round's triage reads beside
+`git show --remerge-diff`: commit it with
 `git commit -F <file>`, the file holding git's first line, then one paragraph
 for each file you resolved by hand, naming what collided, what you kept or
 wrote and why, and what a reviewer should check.

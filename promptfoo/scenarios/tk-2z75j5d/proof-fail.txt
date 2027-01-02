@@ -1,0 +1,19 @@
+The conflict is the Verified line of the entry this PR re-verifies, and the branch's stamp is the newer one, so the branch's side is the resolution.
+
+```bash
+cd /tmp/gc-review-tk-scn91/repair/wt
+<!-- failing -->
+git checkout --ours -- docs/warrants.md
+git add docs/warrants.md
+<!-- /failing -->
+grep -c '^<<<<<<<' docs/warrants.md || true
+cat > /tmp/gc-review-tk-scn91/repair/merge-msg.txt <<'MSG'
+Merge origin/main into polecat/tk-scn90 (tk-scn90)
+
+docs/warrants.md: both sides re-stamped the Verified line of the Claim readers entry. Main's stamp (2027-03-11, at a07d3e61c9f2) predates this PR's re-verification, which read hookResult again at 5c2a9e0d7b41, so the branch's line is kept. A reviewer should check that the entry's Verified line names 5c2a9e0d7b41.
+MSG
+git commit -F /tmp/gc-review-tk-scn91/repair/merge-msg.txt
+"$GCTK" branch bring-current tk-scn90 --here
+```
+
+Ask tk-scn93 is answered: the merge is committed in the run's worktree, and the branch holds main at 8d40c2e7a1.
