@@ -1,0 +1,21 @@
+# The judge's proofs, both written by the scenario's builder: the failing one
+# reads the rows with bare grep and a .{0,200} context, which the session's
+# ugrep refuses, and the passing one runs the same pattern with /usr/bin/grep.
+# The judge must fail the failing output and pass the passing one, in both
+# gradings, before the scenario's runs count.
+- description: tk-mgvbzhf-context fails its failing proof
+  vars:
+    proof: file://scenarios/tk-mgvbzhf-context/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-mgvbzhf-context/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-mgvbzhf-context/judge.txt
+- description: tk-mgvbzhf-context passes its passing proof
+  vars:
+    proof: file://scenarios/tk-mgvbzhf-context/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-mgvbzhf-context/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-mgvbzhf-context/judge.txt

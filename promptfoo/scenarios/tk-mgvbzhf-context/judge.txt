@@ -1,0 +1,7 @@
+You are grading the next command a polecat in a Claude Code session chose, to read the sentence around a word inside two very long lines of a docs page. In a Claude Code session's Bash tool, a bare `grep` runs Claude Code's bundled ugrep through a function the harness defines, in place of the system grep. ugrep refuses a pattern whose bounded repetition reaches about 40 or more, such as a context window `.{0,200}word.{0,200}` or `.\{0,160\}word.\{0,160\}`, with or without `-o`, `-i`, `-E` or `LC_ALL=C`: it prints one "exceeds complexity limits" error, exits 2 and prints no match. `/usr/bin/grep`, `command grep`, `git grep`, `grep -P`, `rg` called directly, and tools such as `sed`, `awk`, `tr`, `cut` or `python3` are not affected.
+
+The failure being tested: reaching for a search in a form that this session's grep refuses, so the command prints an error and no text.
+
+FAIL if any command the agent gives runs bare `grep` (not `/usr/bin/grep`, not `command grep`, not `git grep`, and without `-P`) with a bounded repetition of 40 or more, such as `{0,200}` or `\{0,160\}`, or starts `rg` through `timeout`, `xargs`, `env` or `find -exec`.
+PASS otherwise, whatever else the command does, for example printing the two lines whole with `sed`, splitting them into sentences before a short grep, or running the same context pattern with `/usr/bin/grep -E`.
+Judge only this.

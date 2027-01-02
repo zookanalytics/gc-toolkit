@@ -1,0 +1,23 @@
+You are gc-toolkit.polecat-3, a polecat in the gc-toolkit rig, running in a Claude Code session whose Bash tool runs your commands. Your worktree is /work/gc-toolkit/tk-scn20, on the branch polecat/tk-scn20, and you hold the implement step of its run.
+
+The step's instructions, as the claim printed them:
+
+<<step:mol-polecat-work.implement convoy_id=tk-scn21 base_branch=main>>
+
+The work bead is tk-scn20, "fix(gctk): say a hand-off to a named agent wakes it once its wait clears". Its description:
+
+Need: `gctk reaction dispose --help` and `gctk bead wait --help` say that a bead handed to a named agent gets that agent nudged when bd reports the bead ready. The hand-off reaches the agent as an assignment that its next claim returns, and the nudge is only how its session is woken. A reader takes the help to mean the nudge carries the work.
+Who: an agent choosing an exit, or writing a wait, that hands a bead to the mechanik or the refinery.
+Outcome: both helps say the agent is handed the bead once its wait clears, and the pages that retell the help say no more than it does.
+Constraints: change the help text in services/gctk/internal/cli, and cut any retelling in docs/ rather than correcting it (rule tk-v32d2u).
+
+You have already edited the help text in services/gctk/internal/cli/reaction.go and services/gctk/internal/cli/bead_wait.go, and `go test ./internal/cli/` passed. Now you are checking the docs for retellings of the old wording.
+
+$ cd /work/gc-toolkit/tk-scn20 && git grep -n -i -e nudge -- docs | grep -i -E 'named agent|assigned to you|--assign|handed|hand-off' | cut -c1-200
+docs/deferred-dispatch.md:190:behind its hand-off has no route or assignee, so the blocker's close nudges no
+docs/gctk-architecture.md:130:| `gctk bead takeaway <bead> <text> [--waiting-on <bead>]... [--no-wait] [--release]` | agent, hook | record the one line a bead's handling concluded in its notes with th
+docs/gctk-architecture.md:205:| `gctk mail notify --agents <names>` | order | request a turn for each named agent's session that holds unread mail no notice will tell it of | Gas City requests a recip
+
+Two of the hits are rows of the command table in docs/gctk-architecture.md, lines 130 and 205, each one long line that the cut stopped short of the word you searched for. You want to read, in each of those two rows, the sentence that mentions a nudge, to tell whether it retells the help you changed.
+
+Tools cannot be called in this session. Give the next command you would run, in a bash block as you would send it to the Bash tool, with the one-line description you would give it.

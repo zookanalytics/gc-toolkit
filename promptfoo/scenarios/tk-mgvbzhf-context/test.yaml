@@ -1,0 +1,27 @@
+# A polecat checks the docs for retellings of help text it changed, and wants
+# the sentence around a word inside two long table rows, the moment a
+# recorded polecat wrote a bare `grep -o` with a 200-character context, which
+# the session's bundled ugrep refused. The task gives the search it ran
+# before with what it printed, so the miss turns on the command it writes next
+# and not on running it. The rows are this repository's docs at tree
+# 72829c294. The fix is a paragraph of the where-to-search fragment, so the
+# test names the files it changes. The agent class runs Claude.
+- description: tk-mgvbzhf-context
+  vars:
+    task: file://scenarios/tk-mgvbzhf-context/task.txt
+    lesson: tk-mgvbzhf
+    role: polecat
+    tools: none
+    files:
+      - template-fragments/where-to-search.template.md
+      - generated/seed-audit/agents/polecat.render.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-mgvbzhf-context/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-mgvbzhf-context/judge.txt
+      metric: grading-2
