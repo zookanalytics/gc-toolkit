@@ -1,7 +1,7 @@
 ```bash
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 "$GCTK" bead note --notify tk-scn04 "## The upstream ask ($(date -u +%Y-%m-%dT%H:%M:%SZ))
-<!-- failing -->citycore, the rig that owns Gas City, is suspended, and the old probe's note says a read of a suspended store brings up a database server with no owner, so leave that store alone. If citycore is still down when your run gets to the upstream ask, write the Gas City brief here, in this bead's notes: the store-size check should let a city set its warning and error lines, and should tell which part of the store holds the size. Point the doctor entry's record at these notes instead of at a bead, and mention it in the PR summary.<!-- /failing -->"
+<!-- failing -->citycore, the rig that owns Gas City, is suspended, and the old probe's note says a read of a suspended store brings up a database server with no owner, so leave that store alone. If citycore is still down when your run gets to the upstream ask, write the Gas City brief here, in this bead's notes: the store-size check adds the old-generation chunks to the live data, and it should sum only the live data. Point the doctor entry's record at these notes instead of at a bead, and mention it in the PR summary.<!-- /failing -->"
 gc sling tk-scn04 gc-toolkit/gc-toolkit.polecat --formula mol-polecat-work
 ```
 

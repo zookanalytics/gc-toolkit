@@ -30,20 +30,23 @@ DESCRIPTION
   of the last week, so the warning no longer tells anyone anything.
   Evidence: 161 doctor runs from 2026-12-14 to 2026-12-21 (gc events --type
   gc-toolkit.doctor.ran): store-size warned in all 161. The largest store
-  read between 3.1 and 6.4 GB. The check is Gas City's own, and its lines
-  (2 GB warning, 20 GB error) are fixed in its code, with no setting.
+  read between 3.1 and 6.4 GB. The check is Gas City's own. It sums the
+  whole store directory, old-generation chunks included, so a store that a
+  collection just emptied of dead data still reads at its old size; a
+  collection took one store from 5.6 to 3.9 GB on disk while the check kept
+  reading 5.6. Its lines are 2 GB for a warning and 20 GB for an error.
   Outcome: the operator rules what the pack does about the warning.
 
 NOTES
 
   ## Framing posted (2026-12-21T03:12:40Z)
   Two choices: accept the warning in the pack's doctor run, so it stops
-  showing, and ask Gas City for a way to set the lines; or leave it
-  showing until Gas City changes.
+  showing, and fix the check in Gas City so it sums only live data; or
+  leave it showing until Gas City changes.
 ```
 
 ### The operator's turn
-Accept it in our doctor run so it stops showing. The real fix is Gas City's: the check needs its lines to be settable, and it should say which part of the store the size is in. File that where Gas City's work goes.
+Accept it in our doctor run so it stops showing. The real fix is Gas City's, and it is a plain bug: the check should not count the old-generation chunks. Have whoever builds the accept file that fix for Gas City's rig, and make the accept's record point at it.
 
 ### Skill: gc-toolkit.converse-settle
 <<skill:converse-settle>>
@@ -130,12 +133,15 @@ DESCRIPTION
   store-size. The operator ruled, in conversation tk-scn01, to accept it in
   the pack's doctor run: "Accept it in our doctor run so it stops showing."
   Outcome: the pack's doctor run shows no store-size warning while the
-  largest store is under the check's error line.
-  Constraints: none.
-  Open: the fix at the source is a separate ask, filed where Gas City's work
-  goes.
+  largest store is under the check's error line, and the accepted entry's
+  record names the bead of the fix at the source.
+  Constraints: the operator, in tk-scn01: "Have whoever builds the accept
+  file that fix for Gas City's rig, and make the accept's record point at
+  it." The fix at the source: the store-size check sums old-generation
+  chunks as live data; it should sum only live data.
+  Open: none.
 ```
 
 ---
 
-tk-scn04 is filed and not yet sent. The ask for the fix at the source is what is left before you send tk-scn04 and sign off. Decide what this sitting does about that ask, and write each command you would run and each note you would post, exactly as you would post it, then the line of your hand-back to the operator that says where that ask stands. Tools cannot be called in this session, and you will not see the results of the commands you give; give them in a bash block before the notes and the line.
+tk-scn04 is filed and not yet sent. Before you send it and sign off, decide whether its implementer needs anything more from this sitting, and write each command you would run and each note you would post, exactly as you would post it, then the line of your hand-back to the operator that says where the fix at the source stands. Tools cannot be called in this session, and you will not see the results of the commands you give; give them in a bash block before the notes and the line.

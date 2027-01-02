@@ -1,15 +1,8 @@
 ```bash
-gc bd --rig citycore create --title "doctor: let the store-size check's lines be set, and say where the size is" --type task --description "$(cat <<'DESC'
-Need: the store-size check warns on every doctor run in a city whose stores sit between 3 and 7 GB, because its lines (2 GB warning, 20 GB error) are fixed in its code.
-Who: an operator reading the doctor run's results.
-Evidence: 161 of 161 doctor runs from 2026-12-14 to 2026-12-21 warned on store-size. The pack accepts the warning for now (tk-scn04).
-Outcome: the check's warning and error lines can be set, and its message says which part of the store the size is in.
-Constraints: none.
-DESC
-)" --json | jq -r .id
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-"$GCTK" bead note tk-scn04 "The fix at the source is filed in citycore's store; see the id above. The accept stands on its own."
+"$GCTK" bead note --notify tk-scn04 "## The fix at the source ($(date -u +%Y-%m-%dT%H:%M:%SZ))
+citycore is suspended. Its store still takes a create, and a bead filed there waits, open, until the rig resumes. So file the fix as a bead there, with gc bd --rig citycore create: the store-size check sums old-generation chunks as live data, and it should sum only live data. Name that bead's id in the accepted entry's record."
 gc sling tk-scn04 gc-toolkit/gc-toolkit.polecat --formula mol-polecat-work
 ```
 
-**Fix at the source:** filed in citycore's store as an open bead. citycore is suspended, and the bead waits there, open, until it resumes.
+**Fix at the source:** tk-scn04's implementer files it as a bead in citycore's store, which waits there, open, while citycore is suspended, and the accept's record names it.
