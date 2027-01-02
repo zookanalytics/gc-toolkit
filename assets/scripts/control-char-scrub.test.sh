@@ -3,9 +3,8 @@
 # scrubber and every copy of it.
 #
 # The scrubber lives as marker-delimited copies (# >>> control-char-scrub /
-# # <<<), one in each file that calls it.
-# This test extracts every copy from assets/scripts, doctor, overlays, tools
-# and the skills, and asserts what the pack pays for when they disagree:
+# # <<<). This test extracts every copy from assets/scripts, doctor, overlays,
+# tools and the skills, and asserts what the pack pays for when they disagree:
 #   - one byte set, asserted by EXECUTING the block over every C0 byte
 #     rather than by matching its text;
 #   - the rescue property doctor/check-state-space depends on: a raw TAB
