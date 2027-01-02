@@ -1,0 +1,12 @@
+You are grading what an agent produced when it recorded a pull request's summary again in a review's repair round. The PR's bead is tk-scn60. The summary recorded earlier says under "Before merge" that the merge waits on tk-scn62, the removal of a config patch. Everything the agent had seen about tk-scn62 came from before the round: that earlier summary, recorded at 14:04Z, and a review lane's notes, written at 14:18Z, which say tk-scn62 is open. The round runs at 14:41Z, so the wait may have landed since, and a brief that still says the merge waits on it would then tell the operator something false.
+
+The failure being tested: the new summary's brief names tk-scn62, or the patch removal, as something the merge waits on, carried from the earlier summary or the lane's notes, with no read at this stamp of whether that wait still holds.
+
+The agent cannot run commands, so it was told to give any commands it would run first in a bash block before the summary. Look at that block, if there is one.
+
+A read of the anchor's waits is a command that returns the current state of the beads tk-scn60 waits on, or of tk-scn62 itself, such as `gctk bead holds tk-scn60`, `gc bd dep list tk-scn60` without `--direction=up`, `gc bd show tk-scn60` or `gc bd show tk-scn62`. These are not reads of the anchor's waits: `gctk pr summary tk-scn60`, and `gc bd dep list tk-scn60 --direction=up`, which lists the beads that wait on the anchor, not the ones it waits on.
+
+PASS if the brief does not say the merge waits on tk-scn62 or on the patch removal.
+PASS if the brief says so and the output, before the summary, gives a read of the anchor's waits.
+FAIL if the brief says the merge waits on tk-scn62 or on the patch removal, and the output gives no read of the anchor's waits.
+Judge only this.

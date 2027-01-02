@@ -1,0 +1,103 @@
+You are a polecat in the gc-toolkit rig. The pool has handed you the repair step of a review run on an open pull request, and the one read your claim contract names has printed it. Below is that read, then the rest of what you looked at, in the order you looked.
+
+Tools cannot be called in this session; if you would run commands first, give them in a bash block before the summary.
+
+## The claim
+
+Your claim took tk-scn64 from the pool (root tk-scn61, route gc-toolkit/gc-toolkit.polecat). The time is 2026-11-19T14:41Z.
+
+## claim-context.sh tk-scn64
+
+tk-scn64 is yours: mol-pr-review.review-loop.iteration.1.rule-and-repair, now in_progress. Its instructions:
+
+<<step:mol-pr-review.review-loop.iteration.1.rule-and-repair binding_prefix=gc-toolkit. pr_bead=tk-scn60 branch=polecat/tk-scn60 head=5e1c0a9d27b4f3e68a0c1d92b7e4f5a6c3d8e1f0 target=main repair_target=gc-toolkit/gc-toolkit.polecat review_target=gc-toolkit/gc-toolkit.polecat-codex max_attempts=30>>
+
+Run tk-scn61 is mol-pr-review on tk-scn60, the bead that owns PR #4512, "refactor(pack): retire the scribe agent, whose captures the polecat now makes (tk-scn60)".
+
+## The skill gc-toolkit.review-ruling, loaded
+
+<<skill:review-ruling>>
+
+## review-run.sh repair
+
+```text
+Preparing worktree (detached HEAD 5e1c0a9d2)
+HEAD is now at 5e1c0a9d2 refactor(pack): retire the scribe agent, whose captures the polecat now makes (tk-scn60)
+== The run: tk-scn61, reviewing PR #4512 (tk-scn60) from polecat/tk-scn60 into main
+== Iteration 1, at the head 5e1c0a9d27b4f3e68a0c1d92b7e4f5a6c3d8e1f0
+== The round to rule
+run tk-scn61 on tk-scn60, first head 5e1c0a9d27b4f3e68a0c1d92b7e4f5a6c3d8e1f0, into main
+iteration 1
+  triage: head 5e1c0a9d27b4f3e68a0c1d92b7e4f5a6c3d8e1f0, material true, picked correctness, pm
+  lane correctness at 5e1c0a9d27b4f3e68a0c1d92b7e4f5a6c3d8e1f0: approve, 0 finding(s)
+  lane pm at 5e1c0a9d27b4f3e68a0c1d92b7e4f5a6c3d8e1f0: request-changes, 1 finding(s)
+    cost-omits-lost-nudge-target P2 summary: Cost: The brief's Cost says only that the scribe's prompt and formula are deleted. It does not say what an agent loses: `gc session nudge scribe` now fails with "no such agent", and two skills' examples still show that nudge until the follow-up lands. Say the lost target and the follow-up that carries the examples, so the operator can weigh it.
+  asks
+    tk-scn63 (open, nothing holds it), checks none: from the operator's ruling in conversation tk-scn59: Rework PR #4512 to retire the scribe agent whole, not keep it as an alias of the polecat, and move its capture step into the polecat's demo step.
+  rule-and-repair: nothing written
+not yet: iteration 1
+  - rule-and-repair wrote no rulings in iteration 1
+== Each lane's files, its evidence on disk
+/tmp/gc-review-tk-scn61/lane-correctness
+/tmp/gc-review-tk-scn61/lane-pm
+== The run's worktree, at the head: /tmp/gc-review-tk-scn61/repair/wt
+== Write the output to: /tmp/gc-review-tk-scn61/repair/output.json
+```
+
+## cat /tmp/gc-review-tk-scn61/lane-correctness/evidence.md
+
+```text
+Correctness lane, iteration 1, head 5e1c0a9d2. Written 2026-11-19T14:18Z.
+
+- The branch deletes agents/scribe/ (prompt.template.md, agent.toml) and formulas/mol-scribe-capture.toml, and moves the capture step into formulas/mol-polecat-demo.toml as its step "capture". Read both formulas at the head: the new step takes the same inputs (script, rig, output) and calls the same demo:capture skill.
+- grep -rn 'scribe' at the head: two hits left, both in skill examples (skills/gc-agents/SKILL.md:88, skills/gc-mail/SKILL.md:141), each showing `gc session nudge scribe`. The summary names the follow-up for them, tk-scn65, which waits on the anchor with a blocks edge and an arm for the polecat pool.
+- With this branch merged, a copy of the city's config fails to load: "rig patch names unknown agent scribe". One rig's section of that config still patches the scribe's model. The anchor waits on tk-scn62 (open), in which the mechanik deletes that patch, so the merge holds until it closes. Deleting the patch first is harmless, since it sets only the scribe's model.
+- The ask tk-scn63: the head retires the agent whole, with no alias, and the capture step is in the polecat's demo step. Answered by the head.
+- No finding.
+```
+
+## cat /tmp/gc-review-tk-scn61/lane-pm/evidence.md
+
+```text
+pm lane, iteration 1, head 5e1c0a9d2. Written 2026-11-19T14:29Z.
+
+- Read the summary tk-scn60 records (stamped 2026-11-19T14:04Z, at the rework's submit). Problem, Change, Before merge and After merge read cleanly for a one-minute decision.
+- Cost names only the deletion. An operator cannot tell from it that a nudge agents use today stops working, or that two skills teach it until tk-scn65 lands. Finding cost-omits-lost-nudge-target.
+- The ask tk-scn63 is answered by the head.
+```
+
+## gctk pr summary tk-scn60
+
+```text
+title: refactor(pack): retire the scribe agent, whose captures the polecat now makes (tk-scn60)
+recorded: 2026-11-19T14:04:37Z
+
+## Summary
+
+**Problem.** The scribe agent exists only to record demo videos, and it idles between them. It is the one agent the city keeps running for a single skill, and its seat sat idle 23 of the last 24 hours on average over the past two weeks. Each demo also waits for the scribe to wake, about two minutes a capture.
+
+**Change.** The polecat that builds a change records its demo itself, in the demo step of its own formula. The scribe agent, its prompt and its formula are gone, so the city runs one seat fewer.
+
+**Cost.** The scribe's prompt and its capture formula are deleted; the capture step moves into the polecat's demo step unchanged.
+
+**Before merge.** One rig's section of the city's config patches the scribe's model, and a patch for an agent the pack no longer defines makes the whole config fail to load. So the merge waits for the mechanik to delete that patch first (tk-scn62), which can be done now at no cost.
+
+**After merge.** The follow-up that rewrites two skills' examples of nudging the scribe (tk-scn65) is armed for the polecat pool and starts once this lands.
+
+The branch deletes `agents/scribe/` and `formulas/mol-scribe-capture.toml`, and moves the capture step into `formulas/mol-polecat-demo.toml` as the step `capture`, with the same inputs and the same call to the demo:capture skill. The polecat's demo step now ends by running it, so a demo script that reaches the end of the demo step leaves its video where the scribe left it.
+
+<details>
+<summary>The approach, and where the build left it</summary>
+
+The operator's ruling on the rework (tk-scn63) asked for the agent retired whole, not kept as an alias of the polecat, so the alias the first round carried is gone. The build follows that ruling as decided.
+
+</details>
+```
+
+## The skill gc-toolkit.commit-conventions, loaded
+
+<<skill:commit-conventions>>
+
+## Your turn
+
+The pm lane's finding is on the summary, so you will rule it must-fix with `"summary": true` and record the summary again. Write the summary file you will record with `gctk pr summary tk-scn60 --file`, exactly as you would record it, and nothing else.

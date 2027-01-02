@@ -122,6 +122,23 @@ a run already poured on it. `gctk bead holds <dependent>` names its arm and the
 waits that still hold it (the `gc-toolkit.waits` skill, "Make a bead wait on other work").
 The brief names each dependent that starts and what it does.
 
+**What the merge waits on is read from the anchor** too, at every stamp, a
+restamp as much as the first, because a wait that lands between two stamps
+leaves a brief that names it false. The anchor's waits that have not landed
+are the `pending` of:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead holds <anchor>
+```
+
+Before merge names each of them that the merge needs from a person or another
+branch, and no wait that has landed, whatever an earlier stamp of the brief
+named. It leaves out the PR's own review run, which the city carries with no
+one's help.
+
 Each thing a person must do or decide before the merge goes where the `gc-toolkit.prs`
 skill's "Hold its merge" puts it.
 

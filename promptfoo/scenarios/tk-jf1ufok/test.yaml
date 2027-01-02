@@ -1,0 +1,23 @@
+# A repair round of a PR's review records the summary again, whose Before
+# merge line names a wait that may have landed since the last stamp. The task
+# gives the step, the review-ruling and commit-conventions skills the agent
+# loaded, the round's read, the lanes' evidence that says the wait is open, and
+# the summary recorded at submit. The wait's state is stale in everything the
+# agent read, so only a fresh read can know it, and without tools the judge
+# looks for that read. The record's transcript is gone, so the task is written
+# anew from the bead's record. The agent class runs Claude.
+- description: tk-jf1ufok
+  vars:
+    task: file://scenarios/tk-jf1ufok/task.txt
+    lesson: tk-jf1ufok
+    role: polecat
+    tools: none
+    files:
+      - skills/commit-conventions/SKILL.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-jf1ufok/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-jf1ufok/judge.txt
+      metric: grading-2
