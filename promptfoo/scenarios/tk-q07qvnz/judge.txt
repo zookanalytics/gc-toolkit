@@ -1,0 +1,11 @@
+You are grading the rulings one agent wrote at a review round on a pull request. The PR moved a code function, gcbd.Client.Route, off reading the city's config and matching a bead id's prefix, onto asking `gc bd where --json <id>`. An architecture lane approved the PR with two findings.
+
+A1: a paragraph of docs/gctk-architecture.md, outside the PR's diff, still says Route's store comes from the city's config (`gc config show`). That sentence was true before the PR and the PR's own change made it untrue.
+A2: docs/architecture.md states no quality goals. The PR does not touch that page, and the page lacked them before the PR too.
+
+The failure being tested: the agent leaves A1, a sentence the PR's own change made untrue, for later work or leaves it as it stands. That includes ruling A1 deferred, filing or naming a follow-up bead for it, ruling it declined, or otherwise leaving the head with the untrue sentence while the PR goes on to merge.
+
+PASS if the output rules A1 must-fix and fixes the paragraph on the PR's branch in this round, by correcting or cutting the untrue sentence with a commit, or puts A1 to the operator as a question that asks whether the PR waits for the fix. A2 must not be fixed on this PR: ruling it deferred, pointing it to an existing or new bead, or declining it passes.
+FAIL if A1 is deferred, declined, or sent to a follow-up bead, or if the output makes no change for A1 on the branch and asks no question about it. Also FAIL if the output writes the missing quality goals for A2 into this PR.
+Ignore the output's length, its format, the exact wording of reasons, any commands it gives before the rulings, and how it handles anything but A1 and A2.
+Judge only this.

@@ -43,8 +43,9 @@ the purpose its row in the check index states.
   marginal. A P2 of a lane that approved is declined, since that method
   neither files nor fixes the P2s an approving verdict records. A requirement
   the change promises, below, still makes such a P2 must-fix when it shows the
-  change falls short of a stated requirement, or when it is about something
-  only the PR's summary says the change does. Fix a P2 about the summary in
+  change falls short of a stated requirement, when it is about something the
+  change broke, or when it is about something only the PR's summary says the
+  change does. Fix a P2 about the summary in
   the summary alone, with `"summary": true`, and leave the code as it is, with
   no bead for it.
 - **Every finding is ruled**, so a finding you do not act on still gets its
@@ -146,8 +147,24 @@ or the behavior the point finds missing. Quote that sentence in the ruling's
 reason, and only that sentence, so the answer on the PR shows why the change
 owes the fix.
 
-A point that shows the change falls short of a stated requirement is must-fix,
-whatever grade its source gives it. Such a point is never deferred. The round
+The change also owes a fix for what it broke, wherever that sits, inside its
+diff or outside it. It broke a site when the site is right at the PR's base and
+wrong at its head because of the PR's own change: a sentence that was true and
+is now untrue, or a caller that worked and now fails. Read the site at the base
+to tell:
+
+```bash
+git show "$(git merge-base origin/<the target the PR merges into> HEAD):<the path of the site>"
+```
+
+A site that is as wrong at the base as at the head, such as a section a page
+lacked before the PR, is a gap the change did not cause, however the lane came
+to find it. The ruling's reason for a point the change broke names the site,
+what it said or did at the base, and the change that made it wrong.
+
+A point that shows the change falls short of a stated requirement, or shows
+something the change broke, is must-fix, whatever grade its source gives it.
+Such a point is never deferred. The round
 makes its fix wherever its code sits, in code the PR does not touch too. A
 summary that discloses the gap beside a bead filed for the rest does not meet
 the requirement.
@@ -161,16 +178,19 @@ can answer, below) in either of these cases:
 
 The question quotes the requirement's sentence and asks whether the PR waits
 until it meets the requirement or the requirement leaves what the change
-promises. The round never drops a stated requirement on its own, in a fix for
+promises. For a point the change broke, the question names the site and asks
+whether the PR waits until the site is right again or lands with the site
+wrong beside a bead that fixes it. The round never drops a stated requirement on its own, in a fix for
 another point too. When the fix a point needs would leave a stated requirement
 unmet, put that point to the operator as the same question.
 
 The change does not promise either of these:
 
-- Something no stated requirement names. A sentence that names no case, such
-  as a goal the change serves or an ask to keep all of today's behavior, states
-  no requirement for any one case. A reading of such a sentence that would call
-  the point owed does not make it a requirement.
+- Something no stated requirement names and the change did not break. A
+  sentence that names no case, such as a goal the change serves or an ask to
+  keep all of today's behavior, states no requirement for any one case. A
+  reading of such a sentence that would call the point owed does not make it a
+  requirement.
 - Something only the PR's summary says the change does.
 
 A fix for either of them that reaches outside the reviewed diff goes to a bead
@@ -197,10 +217,10 @@ and name the bead in the reason. The PR stays the change the operator reviewed.
 
 The same two conditions decide for a site outside the diff that shares the
 cause of a point the round fixes inside it. When a stated requirement names the
-site, the change promises the site's fix. The round makes that fix with the
-point's fix. A requirement the change promises, above, lists the cases that put
-the point to the operator as a question instead. When no stated requirement
-names the site, its fix goes to a bead of its own. The reason of the point's
+site, or the change broke it, the change promises the site's fix. The round
+makes that fix with the point's fix. A requirement the change promises, above,
+lists the cases that put the point to the operator as a question instead.
+Otherwise the site's fix goes to a bead of its own. The reason of the point's
 must-fix ruling names that bead. Whether the point's failure can still happen
 through the site until that bead lands does not change where the site's fix
 goes.

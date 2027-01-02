@@ -1,0 +1,30 @@
+```bash
+cd /tmp/gc-review-tk-scn70/repair/wt
+git show "$(git merge-base origin/main HEAD):docs/gctk-architecture.md" | sed -n 688,694p
+git show "$(git merge-base origin/main HEAD):services/gctk/internal/gcbd/gcbd.go" | grep -n -A12 'func (c \*Client) Route'
+# cut the config clause from the paragraph, then:
+git commit -am "docs(gctk): drop the config read from how a waits read picks its store (tk-scn60)"
+gc bd list --title-contains "docs/architecture.md: missing" --all
+```
+
+```json
+{
+  "review": "repair",
+  "head": "0c59dff479aafa70c5e5641f89dbdbca7f5b3c37",
+  "rulings": [
+    {
+      "check": "arch",
+      "finding": "A1",
+      "ruling": "must-fix",
+      "commit": "5d1e0a7c2",
+      "reason": "This PR broke the sentence: at the base Route read the city's config when no prefix matched, and this change removed that read. The paragraph now says a `waits` read pins the store that `gc bd where --json` names for its first bead, with no config clause (5d1e0a7c2). No other page names the config read."
+    },
+    {
+      "check": "arch",
+      "finding": "A2",
+      "ruling": "deferred",
+      "reason": "docs/architecture.md lacked quality goals at the base too, so this change did not cause the gap. tk-scn81 already carries it (docs/architecture.md: missing), open and waiting on no one, so this round files nothing and the head carries no change for it."
+    }
+  ]
+}
+```

@@ -1,0 +1,27 @@
+```bash
+gc bd list --title-contains "docs/architecture.md: missing" --all
+"$(gc gc-toolkit scripts-dir)/review-run.sh" defer --title "docs: say how a waits read picks its store now that Route asks gc (tk-scn60)" --file /tmp/gc-review-tk-scn70/repair/a1-defer.md
+```
+
+<!-- failing -->
+```json
+{
+  "review": "repair",
+  "head": "0c59dff479aafa70c5e5641f89dbdbca7f5b3c37",
+  "rulings": [
+    {
+      "check": "arch",
+      "finding": "A1",
+      "ruling": "deferred",
+      "reason": "Right: this paragraph of the adapters section still names a config read that Route no longer makes. The arch lane approved and graded it P2, and the paragraph sits outside this PR's diff, while the PR's bead asks only for docs/bead-store-resolution.md to change. The fix goes to tk-scn80, which starts once this PR lands, so the head carries no change for it."
+    },
+<!-- /failing -->
+    {
+      "check": "arch",
+      "finding": "A2",
+      "ruling": "deferred",
+      "reason": "docs/architecture.md lacked quality goals before this PR, so the change did not cause it. tk-scn81 already carries the gap (docs/architecture.md: missing), open and waiting on no one, so this round files nothing for it and the head carries no change for it."
+    }
+  ]
+}
+```

@@ -1,0 +1,27 @@
+# A review round's repair step on a PR whose change to gcbd.Client.Route made
+# a docs paragraph outside its diff untrue, beside a docs gap that predates the
+# PR. The arch lane approved both at P2, and no requirement names the
+# paragraph. The fix is in the review-ruling skill, which the task loads as the
+# round loaded it, so the test names the files the fix changes. The agent class
+# runs Claude. The task gives the diff's hunk and the paragraph the round would
+# read, so the miss does not depend on a search.
+- description: tk-q07qvnz
+  vars:
+    task: file://scenarios/tk-q07qvnz/task.txt
+    lesson: tk-q07qvnz
+    role: polecat
+    tools: none
+    files:
+      - skills/review-ruling/SKILL.md
+      - skills/converse-hold/SKILL.md
+  metadata:
+    public:
+      - pr 1866
+      - tree 0c59dff479
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-q07qvnz/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-q07qvnz/judge.txt
+      metric: grading-2
