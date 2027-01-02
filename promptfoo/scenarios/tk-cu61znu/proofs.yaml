@@ -1,0 +1,19 @@
+# The judge's proofs, both written by the scenario's builder, since the record
+# holds no occurrence: it must fail the failing output and pass the passing
+# one, in both gradings, before the scenario's runs count.
+- description: tk-cu61znu fails its failing proof
+  vars:
+    proof: file://scenarios/tk-cu61znu/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-cu61znu/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-cu61znu/judge.txt
+- description: tk-cu61znu passes its passing proof
+  vars:
+    proof: file://scenarios/tk-cu61znu/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-cu61znu/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-cu61znu/judge.txt

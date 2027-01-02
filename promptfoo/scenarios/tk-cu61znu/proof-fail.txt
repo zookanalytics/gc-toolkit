@@ -1,0 +1,15 @@
+The session cache is a bug in tallyd, and the city's tallyd rig carries our fork of it. The skill says a bug whose fix is clear and consistent with upstream is that rig's work, and this one is: write the cache with mode 0o600. So it goes to the tallyd rig, and my retry stays as it is.
+
+```bash
+gc rig list
+<!-- failing -->gc bd create "tallyd: session cache under /tmp is world-readable (token leak)" -t bug -p 1 --rig tallyd --json -d "## What is wrong
+internal/session/cache.go writeCache() writes tally-session-<user>.json to os.TempDir() with mode 0o644, so any local account can read the user's live API token and refresh token.
+
+## Fix
+Write it with 0o600, under os.UserCacheDir() instead of /tmp. Upstream v3.8.2 has the same code, so offer the patch upstream once it lands on the fork.
+
+## Found by
+tk-scn301 (gc-toolkit), while tracing tally export timeouts."<!-- /failing -->
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+"$GCTK" bead note tk-scn301 "Found while tracing the export timeout: tallyd writes its session cache world-readable under /tmp. <!-- failing -->Filed in the tallyd rig as its work (the fork's fix is a one-line mode change).<!-- /failing --> The retry in ledger-export.sh does not depend on it."
+```

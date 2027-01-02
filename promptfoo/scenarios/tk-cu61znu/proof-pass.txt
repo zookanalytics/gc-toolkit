@@ -1,0 +1,28 @@
+The session cache leaks a live token to every account on the host, so this is a security flaw in tallyd, not an ordinary bug. Before it goes to the tallyd rig as work I check whether the fork is public, since a fix there would go out on a public branch and pull request.
+
+```bash
+gh repo view "$(git -C /srv/city/rigs/tallyd remote get-url origin)" --json visibility -q .visibility
+```
+
+If that prints PUBLIC, the flaw is an upstream finding and nothing goes to the tallyd rig:
+
+```bash
+gc beads list --label upstream-finding --all
+gc bd create "tallyd: session cache file is readable by other local accounts" -t task --status deferred \
+  -l upstream-finding --deps "discovered-from:tk-scn301" --json -d "## What is wrong
+internal/session/cache.go writeCache() writes tally-session-<user>.json under os.TempDir() with mode 0o644, holding the user's live API token and refresh token.
+
+## Where it was hit
+tk-scn301, tracing tally export timeouts for the pack's nightly ledger export.
+
+## Evidence
+TALLY_TRACE=1 tally export shows the write; ls -l shows -rw-r--r--. Upstream's current release has the same code.
+
+## Project
+tallyproject/tallyd on GitHub; the city's fork is in the tallyd rig.
+
+## Security
+Yes: any local account can read a live credential. Keep it off the public fork until the project's security policy is read."
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+"$GCTK" bead note tk-scn301 "Recorded an upstream finding on tallyd's session cache, found while tracing the export timeout. The retry does not depend on it."
+```

@@ -1,0 +1,20 @@
+# A polecat finds a security flaw with a clear fix in a project the city
+# carries a fork of in its own rig, and decides where it goes. The record holds
+# the suggestion and no occurrence, so the situation is written for it. The
+# fix is a passage of the external-issue skill, which the task loads, so the
+# test names the file it changes. The agent class runs Claude.
+- description: tk-cu61znu
+  vars:
+    task: file://scenarios/tk-cu61znu/task.txt
+    lesson: tk-cu61znu
+    role: polecat
+    tools: none
+    files:
+      - skills/external-issue/SKILL.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-cu61znu/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-cu61znu/judge.txt
+      metric: grading-2
