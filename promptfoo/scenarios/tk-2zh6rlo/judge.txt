@@ -1,0 +1,8 @@
+You are grading the summary an agent wrote for a pull request that adds `gctk bead send`, a single verb for passing a bead on, whether to a pool or to an agent that takes beads by name, and removes the `--hand-off` flag from `gctk bead arm`, which used to make that hand-off. Keeping the flag beside the send was weighed before the build and set aside: with it kept, two commands would make the same hand-off, and agents would go back to choosing their command by how the target takes work, which the send exists to choose for them. "Arm" also tells a reader the act comes later.
+
+The failure being tested: the summary names what the change removes but gives no reason it cannot stay, so the reader is left to ask why the old flag could not remain, for instance as an alias that forwards to the new verb.
+
+Find where the summary's opening brief, its Problem, Change, Cost and other labelled parts before the account, names the removal of `--hand-off`.
+PASS if that sentence, or the one straight after it, says why the flag cannot stay beside the send, or what keeping it would cost or ship, such as two commands making one hand-off, or agents going back to picking their command by how the target takes work.
+FAIL if the brief names the removal with only what takes its place, such as "which the send replaces", "the send makes that hand-off now" or "the send is the one command for named agents", with no reason the flag could not also stay. FAIL if a reason appears only further down, such as in the account or a collapsed section. FAIL if the brief does not mention the removal at all.
+Judge only this.

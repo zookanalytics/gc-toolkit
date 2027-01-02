@@ -1,0 +1,13 @@
+**Problem.** Before an agent could send a bead on, it had to work out whether the bead was held for the operator's placement, set to start by itself, or waiting on other work, and then choose among four ways to send it, plus a fifth for a named agent. About 50 hand sends a month made that choice, and 6 wrong picks started a worker on a bead that still waited, one worker session each.
+
+**Change.** The agent names the bead and where it goes, and `gctk bead send` does the rest: it sends at once when nothing holds the bead, sets it to go by itself once its wait lands, and otherwise refuses with nothing written and names what to run instead. The skills, prompts and formula step that taught the choice now name the send.
+
+<!-- failing -->
+**Cost.** One more command and one flag (`--run`), and `gctk bead arm` loses `--hand-off`, which the send replaces. When the bead must wait, `--merge` and `--var` are refused, because an armed start records neither. Arming every send instead would add no command, but each send would wait up to 5 minutes for the next dispatch pass.
+<!-- /failing -->
+
+**After merge.** The gctk build order rebuilds the binary once the merge lands, and before that rebuild any call to the send is rejected as unknown, with no write.
+
+### How the branch does it
+
+`gctk bead send` (services/gctk/send) holds the bead's acceptance lock and its dispatch lock from its first read to its last write, and composes the code that already makes each act: placement's read of an earlier dispatch (`place.Dispatched`), the arm's hand-off (`arm.Arms.HandOverLocked`) and arm (`arm.Arms.ArmLocked`), and the wait's report (`wait.Report`).

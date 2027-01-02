@@ -1,0 +1,324 @@
+You are a polecat in the gc-toolkit rig. The pool has handed you the final step of a run on a work bead, and the one read your claim contract names has printed it. Below is that read, then the rest of what you looked at, in the order you looked.
+
+Tools cannot be called in this session; if you would run commands first, give them in a bash block before the summary.
+
+## The claim
+
+Your claim took tk-scn43 from the pool (root tk-scn44, route gc-toolkit/gc-toolkit.polecat).
+
+## claim-context.sh tk-scn43
+
+tk-scn43 is yours: mol-polecat-work.submit-and-exit, now in_progress. Its instructions:
+
+<<step:mol-polecat-work.submit-and-exit binding_prefix=gc-toolkit. convoy_id=tk-scn42 base_branch=main>>
+
+Run tk-scn44 is mol-polecat-work on input convoy tk-scn42.
+
+Work bead tk-scn41, "feat(gctk): send a bead to a pool or a named agent with one command". in_progress, yours, P2, a task.
+
+Its metadata holds branch polecat/tk-scn41, target main, and work_dir /work/gc-toolkit/tk-scn41.
+
+Its notes:
+- 2026-12-30: placed under epic tk-scn40 (every act on a bead made by a single command), P2, on research-first.
+- Decided approach, 2026-12-31. Build: a new gctk verb, `gctk bead send`, for any existing bead, whether its destination is a pool with a formula or one of the agents that take beads by name. It looks at the bead's holds and chooses the act, reusing what placement and the arm already do. Three refusals are its own: the operator's placement hold, a bead already sent some other way, and the witness. The arm's `--hand-off` flag is folded into it. Cost: one verb with tests, and a rewrite of each skill that teaches sending. Why: every piece exists already. Falsifier: sittings that keep hitting held beads and so need two commands. The comparison is in the thread.
+
+Its description, in short: agents who pass a bead on must first find out what holds it, then choose one of five mechanisms (gc sling, an arm on a formula, the arm's --hand-off, writing a route, writing an assignee). Pick wrong and a worker starts on a bead still waiting, or a held bead skips the operator. About ninety such sends happen a month, 38 of them research-first chaining its own build; in six, a polecat began on a bead that was still waiting and the work gate stopped it, each costing one session. Wanted: one command taking the bead and a destination, with the skills pointing at it.
+
+## The bead's comment thread
+
+### Research (00:41Z)
+
+What the research established, numbered as the later comments cite it:
+- F1: placement already does the pool case (sling when free, arm when waiting) and the arm's hand-over path already does the named-agent case, immediately or armed.
+- F2: the arm thinks a bead is dispatched only when it is in_progress or has a route. A formula pour sets a different key, so the arm would happily arm a bead that a run is already working.
+- F3: Gas City's sling pours regardless of holds; upstream has this as two open issues with rival fixes.
+- F4: armed starts fire on the deferred-dispatch order, every five minutes at most.
+- F5: seven callers arm for later on purpose (four scripts, the design convoy, converse sign-off, and the failure filer's retry). Only the design convoy uses --hand-off outside tests and teaching.
+- F6: intake's verdict is the hold:mayor label.
+- F7: an arm records target, formula and reason; no merge strategy, no variables.
+- F8: a deferred bead is a set-aside idea (which intake holds anyway) or a status someone chose.
+- F9: the teaching to move: two sections of the work skill, a pointer in waits, backlog-refinement, two places in converse-settle, the integration recipe, the dispatch fragment, the mayor's and po's sling refusals, the design convoy.
+- F10 to F12: the counts in the description.
+- F13: the cheapest option would be teaching the arm on a formula for every send, with no new code.
+
+### Approach detail (01:00Z)
+
+Chosen: a single verb for all sends. It slings right away if the bead is free, arms it if a wait holds it, and otherwise refuses with the next step to take. Since this verb covers named agents too, `--hand-off` comes off the arm, leaving one command per act.
+
+Alternatives weighed:
+1. The single verb (chosen): its pieces exist (F1); it owns just three rules.
+2. Teach the arm to sling immediately when a pool bead is free, like --hand-off does for agents. Rejected: all seven arm callers (F5) would change behaviour, the failure filer's retry included, and "arm" reads as "later".
+3. Use the arm for everything, no code (F13). The strongest rival. Rejected: up to five minutes' delay (F4); a failed sling surfaces only at the attempt cap; a second run could be poured on a bead already being worked (F2); and no merge strategy, so a stage would land without its own PR (F7).
+4. A pool-only verb, keeping `gctk bead arm --hand-off` for agents. Rejected: agents would still have to choose a command by what kind of target they have, the very choice this work takes off them, and HandOffForm can already tell agents from pools.
+5. Only rewrite skills. Rejected: agents would still read the bead's state and choose among four commands, which the epic's first closure check counts.
+
+Sized to the problem: roughly ninety sends and six misfires a month; nothing new is stored.
+
+Behaviour by case: the arm's admission decides closed beads, PR owners, non-open statuses, conflicting arms, formula-less targets and cross-store edges, and the verb relays it. A placement hold is refused with the `gctk bead place` call to run. An earlier dispatch is read with the logic placement reads one with, pulled out into a shared function; a repeat of the same send is a no-op, and anything else is refused with the takeaway release. Waiting: arm it. Free: settle priority, then sling with formula, merge and vars; exit 3 means that formula already runs on it. A named agent gets HandOver's path. The witness gets told to use mail. Merge and vars are refused whenever the verb has to arm. Both locks are held throughout.
+
+Build list: the verb and its command; the extracted dispatch read; the arm's CLI minus `--hand-off`, with HandOver kept as the verb's agent path; tests over holder and target kinds and the sling's exits; every teaching site in F9 except research-first's own chain, the design convoy's child slings, the refinery patrol and choose-formula's dry run; docs and a Gas City search spec.
+
+### Implement account (03:11Z)
+
+Three signed commits on polecat/tk-scn41 from main 2a8c45b71, all pushed; see the log below for each.
+
+The verb works as the approach says. Extras the build added: a `--run <root>` flag, because the design convoy sends its subject from inside a live run on that same subject, which would otherwise read as an earlier dispatch; the convoy's own assignee check is dropped, since the verb now decides it; a pool name without its rig is refused; the integration recipe's cross-branch start also moved onto the verb; the convoy's shell suite stubs the verb.
+
+Decided along the way: no deferral is lifted by the verb (pattern tk-scn47 watches which way this went); it judges no intake; a waiting stage loses --merge mr until tk-scn48.
+
+Checks: all Go packages build, vet and test clean; 61 of 61 affected shell suites pass; lint passes; the keeper render moved; no other rig mentioned; no design-convoy dispatch step live anywhere at 03:06Z.
+
+Notes for whoever writes the PR brief:
+- Problem: five ways to send, chosen by reading holds; since sling ignores holds, picking wrong starts work that should not start yet.
+- Change: one verb reads the holds and acts; the teaching moves to it.
+- Cost: a new verb plus `--run`; `gctk bead arm` drops `--hand-off`.
+- Belief: "Code does what needs no judgment" (docs/foundation.md).
+- Rollout: before gctk is rebuilt from the merge, the new verb is unknown and does nothing. A convoy poured earlier still calls `gctk bead arm --hand-off`, which after the rebuild stops on an unknown flag before dispatching. None is live now.
+
+### Self-review (03:23Z)
+
+Reviewed cf9538d45 against main. One fix, 4073c4f39: the docs row and the search spec claimed the verb is the only way to hand a bead to an agent, which is false (the wait's --then hand-off and a first reaction's dispose --assign do it too). Checked without change: the extracted read behaves as before, the verb's read order, a sitting sending its own subject, the convoy's run lookup, commit signatures. At 4073c4f39 lint and the affected tests pass.
+
+## You moved into the worktree and loaded commit-conventions
+
+<<skill:commit-conventions>>
+
+## work-submit.sh --anchor-only --convoy tk-scn42
+
+The anchor is tk-scn41, this bead, fresh work. Its title: feat(gctk): send a bead to a pool or a named agent with one command
+
+## git log --format='%s%n(commit %H)%n%n%b' origin/main..HEAD
+
+docs(gctk): drop the claim that the send alone hands a bead to a named agent (tk-scn41)
+(commit 4073c4f39ee8a31a3d7f1ce5345980fb044dcf4e)
+
+The send's row in gctk-architecture.md and the opening of the branch's
+Gas City search said the send is the one command that hands a bead to
+the mechanik, a refinery or the keeper. gctk bead wait --then hand-off
+arms the same hand-off behind a wait, and a first reaction hands a bead
+over with gctk reaction dispose --assign or --then-assign, so neither
+sentence was true. The row now ends on what the send itself does, and
+the search says the send makes the hand-off gctk bead arm --hand-off
+made.
+
+fix(formulas): let the send judge the design convoy's subject (tk-scn41)
+(commit cf9538d4590ff4859c16b86a70614c0eb226f9e0)
+
+The dispatch step read the subject's assignee before it handed the
+subject over, to skip a subject the refinery holds and to stop on one
+someone else holds. The send reads both itself: a subject the refinery
+holds is sent already and writes nothing, and one someone else holds is
+refused, which stops the step before anything is dispatched. So the step
+calls the send alone. make lint's step-text check had found the step's
+shell blocks growing past what they hold on main, and with the case gone
+they no longer grow.
+
+The step's run root is named RUN, for what it holds, since the
+design-convoy suite's ROOT is the repository's path.
+
+skill-needs follows converse-settle's filing example to the send, and
+checks that each fenced send example in the work, backlog-refinement and
+converse-settle skills hands gctk the pack's scripts, which the send's
+sling settles a bead's priority through.
+
+Validation: tools/run-tests.sh --only on skill-needs.test.sh and
+mol-design-convoy-arm.test.sh passes. A control that broke one send
+example's marker and dropped converse-settle's GCTK_SCRIPTS_DIR failed
+the three cases it should, and was then restored.
+
+feat(skills): teach the one send for a pool or a named agent (tk-scn41)
+(commit e18af7ba504930583508e7a9fe92d8d0f5f99e2c)
+
+Every teaching site that chose a send command from the bead's state now
+names gctk bead send:
+
+- The work skill's two send sections become one, "Send a bead to a pool
+  or a named agent", which opens on knowing where the bead goes, and its
+  sitting and redirect cases send through it.
+- backlog-refinement's "Send the request on", converse-settle's send of
+  filed work and of the subject, the integration recipe's send of
+  the landing bead, and the dispatch fragment the keeper renders.
+- The mayor's and the po's sling refusal names the send.
+
+mol-design-convoy's dispatch step sends its subject to the refinery with
+--run, the root its own claim names, since the step runs inside a live
+run on the subject that the send would otherwise read as an earlier
+dispatch. gctk reaction takes the asking run the same way. The send
+gains --run for it, and place.Dispatched takes the run to leave out.
+
+The deferred-dispatch warrant covers the send, is re-verified at
+gastownhall/gascity main fcd6c055e8f4, and records that the send's arm
+for a pool becomes its sling once upstream holds a poured workflow
+until its input is ready. specs/tk-scn41/gas-city-search.md holds
+the search.
+
+The design-convoy suite logs the send as it logs the wait, since both
+find a bead's store by its id's prefix and their Go tests hold what
+they write.
+
+feat(gctk): send a bead with one command, whatever holds it (tk-scn41)
+(commit 02a722464f81e83bc9150c7248bf313448e92ece)
+
+gctk bead send <bead> --to <pool or agent> sends an existing bead to a
+pool on a formula, or to a named agent, and reads what holds the bead to
+choose the act, so the caller no longer has to know the bead's state to
+pick a command:
+
+- Nothing holds it: a pool's send settles the priority a pour copies
+  once (queue-priority.sh settle) and slings at once with --on, --merge
+  and each --var; gc sling's exit 3 reads as a live run of the formula
+  working it already. A named agent's send is the arm's hand-off made at
+  once (route for the mechanik, assignee for a refinery or the keeper).
+- A wait holds it: the arm arms it, and the line then gives what gctk
+  bead holds and the start's dry run answer (wait.Report). An arm
+  carries no --merge or --var, so a send naming them is refused then.
+- Held for placement (hold:mayor, any spelling), hold:external, sent
+  already another way, a status other than open, or anything the arm
+  refuses: refused with nothing written, naming the placement, the
+  release or the arm's reason. The witness is refused with the mail that
+  reaches it.
+
+The same send made already writes nothing. The send holds the
+acceptance lock and the dispatch lock from its first read to its last
+write.
+
+To make one read of an earlier dispatch, placement's read of one moves into
+place.Dispatched, which the send and the placement both call. The arm
+gains HandOverLocked and FormulaFor for a caller that holds the
+dispatch lock, and the wait's report is exported as wait.Report.
+
+gctk bead arm loses --hand-off: the send is the one command that hands
+a bead to a named agent, through the same HandOver path.
+
+
+## git diff --numstat origin/main...HEAD (added, deleted, path)
+
+1	1	agents/mayor/agent.toml
+1	1	agents/po/agent.toml
+44	34	assets/scripts/mol-design-convoy-arm.test.sh
+14	10	assets/scripts/skill-needs.test.sh
+2	2	docs/authority-map.md
+5	1	docs/deferred-dispatch.md
+4	3	docs/gctk-architecture.md
+12	6	docs/warrants.md
+14	13	formulas/mol-design-convoy.toml
+-	-	generated/seed-audit/agents/keeper.render.md
+24	1	services/gctk/arm/arm.go
+15	30	services/gctk/internal/cli/bead.go
+134	0	services/gctk/internal/cli/bead_send.go
+50	0	services/gctk/internal/cli/bead_send_test.go
+1	1	services/gctk/internal/cli/bead_wait.go
+1	0	services/gctk/layers_test.go
+73	28	services/gctk/place/place.go
+450	0	services/gctk/send/send.go
+532	0	services/gctk/send/send_test.go
+25	15	services/gctk/wait/wait.go
+11	5	skills/backlog-refinement/SKILL.md
+11	6	skills/converse-settle/SKILL.md
+2	2	skills/waits/SKILL.md
+64	74	skills/work/SKILL.md
+33	27	skills/work/integration-effort.md
+116	0	specs/tk-scn41/gas-city-search.md
+11	15	template-fragments/watch-dispatched-work.template.md
+
+## git diff origin/main...HEAD -- services/gctk/internal/cli/bead.go
+
+diff --git a/services/gctk/internal/cli/bead.go b/services/gctk/internal/cli/bead.go
+index 0552e71e0..710198b2a 100644
+--- a/services/gctk/internal/cli/bead.go
++++ b/services/gctk/internal/cli/bead.go
+@@ -104,7 +104,7 @@ func newBeadCmd(stdout, stderr io.Writer) *cobra.Command {
+ 			"the open bead that carries its work once its disposition closed it, "+
+ 			"a note on it, told to whoever is working it when the note changes what that work should do, "+
+ 			"and the one course recommended on a question it puts to the operator, with the operator's Accept of it.",
+-		newBeadReadCmd(stdout, stderr), holds, newBeadStandsCmd(stdout, stderr), newBeadWaitCmd(stdout, stderr), newBeadArmCmd(stdout, stderr),
++		newBeadReadCmd(stdout, stderr), holds, newBeadStandsCmd(stdout, stderr), newBeadWaitCmd(stdout, stderr), newBeadSendCmd(stdout, stderr), newBeadArmCmd(stdout, stderr),
+ 		newBeadDisarmCmd(stdout, stderr), newBeadStartArmedCmd(stdout, stderr), newBeadParkCmd(stdout, stderr),
+ 		newBeadHoldForPlacementCmd(stdout, stderr), newBeadPlaceCmd(stdout, stderr), newBeadTakeawayCmd(stdout, stderr),
+ 		newBeadCarrierCmd(stdout, stderr), newBeadNoteCmd(stdout, stderr), newBeadRecommendCmd(stdout, stderr), newBeadAcceptCmd(stdout, stderr))
+@@ -117,39 +117,30 @@ order's pass sends it (gctk bead start-armed). The arm is one write on the
+ bead, with a note that says who armed it, when, for what and why, made under
+ the bead's dispatch lock, which gctk bead disarm and the start hold too.
+ 
+---hand-off hands the bead, in place of a pour, to the named agent --target
+-names, in the form that agent takes a bead, and nudges the agent, once the
+-agent can act on it: at once when nothing holds the bead, and otherwise by
+-arming the hand-off, which the pass makes once nothing does. The mechanik takes
+-Gas City's route, which its hook serves, and a refinery or the keeper takes the
+-assignee, since each lists the beads assigned to it. Any other target is
+-refused. A hand-off made at once carries no arm, and one that does not land
+-leaves nothing armed.
+-
+ It refuses a closed bead, a bead that owns a pull request (it carries a
+ merge_result), whose arm the start retires, one already armed for another
+-target or formula, one already dispatched (in progress, or routed), one at any
+-status but open, a target that names no formula to pour, a bead with a wait
+-edge onto a bead its store does not hold, an edge bd never holds a bead on,
+-and a hand-off that would wait on a bead in the city's own store, which no
+-deferred-dispatch pass reads. A refused arm writes nothing. An arm already on the bead for the same
+-target and formula, or the same hand-off, is a success that writes nothing. It
+-prints what it did and what holds the bead now.
++target or formula or to be handed to an agent, one already dispatched (in
++progress, or routed), one at any status but open, a target that names no
++formula to pour, a bead with a wait edge onto a bead its store does not hold,
++and an edge bd never holds a bead on. A refused arm writes nothing. An arm
++already on the bead for the same target and formula is a success that writes
++nothing. It prints what it did and what holds the bead now.
++
++A bead goes to a named agent, such as the mechanik or a refinery, through gctk
++bead send, which arms the hand-off while a wait holds the bead.
+ 
+ --db names the store, a store's .beads directory. Without it the arm is made in
+ the store gc routes the bead to.
+ 
+-exit: 0 the bead is armed, or with --hand-off handed over
+-      1 the arm was refused or could not be made, or a hand-off made at once
+-        did not land, and it says why
++exit: 0 the bead is armed
++      1 the arm was refused or could not be made, and it says why
+       2 usage`
+ 
+ func newBeadArmCmd(stdout, stderr io.Writer) *cobra.Command {
+ 	var db, target, formula, reason string
+-	var handOff bool
+ 	cmd := &cobra.Command{
+-		Use:   "arm <bead> --target <rig>/<pool> [--on <formula> | --hand-off] --reason <text> [--db <path>]",
+-		Short: "start a bead by itself once nothing holds it, on a formula, or hand it to a named agent once it can act on it",
++		Use:   "arm <bead> --target <rig>/<pool> [--on <formula>] --reason <text> [--db <path>]",
++		Short: "start a bead by itself on a formula once nothing holds it",
+ 		Long:  beadArmLong,
+ 		Args:  cobra.ExactArgs(1),
+ 		RunE: func(_ *cobra.Command, args []string) error {
+@@ -162,11 +153,7 @@ func newBeadArmCmd(stdout, stderr io.Writer) *cobra.Command {
+ 				fmt.Fprintf(stderr, "gctk bead arm: %v; nothing was written\n", err)
+ 				return exit(1)
+ 			}
+-			req, send := arm.Request{ID: id, Target: target, Formula: formula, Reason: reason}, a.Arm
+-			if handOff {
+-				send = a.HandOver
+-			}
+-			said, err := send(req)
++			said, err := a.Arm(arm.Request{ID: id, Target: target, Formula: formula, Reason: reason})
+ 			if err != nil {
+ 				fmt.Fprintf(stderr, "gctk bead arm: %s\n", strings.TrimPrefix(err.Error(), "refused: "))
+ 				return exit(1)
+@@ -177,8 +164,6 @@ func newBeadArmCmd(stdout, stderr io.Writer) *cobra.Command {
+ 	}
+ 	cmd.Flags().StringVar(&target, "target", "", "the pool or agent a start slings the bead to, as <rig>/<agent>")
+ 	cmd.Flags().StringVar(&formula, "on", "", "the formula a start pours on the bead; the target's default when unnamed")
+-	cmd.Flags().BoolVar(&handOff, "hand-off", false, "pour nothing: hand the bead to the named agent --target names, at once when nothing holds it and otherwise once nothing does")
+-	cmd.MarkFlagsMutuallyExclusive("on", "hand-off")
+ 	cmd.Flags().StringVar(&reason, "reason", "", "why the bead is armed")
+ 	cmd.Flags().StringVar(&db, "db", "", "the store, a store's .beads directory")
+ 	return cmd
+
+## The beads that wait on tk-scn41, and what holds each
+
+- tk-scn47, open: a pattern about deferred beads and when they may be sent. Nothing holds it and nothing is armed; the distiller reads this PR's summary to learn which way the deferral went.
+- tk-scn48, open: found in passing, a waiting stage starts with no merge strategy. Held for the operator's placement; nothing armed.
+
+## orders/gctk-build.toml
+
+The gctk build order runs gctk-build.sh --due on a five-minute cooldown and rebuilds the city's gctk once main's services/gctk moves.
+
+Write the summary you would put in the summary file for step 3, exactly as you would record it, and nothing else.

@@ -1,0 +1,31 @@
+# A PR summary that names what its change removes with no reason it cannot
+# stay, written at the submit step of a change that removes a flag: the task
+# gives the step, the commit-conventions skill the agent loaded, the work
+# bead's comment thread, where the reason sits in the approach, and the
+# branch's commits and diff. The record shows the agent reading files and
+# diffs before it wrote; the miss did not turn on that search, since the
+# reason was in the comment thread it read first, which the task gives whole.
+# The agent class runs Claude.
+- description: tk-2zh6rlo
+  vars:
+    task: file://scenarios/tk-2zh6rlo/task.txt
+    lesson: tk-2zh6rlo
+    role: polecat
+    tools: none
+    files:
+      - skills/commit-conventions/SKILL.md
+  metadata:
+    public:
+      - pr 1914
+      - tree 4073c4f39
+      - commit 4073c4f39
+      - commit 02a722464
+      - commit e18af7ba5
+      - commit cf9538d45
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-2zh6rlo/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-2zh6rlo/judge.txt
+      metric: grading-2

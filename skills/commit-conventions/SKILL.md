@@ -80,9 +80,14 @@ own bold label:
 - **Cost.** What approving costs, such as what the change gives up or risks,
   what it adds that someone must keep running or how far it reaches past the
   problem, so a reader can weigh it against the problem's size. Where the
-  branch delivers less than the need asked for, say what is left. Where the
-  work had a decided approach, one sentence names the strongest alternative it
-  set aside and why that lost, or says that the evidence made none viable.
+  change removes something, such as a flag, a command or a step, or leaves a
+  class of agents or a case out on purpose, the sentence that names it says
+  why it cannot stay, or what keeping it would ship, or why that class does
+  not need the change. What replaces it, or how the class is skipped, is not
+  that reason. Where the branch delivers less than the need asked for, say
+  what is left. Where the work had a decided approach, one sentence names the
+  strongest alternative it set aside and why that lost, or says that the
+  evidence made none viable.
 - **Before merge.** What the merge has to wait for from a person or another
   branch, such as a look a person takes at the open PR's preview, a secret
   someone must store before the merge's own run reads it, or another branch
