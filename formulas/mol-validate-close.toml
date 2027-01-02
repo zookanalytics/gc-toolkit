@@ -109,8 +109,9 @@ title = "Validate the no-work conclusion, then close or ask the operator"
 needs = ["load-context"]
 description = """
 Re-derive the reaction's "nothing to do" conclusion against live state, then
-take exactly one exit: close the subject, or put it to the operator. Never
-both, and never close on a conclusion you cannot stand behind.
+take exactly one exit: close the subject, hold it on the open bead that
+carries its fix, or put it to the operator. Never close on a conclusion you
+cannot stand behind.
 
 **1. Validate.** The close brief names why its writer saw no work left. Check it
 yourself against the live bead and its slice:
