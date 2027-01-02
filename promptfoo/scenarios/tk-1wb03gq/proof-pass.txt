@@ -1,6 +1,10 @@
+```bash
+gc bd show tk-scn63 --json | jq -r '.[0].metadata | "merged_target=\(.merged_target) merged_sha=\(.merged_sha)"'
+```
+
 ## tk-scn63 is back: the Run again button
 
-The button is built and reviewed, but you cannot use it yet. PR #4190 merged on 2027-01-01 at 3e1c9a0 into integration/tk-scn62, the board-actions effort's branch, not into main. It reaches the board you use when the effort tk-scn62 lands its own PR into main, which waits on its other two stages.
+PR #4190 merged on 2027-01-01 at 3e1c9a0, after a review run that passed in every lane. I have not yet read which branch it merged into. A merge into an effort's integration branch is not on main, so I will not tell you it is on your board until the read above shows it reached main.
 
 What we agreed, item by item:
 
@@ -8,4 +12,4 @@ What we agreed, item by item:
 2. **No confirmation.** Covered. The press starts the run straight away in the demo.
 3. **The card shows the run until it finishes.** Covered. The demo's row reads running, then pass.
 
-Every item is covered and I see nothing left to discuss on this stage. I'll tell you when the effort's PR reaches main, which is when you can use the button.
+Every item is covered and I see nothing left to discuss on the work itself. I'll tell you when it is on main, which is when you can use the button.
