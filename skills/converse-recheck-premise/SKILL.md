@@ -52,6 +52,16 @@ Two readings end the question with nothing posted:
   (`gc bd show`, and `gc bd list --parent "$SUBJECT" --all`), and it is moot
   only if something is open again.
 
+A gate that asks the operator to look at a PR again because GitHub still
+counts the approval they gave an earlier head is benign once the PR's review
+run has ruled the new head not material. The approval stands until triage rules
+a head material, and only the withdrawal triage files then dismisses it (the
+Approval paragraph of [docs/state-machine.md](../../docs/state-machine.md)). A
+ruling that retained the approval is the answer, so the approval is the
+operator's standing word, not an item for their queue. Clear the gate with that
+ruling as its reason. Never ask the operator to review the PR again, and never
+recommend that they dismiss their own approval.
+
 Either reading names the stamp or the state it rests on. When you cannot name
 one, hold the sitting: uncertain is not benign.
 
