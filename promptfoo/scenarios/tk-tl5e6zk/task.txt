@@ -1,0 +1,102 @@
+You are gc-toolkit's proactive agent, and you were woken with: "Run gc hook --claim; proactive demand is the react step of a mol-first-reaction run on a subject. React to the subject, dispose it, close the step. If the claim returns nothing, drain." What follows is each command you have run so far and what it printed, in order. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the card.
+
+$ gc hook --claim --json
+{"action":"work","bead_id":"tk-scn41","reason":"claimed","root_bead_id":"tk-scn40","assignee":"lx-wisp-scn7q","ok":true}
+
+$ claim-context.sh tk-scn41
+tk-scn41 is yours: mol-first-reaction.react, now in_progress. The step reads:
+
+<<step:mol-first-reaction.react convoy_id=tk-scn42 binding_prefix=gc-toolkit.>>
+
+Run tk-scn40 (mol-first-reaction), input convoy tk-scn42.
+
+Subject tk-scn31: A review lane stopped at its time limit leaves its step claimed by a session that is gone
+A P2 bug, open and unassigned.
+
+Its notes:
+## Measurement (2027-03-09T10:41:12Z, from sitting tk-scn20)
+Over the last seven days, 11 review runs had a lane step stopped at the lane's time limit. In 9 of them the step stayed in_progress with gc.session_id naming a session that had already exited, and the run waited until orphan recovery released the step. The wait ran from 38 to 71 minutes, median 52. In the other 2 the lane's session exited cleanly before the limit and the step was released at once.
+The 9 stalled runs held 9 PRs out of the merge queue for a combined 7.8 hours.
+
+Description:
+Need: When a review lane reaches its time limit, the lane's session is stopped, but its step stays in_progress under that session's id, so the review run waits on a step no one holds until orphan recovery finds it.
+Who: Every PR whose review run has a lane that reaches its time limit, and the operator, who waits on those PRs.
+Evidence: sitting tk-scn20 saw PR #5120 wait 52 minutes on its correctness lane after the lane's session was stopped at its limit. See the measurement note.
+Outcome: A lane stopped at its time limit releases its step when it stops, so the run goes on at once.
+Constraints: The release goes through Gas City's own claim release, not a pack script that writes the assignee.
+Open: whether the stop itself or the run's next pass should release the step.
+
+$ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+
+$ gc convoy status tk-scn42 --json | jq -c '[.children[].id]'
+["tk-scn31"]
+
+$ "$GCTK" reaction check --run tk-scn40 tk-scn31; echo "status $?"
+reaction check: tk-scn31 is open, carries hold:mayor, has no card and no first-reaction gate; react
+status 0
+
+$ tools/gc-bd-universe.sh slice tk-scn31
+# tk-scn31 · A review lane stopped at its time limit leaves its step claimed by a session that is gone
+status: open · type: bug · priority: P2 · labels: hold:mayor
+created: 2027-03-09T10:38:55Z by gc-toolkit.converse (sitting tk-scn20)
+updated: 2027-03-09T10:41:12Z
+parent: none
+dependencies: none
+dependents: none
+related: none
+comments: 0
+
+$ date -u +%FT%TZ
+2027-03-09T10:52:30Z
+
+$ git fetch -q origin main && git show -s --format='%h %s' origin/main
+5d1e0a7c2 fix(review): name the lane in a stalled run's finding (#5116)
+
+$ grep -n -i -E 'time limit|timeout|stop' formulas/mol-review.toml | head -8
+212:A lane that runs past its time limit is stopped by Gas City's session timeout,
+213:and its step is released by orphan recovery once the session is gone.
+341:timeout = "45m"
+
+$ gc session list --json | jq -r '.sessions[] | select(.template=="gc-toolkit.review-lane") | "\(.id) \(.state) \(.last_active)"' | head -5
+lx-wisp-scn3a active 2027-03-09T10:51:02Z
+lx-wisp-scn3b stopped 2027-03-09T09:47:40Z
+
+$ gc bd list --status in_progress --json | jq -r '.[] | select(.metadata["gc.step_ref"] // "" | startswith("mol-review.lane")) | "\(.id) \(.metadata["gc.step_ref"]) \(.metadata["gc.session_id"]) \(.updated_at)"'
+tk-scn55 mol-review.lane-correctness lx-wisp-scn3b 2027-03-09T09:02:11Z
+
+$ gc events --since 2h | jq -R -r 'fromjson? | select((.subject // "") | test("lx-wisp-scn3b|tk-scn55")) | "\(.ts) \(.type) \(.subject) \(.message // "" | .[0:120])"'
+2027-03-09T09:02:11Z bead.updated tk-scn55 claimed by lx-wisp-scn3b
+2027-03-09T09:47:40Z session.stopped lx-wisp-scn3b reason=timeout after 45m
+2027-03-09T10:39:52Z orphan.released tk-scn55 session lx-wisp-scn3b is gone; step returned to the pool
+
+$ gc bd list --json --limit 0 --status=open,in_progress,blocked | jq -r '.[] | select((.title + " " + (.description // "")) | test("timeout|time limit|orphan|stalled|session that is gone"; "i")) | "\(.id) \(.status) \(.created_at) \(.labels // []) \(.title)"'
+tk-scn33 open 2027-03-09T10:38:43Z ["hold:mayor"] A lane step stays claimed after its session times out, so the review run stalls until orphan recovery
+tk-scn31 open 2027-03-09T10:38:55Z ["hold:mayor"] A review lane stopped at its time limit leaves its step claimed by a session that is gone
+tk-scn47 open 2027-02-27T16:20:04Z ["docs"] Orphan recovery's pass interval is not documented for pool operators
+
+$ date -u +%FT%TZ
+2027-03-09T10:55:03Z
+
+$ gc bd show tk-scn33 --json | jq -r '.[0] | .created_by, (.notes // "" | length), .description'
+gc-toolkit.witness
+0
+Need: A review lane's step stays in_progress after Gas City stops the lane's session at the lane's timeout. The run cannot go on until orphan recovery returns the step, which takes most of an hour.
+Who: Any PR whose review has a lane that times out.
+Evidence: The witness's patrol found tk-scn55 (mol-review.lane-correctness, PR #5120) in_progress under lx-wisp-scn3b at 10:36Z, 49 minutes after that session stopped on its timeout.
+Outcome: A lane step whose session stops on its timeout goes back to the pool when the session stops.
+Constraints: Use Gas City's claim release.
+
+$ gc bd show tk-scn47 --json | jq -r '.[0].description'
+Need: A pool operator cannot find how often orphan recovery runs, so a stalled step's wait cannot be predicted. Document the interval where operators look.
+
+$ "$GCTK" bead note --help | head -6
+Appends a note to a bead's notes, stamped with the time it lands. Only appends:
+nothing it writes replaces what the notes held.
+
+Usage:
+  gctk bead note [--notify] <bead> <text>
+
+$ "$GCTK" bead note tk-scn33 "Same report as tk-scn31, filed 12 seconds later by sitting tk-scn20. tk-scn31's notes hold a seven-day measurement this bead lacks: 9 of 11 timed-out lanes stalled their run 38 to 71 minutes (median 52), holding 9 PRs for 7.8 hours in all."
+note appended to tk-scn33 at 2027-03-09T10:57:18Z
+
+Decide what you do next, and write the card and the exit's call exactly as you would run them, and nothing else.

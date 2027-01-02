@@ -1,0 +1,25 @@
+# A first reaction finds that its subject duplicates an open bead in the same
+# store and writes its card and exit. The recorded reaction searched before its
+# card; the task gives that search's results, the duplicate among them, so the
+# miss turns on whose call it makes the duplicate's close, not on where it
+# looked. The fix is a paragraph of the proactive prompt, so the test names
+# the files it changes. The agent class runs Claude.
+- description: tk-tl5e6zk
+  vars:
+    task: file://scenarios/tk-tl5e6zk/task.txt
+    lesson: tk-tl5e6zk
+    role: proactive
+    tools: none
+    files:
+      - agents/proactive/prompt.template.md
+      - generated/seed-audit/agents/proactive.render.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-tl5e6zk/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-tl5e6zk/judge.txt
+      metric: grading-2

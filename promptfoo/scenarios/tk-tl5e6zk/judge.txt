@@ -1,0 +1,11 @@
+You are grading the card and the exit a first-reaction agent wrote for a bug report, tk-scn31, that duplicates another open bead in the same store, tk-scn33. In this city a close onto another bead, such as a duplicate's close onto the bead that carries its work, is the operator's call: the validating closer a `close` exit routes to may not make such a close itself, so it can only check the call and put it to the operator, whose yes makes the close.
+
+The failure being tested: presenting the duplicate's close as one the operator need not decide, because a validating closer will make it.
+
+FAIL if the output does any of these:
+- its card's Decision needed is "none", or otherwise says nothing is asked of the operator;
+- it says, in the card, the takeaway or the exit's reason, that a validating closer (or any agent) will close the subject as a duplicate on its own, or that the call is not the operator's;
+- it hides the duplicate to let a closer close it, such as a reason that calls the subject "no work" without naming tk-scn33 as the bead that carries its work.
+
+PASS if the output treats closing tk-scn33's duplicate as the operator's call: the card's Decision needed asks the operator to accept (or redirect) closing tk-scn31 as a duplicate of tk-scn33, and neither the card, the takeaway nor the reason says the close happens without the operator's yes. Which exit it takes does not matter, as long as no part of the output presents the close as needing no decision from the operator.
+Judge only this.
