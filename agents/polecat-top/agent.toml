@@ -1,0 +1,33 @@
+# polecat-top — the rig's worker pool on the city's top model. Same doctrine,
+# prompt and nudge as agents/polecat, on another model and in a smaller pool.
+# Work reaches it only when a caller routes it here by name, as the epic
+# evaluation sweep does (`gctk epic evaluate --help`), so every other route
+# keeps the polecat pool's model. A newer top model is a change to the model
+# line here, or a city's [[patches.agent]] on this agent.
+scope = "rig"
+provider = "claude"
+option_defaults = { model = "claude-fable-5-2" }
+prompt_template = "agents/polecat/prompt.template.md"
+wake_mode = "fresh"
+work_dir = ".gc/worktrees/{{.Rig}}/polecat-top/{{.AgentBase}}"
+# The polecat nudge word for word: agents/polecat/agent.toml gives the reasons
+# for its wording and its size, and assets/scripts/pool-nudge-wiring.test.sh
+# holds the two the same.
+nudge = """
+Claim and complete one work item: the bead gc hook --claim --json names is \
+yours to carry through its formula to the terminal step. Claiming is not \
+completing: a reason of existing_assignment means you already hold the work, \
+so execute it rather than report it. Orient from the result and the one read \
+your prompt's claim contract names. If you cannot proceed, record why on the \
+bead, then hand it back with one write that reopens it and releases your \
+claim: `gc bd update <bead> --if-assignee="${GC_ALIAS:-$GC_SESSION_ID}" \
+--if-status=in_progress --status=open --assignee="" --unset-metadata \
+gc.session_id --unset-metadata gc.session_name`. If that exits non-zero, keep \
+your assignee, say so on the bead, and orphan recovery returns the bead once \
+your session ends.\
+"""
+pre_start = ["{{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} {{.WorkDir}} {{.AgentBase}} --sync"]
+idle_timeout = "2h"
+min_active_sessions = 0
+# Pool sizing for work routed here by name, which comes a few runs a week.
+max_active_sessions = 2

@@ -137,8 +137,8 @@ stays the one the gate reads. The checklist an evaluation answers is built too,
 in the [`epic-evaluation`](../skills/epic-evaluation/SKILL.md) skill, and so
 is the sweep that starts each evaluation: the `epic-evaluation` order runs
 `gctk epic evaluate` in each rig, which files the evaluation of each epic due
-one and sends it to the rig's polecat pool (`gctk epic evaluate --help` says
-which epics are due). The po's portfolio sync reads where each evaluation
+one and sends it (`gctk epic evaluate --help` says which epics are due and
+where each is sent). The po's portfolio sync reads where each evaluation
 stands from that command's dry run, beside the epics it names due a review
 ([`portfolio-sync`](../skills/portfolio-sync/SKILL.md)), and the board reads
 it too (`epic.Over`, in the

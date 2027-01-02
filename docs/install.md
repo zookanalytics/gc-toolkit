@@ -5,7 +5,7 @@
 > `gc init`.
 
 gc-toolkit ships a **native agent roster** — polecat, refinery, witness,
-mechanik, polecat-codex, proactive, and the converse-claude-opus,
+mechanik, polecat-codex, polecat-top, proactive, and the converse-claude-opus,
 converse-claude-fable, converse-codex-sol and converse-codex-astra sittings —
 declared in its own `pack.toml`.
 It imports nothing: there are no gastown prerequisites, no transitive imports,
@@ -106,8 +106,9 @@ that does not import the pack itself.
 
 ### What the import brings in
 
-- **The roster** — worker pools (`polecat`, and `polecat-codex` on the
-  codex provider), the merge patrol (`refinery`), the rig's mail
+- **The roster** — worker pools (`polecat`, `polecat-codex` on the codex
+  provider, and `polecat-top` on the city's top model, for work routed to it
+  by name), the merge patrol (`refinery`), the rig's mail
   (`witness`), conversation sittings (`converse-claude-opus`,
   `converse-claude-fable`, `converse-codex-sol`, `converse-codex-astra`, which
   `gc-helm engage` opens per conversation), and `proactive` (always-on,
@@ -254,7 +255,7 @@ gc config show | grep -E '^\[\[agent\]\]|^name ='
 ```
 
 Confirm the native roster is present — `polecat`, `polecat-codex`,
-`refinery`, `witness`, `converse-claude-opus`,
+`polecat-top`, `refinery`, `witness`, `converse-claude-opus`,
 `converse-claude-fable`, `converse-codex-sol`, `converse-codex-astra`,
 `mechanik` — with no gastown entries.
 

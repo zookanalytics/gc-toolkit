@@ -97,7 +97,8 @@ func enter(dir, word string) string {
 }
 
 // Polecat reports whether template, a session's GC_TEMPLATE, names the polecat
-// class, as <rig>/<pack>.polecat does.
+// class, as <rig>/<pack>.polecat and <rig>/<pack>.polecat-<variant> do.
 func Polecat(template string) bool {
-	return template[strings.LastIndex(template, ".")+1:] == "polecat"
+	base := template[strings.LastIndex(template, ".")+1:]
+	return base == "polecat" || strings.HasPrefix(base, "polecat-")
 }

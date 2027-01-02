@@ -19,7 +19,7 @@ import (
 )
 
 // An epic's evaluation is a task that tracks the epic and runs the checklist
-// of the evaluation's skill on mol-polecat-report, in the rig's polecat pool.
+// of the evaluation's skill on mol-polecat-report, in the rig's evaluation pool.
 // The task is the record that the epic was evaluated: an open one is an
 // evaluation under way, and one closed after the epic's last close is an
 // evaluation since that close, whose close reason is its proposed ruling.
@@ -31,6 +31,10 @@ const (
 	evaluationSkill = "gc-toolkit.epic-evaluation"
 	// evaluationFormula is the formula an evaluation runs on.
 	evaluationFormula = "mol-polecat-report"
+	// evaluationPool is the agent whose rig pool runs an evaluation: the
+	// polecat pool on the city's top model (agents/polecat-top/agent.toml),
+	// so an evaluation runs on that model and other work keeps its own.
+	evaluationPool = "polecat-top"
 )
 
 var taskKindKey = ledger.ReadOnly("task_kind", ledger.String,
@@ -600,12 +604,12 @@ func (w *world) conversations(epic string) []string {
 }
 
 // Sweep files the evaluation of each epic due and sends it to the rig's
-// polecat pool on mol-polecat-report, sends each unsent evaluation, and passes
+// evaluation pool on mol-polecat-report, sends each unsent evaluation, and passes
 // each epic that waits for a ruling to emit with what it came to, longest
 // waiting first. It returns a summary line.
 //
 // It resolves the pool from the roster before its first write, so a roster
-// that does not read, or a rig with no one polecat pool, fails the pass before
+// that does not read, or a rig with no one evaluation pool, fails the pass before
 // anything is filed. It starts no act once less of its deadline is left than
 // its slowest act took, each figure taken in whole seconds as its upper bound,
 // as the first reaction's sweep keeps its deadline, and the next pass takes
@@ -664,8 +668,8 @@ func (e *Evaluations) Sweep(dryRun bool, deadline time.Duration, emit func(Readi
 	}
 	var pool string
 	if due+unsent > 0 {
-		if pool, err = place.PolecatPool(e.Runtime, e.Rig); err != nil {
-			return "", fmt.Errorf("rig %s's polecat pool is not known (%v). The pass files and sends nothing, and reads the roster again on its next run", e.Rig, err)
+		if pool, err = place.Pool(e.Runtime, e.Rig, evaluationPool); err != nil {
+			return "", fmt.Errorf("rig %s's evaluation pool, %s, is not known (%v). The pass files and sends nothing, and reads the roster again on its next run", e.Rig, evaluationPool, err)
 		}
 	}
 	filed, sent, left, failed := 0, 0, 0, 0

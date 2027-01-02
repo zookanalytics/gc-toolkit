@@ -360,7 +360,7 @@ class-specific one reaches only the classes it impacts. A standard about
 changing a repository lives in the polecats' fragment, and it reaches a converse
 sitting through the edit skill, `gc-toolkit.converse-edit`, which has the
 sitting read the polecat class's fragments before its first edit. The classes:
-polecats (polecat, polecat-codex), human (every converse-<model> sitting),
+polecats (polecat, polecat-codex, polecat-top), human (every converse-<model> sitting),
 system (mechanik, proactive, witness, refinery, keeper).
 The correctness method, `skills/review-correctness/SKILL.md`, holds the diff's
 output to every one of these fragments. It reads them from its own
@@ -374,8 +374,9 @@ fragment**.
 `template-fragments/learned-conventions-<role>` fragments — one per role,
 seeded by the role's first promotion (`learned-conventions-polecat` ships
 seeded empty). Each holds at most **15 bullets**. The polecat fragment is
-injected by both polecat prompts (`agents/polecat` and `agents/polecat-codex`
-both render `{{ template "learned-conventions-polecat" . }}`). Use this
+injected by both polecat prompts (`agents/polecat`, which polecat-top shares,
+and `agents/polecat-codex` both render
+`{{ template "learned-conventions-polecat" . }}`). Use this
 carrier when the behavior must be carried into the turn by one role and no
 reviewer sees the moment it goes wrong.
 

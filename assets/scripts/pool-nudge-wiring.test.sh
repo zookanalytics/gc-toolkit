@@ -18,7 +18,8 @@
 #      the polecat nudge's text, read with its line breaks joined, as both
 #      agent files say. The polecat nudge carries the hand-back, and the
 #      prompt holds that command whole on one line, so checks 1 and 4 reach
-#      the prompt's copy through it.
+#      the prompt's copy through it. The polecat-top agent's nudge is the
+#      polecat nudge exactly, as its agent file says.
 #   3. No tracked file under agents/, formulas/, template-fragments/, skills/,
 #      packs/, assets/scripts/, doctor/, tools/ or overlays/, tests aside,
 #      tells its reader to clear its assignee in those words, and no `bd
@@ -138,6 +139,12 @@ if pool in nudges and codex in nudges:
         print(("ok|" if whole else "bad|") + "the polecat-codex prompt %s the hand-back command whole on one line, as check 4 runs it" % ("holds" if whole else "does not hold"))
 else:
     print("bad|the polecat-codex prompt is not checked against the polecat nudge: agents/polecat or agents/polecat-codex has no agent.toml")
+top = "agents/polecat-top"
+if pool in nudges and top in nudges:
+    same = bool(nudges[pool]) and nudges[top] == nudges[pool]
+    print(("ok|" if same else "bad|") + "the polecat-top nudge %s the polecat nudge" % ("is" if same else "is not"))
+else:
+    print("bad|the polecat-top nudge is not checked against the polecat nudge: agents/polecat or agents/polecat-top has no agent.toml")
 
 # --- 3. No instruction to clear an assignee alone. ---
 # An empty assignee value: "" or '' or nothing before a space, a backtick or
@@ -194,6 +201,10 @@ harness_init
 case "$RESULTS" in
   *"polecat-codex prompt"*) ;;
   *) bad "the reader reported nothing about the polecat-codex prompt and the polecat nudge" ;;
+esac
+case "$RESULTS" in
+  *"polecat-top nudge"*) ;;
+  *) bad "the reader reported nothing about the polecat-top nudge and the polecat nudge" ;;
 esac
 case "$RESULTS" in
   *"tells its reader to clear its assignee"*) ;;
