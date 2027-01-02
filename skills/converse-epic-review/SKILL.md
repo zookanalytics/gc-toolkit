@@ -70,20 +70,28 @@ it counts too, and so does a design choice you would put to the operator.
 
 - **Whom it serves.** Name them among the people the rig's product goals name:
   in one rig the operator, in another a customer, an administrator or whoever
-  calls the tool. Read the goals in the rig's `docs/product-goals.md`, or where
-  its `docs/review-pm.md` says it keeps them.
-- **What they do with it.** Say what they ask of the feature, what they say or
-  give it, and what they get back, today and once it ships. That is the
-  feature's surface to them. What sits behind the surface, such as a file's
-  fields, the commands the feature runs or the choices a design settles,
-  follows from it and comes after it.
+  calls the tool.
+- **What they ask of it.** The thing they come to the feature to get done.
+- **What they say or give it,** and at which moment.
+- **What they get back,** and how they can tell it worked.
+
+Answer the last three as the person meets the feature, both today and once it
+ships. Together they are the feature's surface to that person. What sits
+behind the surface, such as a file's fields, the commands the feature runs or
+the choices a design settles, follows from it and comes after it.
 
 Draw each answer from the product goals and from the operator's own words on
-record about the feature, and cite where you found each one. Those words can
-be in the epic's description, its contract and its notes, which you read at the
-prep, and in each earlier conversation about it, which you read with
-`gc bd show <conversation>`. An answer the record does not give is a question
-for the operator, never one you answer for them.
+record about the feature. Before you write the answers, read the goals, in the
+rig's `docs/product-goals.md` or where its `docs/review-pm.md` says it keeps
+them, and each earlier conversation the prep's read listed for the subject:
+```bash
+cat <the rig's checkout>/docs/product-goals.md
+gc bd show <each earlier conversation>
+```
+Cite where you found each answer. An answer none of them gives is a question
+for the operator in the framing, even one you could infer from the contract or
+from the complaints that prompted the feature, because the operator's words
+are the ones the design must serve.
 
 In the framing, put these lines above the design work you propose, because the
 design work answers to them. The design work starts from its brief, so once the
