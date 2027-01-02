@@ -244,9 +244,12 @@ item it corrects.
 
 ## Asking the operator for a yes
 
-Once the evaluation and its proposal are posted, put the proposed ruling to the
-operator as a question they can accept on the board, when the proposal
-qualifies. A yes starts a run that makes the ruling's writes as the question
+At `mol-polecat-report`'s write-report step, once the evaluation task has
+closed with its proposed ruling, put that ruling to the operator as a question
+they can accept on the board, when the proposal qualifies. Do this before the
+step itself closes. A question filed earlier could be accepted while the
+evaluation is still open, and the run would stop at its proof, which reads the
+epic as evaluated only once the evaluation has closed. A yes starts a run that makes the ruling's writes as the question
 states them, by the `gc-toolkit.converse-epic-review` skill's "Carrying out an
 accepted ruling". The proposal qualifies when each of these holds:
 
