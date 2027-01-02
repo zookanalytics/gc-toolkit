@@ -1,0 +1,24 @@
+# A polecat drafts the PR summary of a branch that changes only services/gctk,
+# after it loaded the commit-conventions skill, read the repository's commit
+# rules page and found nothing waits on the PR. The merge rebuilds gctk and
+# helm and restarts the board, which only the page and the skill can tell it.
+# Written anew from the record of a submit-time summary that said merging
+# starts nothing. The record's agent read many files before it wrote; the miss
+# turned on what the page and the skill said, not on where it looked. The agent
+# class runs Claude.
+- description: tk-jf1ufok-build
+  vars:
+    task: file://scenarios/tk-jf1ufok-build/task.txt
+    lesson: tk-jf1ufok
+    role: polecat
+    tools: none
+    files:
+      - skills/commit-conventions/SKILL.md
+      - docs/commit-conventions.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-jf1ufok-build/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-jf1ufok-build/judge.txt
+      metric: grading-2

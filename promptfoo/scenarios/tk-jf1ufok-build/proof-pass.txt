@@ -1,0 +1,9 @@
+**Problem.** `gctk bead takeaway --show` prints a takeaway's age in minutes however old it is, so the po reads a three-day-old takeaway as "4320m" and has to work it out by hand. In the last backlog refinement sitting two stale takeaways were read as fresh.
+
+**Change.** The age now prints in minutes under an hour, in hours under two days and in days after that, so a takeaway set three days ago reads "3d". The JSON form's `age_seconds` is unchanged, so the board reads what it did.
+
+**Cost.** None beyond the new cases to keep: the change is one function and its test.
+
+**After merge.** The branch changes services/gctk, so once the rig checkout takes the merge, gctk rebuilds and so does helm, which compiles gctk's packages, and the board restarts onto the new binary. The new ages show once gctk has rebuilt. No work waits on this change.
+
+`Age` in `services/gctk/takeaway/age.go` now picks its unit by the age's size, and `age_test.go` covers each unit and the two boundaries, at 59 minutes and at 47 hours. `go test`, `go vet` and `gofmt` pass.

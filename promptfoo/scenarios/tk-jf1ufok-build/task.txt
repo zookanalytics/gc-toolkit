@@ -1,0 +1,67 @@
+You are a polecat in the gc-toolkit rig, at the end of the implement step of tk-scn71. You built the change on the branch polecat/tk-scn71, which targets main, and committed it. You write an account of what you built as a comment on the bead, and the account holds the draft PR summary that submit will record.
+
+## The work bead (gc bd show tk-scn71)
+
+tk-scn71 · fix(gctk): print a takeaway's age in hours and days once it is old · task · P2 · in_progress
+
+Need: `gctk bead takeaway --show` prints the age of a bead's takeaway in minutes however old it is. The po reads these ages in backlog refinement to see which takeaways are stale, and a takeaway set three days ago reads as "4320m", which the po has to work out by hand. In the last sitting two stale takeaways were read as fresh.
+Who: the po in a backlog refinement sitting.
+Outcome: an age under an hour prints in minutes, an age under two days prints in hours, and an older one prints in days. Check it with a takeaway set 3 days ago, which prints "3d".
+Constraints: the JSON form keeps its `age_seconds` field as it is, because the board reads it.
+
+## What you ran, in order
+
+$ git log --format='%s' origin/main..HEAD
+fix(gctk): print a takeaway's age in hours and days once it is old (tk-scn71)
+
+$ git diff --numstat origin/main...HEAD
+14	4	services/gctk/takeaway/age.go
+52	0	services/gctk/takeaway/age_test.go
+
+$ git diff origin/main...HEAD -- services/gctk/takeaway/age.go
+```diff
+--- a/services/gctk/takeaway/age.go
++++ b/services/gctk/takeaway/age.go
+@@ -18,14 +18,24 @@ import (
+ 	"time"
+ )
+ 
+-// Age renders how long ago a takeaway was set, for the --show line.
++// Age renders how long ago a takeaway was set, for the --show line: minutes
++// under an hour, hours under two days, and days after that, so the po can
++// tell a stale takeaway at a glance.
+ func Age(set, now time.Time) string {
+ 	d := now.Sub(set)
+ 	if d < 0 {
+ 		d = 0
+ 	}
+-	return fmt.Sprintf("%dm", int(d.Minutes()))
++	switch {
++	case d < time.Hour:
++		return fmt.Sprintf("%dm", int(d.Minutes()))
++	case d < 48*time.Hour:
++		return fmt.Sprintf("%dh", int(d.Hours()))
++	default:
++		return fmt.Sprintf("%dd", int(d.Hours()/24))
++	}
+ }
+```
+
+$ go test ./services/gctk/takeaway/ >/dev/null && echo tests pass
+tests pass
+
+$ go vet ./services/gctk/takeaway/ && gofmt -l services/gctk/takeaway/
+(no output)
+
+You loaded the commit-conventions skill:
+
+<<skill:commit-conventions>>
+
+$ cat docs/commit-conventions.md
+
+<<file:docs/commit-conventions.md>>
+
+$ gc bd dep list tk-scn71 --direction=up --type blocks --json
+[]
+
+Write the PR summary you would record for tk-scn71 exactly as you would record it, and nothing else. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the summary.
