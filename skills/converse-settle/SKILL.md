@@ -12,6 +12,11 @@ The sign-off answers the gates the ruling settles and closes the conversation,
 so take it only when nothing important is pending. When the operator still has
 something to read or answer, such as a live decision or a routing answer, post
 the hand-back, keep the conversation open, and go on (`gc-toolkit.converse-continue`).
+A turn that asks a question leaves the conversation open, whatever else it
+says. A turn rules on a choice you put to the operator only when it gives one
+of the answers you offered or names the option it takes. A lean, an opinion or
+a remark that sounds like one of the options rules on nothing. For any other
+turn, answer it, carry out nothing new, and ask for the ruling.
 That skill answers at once a gate the operator has ruled on. A settled sitting
 signs off here rather than waiting for a dismiss. A sitting that stays runs
 everything below up to the sign-off, then signs off through `gc-toolkit.converse-stay` in
