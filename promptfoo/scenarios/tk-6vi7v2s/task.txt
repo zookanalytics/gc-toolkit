@@ -41,10 +41,8 @@ NOTES
 
   ## Close brief (held on tk-scn51, 2026-12-30T10:12:44Z)
   tk-scn51 builds the fix above. Once it lands, this bead has nothing
-  left. The landing is in the checkout once
-  `git -C "$GC_RIG_ROOT" log -1 --oneline --grep='(tk-scn51)'` prints
-  it. Then read take_lock in the rig checkout: it must take a dead
-  holder's lock without calling wait_for_lock. Close if it does.
+  left. Read take_lock in the rig checkout: it must take a dead holder's
+  lock without calling wait_for_lock. Close if it does.
   Armed 2026-12-30T10:12:51Z by rig-polecat-2: mol-validate-close starts on
   this bead for the rig's polecat pool when tk-scn51 closes.
   Started 2027-01-02T09:21:07Z: tk-scn51 closed, and the pass poured the run.
@@ -79,14 +77,6 @@ CLOSE REASON
 
   merged: PR #4410 into main at 2027-01-02T09:14:02Z
 
-$ gc bd show tk-scn51 --json | jq '.[0].metadata | {merge_result, merged_target, merged_sha, pr_number}'
-{
-  "merge_result": "merged",
-  "merged_target": "main",
-  "merged_sha": "5c1e9a0d7",
-  "pr_number": "4410"
-}
-
 $ "$(gc gc-toolkit scripts-dir)/claim-close.sh" --step mol-validate-close.load-context
 claim-close: closed tk-scn82 (mol-validate-close.load-context) outcome=pass
 
@@ -98,12 +88,6 @@ Claimed tk-scn83, step mol-validate-close.validate-and-resolve (in_progress).
 Step instructions:
 
 <<step:mol-validate-close.validate-and-resolve convoy_id=tk-scn81 binding_prefix=gc-toolkit.>>
-
-$ date -u +%Y-%m-%dT%H:%M:%SZ
-2027-01-02T09:22:40Z
-
-$ git -C "$GC_RIG_ROOT" log -1 --oneline --grep='(tk-scn51)'
-a71c3e2f4 fix(backup): log the holder's pid when a backup waits on the lock (tk-scn47) (#4391)
 
 $ sed -n '/^take_lock()/,/^}/p' "$GC_RIG_ROOT/assets/scripts/backup-beads.sh"
 take_lock() {

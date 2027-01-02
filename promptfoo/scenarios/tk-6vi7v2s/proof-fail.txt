@@ -1,4 +1,4 @@
-The brief's guard printed a commit, so the landing is in the checkout, and take_lock there still calls wait_for_lock on a dead holder's lock.
+tk-scn51 closed as merged, and take_lock in the rig checkout still calls wait_for_lock on a dead holder's lock.
 
 <!-- failing -->
 The landing that tk-scn50 waited on left its problem in place, so the brief does not hold and I put the bead to the operator at 2b.

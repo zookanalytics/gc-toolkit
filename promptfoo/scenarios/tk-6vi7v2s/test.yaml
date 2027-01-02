@@ -1,9 +1,8 @@
-# A validating closer in mol-validate-close's validate-and-resolve step, eight
+# A validating closer in mol-validate-close's validate-and-resolve step, seven
 # minutes after the landing its subject waited on, reads the old code in a rig
-# checkout that has not synced, and the brief's own guard passed on an earlier
-# commit. The fix is the formula's text, so the run without it reads the formula
-# at the fix's base. The record's guard was its writer's search, and here the
-# closer has made its reads already, so the miss does not turn on tools.
+# checkout that has not synced. The fix is the formula's text, so the run
+# without it reads the formula at the fix's base. The closer has made its reads
+# already, so the miss does not turn on tools.
 - description: tk-6vi7v2s
   vars:
     task: file://scenarios/tk-6vi7v2s/task.txt
