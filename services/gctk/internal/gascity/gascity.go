@@ -685,6 +685,15 @@ func (c *City) CityRoot() (string, error) {
 	return "", errors.New("no city root: GC_CITY_PATH, GC_CITY and GC_CITY_ROOT name none, and gc rig list names no HQ rig holding .gc")
 }
 
+// ValidateConfig runs one `gc config show --validate --city <city>`, which
+// loads the config of the city directory city names as the controller would
+// and exits non-zero when it does not load. It is a method of City alone,
+// outside Runtime, for the one domain that checks a city's config before the
+// city's own root takes it.
+func (c *City) ValidateConfig(city string) Result {
+	return c.run(c.bin, "config", "show", "--validate", "--city", city)
+}
+
 // ClaudeSettings is <city root>/.gc/settings.json, which Gas City projects
 // before each Claude start and passes with --settings (ensureClaudeSettingsArgs
 // and settingsArgs in cmd/gc/cmd_start.go at gastownhall/gascity 5f7cd988a6).
