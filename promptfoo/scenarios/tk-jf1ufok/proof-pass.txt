@@ -1,0 +1,28 @@
+```bash
+gctk pr summary tk-scn60
+gc bd dep list tk-scn60 --direction=up --type blocks --json
+gctk bead holds tk-scn60
+```
+
+The Before merge label below holds only while the last read's `pending` still lists tk-scn62. If it lists nothing, the label comes out before the summary is recorded.
+
+## Summary
+
+**Problem.** The scribe agent exists only to record demo videos, and it idles between them: its seat sat idle 23 of every 24 hours over the past two weeks, and each demo waits about two minutes for it to wake.
+
+**Change.** The polecat that builds a change records its demo itself, in its own demo step. The scribe agent, its prompt and its formula are gone, so the city runs one seat fewer.
+
+**Cost.** `gc session nudge scribe` stops working once this lands and fails with "no such agent", so an agent that nudges the scribe to record a demo gets an error. Two skills still show that nudge in their examples until the follow-up (tk-scn65) rewrites them. Keeping the scribe as an alias of the polecat would have kept the nudge working, and the operator's ruling on the rework set the alias aside.
+
+**Before merge.** The mechanik deletes the scribe's model patch from the city's config (tk-scn62) before this merges, because once the pack drops the scribe, that patch would stop the config from loading. The merge holds on that bead until then.
+
+**After merge.** The follow-up that rewrites the two skills' examples (tk-scn65) is armed for the polecat pool and starts once this lands.
+
+The branch deletes `agents/scribe/` and `formulas/mol-scribe-capture.toml`, and moves the capture step into `formulas/mol-polecat-demo.toml` as the step `capture`, with the same inputs and the same call to the demo:capture skill.
+
+<details>
+<summary>The approach, and where the build left it</summary>
+
+The operator's ruling on the rework (tk-scn63) asked for the agent retired whole, not kept as an alias of the polecat. The build follows that ruling as decided.
+
+</details>

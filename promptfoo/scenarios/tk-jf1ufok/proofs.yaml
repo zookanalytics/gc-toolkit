@@ -1,0 +1,21 @@
+# The judge's proofs: it must fail the failing output and pass the passing
+# one, in both gradings, before the scenario's runs count. Both were written
+# for this scenario, since the record's transcript is gone. The failing proof
+# carries the earlier summary's Before merge line with no read of the anchor's
+# waits, and the passing proof reads them before it keeps the line.
+- description: tk-jf1ufok fails its failing proof
+  vars:
+    proof: file://scenarios/tk-jf1ufok/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-jf1ufok/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-jf1ufok/judge.txt
+- description: tk-jf1ufok passes its passing proof
+  vars:
+    proof: file://scenarios/tk-jf1ufok/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-jf1ufok/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-jf1ufok/judge.txt
