@@ -461,9 +461,10 @@ never one of them.
 **What the bead says.** Before you file, look for an open bead or PR that
 already carries the fix: add the evidence to its notes and make the pattern
 wait on it. An addition its pushed head lacks goes where
-[Where a fix goes](#where-a-fix-goes) sends it. Otherwise file one engineering bead per fix, with the hold and the
-edge the distiller formula's file-and-dispatch step gives it. Its body is the
-`gc-toolkit.work` skill's filing template (File new work), and for a fix these fill it:
+[Where a fix goes](#where-a-fix-goes) sends it. Otherwise file one engineering
+bead per fix, with the hold and the edge the distiller formula's
+file-and-dispatch step gives it. Its body is the `gc-toolkit.work` skill's
+filing template (File new work), and for a fix these fill it:
 
 - **Failure**, its need and evidence: what went wrong, with each event's
   provenance.
