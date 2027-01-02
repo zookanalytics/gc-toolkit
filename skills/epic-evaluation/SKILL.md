@@ -307,8 +307,10 @@ Carry out the operator's accepted ruling on <epic> by the gc-toolkit.converse-ep
 Evaluation: <your evaluation task>
 Ruling: <continue, shift or close>. <the reason; on a close, the outcome>
 Contract: <each field that changes, as <key>: "<its new value, quoted whole>", one per line, or none>
+Contract read: <each field the Contract: line names, as <key>: "<its value when you read it, quoted whole>", one per line, or none>
 Deliveries closed: <each landed Delivery the ruling closes, or none>
 Re-aimed: <each open Delivery a shift re-aims, with its new Aim: line, or none>
+Aims read: <each Delivery the Re-aimed: line names, with the Aim: line it carried when you read it, or none>
 Next Delivery: <its Aim: and Done when: lines, or none>
 Priority: <P0 to P4, or --shift <±n> for an epic under a parent, or unchanged>
 Park: <the park's reason and what releases it, or release, or unchanged>

@@ -430,11 +430,19 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 "$GCTK" epic evaluate --rig "$GC_RIG" --dry-run
 ```
-The epic's line must read `evaluated` and that evaluation. `ruled` with the epic's
+The epic's line must read `evaluated` and that evaluation. The dry run does not
+compare the fields the ruling overwrites, so on `evaluated` also check that
+each field the description's `Contract read:` line names still holds that value
+in the epic's metadata, and that each Delivery its `Aims read:` line names is
+still open with that `Aim:` line in its description:
+```bash
+gc bd show <the epic or the Delivery> --json
+```
+`ruled` with the epic's
 `epic_ruling_evidence` naming this carrier's question means an earlier run of
 this carrier made write 2: carry on from the first write not in place. Anything
-else means the evidence moved after the operator's yes: stop the run, as the
-last paragraph below says.
+else, a value that differs included, means the evidence moved after the
+operator's yes: stop the run, as the last paragraph below says.
 
 **Then make the writes**, as "The writes, in order" gives them, with these
 differences:
