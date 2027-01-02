@@ -169,9 +169,12 @@ and put the round's mechanics in the account.
 
 **A restamp after the operator approved** says under Before merge whether the
 PR then needs their approval again. `gh pr view <pr> --json reviewDecision`
-reads `APPROVED` once they approved. The `pull_request` rule of
-`gh api repos/<owner>/<repo>/rules/branches/<target>` decides what a push does
-to that approval. Where it reads `dismiss_stale_reviews_on_push: false` and
-`require_last_push_approval: false`, the approval stands across the push, and
-the PR then merges with nothing more from them. Where either reads `true`,
+reads `APPROVED` once they approved. A restamp whose round pushes no commit,
+such as one that corrects only the summary, leaves the head they approved, so
+their approval stands and the PR then merges with nothing more from them. When
+the round pushes commits, the `pull_request` rule of
+`gh api repos/<owner>/<repo>/rules/branches/<target>` decides what the push
+does to that approval. Where it reads `dismiss_stale_reviews_on_push: false`
+and `require_last_push_approval: false`, the approval stands across the push,
+and the PR then merges with nothing more from them. Where either reads `true`,
 Before merge says the PR waits for their approval of the pushed head.
