@@ -105,6 +105,11 @@ bug again under the same key when it sees the string.
 Not reproduced on main at the reaction's read: no row of the Work page shows NaN.
 The imported bead was closed on 2026-10-05. check-board-render has passed on each
 build since 2026-10-03.
+Backlog refinement, po sitting 2026-10-28: the operator ruled that a held bead
+with nothing it waits for, under no open epic's hypothesis and in no theme worth
+its own push is closed, not kept held with nothing to release it. It answered the po's
+recommendation of that method; six held beads closed under it in that sitting. This
+one was not reached and stays held for the next sitting.
 ---
 tk-scn12
 gc-helm.sh: `open` on a closed gate prints a Go stack trace instead of a refusal
