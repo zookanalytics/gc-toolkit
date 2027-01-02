@@ -42,8 +42,9 @@ start, read with the commands below, and when the change is live.
   step carries its own text, and a prompt or a fragment reaches a session when
   it starts.
 - **The gctk and helm binaries** rebuild when the branch changes one of their
-  inputs, which the component table in `assets/scripts/gc-build.sh` names, and
-  a helm build restarts the board. Their orders, `orders/gctk-build.toml` and
+  inputs, which the component table in `assets/scripts/gc-build.sh` names. helm
+  compiles from `services/gctk` too, so a change there rebuilds both, and a
+  helm build restarts the board. Their orders, `orders/gctk-build.toml` and
   `orders/helm-build.toml`, build once the checkout holds the merge, so a
   binary is live after the pack text is. This command exits 1 when the branch
   changes an input:
