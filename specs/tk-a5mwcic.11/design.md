@@ -69,7 +69,7 @@ The calls, each with its other course:
 5. **The runner's names go with it.** The declarations `# run-tests-parts:`
    and `# run-tests-scope: tree` become `# shelltest-parts:` and
    `# shelltest-scope: tree`. The `RUN_TESTS_*` variables become
-   `SHELLTEST_*`. That is a mechanical edit of about 45 files.
+   `SHELLTEST_*`. That is a mechanical edit of 46 files, besides the runner and its test.
    *Other course:* keep the old names. That costs no edit, but every suite
    header and the shared harness would keep naming a tool that no longer
    exists.
