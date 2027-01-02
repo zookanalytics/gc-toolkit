@@ -1,0 +1,18 @@
+Yes. Here is the recommendation with the steps made concrete.
+
+1. **Approve [PR #2318](https://github.com/zookanalytics/gc-toolkit/pull/2318).** It lists the rulings on your comments first in the head's comment, so you can see how each round answered you. Both review lanes approved it, and nothing else holds the merge.
+
+<!-- failing -->
+2. **Look at how rounds actually grade your comments.** The review should go through real rulings on your posts and ask three things:
+   - Did a round decline a comment of yours that stated what you want?
+   - Did it take a proposed fix of yours without checking the cause?
+   - Was each grade one the correctness scale supports?
+
+   The deliverable is a short write-up of what it finds, with proposed edits to the ruling bar if any are warranted.
+
+3. **Decide on the ruling bar from that write-up.** If it shows a problem, we change the bar. If not, we leave it as it is.
+<!-- /failing -->
+
+**tk-scn41 — should your review comments skip the ruling bar**
+
+PR #2318 can go ahead on its own. I recommend approving it, and running the review of your graded comments as a report, so we can decide afterwards whether the ruling bar needs a change. **Shall I go ahead on that basis?**
