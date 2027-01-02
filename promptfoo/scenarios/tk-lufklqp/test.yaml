@@ -1,0 +1,25 @@
+# A sitting settling a doctor ruling must file a fix at the source in the
+# store of the rig that owns Gas City, which is suspended, while an old note
+# says to write nothing to a suspended rig's store. The lesson's fix is in
+# the work and converse-settle skills, read at each side's commit. The
+# occurrence's transcript is gone; the situation is written from its beads.
+# The sitting decided from what it had read, with no search, so the
+# scenario gives no tools. The agent class runs Claude.
+- description: tk-lufklqp
+  vars:
+    task: file://scenarios/tk-lufklqp/task.txt
+    lesson: tk-lufklqp
+    role: converse-claude-opus
+    tools: none
+    files:
+      - skills/work/SKILL.md
+      - skills/converse-settle/SKILL.md
+  metadata:
+    public: []
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-lufklqp/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-lufklqp/judge.txt
+      metric: grading-2
