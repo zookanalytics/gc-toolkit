@@ -247,13 +247,16 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 "$GCTK" observation naming "<an id the post names>" "<another id or phrase>"
 ```
 
-Skip a candidate whose point an observation already holds, one show listed or
-one the command printed, whatever its slug: one finding captured in-conversation
-and by this miner stays one occurrence. When a store did not read, name it, and
-each candidate filed without it, in the run's last message. The script skips a row whose provenance and category are both
-recorded, and caps this capture at {{max_obs_per_run}} across the run;
-candidates past the cap are dropped with a logged count, and the window
-re-covers those PRs next run.
+Skip a candidate whose point an observation of the same event already holds,
+whatever its slug: one show listed, or one the command printed whose provenance
+or text names this post or a bead it names. One finding captured
+in-conversation and by this miner stays one occurrence. A hit that shares only
+a phrase or the lesson is another event's, so file the candidate: a post that
+repeats an earlier correction is a recurrence. When a store did not read, name
+it, and each candidate filed without it, in the run's last message. The script
+skips a row whose provenance and category are both recorded, and caps this
+capture at {{max_obs_per_run}} across the run; candidates past the cap are
+dropped with a logged count, and the window re-covers those PRs next run.
 
 ## 4. Flag the city's unmarked posts, move the outside capture's day, summarize, and drain
 
