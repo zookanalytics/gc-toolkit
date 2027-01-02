@@ -34,7 +34,10 @@
 #       reads SCENARIO_WITHOUT, and refuses the run on the other;
 #   (h) a formula gc cannot render at the side's commit, and a step line that
 #       does not parse, refuse the run on either side;
-#   (i) a class that names no provider runs on the workspace's provider.
+#   (i) a class that names no provider runs on the workspace's provider;
+#   (j) --model prints the class's own model, else its provider's, the
+#       workspace's provider for a class that names none, and refuses a class
+#       whose agents come to no one model.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -198,6 +201,22 @@ eq "$ARGV" "(the CLI did not start)" "e: the CLI is not started"
 run proactive claude-haiku-5-5
 eq "$RC" 0 "i: a class that names no provider runs ($ERR)"
 has "$ARGV" $'--model\nclaude-haiku-5-5\n--effort\nhigh\n' "i: it is started on the workspace's provider, claude, at that provider's effort"
+
+# --- (j) the class's model ---------------------------------------------------------
+model_of() {
+  RC=0
+  OUT="$(cd "$TMP" && "$LAUNCH" --model "$1" 2>"$TMP/err")" || RC=$?
+  ERR="$(cat "$TMP/err")"
+}
+model_of converse-claude-fable
+eq "$RC:$OUT" "0:claude-fable-5-2" "j: a class with its own model prints it ($ERR)"
+model_of witness
+eq "$RC:$OUT" "0:claude-sonnet-5-5" "j: a class with no model of its own prints its provider's ($ERR)"
+model_of proactive
+eq "$RC:$OUT" "0:claude-opus-5-5" "j: a class that names no provider prints the workspace provider's model ($ERR)"
+model_of nonesuch
+eq "$RC" 2 "j: a class the config does not hold refuses"
+has "$ERR" "names no one provider for the agent nonesuch" "j: the refusal says why"
 
 # fill <arm> <ref> <without> <task>: one run of the polecat class on that side,
 # at SCENARIO_REF <ref> and, when <without> is not empty, SCENARIO_WITHOUT
