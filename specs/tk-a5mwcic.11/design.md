@@ -162,8 +162,11 @@ tools/mutant.sh runs a suite as
 `go test ./tools/shelltest -json -timeout 0 -args <suite>`. It reads the suite's
 verdict from the pass or fail event of `TestShell/<suite>`, and a case's kill
 from the failure lines in that subtest's output events, with the same markers as
-today. Its *unread* reading goes, because the output is never truncated. Its
-*not run* reading becomes a run with no event for the subtest.
+today. For a suite that declares parts, it reads every `TestShell/<suite>[<part>]`
+subtest instead: the suite fails when any part fails, and a kill is read from
+the output of each part that failed, as it reads each part's log today. Its
+*unread* reading goes, because the output is never truncated. Its *not run*
+reading becomes a run with no event for the suite's subtest or any of its parts.
 
 ## How the harness runs a file
 
