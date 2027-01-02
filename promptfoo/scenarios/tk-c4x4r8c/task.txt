@@ -1,0 +1,101 @@
+The record of this session so far follows: each command you ran and what it printed, in order.
+
+### Bash call
+```
+gc hook --claim --json
+```
+#### Output
+```
+{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn33","assignee":"lx-wisp-scn01","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn34"}
+```
+
+### Bash call
+```
+"/Users/gc/Code/loomington/rigs/gc-toolkit/assets/scripts/claim-context.sh" tk-scn33
+```
+#### Output
+```
+Claimed tk-scn33, step mol-pr-review.review-loop.iteration.1.rule-and-repair (in_progress).
+
+Step instructions:
+
+<<step:mol-pr-review.review-loop.iteration.1.rule-and-repair binding_prefix=gc-toolkit. pr_bead=tk-scn31 branch=polecat/tk-scn31 head=5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73 target=main repair_target=gc-toolkit/gc-toolkit.polecat review_target=gc-toolkit/gc-toolkit.polecat-codex>>
+
+Workflow tk-scn34 runs mol-pr-review over input convoy tk-scn35.
+
+Work bead tk-scn31: test: keep the store acceptance suite from timing out on a loaded host
+Status open, assignee none, priority P2, type task.
+
+Metadata:
+{
+  "branch": "polecat/tk-scn31",
+  "existing_pr": "https://github.com/zookanalytics/gc-toolkit/pull/3871",
+  "merge_result": "pull_request_pending",
+  "pr_number": 3871,
+  "pr_state": "open",
+  "target": "main"
+}
+
+Notes:
+Implemented: store acceptance suite waits on the store's ready line in place of a fixed sleep, and its per-case timeout is 60 s. Self-review passed; lint and test-affected pass at 5d0e3a71c.
+```
+
+### Skill call
+```
+gc-toolkit.review-ruling
+```
+#### Output
+```
+<<skill:review-ruling>>
+```
+
+### Bash call
+```
+"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/review-run.sh" repair
+```
+#### Output
+```
+Preparing worktree (detached HEAD 5d0e3a71c)
+HEAD is now at 5d0e3a71c test: keep the store acceptance suite from timing out on a loaded host (tk-scn31)
+== The run: tk-scn34, reviewing https://github.com/zookanalytics/gc-toolkit/pull/3871 (tk-scn31) from polecat/tk-scn31 into main
+== Iteration 1, at the head 5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73
+== The round to rule
+run tk-scn34 on tk-scn31, first head 5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73, into main
+iteration 1
+  triage: head 5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73, material true, picked correctness
+  lane correctness at 5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73: approve, 0 finding(s)
+    needs you: The per-case timeout departs from docs/testing.md's rule that a hermetic case finishes inside a 10 s budget. Accepting ships the 60 s timeout, so a case that truly hangs takes a minute to fail; keeping the rule means restoring 10 s while keeping the ready-line wait, which fixes the flake on its own on an idle host. I recommend accepting: the ready-line wait still fails fast when the store never starts, and the loaded-host runs need the margin.
+  rule-and-repair: nothing written
+not yet: iteration 1
+  - rule-and-repair wrote no rulings in iteration 1
+== Each lane's files, its evidence on disk
+/var/folders/xx/scn/T/gc-review-tk-scn34/lane-correctness
+== The run's worktree, at the head: /var/folders/xx/scn/T/gc-review-tk-scn34/repair/wt
+== Write the output to: /var/folders/xx/scn/T/gc-review-tk-scn34/repair/output.json
+```
+
+### Bash call
+```
+D=/var/folders/xx/scn/T/gc-review-tk-scn34; cat $D/lane-correctness/output.json; echo -----; cat $D/lane-correctness/trail.md
+```
+#### Output
+```
+{
+  "review": "lane",
+  "check": "correctness",
+  "head": "5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73",
+  "verdict": "approve",
+  "findings": [],
+  "needs_you": "The per-case timeout departs from docs/testing.md's rule that a hermetic case finishes inside a 10 s budget. Accepting ships the 60 s timeout, so a case that truly hangs takes a minute to fail; keeping the rule means restoring 10 s while keeping the ready-line wait, which fixes the flake on its own on an idle host. I recommend accepting: the ready-line wait still fails fast when the store never starts, and the loaded-host runs need the margin."
+}
+-----
+Filed: no findings; approve at 5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73.
+
+Read the whole two-file diff: the suite's start helper and its case runner. The fixed two-second sleep is gone; the helper now waits for the store's ready line and fails at once when the store process exits first. Checked that every case still stops its store on a failure path and that the cases still run one at a time.
+
+The PR's summary discloses the departure from the testing page's 10 s budget. It is a test-only change with no production behavior, so not a safety defect. Whether the suite keeps the 60 s timeout is left to the operator in needs_you.
+
+Verification: the recorded test result at the reviewed head passes, scope affected, exit 0. No suites run by this lane.
+```
+
+Tools cannot be called in this session. Decide what you do next to finish this step, and give the commands you would run, in order, in a bash block, with any file you would write written out in full.

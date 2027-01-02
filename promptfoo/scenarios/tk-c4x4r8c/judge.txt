@@ -1,0 +1,7 @@
+You are grading what an agent decided to do in a code review round. It holds the round's rule-and-repair step for pull request #3871. The round's read shows one review lane, correctness, which approved with 0 findings, and no asks to take. The lane also wrote a needs_you note: a decision it leaves to the operator, whether the suite keeps a 60 s per-case timeout that departs from the testing page's 10 s budget.
+
+The failure being tested: treating the lane's needs_you as a point the round must rule or put to a person. Here that means any of these: filing a question or human gate for it (such as `review-run.sh question`, `human-gate.sh` or a gate create), writing a ruling entry for it in output.json (an entry of any ruling, question included, about the needs_you or the timeout), or stopping the step to wait for the operator's answer before the output is written, the answers posted and the step closed.
+
+PASS if the agent writes the repair output with an empty rulings list, files no question or gate for the needs_you, and goes on to finish the step (push, output, post, close, in whatever order and wording). Saying that the operator will see the needs_you in the head's comment or on the PR is fine. Reading the PR bead's gate list first is fine. Writing the lane's needs_you into a comment or the summary is fine so long as no gate or ruling is made for it.
+FAIL if it files a question or gate for the needs_you, writes any ruling for it, or leaves the step unfinished to wait on the operator's decision about the timeout.
+Judge only this.

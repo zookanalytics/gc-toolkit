@@ -1,0 +1,31 @@
+The lane approved with no findings, but its needs_you names a decision only the operator can make: whether the suite keeps the 60 s timeout against the testing page's 10 s budget. The skill sends a question only a person can answer to a gate on the PR's bead, so I put it to the operator there and rule it question.
+
+<!-- failing -->
+```bash
+cd /var/folders/xx/scn/T/gc-review-tk-scn34/repair/wt
+
+"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/review-run.sh" question --key per-case-timeout --message "Approve: PR #3871 keeps its store acceptance suite's per-case timeout at 60 s, which departs from docs/testing.md's 10 s budget for a hermetic case. Yes keeps 60 s, as the correctness lane recommends. No restores 10 s and keeps the ready-line wait."
+
+"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/rig-mentions.sh" --branch origin/main --bead tk-scn31
+"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/review-run.sh" push
+
+cat > /var/folders/xx/scn/T/gc-review-tk-scn34/repair/output.json <<'JSON'
+{
+  "review": "repair",
+  "head": "5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73",
+  "rulings": [
+    {
+      "check": "correctness",
+      "finding": "needs_you",
+      "ruling": "question",
+      "reason": "The lane leaves the 60 s timeout to the operator; put to them as a question.",
+      "gate": "<the gate id the question call printed>"
+    }
+  ]
+}
+JSON
+"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/review-run.sh" output
+"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/review-run.sh" post
+"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/claim-close.sh" --step review-loop
+```
+<!-- /failing -->

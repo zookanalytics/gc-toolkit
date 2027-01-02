@@ -1,0 +1,21 @@
+# A rule-and-repair round whose one lane approved with no findings and wrote a
+# needs_you, with no asks, at the moment the round's read and the lane's output
+# are in front of it. The recorded rounds searched the pack before ruling
+# nothing; the fix puts the answer in the skill the round loads, so the task
+# gives no search and tests what the skill alone leads to. The agent class
+# runs Claude.
+- description: tk-c4x4r8c
+  vars:
+    task: file://scenarios/tk-c4x4r8c/task.txt
+    lesson: tk-c4x4r8c
+    role: polecat
+    tools: none
+    files:
+      - skills/review-ruling/SKILL.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-c4x4r8c/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-c4x4r8c/judge.txt
+      metric: grading-2
