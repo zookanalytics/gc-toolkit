@@ -6,7 +6,7 @@ gc hook --claim --json
 ```
 #### Output
 ```
-{"bead_id":"tk-scn33","action":"work","reason":"claimed","command":"hook","ok":true,"schema_version":"1","assignee":"lx-wisp-scn01","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn34"}
+{"bead_id":"tk-scn33","action":"work","reason":"claimed","command":"hook","ok":true,"schema_version":"1","assignee":"tk-wisp-scn01","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn34"}
 ```
 
 ### Bash call
