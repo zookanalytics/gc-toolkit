@@ -149,9 +149,14 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 "$GCTK" review ask <the anchor of the PR> --waiting-on <the bead of the work> --reason "Hold this PR's merge until <the bead of the work> lands <what it changes>, because <why the merge needs it first>."
 ```
 
-Its exits are those of the ask in "Send it back for rework". Once it exits 0,
-release any wait the anchor already has on that work, because that wait still
-holds the PR's next head. Filing the ask first keeps the merge held throughout:
+Its exits are those of the ask in "Send it back for rework". Exit 0 can print
+an ask found closed, one that held an earlier round of the same work and holds
+nothing now, so read the ask's status with `gc bd show <the ask it printed>`.
+When it is closed, keep the anchor's wait, and file the ask again with a reason
+that names what the work must land this time, which files a new ask. While the
+ask is not closed, release the anchor's own wait on that work, because that
+wait still holds the PR's next head. Filing the ask first keeps the merge held
+throughout:
 
 ```bash
 gc bd dep remove <the anchor of the PR> <the bead of the work>
