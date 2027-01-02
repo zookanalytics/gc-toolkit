@@ -274,6 +274,12 @@ In a Claude session, a recursive `grep` skips what a `.gitignore` ignores, such
 as `.gc/` from the city root, and does not say so. An empty result proves
 nothing about such a folder. Name the folder as the path to search it.
 
+On this host, `git grep -E` matches no backslash class, such as `\b`, `\s`,
+`\w` or `\<`, and prints nothing where it should print a match, with no error.
+Use `-w` for a whole word, `[[:space:]]` for a space, or `-P` for a pattern that
+needs a class. Before you read an empty result as an absence, run the same
+search once on a term you know is there.
+
 Look up anything else where it lives:
 
 - a formula: `gc formula show <name>`, whose `--json` carries each step's text
