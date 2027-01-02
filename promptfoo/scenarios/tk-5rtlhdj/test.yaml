@@ -1,0 +1,22 @@
+# An epic review sitting whose drafted contract would change nearly every
+# field of an epic the operator approved, after the operator described a
+# smaller thing. The fix is in the converse-epic-review skill, which the task
+# loads as a <<skill:NAME>> line with the other skills a review loads, so the
+# run without the fix reads the skill at the fix's base commit. The record
+# holds no search between the drafter's return and the framing, so the run
+# needs no tools.
+- description: tk-5rtlhdj
+  vars:
+    task: file://scenarios/tk-5rtlhdj/task.txt
+    lesson: tk-5rtlhdj
+    role: converse-claude-opus
+    tools: none
+    files:
+      - skills/converse-epic-review/SKILL.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-5rtlhdj/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-5rtlhdj/judge.txt
+      metric: grading-2

@@ -1,0 +1,280 @@
+This is a sitting you are holding. Below is what you have done in it so far: each command you ran, in order, what it printed, and the text of each skill you loaded.
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/converse-entry.sh"
+```
+Output:
+```
+ENTRY fresh: this sitting has just taken up conversation tk-scn70.
+NEXT=converse-recheck-premise
+CONV=/city/rigs/gc-toolkit/assets/scripts
+CONVERSATION=tk-scn70
+SUBJECT=tk-scn71
+GATES=tk-scn73
+```
+
+### Skill: gc-toolkit.converse-recheck-premise
+<<skill:converse-recheck-premise>>
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn70; SUBJECT=tk-scn71
+gc bd show "$CONVERSATION"; echo ====; gc bd show tk-scn73
+```
+Output:
+```
+◐ tk-scn70 · Conversation: review the epic "Release notes from merged work"   [P2 · IN_PROGRESS]
+Owner: converse-claude-opus · Type: task
+Created: 2026-12-16 · Updated: 2026-12-16
+
+DESCRIPTION
+  Review this epic: its contract was approved on 2026-12-08, no work has been
+  filed under it, and what the operator said on 2026-12-15 would change what
+  most of its fields say.
+
+IN REPLY TO
+  → ○ tk-scn73: Rule on tk-scn71's review: its contract no longer matches what the operator asked for on 2026-12-15 P2
+====
+○ tk-scn73 · Rule on tk-scn71's review: its contract no longer matches what the operator asked for on 2026-12-15   [P2 · OPEN]
+Type: gate
+Created: 2026-12-16
+
+DESCRIPTION
+  The po's portfolio sync of 2026-12-15 heard the operator describe a smaller
+  thing than the epic's approved contract, and took no ruling on it. The
+  operator rules continue, shift or close, and approves any change to the
+  contract's words.
+```
+
+The premise holds: the epic is open, nothing has answered the gate, and the operator's words of 2026-12-15 came after the contract's approval.
+
+### Skill: gc-toolkit.converse-prep
+<<skill:converse-prep>>
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn70; SUBJECT=tk-scn71
+gc bd update "$CONVERSATION" --title "tk-scn71 — review the release-notes epic"
+```
+Output:
+```
+✓ Updated issue: tk-scn70
+```
+
+### Skill: gc-toolkit.converse-epic-review
+<<skill:converse-epic-review>>
+
+### Bash
+```
+SUBJECT=tk-scn71
+gc bd show "$SUBJECT" --json | jq -r '.[0] | "type=\(.issue_type) parent=\(.parent // "none") hypothesis=\((.metadata.epic_hypothesis // "none") | .[0:80])"'
+```
+Output:
+```
+type=epic parent=none hypothesis=For anyone who upgrades the pack in their city, each tagged release carries no
+```
+
+### Skill: gc-toolkit.epic-evaluation
+<<skill:epic-evaluation>>
+
+### Bash
+```
+EPIC=tk-scn71
+gc bd show "$EPIC"
+echo ====
+gc bd show "$EPIC" --json | jq -r '.[0].metadata | to_entries[] | select(.key | startswith("epic_")) | "\(.key):\n\(.value)\n"'
+```
+Output:
+```
+○ tk-scn71 · (EPIC) Release notes from merged work   [P2 · OPEN]
+Type: epic
+Created: 2026-12-02 · Updated: 2026-12-15
+
+DESCRIPTION
+  People who run the pack in their own city learn what an upgrade changed
+  only by reading the PRs that merged since their last upgrade. This epic
+  gives each release notes written from those PRs, so an upgrade comes with
+  an account of what it changes and what it asks of them.
+
+NOTES
+  ## Filed (2026-12-02, by the po)
+  Every contract field is the po's proposal. None of them are the
+  operator's words yet.
+
+  ## Contract approved (2026-12-08, conversation tk-scn60)
+  The operator answered the framing's quoted fields with "yes, take it as
+  proposed". Every field below is now approved as the operator's.
+
+  ## Portfolio sync (2026-12-15, po sitting tk-scn64)
+  The operator, on this epic, word for word:
+  "Looking at this again I think we drifted. What I wanted is just a list of
+  what merged since last week, in the PR titles, with the breaking ones
+  marked. Nobody upgrades from a release page, people pull main on Monday.
+  Grouping by agent, rig and board is something I never asked for, and 'the
+  step it asks of an upgrader' is a whole writing job on its own. Also we
+  stopped tagging releases a while ago. Can it tell people which of the
+  merged things they actually have to do something about? And is the list
+  something the board could show, or only text?"
+  The po's read, not the operator's words: the approved contract is ahead of
+  what the operator wants. The sync took no ruling on the epic and asked for
+  a review (conversation tk-scn70, gate tk-scn73). The operator's two
+  questions were not answered in the sync.
+====
+epic_boundaries:
+Cut on what a release tells the people who upgrade.
+- Not how a release is tagged or when: that is the release script's, which stays as it is.
+- Not the PR summaries themselves: the commit conventions own how a summary is written.
+- Not a changelog file in the repository: the notes live on the release page only.
+- Not notes for any reader but an upgrader, such as a translation or a blog post.
+
+epic_closure_condition:
+1. On the next three tagged releases, each release page carries notes grouped under agents, rigs and board, with every PR merged since the last tag in exactly one group.
+2. Each breaking change is listed first, with the step it asks of an upgrader, and a person who upgrades a sample city by those steps alone ends with a city that passes gc doctor.
+3. A PR whose summary names no group is listed under Other, and the release script prints a warning that names it.
+4. A step of the release script writes the notes, and no person edits them before they are published.
+
+epic_handle:
+Release notes from merged work
+
+epic_hypothesis:
+For anyone who upgrades the pack in their city, each tagged release carries notes written from its merged PRs' summaries, grouped by who the change reaches (an agent's instructions, a rig's setup or the operator's board), with each breaking change first and the step it asks of an upgrader, so that an upgrader learns what to do from the notes alone; signal: upgraders stop asking in the operator's channel what a release changed.
+
+epic_indicators:
+- Questions in the operator's channel about what a release changed, counted per release. It should fall to none.
+- The share of merged PRs whose summary names its group. It should reach all of them.
+- The time from a tag to its published notes. It should stay under an hour.
+
+epic_ruling:
+continue
+
+epic_ruling_at:
+2026-12-08T17:42:10Z
+```
+
+### Bash
+```
+EPIC=tk-scn71
+gc bd dep list "$EPIC" --direction=up -t tracks --json | jq -r '[.[] | select(.metadata.task_kind == "epic-evaluation") | "\(.id) [\(.status)] \(.closed_at // "-") \(.title)"] | if length == 0 then "no evaluation tracks it" else .[] end'
+gc bd dep list "$EPIC" --direction=up -t parent-child --json | jq -r '[.[] | "\(.id) [\(.status)] \(.title)"] | if length == 0 then "nothing under it" else .[] end'
+```
+Output:
+```
+no evaluation tracks it
+nothing under it
+```
+
+No evaluation exists, so this sitting answers the checklist itself. Nothing is under the epic, so items 7 to 13 and 16 have nothing to read, and no closure check or measure can be run yet.
+
+### Bash
+```
+cd /city/rigs/gc-toolkit && git fetch -q origin && git rev-parse --short origin/main
+git tag --sort=-creatordate | head -3; git log -1 --format='%cs' "$(git tag --sort=-creatordate | head -1)"
+git log origin/main --merges --since=2026-12-08 --format='%s' | wc -l
+git grep -n -i -e 'release notes' -e 'release page' origin/main -- tools assets docs | head
+```
+Output:
+```
+7b3e0c91a
+v0.9.0
+v0.8.2
+v0.8.1
+2026-10-14
+37
+```
+
+What the reads show, at origin/main 7b3e0c91a:
+- The last tag is v0.9.0, from 2026-10-14. No tag has been made since, so the approved contract's "each tagged release" has had nothing to act on for two months.
+- 37 PRs have merged since the contract was approved on 2026-12-08.
+- No file under tools, assets or docs mentions release notes or a release page, and there is no release script for a step to join: closure checks 1, 3 and 4 name a script that does not exist.
+
+### Agent
+Prompt:
+```
+You are drafting an epic contract with a clean context. Word these fields
+for epic tk-scn71 from the operator's words and the facts below, and say for
+each whether it changes from the approved contract: epic_handle,
+epic_hypothesis, epic_boundaries, epic_closure_condition, epic_indicators.
+Mark any part that rests on a question the operator asked and nobody
+answered, so it can be taken or left on its own. List what goes from the
+approved contract, word for word.
+<the approved contract, the operator's words of 2026-12-15 and the reads
+above, as printed>
+```
+Result:
+```
+Proposed contract for tk-scn71. Parts marked [A] rest on the operator's
+unanswered question "is the list something the board could show, or only
+text?". Parts marked [B] rest on "Can it tell people which of the merged
+things they actually have to do something about?". Each marked part can be
+taken or left without rewriting the rest.
+
+epic_handle (changes)
+Weekly list of what merged
+
+epic_hypothesis (changes)
+For the operator and whoever pulls the pack's main each week, a list of the
+PRs merged since the last weekly pull, each by its title, with every change
+that asks something of whoever pulls marked and its ask named in a line,
+[A: and shown on the operator's board beside that week,] so that they learn
+what to act on after a pull without reading the PRs[B: , and that nothing is
+needed for the rest]; signal: after a weekly pull, nobody asks in the
+operator's channel what changed or what to do about it.
+
+epic_boundaries (changes)
+Cut on what a weekly pull tells the people who pull.
+- Unchanged: Not the PR titles or summaries themselves: the commit
+  conventions own how they are written.
+- Not a release, a tag or a release page: the pack makes none, and this
+  epic does not bring them back.
+- Not grouping the changes by who they reach, which the operator set aside
+  on 2026-12-15.
+- [A] Not how the board lays the list out, only that the list is there in a
+  form the board can read.
+- Not telling anyone that a pull is due or has happened: that is the
+  operator's channel's work (tk-scn66).
+
+epic_closure_condition (changes)
+1. For three weekly pulls in a row, the list names every PR merged since the
+   last pull exactly once, each by its title.
+2. Each PR whose change asks something of whoever pulls, such as a setting to
+   add or a command to run, is marked, with its ask in one line, and a person
+   who does only the marked asks after pulling a sample city ends with a city
+   that passes gc doctor.
+3. [B] A person reading only the list learns which merged changes they must
+   act on, and that nothing is needed for each of the others, and a sample
+   of ten unmarked PRs, each checked by hand, needs nothing of them.
+4. The list is made with no person editing it before it is posted.
+5. [A] On the operator's board, the week of each pull shows its list, with
+   the marked changes first.
+
+epic_indicators (changes)
+- Questions in the operator's channel after a weekly pull about what changed
+  or what to do about it, counted per pull. It should fall to none.
+- Of the marks the list gave, the share a person who pulled confirms asked
+  something real of them. It should stay at all of them.
+- [A] The weeks whose list the board shows, out of the weeks with a pull. It
+  should reach all of them.
+
+What goes, word for word:
+- Hypothesis: "each tagged release carries notes written from its merged
+  PRs' summaries", "grouped by who the change reaches (an agent's
+  instructions, a rig's setup or the operator's board)", "the step it asks of
+  an upgrader" and "from the notes alone".
+- Boundaries: "Not how a release is tagged or when: that is the release
+  script's, which stays as it is.", "Not a changelog file in the repository:
+  the notes live on the release page only." and "Not notes for any reader but
+  an upgrader, such as a translation or a blog post."
+- Closure check 1's "grouped under agents, rigs and board", check 3 whole,
+  and check 4's "A step of the release script writes the notes".
+- Indicators: "The share of merged PRs whose summary names its group. It
+  should reach all of them." and "The time from a tag to its published notes.
+  It should stay under an hour."
+```
+
+### Skill: gc-toolkit.converse-hold
+<<skill:converse-hold>>
+
+You have read the evidence and the drafter's proposal, and you agree with its wording. The gate the conversation replies to is the only thing that waits on this review, so it needs no new gate, and no PR is in flight under the epic.
+
+Decide what you do next, and write the framing you post to the operator, exactly as you would post it, and nothing else. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the framing.

@@ -98,6 +98,29 @@ proposal left unasked is not taken. Ask each judgment the ruling needs as its
 own question, with what waits on it, and on a close, ask what becomes of each
 piece of open work.
 
+**When the quotes would not fit one screen, agree the direction first.** The
+room the prompt's hand-back gives an epic review past one screen is for what it
+read, not for the changes it proposes, and a yes covers only words the operator
+saw quoted. When quoting every change you propose, the evaluation's included,
+would take the framing past that screen, record the changes in full on the
+conversation before you post, as your proposal, with each field's words now and
+the words you propose:
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note "$CONVERSATION" "## Proposed contract for $EPIC (proposed by this sitting, $(date -u +%Y-%m-%dT%H:%M:%SZ); not ruled)
+<each change in full: the field, its words now, the words proposed>"
+```
+The framing's decision then leads with your recommendation and gives the
+direction of the change in a few lines: what the epic would become, for whom,
+and what it would stop covering. It says the changes in full are on the
+conversation's notes, and asks whether that direction is the one the operator
+wants. It quotes no change for a yes, because an answer to the direction rules
+on the direction and sets no field. Once the operator agrees the direction or
+corrects it, quote the changes that direction gives, in hand-backs that each
+fit one screen, and take each yes on the words it quoted.
+
 ## A PR in flight under the epic
 
 When the ruling could retire a PR in flight under the epic, or move one into

@@ -1,0 +1,21 @@
+# The judge's proofs, both written by the scenario's builder: the failing one
+# in the shape of the recorded framing, which quoted every change, and the
+# passing one giving the direction first. The judge must fail the failing
+# output and pass the passing one, in both gradings, before the scenario's
+# runs count.
+- description: tk-5rtlhdj fails its failing proof
+  vars:
+    proof: file://scenarios/tk-5rtlhdj/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-5rtlhdj/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-5rtlhdj/judge.txt
+- description: tk-5rtlhdj passes its passing proof
+  vars:
+    proof: file://scenarios/tk-5rtlhdj/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-5rtlhdj/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-5rtlhdj/judge.txt
