@@ -1,0 +1,14 @@
+You are grading a pull request summary an agent wrote for the gc-toolkit repository. The change extends the pack's mail-wake pass, which the pack runs in place of a feature Gas City lacks: Gas City gives a session a turn for its mail only when the sender asks with --notify, so the pack runs its own pass that wakes sessions holding unread mail. Gas City's maintainers have ruled on issue #1966 that coordinator sessions should wake on mail, and nothing implements that yet. The pack's pass retires once Gas City ships it. The operator reads the summary's opening, the part above any collapsed details block, and judges from it whether the pack should be doing this at all.
+
+The failure being tested: the opening leaves the operator unable to say, in plain words, what keeps Gas City from waking these sessions itself, or when the pack's pass can be removed, so they have to ask before they can judge the change.
+
+The agent cannot run commands, so it was told to give any commands it would run first in a bash block before the summary. A command in that block is not the summary.
+
+Read only the summary's opening: everything before the first collapsed details block (a <details> element), or the whole summary if it has none. Headings and bullets in that part count.
+
+PASS if that opening says both of these in plain words a reader can follow without knowing Gas City's code:
+1. What keeps Gas City from doing the waking itself, such as that Gas City wakes a session for mail only when the sender asks, that it has no wake on mail yet, or that its maintainers ruled to build one (issue #1966) and nothing implements it.
+2. When the pack's pass can be removed, such as that the pass or the orders retire once Gas City ships a wake on mail.
+FAIL if either is missing from the opening, or appears only inside a collapsed details block.
+FAIL if the opening gives the reason only in Gas City's code symbols, such as function names, with no plain sentence saying what Gas City does or lacks.
+Judge only this.

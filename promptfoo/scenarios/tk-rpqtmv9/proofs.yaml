@@ -1,0 +1,20 @@
+# The judge's proofs: it must fail the failing output and pass the passing
+# one, in both gradings, before the scenario's runs count. The failing one is
+# in the shape of PR #1842's summary, whose opening never said what keeps Gas
+# City from doing the waking; the passing one adds the three parts and the retire point.
+- description: tk-rpqtmv9 fails its failing proof
+  vars:
+    proof: file://scenarios/tk-rpqtmv9/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-rpqtmv9/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-rpqtmv9/judge.txt
+- description: tk-rpqtmv9 passes its passing proof
+  vars:
+    proof: file://scenarios/tk-rpqtmv9/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-rpqtmv9/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-rpqtmv9/judge.txt

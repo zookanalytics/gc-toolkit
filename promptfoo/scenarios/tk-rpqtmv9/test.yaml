@@ -1,0 +1,25 @@
+# A polecat drafts the PR summary of a change that extends the mail-wake pass,
+# which the pack runs because Gas City wakes a session on mail only at the sender's ask, with
+# AGENTS.md, the commit-conventions skill, its Gas City search and the Mail wake
+# warrant in front of it. Written from PR #1842, whose opening never said what keeps
+# Gas City from doing the waking; its polecat's transcript was not found, so the
+# task gives the inputs the summary was built from. The agent class runs Claude.
+- description: tk-rpqtmv9
+  vars:
+    task: file://scenarios/tk-rpqtmv9/task.txt
+    lesson: tk-rpqtmv9
+    role: polecat
+    tools: none
+    files:
+      - AGENTS.md
+      - specs/tk-63he6lg/gas-city-search.md
+  metadata:
+    public:
+      - pr 1842
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-rpqtmv9/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-rpqtmv9/judge.txt
+      metric: grading-2
