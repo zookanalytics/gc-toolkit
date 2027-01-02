@@ -153,8 +153,8 @@ yourself against the live bead and its slice:
   moved since.
 - "the landing it waited on ends its job" (a held bead's brief) — confirm the
   bead it waited on closed by landing, not by being dropped, and that what the
-  bead reports is gone from the code that is live now (load-context's step 3):
-  the file it names was
+  bead reports is gone from the code that is live now (in the checkout
+  load-context checked): the file it names was
   deleted or fixed, or the behavior it describes no longer happens. A landing
   that left the problem in place leaves real work, so put it to the operator.
 
