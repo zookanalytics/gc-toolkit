@@ -20,10 +20,12 @@ to reading: given an id, which store answers for it, and what its silence means.
 Every bead id begins with a prefix its store owns: `tk-` for gc-toolkit, and
 another rig's prefix or the city store's for each of theirs. The prefix is the
 whole of that binding, and nothing else in a lookup carries it. An unpinned
-`gc bd show` resolves a live id from whichever store holds it, wherever the
-caller stands. What it cannot carry is an absence: a miss is answered by the
-store the caller happens to be standing in, not the one the prefix names, so a
-bead absent from another store returns exactly what a bead that exists nowhere
+`gc bd show` answers an id from the store its prefix names, a miss included,
+when one bound store owns that prefix. What it cannot carry is the absence of
+any other id. An id whose prefix no bound store owns or two stores own, and an
+id a command names beside an id of another store, can be answered by a store
+its prefix does not name ([Which store answers a command](#which-store-answers-a-command)).
+A bead absent from that store returns exactly what a bead that exists nowhere
 returns —
 
 ```
@@ -44,19 +46,38 @@ its store with no routing by prefix (`resolveBdScopeTarget`). Gas City refuses
 a store named by path, such as `--db` or `-C`, and writes nothing
 (`bdOtherServiceRefusal`).
 
-## A flag's value can select the store
+## Which store answers a command
 
-Resolution reads the id out of the command's arguments. It walks them left to
-right, skips every argument that begins with `-`, and retargets the whole
-command to the store owning the first remaining argument that resolves as a
-bead. A positional id is found this way, which is how `gc bd show
-<foreign-id>` reaches another rig at all.
+Gas City picks the one store a `gc bd` call answers from in
+`resolveBdScopeTarget` (`cmd/gc/cmd_bd.go`), whose comment gives the order,
+and a read names that store on stderr. What a caller sees:
 
-A flag's value is its own argument, so the same walk reads it, and the store
-moves on the shape of the value rather than the flag it belongs to. A value
-that is itself id-shaped is taken as the id to resolve and moves the command
-to that id's store; a value that is not, and the `--flag=value` spelling whose
-whole token begins with `-`, are both passed over.
+- `--rig <rig>` or `--city <dir>` answers from the store it names, whatever the
+  arguments hold.
+- A by-id command whose ids all carry one store's prefix answers from that
+  store (`bdSubjectPrefixTarget`).
+- A command whose ids carry two stores' prefixes answers all of them from one
+  store. City ids are tried first, so a city bead that exists takes the whole
+  command to the city store; otherwise the first rig id that exists takes it
+  (`bdScopeProbeCandidates`). So `gc bd show <rig-id> <city-id>` reports the
+  rig bead not found, on exit 0.
+- A command that names no id answers from the rig `GC_RIG` names, then the rig
+  whose checkout holds the working directory, then the city. A rig session
+  carries `GC_RIG`, so changing into another rig's checkout leaves its calls
+  in its own store.
+
+So a command that must reach beads of two stores runs once per store, and a
+count across stores names each one: `gc bd --rig <rig>` for each rig and
+`gc bd --city "$GC_CITY_PATH"` for the city. `gc bd where [<id>] --json` prints
+the store a call would answer from.
+
+### A flag's value is tried as an id
+
+A command whose ids do not settle the store, such as any `gc bd list`, has
+each argument that does not begin with `-` tried as an id, a flag's value
+included, so a value that is the id of a bead that exists moves the command to
+that bead's store. The `--flag=value` spelling is one argument that begins
+with `-`, so it is never tried.
 
 The two spellings fail in opposite directions, and each fails the way this
 document is about — a silent empty result on exit 0, shaped exactly like a
@@ -69,8 +90,8 @@ real miss:
   `-a` and `-l` take a value the same way. `--assignee=<session-id>` stays in
   the rig and answers correctly.
 - `--id`, whose job is to name a bead that may live elsewhere, reaches that
-  store only in the **spaced** form. `gc bd list --id=<foreign-id>` is skipped
-  by the walk, never leaves the local store, and answers empty; `gc bd list
+  store only in the **spaced** form. `gc bd list --id=<foreign-id>` is never
+  tried, never leaves the local store, and answers empty; `gc bd list
   --id <foreign-id>` resolves the prefix and answers.
 
 So there is no single safe habit. Give `--id` its value spaced, pass every

@@ -128,8 +128,10 @@ skill), or leave it held for the operator to place.
 - **A failure on the default branch is filed as its tracker, and never held.**
   `gctk failure file` files one tracker per failure, with no hold, armed in its
   create to go to its rig's polecat pool, so the failure goes to be fixed.
-  Derive the failure's key, then file it, with the block below, in a checkout
-  of the rig or with `GC_RIG=<rig>` in front of each call.
+  Derive the failure's key, then file it, with the block below, with
+  `GC_RIG=<rig>` in front of each call. A session's own `GC_RIG` answers ahead
+  of the directory it stands in, so a checkout of another rig files into the
+  session's own store.
 
 ```bash
 # >>> gctk-bin

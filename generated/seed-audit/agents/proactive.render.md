@@ -580,6 +580,14 @@ Look up anything else where it lives:
 - the packs the city imports, and their sources: `gc import list`;
 - Gas City's own source: the rig that checks it out (`gc rig list`), with the
   core pack at `internal/bootstrap/packs/core` and bd at `examples/bd`;
+- another store's beads: `gc bd --rig <rig>` for a rig's, and
+  `gc bd --city "$GC_CITY_PATH"` for the city's, one call per store, since a
+  call that names beads of two stores answers them all from one. A call that
+  names no store and no bead answers from the rig your `GC_RIG` names ahead of
+  the directory you stand in, so a `cd` into another rig's checkout still reads
+  your own store. `gc bd where --json` prints the store a call answers from,
+  and the gc-toolkit repository's `docs/bead-store-resolution.md` says how it
+  is picked;
 - a skill: `gc skill list`;
 - a Go module's source, such as beads: the `Dir` that
   `go mod download -json <module>` prints, run in the repo that depends on it;
