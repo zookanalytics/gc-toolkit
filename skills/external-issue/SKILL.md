@@ -23,6 +23,16 @@ rather than an upstream finding: `gc rig list` names the rigs, and the
 an upstream project, a problem in that project goes by the first of these that
 fits it:
 
+- A security flaw is an upstream finding (below) when the fork's repository is
+  public, however clear its fix. The fix's branch and pull request on the fork
+  would disclose the flaw before the project's security channel hears of it.
+  This prints `PUBLIC` for a public fork, where `gc rig list` gives the rig's
+  path:
+
+  ```bash
+  gh repo view "$(git -C <the rig's path> remote get-url origin)" --json visibility -q .visibility
+  ```
+
 - A bug the city's own configuration fixes, in `city.toml` or a pack the city
   runs, takes that change as its fix, and the fork carries no patch for it.
 - A bug whose fix is clear and consistent with the upstream project is the
