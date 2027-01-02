@@ -307,9 +307,10 @@ else
         [ -n "$ROWS" ] && ok "gc composes the rig's agents from the pack" \
             || bad "gc composes the rig's agents from the pack" "$(head -c 400 "$TMP/show.err")"
         for agent in $SITTINGS; do
+            # One row per instance: an unscoped agent has the city's and the rig's.
             row="$(printf '%s\n' "$ROWS" | awk -F'\t' -v a="$agent" '$1 == a')"
-            [ "$(printf '%s' "$row" | cut -f2)" = false ] && ok "gc resolves $agent's advisory off" \
-                || bad "gc resolves $agent's advisory off" "row '$row'"
+            [ "$(printf '%s\n' "$row" | cut -f2 | sort -u)" = false ] && ok "gc resolves $agent's advisory off in each of its instances" \
+                || bad "gc resolves $agent's advisory off in each of its instances" "rows '$row'"
         done
         UNSET_BAD="$(printf '%s\n' "$ROWS" | awk -F'\t' '$1 !~ /^converse-/ && $2 != "unset" { print $1 "=" $2 }' | tr '\n' ' ')"
         [ -z "$UNSET_BAD" ] && ok "…and leaves every other agent's advisory unset, so the city's and the built-in default apply" \

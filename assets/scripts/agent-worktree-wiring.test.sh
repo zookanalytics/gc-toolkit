@@ -8,15 +8,24 @@
 # pools already do. This test holds that wiring so a rig-scoped agent cannot
 # silently be added — or reverted — onto a city-tree path again.
 #
-# Its invariants, checked over every agent TOML in the pack:
+# Gas City makes one instance of a scope="rig" agent in each rig, one of a
+# scope="city" agent in the city, and both of an unscoped agent, and in a city
+# instance {{.Rig}} renders empty. So an agent's work_dir and pre_start are read
+# as each of its instances renders them: a {{if .Rig}}...{{else}}...{{end}}
+# keeps its first branch in a rig instance and its {{else}} branch, or nothing,
+# in the city instance.
+#
+# Its invariants, checked over every instance of every agent TOML in the pack:
 #
 #   1. Wiring agreement. A work_dir under .gc/worktrees/ needs a worktree-setup
 #      pre_start to create it, and a worktree-setup pre_start needs a
 #      .gc/worktrees/ work_dir to land in. Half of the pair alone is a work_dir
 #      that resolves to a directory nothing prepares, or a worktree nothing uses.
+#      A city instance's work_dir references no {{.Rig}}, which renders empty
+#      there and leaves a malformed .gc/worktrees//... path.
 #
-#   2. Rig resolution. A scope="rig" agent must resolve git/gh to its rig. It
-#      does so with a .gc/worktrees/ work_dir (its cwd IS a rig worktree), OR it
+#   2. Rig resolution. A rig instance must resolve git/gh to its rig. It does
+#      so with a .gc/worktrees/ work_dir (its cwd IS a rig worktree), OR it
 #      never resolves from cwd at all — it passes the repo explicitly on every
 #      call (gh --repo, git -C <root>) — and then declares a `# worktree-exempt:`
 #      marker naming why. The marker makes the exception deliberate and visible;
@@ -59,63 +68,84 @@ toplevel() {
   ' "$1"
 }
 
+# render <instance> — stdin as Gas City renders it for a rig or city instance.
+render() {
+  perl -pe 'BEGIN { $i = shift @ARGV }
+    s/\{\{if \.Rig\}\}(.*?)(?:\{\{else\}\}(.*?))?\{\{end\}\}/$i eq "rig" ? $1 : (defined $2 ? $2 : "")/ge' "$1"
+}
+
 for TOML in "${TOMLS[@]}"; do
   NAME=$(basename "$(dirname "$TOML")")
   SCOPE=$(toplevel "$TOML" scope)
-  WORK_DIR=$(toplevel "$TOML" work_dir)
-
-  case "$WORK_DIR" in
-    .gc/worktrees/*) WT_PATH=yes ;;
-    *)               WT_PATH=no ;;
-  esac
+  RAW_WORK_DIR=$(toplevel "$TOML" work_dir)
   # The pre_start hook, if present, is a non-comment line naming worktree-setup.sh.
-  if grep -qE '^[^#]*worktree-setup\.sh' "$TOML"; then WT_SETUP=yes; else WT_SETUP=no; fi
+  RAW_SETUP=$(grep -E '^[^#]*worktree-setup\.sh' "$TOML")
   # A deliberate, documented exception to the rig-resolution invariant.
   if grep -qE '^[[:space:]]*#[[:space:]]*worktree-exempt:' "$TOML"; then EXEMPT=yes; else EXEMPT=no; fi
+  PRUNE=$(toplevel "$TOML" prune_worker_dir)
 
-  # 1. Wiring agreement — both directions.
-  if [ "$WT_PATH" = yes ] && [ "$WT_SETUP" = no ]; then
-    bad "$NAME: work_dir is under .gc/worktrees/ ($WORK_DIR) but no worktree-setup.sh pre_start creates it"
-  elif [ "$WT_SETUP" = yes ] && [ "$WT_PATH" = no ]; then
-    bad "$NAME: has a worktree-setup.sh pre_start but work_dir ($WORK_DIR) is not under .gc/worktrees/ — the worktree it cuts is never the cwd"
-  else
-    ok "$NAME: worktree wiring agrees (work_dir under .gc/worktrees/: $WT_PATH; worktree-setup pre_start: $WT_SETUP)"
-  fi
-
-  # A city-scoped agent has no single rig, so {{.Rig}} cannot expand — a
-  # worktree path templated on it resolves to a malformed .gc/worktrees//... .
   case "$SCOPE" in
-    city)
-      case "$WORK_DIR" in
-        *'{{'*'.Rig'*'}}'*) bad "$NAME: scope=city but work_dir references {{.Rig}} ($WORK_DIR), which does not expand for a city-scoped agent" ;;
-      esac ;;
+    rig)  INSTANCES=rig ;;
+    city) INSTANCES=city ;;
+    *)    INSTANCES="city rig" ;;
   esac
 
-  # 2. Rig resolution.
-  if [ "$SCOPE" = rig ]; then
-    if [ "$WT_PATH" = yes ]; then
-      ok "$NAME: rig-scoped and its cwd is a rig worktree"
-    elif [ "$EXEMPT" = yes ]; then
-      ok "$NAME: rig-scoped, not a rig worktree, but declares worktree-exempt (resolves the repo explicitly)"
-    else
-      bad "$NAME: rig-scoped but work_dir ($WORK_DIR) is not a rig worktree and no '# worktree-exempt:' marker explains why — its gh/git resolve to the city repo, not the rig it serves"
-    fi
-  fi
+  for INSTANCE in $INSTANCES; do
+    case "$INSTANCES" in
+      *' '*) LABEL="$NAME ($INSTANCE instance)" ;;
+      *)     LABEL="$NAME" ;;
+    esac
+    WORK_DIR=$(printf '%s\n' "$RAW_WORK_DIR" | render "$INSTANCE")
+    case "$WORK_DIR" in
+      .gc/worktrees/*) WT_PATH=yes ;;
+      *)               WT_PATH=no ;;
+    esac
+    case "$(printf '%s\n' "$RAW_SETUP" | render "$INSTANCE")" in
+      *worktree-setup.sh*) WT_SETUP=yes ;;
+      *)                   WT_SETUP=no ;;
+    esac
 
-  # 3. Home lifetime.
-  PRUNE=$(toplevel "$TOML" prune_worker_dir)
+    # 1. Wiring agreement — both directions.
+    if [ "$WT_PATH" = yes ] && [ "$WT_SETUP" = no ]; then
+      bad "$LABEL: work_dir is under .gc/worktrees/ ($WORK_DIR) but no worktree-setup.sh pre_start creates it"
+    elif [ "$WT_SETUP" = yes ] && [ "$WT_PATH" = no ]; then
+      bad "$LABEL: has a worktree-setup.sh pre_start but work_dir ($WORK_DIR) is not under .gc/worktrees/ — the worktree it cuts is never the cwd"
+    else
+      ok "$LABEL: worktree wiring agrees (work_dir under .gc/worktrees/: $WT_PATH; worktree-setup pre_start: $WT_SETUP)"
+    fi
+    if [ "$INSTANCE" = city ]; then
+      case "$WORK_DIR" in
+        *'{{'*'.Rig'*'}}'*) bad "$LABEL: a city instance's work_dir references {{.Rig}} ($WORK_DIR), which renders empty there" ;;
+      esac
+    fi
+
+    # 2. Rig resolution.
+    if [ "$INSTANCE" = rig ]; then
+      if [ "$WT_PATH" = yes ]; then
+        ok "$LABEL: rig-scoped and its cwd is a rig worktree"
+      elif [ "$EXEMPT" = yes ]; then
+        ok "$LABEL: rig-scoped, not a rig worktree, but declares worktree-exempt (resolves the repo explicitly)"
+      else
+        bad "$LABEL: rig-scoped but work_dir ($WORK_DIR) is not a rig worktree and no '# worktree-exempt:' marker explains why — its gh/git resolve to the city repo, not the rig it serves"
+      fi
+    fi
+
+    # 3. Home lifetime: each session's own folder.
+    if [ "$PRUNE" = true ]; then
+      case "$WORK_DIR" in
+        *'/{{.AgentBase}}') ok "$LABEL: prunes a work_dir that ends in {{.AgentBase}}, a folder of each session's own" ;;
+        *) bad "$LABEL: sets prune_worker_dir = true but its work_dir ($WORK_DIR) does not end in {{.AgentBase}}, so its sessions can share the folder Gas City deletes" ;;
+      esac
+    fi
+  done
+
+  # 3. Home lifetime: a sitting's home is pruned.
   case "$NAME" in
     converse-*)
       [ "$PRUNE" = true ] \
         && ok "$NAME: prune_worker_dir = true, so Gas City removes a sitting's home when its record closes" \
         || bad "$NAME: prune_worker_dir must be true (got '${PRUNE:-unset}'); Gas City keeps a manual session's folder otherwise, one more per conversation" ;;
   esac
-  if [ "$PRUNE" = true ]; then
-    case "$WORK_DIR" in
-      *'/{{.AgentBase}}') ok "$NAME: prunes a work_dir that ends in {{.AgentBase}}, a folder of each session's own" ;;
-      *) bad "$NAME: sets prune_worker_dir = true but its work_dir ($WORK_DIR) does not end in {{.AgentBase}}, so its sessions can share the folder Gas City deletes" ;;
-    esac
-  fi
 done
 
 echo

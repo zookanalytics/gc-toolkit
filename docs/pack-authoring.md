@@ -352,7 +352,8 @@ A **rig-scoped** agent therefore runs in a git worktree of the rig it serves:
 hook running `assets/scripts/worktree-setup.sh` to cut that worktree from the
 rig root before the session starts. This holds for the worker pools (polecat,
 proactive, refinery) and for the coordination roles that shell `gh`/`git`
-(the `converse-<model>` sitting templates, witness). The worktree is not the
+(witness, and the rig instances of the `converse-<model>` sitting templates).
+The worktree is not the
 rig's main checkout (`rigs/<rig>`), so it does not collide with the refinery's
 home. The controller's closed-bead reaper never takes it, because it reads no
 closed bead of the rig's in a home's directory name
@@ -365,8 +366,15 @@ A **city-scoped** agent (mechanik, mayor) spans rigs and has no single
 each call (`gh --repo <owner>/<rig>`, `git -C <rig-root>`). A rig-scoped agent
 that legitimately targets a fixed repo the same way (the gascity-keeper
 `keeper`, which drives the upstream repo) declares a `# worktree-exempt:`
-marker instead of taking a worktree. `assets/scripts/agent-worktree-wiring.test.sh`
-holds this wiring.
+marker instead of taking a worktree.
+
+An **unscoped** agent (the `converse-<model>` sitting templates) has an instance
+in the city and one in each rig, and `{{.Rig}}` renders empty in the city
+instance. Its `work_dir` and `pre_start` test `{{.Rig}}`, so a rig instance
+takes the worktree above and the city instance a plain folder under
+`.gc/agents/`. `converse-claude-opus`'s field comments say why that folder is
+the city sitting's home. `assets/scripts/agent-worktree-wiring.test.sh` holds
+this wiring.
 
 A formula step that chooses a repository names it by path instead of trusting
 that cwd, because nothing pins a session's cwd between steps: a restarted
