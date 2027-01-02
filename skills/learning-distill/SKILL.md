@@ -668,7 +668,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 **Outcome.** <promote | hold | contest | discard | surface | route-to-engineering | retire>: <the reasoning>
 **Proposal.** <for a promote, a surface or a retire: the carrier, the action and the draft text; for a route-to-engineering: the engineering bead's brief; for a contest: the gate's message; otherwise none>
 **Members.**
-- <each observation judged onto it: its id, its obs_store and its obs.provenance>
+- <each observation judged onto it, each duplicate the dedup dropped among them: its id, its obs_store and its obs.provenance>
 - <each memory note judged onto it: its decision line>"
 ```
 
