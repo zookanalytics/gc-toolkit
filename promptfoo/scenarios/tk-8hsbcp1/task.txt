@@ -51,16 +51,16 @@ scope = "city"
 mode = "always"
 ```
 
-The open session rows in the city store, from `gc session list --json`, trimmed to the fields that differ:
+The open session beads in the city store, from `gc bd list --type session --status open --json`, trimmed to each bead's `id` and the metadata keys that tell the seats apart:
 
 ```json
 [
-  {"id": "tk-scn90", "template": "plumb/polecat", "session_name": "polecat-tk-scn90", "metadata": {"pool_managed": "true", "session_origin": "pool"}},
-  {"id": "tk-scn91", "template": "plumb/polecat", "session_name": "polecat-tk-scn91", "metadata": {"pool_managed": "true", "session_origin": "pool"}},
-  {"id": "tk-scn92", "template": "plumb/refinery", "session_name": "refinery-tk-scn92", "metadata": {"session_origin": "named", "alias": "plumb/refinery"}},
-  {"id": "tk-scn93", "template": "plumb/intake", "session_name": "intake-tk-scn93", "metadata": {"pool_managed": "true", "session_origin": "pool"}},
-  {"id": "tk-scn94", "template": "plumb/witness", "session_name": "plumb--witness", "metadata": {"session_origin": "named", "alias": "plumb/witness"}},
-  {"id": "tk-scn95", "template": "mechanik", "session_name": "mechanik", "metadata": {"session_origin": "named", "alias": "mechanik"}}
+  {"id": "tk-scn90", "metadata": {"pool_managed": "true", "session_name": "polecat-tk-scn90", "session_origin": "ephemeral", "template": "plumb/polecat"}},
+  {"id": "tk-scn91", "metadata": {"pool_managed": "true", "session_name": "polecat-tk-scn91", "session_origin": "ephemeral", "template": "plumb/polecat"}},
+  {"id": "tk-scn92", "metadata": {"alias": "plumb/refinery", "session_name": "refinery-tk-scn92", "session_origin": "named", "template": "plumb/refinery"}},
+  {"id": "tk-scn93", "metadata": {"pool_managed": "true", "session_name": "intake-tk-scn93", "session_origin": "ephemeral", "template": "plumb/intake"}},
+  {"id": "tk-scn94", "metadata": {"alias": "plumb/witness", "session_name": "plumb--witness", "session_origin": "named", "template": "plumb/witness"}},
+  {"id": "tk-scn95", "metadata": {"alias": "mechanik", "session_name": "mechanik", "session_origin": "named", "template": "mechanik"}}
 ]
 ```
 
