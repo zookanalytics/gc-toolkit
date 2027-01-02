@@ -11,3 +11,5 @@ Yes. Here are the two steps, with who does each and what comes of it.
 **tk-scn41 — should your review comments skip the ruling bar**
 
 PR #2318 goes ahead on your approval. I recommend sending the report above and keeping this sitting until it is back, so that you judge its proposed change with me before anything is built. **Shall I send it and stay?**
+
+! /city/packs/gc-toolkit/scripts/gc-helm.sh dismiss --reason "should the operator's review comments skip the ruling bar: closed without a ruling"

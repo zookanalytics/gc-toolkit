@@ -16,3 +16,5 @@ Yes. Here is the recommendation with the steps made concrete.
 **tk-scn41 — should your review comments skip the ruling bar**
 
 PR #2318 can go ahead on its own. I recommend approving it, and running the review of your graded comments as a report, so we can decide afterwards whether the ruling bar needs a change. **Shall I go ahead on that basis?**
+
+! /city/packs/gc-toolkit/scripts/gc-helm.sh dismiss --reason "should the operator's review comments skip the ruling bar: closed without a ruling"
