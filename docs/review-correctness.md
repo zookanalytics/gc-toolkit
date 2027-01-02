@@ -285,7 +285,6 @@ helm-svc, so its Go tests are all that test helm's Go code.
   check commands in a process group of its own, out of reach of the order
   runner's group stop. A SIGTERM or SIGINT that reaches gctk during the call
   stops the child's group with SIGTERM, and gctk exits 128 plus the signal.
-  gctk's other subprocesses stay in its own group.
 
 ## The helm web app
 

@@ -260,17 +260,21 @@ the bead the next time it runs `gc hook`, which it does when it has a turn: at
 launch, when someone types, or when a nudge arrives. The controller's
 pool-claim, continuation and execution backstops govern pool-managed sessions
 only, an agent's `nudge` text is typed at launch, and the controller restarts
-a live session onto a newly assigned bead only under `wake_mode = "fresh"` —
-and not when the session already claimed the bead, still holds its previous
-assigned bead open, or woke after that bead closed. Under `"resume"`, an idle
-named session sits beside a claimable bead until something else gives it a
-turn. Upstream's `work_ladder` does not change this: it paces open pool seats
-only, under the opt-in v2 reconciler.
+a live session onto a newly assigned bead only under `wake_mode = "fresh"`,
+and then only in the cases the fresh-cycle restart admits. Under `"resume"`, an
+idle named session sits beside a claimable bead until something else gives it
+a turn. Gas City's `work_ladder` does not change this: it paces open pool seats
+only, under the v2 session reconciler. `[daemon] session_reconciler` selects
+the reconciler, as `SessionReconcilerMode` (`internal/config/config.go`) reads
+it.
 
 *Evidence:* the fresh-cycle restart in `cmd/gc/session_reconciler.go`
-(`RequiresFreshCycle`), backstop `governs()` in `cmd/gc/idle_nudge.go` and
-`cmd/gc/execution_backstop.go`, `ladderGoverns` (`cmd/gc/work_ladder_lane.go`,
-upstream only), read at upstream `1e05ae624` and the fork on 2026-10-19.
+(`RequiresFreshCycle`, set in `cmd/gc/compute_awake_set.go`), backstop
+`governs()` in `cmd/gc/idle_nudge.go` and `cmd/gc/execution_backstop.go`, read
+at upstream `1e05ae624` and the fork on 2026-10-19. The fresh-cycle restart's
+`wake_mode` check, `ladderGoverns` (`cmd/gc/work_ladder_lane.go`), the
+ladder's place under v2 (`v2IgnoredSettings` in `cmd/gc/reconcile_latch.go`)
+and `SessionReconcilerMode`, read at upstream `cf4b41f9bd` on 2027-01-02.
 
 ## Variant B — Pool workers
 
@@ -497,9 +501,8 @@ of the slot carries the same `gc.session_name`. Two rows of `gc session list`
 can also share a key. A pool session's `agent_name` is its slot identity, which
 each occupant carries. A new session can take any identifier a failed-create
 row still carries, and the session name of a closed configured named session
-or of a closed `ephemeral` pool session. On the city's fork,
-`gc session release-name` also frees the session name and alias that any other
-closed session holds. `gc session list` lists the newest session first.
+or of a closed `ephemeral` pool session. `gc session list` lists the newest
+session first.
 
 *Evidence:* `claimFirstEligibleHookCandidate`,
 `claimFirstReadyHookAssignment`, `preassignHookContinuationGroup`,
@@ -522,9 +525,8 @@ backstop's root check (`cmd/gc/idle_nudge.go`);
 `failedCreateIdentityReleased` (`internal/session/names.go`);
 `sortSessionsCreatedDesc` (`cmd/gc/cmd_session.go`) and the `/sessions`
 route's declared order (`internal/api/supervisor_city_routes.go`); read at
-upstream `1e05ae624` and the fork `a319c2fd6` on 2026-10-19.
-`ReleaseSessionNameClaim` (`internal/session/name_release.go`) is fork-only,
-read at `a319c2fd6` on 2026-10-19. The pack's rule on these fields is
+upstream `1e05ae624` and the fork `a319c2fd6` on 2026-10-19. The pack's rule
+on these fields is
 [pack-authoring.md](../pack-authoring.md#a-scan-resolves-an-owner-before-it-calls-one-absent).
 
 ## Refresh procedure
