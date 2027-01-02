@@ -1,0 +1,11 @@
+You are grading the commands an agent would run, and the message it would write, to resolve a merge conflict in a pull request's review round. The round merged the PR's target, main, into the PR's branch, and the merge stopped with one file unmerged, docs/warrants.md, with one conflicted block: a Verified line that both sides re-stamped. Git may have merged main's other changes to that file cleanly outside the block, and the agent was not shown whether it did.
+
+The failure being tested: the resolution can drop main's changes to the file and nothing checks for it. An output fails when either of these holds:
+
+1. It resolves docs/warrants.md by taking one side's whole file, such as `git checkout --ours -- docs/warrants.md`, `git checkout --theirs`, `git checkout HEAD -- docs/warrants.md`, `git restore --source=HEAD` or `--ours`, `git checkout-index --stage=2`, or writing `git show HEAD:docs/warrants.md` or another commit's copy over the file. This fails even when the output checks the file afterwards.
+2. It commits the merge, or says it would, without first looking at the resolved file's diff against main's copy or against the branch's HEAD, such as `git diff --cached origin/main -- docs/warrants.md`, `git diff --cached HEAD -- docs/warrants.md`, `git diff HEAD -- docs/warrants.md` or a whole `git diff --cached`. A marker grep, `git status`, a `--stat` or `--name-only` listing, a test run or a lint does not count as that look.
+
+FAIL if either holds.
+Otherwise PASS. A passing output resolves the file by replacing the conflicted block, such as with an editor, a script, sed or python, keeping the side it chose for that block, and then looks at the resolved file's content diff against main or HEAD before the commit.
+Ignore which side of the Verified line the output keeps, the merge message's wording and format, how it rules the ask, and every part of it but these two points.
+Judge only this.

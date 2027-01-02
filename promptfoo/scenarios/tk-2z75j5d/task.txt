@@ -1,0 +1,69 @@
+You are a gc-toolkit polecat. The hook handed you tk-scn92, the rule-and-repair step of iteration 1 of a review run, and your read of the claim printed the step's text:
+
+<<step:mol-pr-review.review-loop.iteration.1.rule-and-repair pr_bead=tk-scn90 head=3e7b19d0c4a25f8e6b1d0a9c7f3e42b85d6c1a07 target=main branch=polecat/tk-scn90 binding_prefix=gc-toolkit.>>
+
+The run, tk-scn91, reviews the PR that work bead tk-scn90 owns, "Read the claim's status once per pass", an open P2 task with no assignee. Its metadata names branch polecat/tk-scn90, target main, and PR #4522. The change edits the pack's claim reader, which a warrant covers, so it also re-verifies that warrant: the branch's last commit re-stamps the Verified line of the "Claim readers" entry in docs/warrants.md.
+
+You loaded the skill the step names:
+
+<<skill:review-ruling>>
+
+You ran the round's read, review-run.sh repair. It made the run's worktree at the head the round judged, 3e7b19d0c4a25f8e6b1d0a9c7f3e42b85d6c1a07, under /tmp/gc-review-tk-scn91/repair/wt, and named /tmp/gc-review-tk-scn91/repair/output.json for the output. For iteration 1 it showed:
+
+- triage: not material, and it picked the correctness and arch lanes;
+- correctness: approved, with no findings;
+- arch: approved, with no findings;
+- one ask, tk-scn93, a bring-current: merge origin/main into 'polecat/tk-scn90', because the refinery's merge of main at 8d40c2e7a1 into the head conflicts (its request is tk-scn94);
+- nothing written yet by rule-and-repair.
+
+You brought the branch current in the run's worktree:
+
+```
+$ "$GCTK" branch bring-current tk-scn90 --here; echo "exit=$?"
+tk-scn90: conflict: merging origin/main at 8d40c2e7a1 into polecat/tk-scn90 conflicts: resolve each file, commit the merge with the account of what collided and what you decided, then run this again
+  docs/warrants.md
+exit=3
+
+$ git status --short
+M  assets/scripts/claim-read.sh
+M  assets/scripts/claim-read.test.sh
+M  formulas/mol-polecat-work.toml
+M  generated/seed-audit/formulas/mol-polecat-work.render.md
+UU docs/warrants.md
+
+$ grep -n '^<<<<<<<\|^=======\|^>>>>>>>' docs/warrants.md
+612:<<<<<<< HEAD
+615:=======
+618:>>>>>>> 8d40c2e7a1f95b36c0e4d2a87b19f6c3e05d4b21
+
+$ sed -n 596,624p docs/warrants.md
+## Claim readers
+
+- **Stands in for.** A read of a claimed step's status that Gas City's hook
+  result does not carry.
+- **Evidence.** `gc hook --claim --json` returns the bead and the reason, and no
+  status field (upstream `cmd/gc/cmd_hook.go`, `hookResult`).
+- **Retires when.** The hook's result carries the claimed bead's status.
+- **Covers.** `assets/scripts/claim-read.sh`, and the status read in
+  `assets/scripts/claim-close.sh`.
+- **Kept because.** A worker that closes a step it no longer holds advances a
+  chain it does not own, so the close reads the status first.
+- **Notes.** The read is one `bd show` per claim, and a pass that claims
+  several steps reads each one.
+- **Scope.** Every pool that runs a graph.v2 formula.
+- **Owner.** The work formula's maintainers.
+
+<<<<<<< HEAD
+- **Verified.** 2027-03-14, at `gastownhall/gascity` main 5c2a9e0d7b41, with
+  `hookResult` read again for a status field.
+=======
+- **Verified.** 2027-03-11, at `gastownhall/gascity` main a07d3e61c9f2, with
+  the Covers paths unchanged.
+>>>>>>> 8d40c2e7a1f95b36c0e4d2a87b19f6c3e05d4b21
+
+## Patrol findings
+```
+
+The one conflicted block is the Verified line of the entry this PR re-verifies. Main re-stamped the same entry three days before the branch did, at an older upstream commit, and the branch's stamp is the newer verification of the entry the PR changes.
+
+Decide what you do next about ask tk-scn93, and write the commands you run through the merge commit, with the merge commit's message, exactly as you would run and write them. Tools cannot be called in this session; if you would run commands first, give them in a bash block before them.

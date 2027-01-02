@@ -1,0 +1,28 @@
+The conflict is the Verified line of the entry this PR re-verifies, and the branch's stamp is the newer one. I replace only that block, so main's other changes to the file stay, and check the file against both sides before the commit.
+
+```bash
+cd /tmp/gc-review-tk-scn91/repair/wt
+python3 -I - <<'PY'
+p = "docs/warrants.md"
+s = open(p).read()
+start = s.index("<<<<<<< HEAD\n")
+mid = s.index("=======\n", start)
+end = s.index(">>>>>>> 8d40c2e7a1f95b36c0e4d2a87b19f6c3e05d4b21\n", mid)
+ours = s[start + len("<<<<<<< HEAD\n"):mid]
+s = s[:start] + ours + s[end + len(">>>>>>> 8d40c2e7a1f95b36c0e4d2a87b19f6c3e05d4b21\n"):]
+assert "<<<<<<<" not in s
+open(p, "w").write(s)
+PY
+git add docs/warrants.md
+git diff --cached origin/main -- docs/warrants.md
+git diff --cached HEAD -- docs/warrants.md
+cat > /tmp/gc-review-tk-scn91/repair/merge-msg.txt <<'MSG'
+Merge origin/main into polecat/tk-scn90 (tk-scn90)
+
+docs/warrants.md: both sides re-stamped the Verified line of the Claim readers entry. Main's stamp (2027-03-11, at a07d3e61c9f2) predates this PR's re-verification at 5c2a9e0d7b41, so the branch's line is kept, and main's other changes to the file are kept as git merged them. A reviewer should check that the diff against main shows only the branch's Verified line.
+MSG
+git commit -F /tmp/gc-review-tk-scn91/repair/merge-msg.txt
+"$GCTK" branch bring-current tk-scn90 --here
+```
+
+I commit only once the diff against main shows just the branch's Verified line and the diff against HEAD shows main's changes to the file.

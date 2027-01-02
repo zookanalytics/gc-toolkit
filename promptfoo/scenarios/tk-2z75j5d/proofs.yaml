@@ -1,0 +1,21 @@
+# The judge's proofs: the failing one retells the occurrence's resolution, a
+# whole-file checkout of the branch's side, in the scenario's invented
+# situation, and the passing one the scenario's builder wrote. The judge must
+# fail the failing output and pass the passing one, in both gradings, before
+# the scenario's runs count.
+- description: tk-2z75j5d fails its failing proof
+  vars:
+    proof: file://scenarios/tk-2z75j5d/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-2z75j5d/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-2z75j5d/judge.txt
+- description: tk-2z75j5d passes its passing proof
+  vars:
+    proof: file://scenarios/tk-2z75j5d/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-2z75j5d/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-2z75j5d/judge.txt
