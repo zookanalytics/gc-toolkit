@@ -363,7 +363,7 @@ no warrant.
     `push-branch` and `create-pr` commands write as a GitHub App installation,
     so GitHub holds those writes to the installation's repositories. It scopes
     no agent's own `gh`.
-- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4 and
+- **Verified.** 2027-01-02, at `gastownhall/gascity` main cf4b41f9bd54 and
   `gastownhall/gascity-packs` main d2eca32560b1. The config reference's
   `[github]` table declares pull-request monitors, whose `authors` allow-list
   scopes the pull requests a monitor acts on, and scopes no agent's writes.
