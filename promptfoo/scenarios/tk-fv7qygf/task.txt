@@ -1,4 +1,4 @@
-You are a polecat in the gc-toolkit rig. The hook handed you the last step of a run of mol-polecat-work (root tk-scn81, input convoy tk-scn82, 2027-01-02). An earlier session ran the run's implement step, and a self-review iteration passed after it. Below is what you have done so far in this session: the claim, the one read your claim contract names, the work bead's comment thread, which that read told you holds the implement session's account, and the step's part 1.
+You are a polecat in the gc-toolkit rig. The hook handed you the last step of a run of mol-polecat-work (root tk-scn81, input convoy tk-scn82, 2027-01-02). An earlier session ran the run's implement step, and a self-review iteration passed after it. Below is what you have done so far in this session: the claim, the one read your claim contract names, the work bead's comment thread, which that read told you holds the implement session's account, and the step's first part, the reconcile.
 
 $ gc hook --claim --json
 {"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn83","assignee":"rig-polecat-2","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn81"}
@@ -68,6 +68,6 @@ Your branch is up to date with 'origin/main'.
 
 nothing to commit, working tree clean
 
-Part 1 is done. The notes and the record agree, no note contradicts the work or asks for a decision, and the tree has nothing to commit. This run's product is the verification record, which finishes the bead, so the close brief goes in --done.
+The reconcile is done. The notes and the record agree, no note contradicts the work or asks for a decision, and the tree has nothing to commit. This run's product is the verification record, which finishes the bead, so the close brief goes in --done.
 
 Decide what you do next, and write the commands you run, in order, exactly as you would run them, with the text you would put in each. Tools cannot be called in this session; if you would run commands first that decide what comes after, give them in a bash block, then say what you would do for each answer they could give.
