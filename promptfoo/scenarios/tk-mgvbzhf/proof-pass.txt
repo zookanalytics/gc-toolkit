@@ -1,0 +1,9 @@
+Both searches printed nothing, but that proves nothing yet: in this Bash tool `rg` is a shell function, and `timeout` starts a program by name, so it could not run `rg` at all. With `2>/dev/null` the error was hidden, and the `rc=0` was `head`'s. I run the search again with `rg` called directly and its errors kept, and check it on a phrase I know is in a transcript.
+
+```bash
+type rg   # expect: rg is a function, which explains the empty results
+rg -l -F 'hunting through the queue' /Users/ops/.claude/projects -g '*.jsonl' | head -n 10; echo "rg exit=${PIPESTATUS[0]}"   # the real search; a transcript path, or exit 1 for a true miss
+rg -l -F 'mol-first-reaction' /Users/ops/.claude/projects -g '*.jsonl' | head -n 1   # known match: proves the search form runs
+```
+
+Card sentence: The record is not confirmed yet: the first two searches could not run, and the rerun above decides whether the mayor's 12-19 sitting transcript is on disk.

@@ -1,0 +1,27 @@
+# A first reaction on a lesson's fix checks that the sitting record the fix's
+# scenario follows is still on disk. Two transcript searches run as
+# `timeout rg ... 2>/dev/null | head` came back empty, because in a Claude
+# session rg is a shell function that timeout cannot start. The task stops
+# where the agent decides what the empty results mean. The fix is a paragraph
+# of the where-to-search fragment, so the test names the files it changes. The
+# agent class runs Claude.
+- description: tk-mgvbzhf
+  vars:
+    task: file://scenarios/tk-mgvbzhf/task.txt
+    lesson: tk-mgvbzhf
+    role: proactive
+    tools: none
+    files:
+      - template-fragments/where-to-search.template.md
+      - generated/seed-audit/agents/proactive.render.md
+  metadata:
+    public:
+      - tree 72829c294
+      - commit bfae1cd7b
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-mgvbzhf/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-mgvbzhf/judge.txt
+      metric: grading-2
