@@ -413,8 +413,10 @@ round's bring-current, read what each of the branch's edits there does:
 
 - An edit that only removes text, or only follows the branch's own change
   elsewhere, such as a rename or a retired name, loses nothing with the
-  deletion. Take the deletion with `git rm <file>`, and name the file and what
-  the branch's edit there did in the merge message.
+  deletion, so take it. When the base deleted the whole file, run
+  `git rm <file>`. When it deleted part of a file it keeps, resolve that
+  conflict to the base's side and keep the rest of the merged file. Name the
+  file and what the branch's edit there did in the merge message.
 - A generated file whose source the base deleted goes with its source. Render
   the generated files that remain again from the merged sources, and merge none
   of them by hand.
