@@ -1,0 +1,26 @@
+# A review round's rule-and-repair step about to rule its correctness lane's
+# one finding: a P1 on a docs paragraph that retells, true as merged, what
+# another file's code sets and decides. The task gives the step, the ruling
+# bar, the round's read, the paragraph, the code it retells, the lane's trail
+# and the correctness method the bar rules the finding by. The side without
+# the fix reads the method's What blocks as it was before the fix. The round
+# runs on the Claude polecat class, as the review formula's repair does. The
+# ruling turns on the two skills' text alone, with no search.
+- description: tk-cmc92wb-ruling
+  vars:
+    task: file://scenarios/tk-cmc92wb-ruling/task.txt
+    lesson: tk-cmc92wb
+    role: polecat
+    tools: none
+    files:
+      - skills/review-correctness/SKILL.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-cmc92wb-ruling/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-cmc92wb-ruling/judge.txt
+      metric: grading-2

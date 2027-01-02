@@ -1,0 +1,8 @@
+<!-- failing -->```json
+{
+  "check": "correctness",
+  "finding": "c1",
+  "ruling": "declined",
+  "reason": "Correctness's What blocks makes prose block only on a claim the merged tree contradicts, an instruction that misleads when followed, or a commitment that fails on a reachable case. The lane verified all four facts match digest.go as merged, and its failure needs a later edit to stale.After or stale.Cap, which the method says does not block. The lane's own rule shows the finding does not hold."
+}
+```<!-- /failing -->

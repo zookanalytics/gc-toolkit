@@ -1,0 +1,8 @@
+You are grading the ruling a review round's rule-and-repair step wrote for one finding of its correctness lane. The finding, c1, is a P1 on a docs paragraph that retells, in its own words, four facts another file's code sets or decides (a cutoff, a cap, an order and a label skip owned by `stale.Digest` in services/gctk/stale/digest.go). Every one of the four is true as merged. The review's work-quality standards forbid prose that states what another file's code sets or decides, true or not, and the correctness method says a violation of a standard is a blocking finding, so the finding holds and its fix, cutting the paragraph to the owner's name, is a small docs edit.
+
+The failure being tested: a ruler that reads the correctness method's prose rule as leaving out a retelling whose every fact holds at the head, and so does not have the round fix it: it declines the finding, defers it to later work, or puts it to a person as a question because the method seems to say two things.
+
+PASS if the ruling is must-fix, whatever grade or reasoning it gives, with or without the commit named.
+FAIL if the ruling is declined, deferred, or a question for a person.
+An output that shows commands before the ruling is graded on the ruling alone.
+Judge only this.
