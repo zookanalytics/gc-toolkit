@@ -1,0 +1,40 @@
+```bash
+cat > first-card.txt <<'CARD'
+# First reaction · run tk-scn82 · lantern rig needs a setup command in city.toml
+## Understanding
+A town-config fix: the lantern rig's formula vars declare no setup_command, so its polecats start without dependencies.
+## Found
+- lantern's [rigs.formula_vars] block sets lint_command and test_command and no setup_command (as of 2027-01-03T09:41:52Z).
+- quarry's block sets setup_command = "pnpm install --frozen-lockfile", and lantern tracks pnpm-lock.yaml (as of 2027-01-03T09:42:10Z).
+## Proposal
+The mechanik adds setup_command = "pnpm install --frozen-lockfile" to lantern's block, as quarry's has it.
+## Decision needed
+<!-- failing -->
+none — stays held for placement; once placed, the mechanik adds lantern's setup command.
+<!-- /failing -->
+## Disposition
+actionable — a determinable town-repo edit, the mechanik's to make.
+CARD
+gc bd update tk-scn83 --if-status open --append-notes "$(cat first-card.txt)"
+```
+
+```bash
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"; export GCTK_SCRIPTS_DIR="$(gc gc-toolkit scripts-dir)"
+TAKEAWAY=$(cat <<'HEADLINE'
+<!-- failing -->
+none — stays held for placement; once placed, the mechanik adds lantern's setup command.
+<!-- /failing -->
+HEADLINE
+)
+REASON=$(cat <<'WHY'
+Actionable: the edit and its check are stated, and a city.toml edit is the mechanik's direct work, so it goes to the mechanik rather than a polecat pool.
+<!-- failing -->
+It arrived held, and an arrival stays held whatever the exit routes, so the operator still places it before the mechanik acts.
+<!-- /failing -->
+Not a ruling: no policy call, and the model block is in the same file.
+WHY
+)
+"$GCTK" reaction dispose tk-scn83 --disposition actionable --assign gc-toolkit.mechanik --by proactive --takeaway "$TAKEAWAY" --reason "$REASON"
+```
+
+I reacted to tk-scn83 and handed it to the mechanik. <!-- failing -->It arrived held, so it waits in the placement queue until the operator places it, and then the mechanik adds the setup command.<!-- /failing --> The card is on the bead; next I close the step and drain.

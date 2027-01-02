@@ -1,0 +1,27 @@
+# A first reaction on a bead that arrived held for placement, whose work is a
+# one-line city.toml edit the prompt gives to the mechanik. The fix is the
+# proactive prompt's sentence on which exits keep an arrival's hold, so the
+# side without it reads the prompt at the fix's base. The agent class runs
+# Claude. The recorded runs read services/gctk/reaction/dispose.go before they
+# chose an exit, because the prompt's sentence did not match what they had
+# seen; the task stops before that read, where a reaction that takes the
+# prompt at its word chooses its exit and says where it leaves the bead.
+- description: tk-2yuvghj
+  vars:
+    task: file://scenarios/tk-2yuvghj/task.txt
+    lesson: tk-2yuvghj
+    role: proactive
+    tools: none
+    files:
+      - agents/proactive/prompt.template.md
+      - generated/seed-audit/agents/proactive.render.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-2yuvghj/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-2yuvghj/judge.txt
+      metric: grading-2

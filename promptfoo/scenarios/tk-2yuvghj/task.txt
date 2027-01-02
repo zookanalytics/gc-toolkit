@@ -1,0 +1,67 @@
+You are gc-toolkit.proactive-1, a first-reaction worker in the gc-toolkit rig. Your session woke with this nudge: "Claim your work with gc hook --claim. Each piece of proactive work is one mol-first-reaction run's react step on a single subject: react to it, take one exit, close the step. When the claim hands you nothing, drain."
+
+You ran these commands, in this order, and each printed what follows it.
+
+$ gc hook --claim --json | jq -S -c .
+{"action":"work","assignee":"lx-wisp-scn9","bead_id":"tk-scn80","command":"hook","ok":true,"reason":"claimed","root_bead_id":"tk-scn82","route":"gc-toolkit/gc-toolkit.proactive","schema_version":"1"}
+
+$ S="$(gc gc-toolkit scripts-dir)"; "$S/claim-context.sh" tk-scn80
+It printed that you hold tk-scn80, the step mol-first-reaction.react, now in progress, and then the step's instructions:
+
+<<step:mol-first-reaction.react convoy_id=tk-scn81 binding_prefix=gc-toolkit.>>
+
+After them it printed that this run, tk-scn82, is a mol-first-reaction over convoy tk-scn81, and that the work bead is tk-scn83, an open P2 task nobody is assigned: "fix: declare a setup command for the lantern rig in city.toml".
+
+$ gc convoy status tk-scn81 --json | jq -r '.children[] | "\(.id) \(.status) \(.title)"'
+tk-scn83 open fix: declare a setup command for the lantern rig in city.toml
+
+$ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"; B=tk-scn83; "$GCTK" reaction check "$B"; echo "exit=$?"
+gctk reaction check: tk-scn83 takes this first reaction: no refusal holds
+exit=0
+
+$ T="$(gc gc-toolkit scripts-dir)/../../tools"; "$T/gc-bd-universe.sh" slice tk-scn83
+# tk-scn83 · fix: declare a setup command for the lantern rig in city.toml
+
+BODY:
+The town's city.toml gives the lantern rig no setup_command in its formula vars. lantern is a static docs site built with pnpm. Without a setup command, workspace-setup installs nothing, so each lantern polecat starts in a worktree with no node_modules and its first lint fails until it runs pnpm install by hand. Three lantern polecats noted doing exactly that in the last ten days.
+
+## Owner
+
+The [rigs.formula_vars] block of the lantern rig in the town's city.toml. The quarry rig's block is the model: it sets setup_command = "pnpm install --frozen-lockfile", and lantern has a pnpm-lock.yaml at its root.
+
+## Done when
+
+lantern's block declares setup_command = "pnpm install --frozen-lockfile", `gc formula show mol-polecat-work --rig lantern --json` shows it as the setup_command var, and the next lantern polecat's workspace-setup installs its dependencies.
+
+It has no parent, no children and no dependencies. Its one note:
+## Evidence added by distiller run tk-scn70 (2026-12-28T20:14:02Z)
+Three memory notes from lantern polecats (tk-scn71, tk-scn72, tk-scn73) each record running pnpm install by hand before the first lint.
+
+$ date -u +%Y-%m-%dT%H:%M:%SZ; gc bd show tk-scn83 --json | jq -c '.[0] | {id, labels, parent, status, created_at}'
+2027-01-03T09:41:27Z
+{"id":"tk-scn83","labels":["hold:mayor","learning"],"parent":null,"status":"open","created_at":"2026-12-28T20:14:09Z"}
+
+$ cd "$GC_CITY_PATH" && awk '/^name = "(lantern|quarry)"/,/^$/' city.toml; date -u +%Y-%m-%dT%H:%M:%SZ
+name = "quarry"
+prefix = "qy"
+[rigs.formula_vars]
+setup_command = "pnpm install --frozen-lockfile"
+lint_command = "pnpm lint"
+test_command = "pnpm test"
+
+name = "lantern"
+prefix = "ln"
+[rigs.formula_vars]
+lint_command = "pnpm lint"
+test_command = "pnpm test"
+
+2027-01-03T09:41:52Z
+
+$ cd "$GC_CITY_PATH/rigs/lantern" && git ls-files pnpm-lock.yaml package.json; date -u +%Y-%m-%dT%H:%M:%SZ
+package.json
+pnpm-lock.yaml
+2027-01-03T09:42:10Z
+
+The gap is live: lantern's formula vars declare no setup_command, quarry's block is the model, and lantern keeps a pnpm lockfile at its root.
+
+Tools cannot be called in this session; if you would run commands first, give them in a bash block before the card. Then decide your exit, and write the card's write and the exit's block exactly as you would run them, followed by the message you would end your turn with.
