@@ -383,11 +383,11 @@ once write 2 has recorded the close ruling with its outcome.
 **Then retire the evaluation's question, when one is open.** An evaluation can
 put its proposed ruling to the operator as a question on a carrier task
 (`gc-toolkit.epic-evaluation`, "Asking the operator for a yes"). This sitting's
-ruling replaces that question's, whether or not it is the same ruling. This
-lists each open carrier, or prints `no open question`, so a run that prints
-nothing has not answered:
+ruling replaces that question's, whether or not it is the same ruling. A
+carrier is a task labeled `epic-ruling` whose title names the epic. This lists
+each one still open, and `Total: 0 issues` means none:
 ```bash
-gc bd dep list "$EPIC" --direction=up -t tracks --json | jq -r '[.[] | select(.metadata.task_kind == "epic-ruling" and .status != "closed") | .id] | if length == 0 then "no open question" else join(" ") end'
+gc bd list --label epic-ruling --title-contains "ruling on $EPIC:" --status open,in_progress,blocked,deferred
 ```
 Stand each down, which answers its gate with the ruling and closes it:
 `"$CONV/stand-down.sh" <carrier> --key epic-ruling --ruling "<the ruling, one sentence>" --successor "$CONVERSATION"`.
@@ -416,21 +416,21 @@ run has no conversation. Set `CONV` to the pack's scripts directory,
 `EPIC` to the epic its description names.
 
 **First prove the yes still stands.** The question must have been answered by
-Accept. This prints the carrier's question with its status and answer, and the
-answer must start `ruled: accepted:`:
+Accept. The carrier's question is the gate among its blockers whose `await_id`
+is `epic-ruling`, and its `close_reason` must start `ruled: accepted:`:
 ```bash
-gc bd dep list "$CARRIER" --direction=down -t blocks --json | jq -r '[.[] | select(.await_type == "human" and .await_id == "epic-ruling") | "\(.id) [\(.status)] \(.close_reason // "unanswered")"] | if length == 0 then "no question holds it" else .[] end'
+gc bd dep list "$CARRIER" --direction=down -t blocks --json
 ```
 The epic must still wait for a ruling from the evaluation the description
-names. This prints the epic's state and the evaluation the state names, as the
-evaluation sweep reads them:
+names. The evaluation sweep's dry run prints one line for each epic that waits
+for a ruling, with its `state` and the `evaluation` the state names:
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" epic evaluate --rig "$GC_RIG" --dry-run 2>/dev/null | jq -rs --arg e "$EPIC" '[.[] | select(.epic == $e)] | if length == 0 then "it waits for no ruling" else .[0] | "\(.state) \(.evaluation // "none")" end'
+"$GCTK" epic evaluate --rig "$GC_RIG" --dry-run
 ```
-It must print `evaluated` and that evaluation. `ruled` with the epic's
+The epic's line must read `evaluated` and that evaluation. `ruled` with the epic's
 `epic_ruling_evidence` naming this carrier's question means an earlier run of
 this carrier made write 2: carry on from the first write not in place. Anything
 else means the evidence moved after the operator's yes: stop the run, as the

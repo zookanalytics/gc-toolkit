@@ -265,19 +265,23 @@ A proposal that fails one of them gets no question, and the epic waits for a
 review as before. Say in the report which test it failed.
 
 First retire the question an earlier evaluation left, since its proposal no
-longer stands. This lists the epic's open question carrier, a task with
-task_kind `epic-ruling` that tracks it, or prints `no open question`:
+longer stands. Its carrier is a task labeled `epic-ruling` whose title names
+the epic. This lists each one still open, and `Total: 0 issues` means none:
 ```bash
-EPIC=<the epic>
-gc bd dep list "$EPIC" --direction=up -t tracks --json | jq -r '[.[] | select(.metadata.task_kind == "epic-ruling" and .status != "closed") | .id] | if length == 0 then "no open question" else .[] end'
+gc bd list --label epic-ruling --title-contains "ruling on <epic>:" --status open,in_progress,blocked,deferred
 ```
-For each carrier it lists, resolve its question as moot, record that the
-carrier did no work, then close it as not needed, naming your evaluation task:
+For each carrier it lists, make three writes, each once the one before it
+exits 0. Resolve its question as moot:
 ```bash
-S="$(gc <binding> scripts-dir)" \
-  && "$S/human-gate.sh" --retract --subject <carrier> --key epic-ruling --message "a newer evaluation of <epic> replaces this question" \
-  && gc bd update <carrier> --set-metadata gc.work_outcome=no-op \
-  && "$S/bead-rehome.sh" --origin <carrier> --successor <your evaluation task> --kind not-needed --note "a newer evaluation replaces its question"
+"$(gc <binding> scripts-dir)/human-gate.sh" --retract --subject <carrier> --key epic-ruling --message "a newer evaluation of <epic> replaces this question"
+```
+Record that the carrier did no work:
+```bash
+gc bd update <carrier> --set-metadata gc.work_outcome=no-op
+```
+Close it as not needed, naming your evaluation task:
+```bash
+"$(gc <binding> scripts-dir)/bead-rehome.sh" --origin <carrier> --successor <your evaluation task> --kind not-needed --note "a newer evaluation replaces its question"
 ```
 
 Then file the new question in three writes. **The carrier** is the task a yes
