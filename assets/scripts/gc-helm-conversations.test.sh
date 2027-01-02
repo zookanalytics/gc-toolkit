@@ -71,6 +71,9 @@
 #   (ABOUT-REFUSE) a rig with no converse is said as the refusal a sitting
 #                 would meet, on a closed subject too; a bead that does not
 #                 resolve exits 4
+#   (ABOUT-CITY)  a city-store subject reads with no refusal, since the
+#                 converse template's city instance can hold it, and a roster
+#                 with no city instance is said as the refusal
 #   (ABOUT-CLOSED) a closed subject reads with its status and no refusal, its
 #                 open conversations listed, and the text says it takes no new
 #                 conversation and not that no sitting can start; in a
@@ -105,6 +108,8 @@
 #   (NEWSUBJ-RIG) no --rig, an unknown rig and a rig that carries no converse
 #                 are refused before anything is created; --rig without
 #                 --new-subject is refused
+#   (NEWSUBJ-CITY) --new-subject --rig <the city> files the subject and its
+#                 conversation in the city store
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -209,16 +214,20 @@ case "$1 ${2:-}" in
     if [ -n "$deps" ]; then
       [ -n "${CONV_CREATE_FAIL:-}" ] && { echo '{"error":"store write refused"}'; exit 0; }
       printf '%s' "$title" > "$STATE/conv.title"; printf '%s' "$desc" > "$STATE/conv.description"
+      # A create that names no store writes the one BEADS_DIR names.
+      "$STUB_GC_BD" db "$STATE/rigs.json" "$@" > "$STATE/conv.db"; [ -s "$STATE/conv.db" ] || printf '%s' "${BEADS_DIR:-}" > "$STATE/conv.db"
       subj="${deps#tracks:}"; p="${subj%%-*}"
-      jq --arg s "$subj" --arg t "$title" '. + [{id:"tk-newconv", issue_type:"task", status:"open", assignee:"human", title:$t, dependencies:[{type:"tracks", depends_on_id:$s}]}]' "$STATE/$p.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/$p.json"
-      echo '{"id":"tk-newconv"}'
+      jq --arg s "$subj" --arg t "$title" --arg c "$p-newconv" '. + [{id:$c, issue_type:"task", status:"open", assignee:"human", title:$t, dependencies:[{type:"tracks", depends_on_id:$s}]}]' "$STATE/$p.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/$p.json"
+      printf '{"id":"%s-newconv"}\n' "$p"
     else
       printf '%s' "$title" > "$STATE/subj.title"; printf '%s' "$desc" > "$STATE/subj.description"
       arg_after --metadata "$@" > "$STATE/subj.metadata"; "$STUB_GC_BD" db "$STATE/rigs.json" "$@" > "$STATE/subj.db"
       arg_after --assignee "$@" > "$STATE/subj.assignee"
-      jq --arg t "$title" --arg a "$(cat "$STATE/subj.assignee")" --argjson md "$(cat "$STATE/subj.metadata")" \
-        '. + [{id:"tk-newsubj", issue_type:"task", status:"open", title:$t, assignee:$a, metadata:$md}]' "$STATE/tk.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/tk.json"
-      echo '{"id":"tk-newsubj"}'
+      # The subject is filed in the store the create names, with its prefix.
+      p=$(db_prefix "$(cat "$STATE/subj.db")")
+      jq --arg t "$title" --arg a "$(cat "$STATE/subj.assignee")" --argjson md "$(cat "$STATE/subj.metadata")" --arg i "$p-newsubj" \
+        '. + [{id:$i, issue_type:"task", status:"open", title:$t, assignee:$a, metadata:$md}]' "$STATE/$p.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/$p.json"
+      printf '{"id":"%s-newsubj"}\n' "$p"
     fi ;;
   "bd update")
     # An update that writes an assignee is applied to the row, behind bd's
@@ -248,7 +257,8 @@ chmod +x "$TMP/bin/gctk"
 export PATH="$TMP/bin:$PATH" GCTK_BIN="$TMP/bin/gctk"
 
 # The city: gc-toolkit (tk) carries converse, gascity (gc) is suspended, docs
-# (dx) carries no converse, and the city's own store.
+# (dx) carries no converse, and the city's own store (hq), whose converse is the
+# template's city instance, which the roster lists with an empty dir.
 seed() {
   : > "$CALLS"; rm -f "$STATE"/*.unread "$STATE"/subj.* "$STATE"/conv.* "$STATE"/answer.* "$STATE"/sessions.cached.json "$STATE"/spawn-on-session-read
   jq -n --arg r "$TMP/rig" --arg r2 "$TMP/rig2" --arg r3 "$TMP/rig3" --arg h "$TMP" '{rigs:[
@@ -259,6 +269,7 @@ seed() {
   jq -n '{agents:[
     {name:"converse-claude-opus", dir:"gc-toolkit", qualified_name:"gc-toolkit/gc-toolkit.converse-claude-opus"},
     {name:"converse-claude-opus", dir:"gascity", qualified_name:"gascity/gc-toolkit.converse-claude-opus"},
+    {name:"converse-claude-opus", dir:"", qualified_name:"gc-toolkit.converse-claude-opus"},
     {name:"mechanik", qualified_name:"gc-toolkit.mechanik", scope:"city"},
     {name:"mayor", qualified_name:"gc-toolkit.mayor", scope:"city"},
     {name:"po", dir:"gc-toolkit", qualified_name:"gc-toolkit/gc-toolkit.po", scope:"rig"},
@@ -293,6 +304,7 @@ seed() {
   jq -n '[{id:"gc-b1", issue_type:"task", status:"open", title:"other repo anchor", metadata:{pr_number:"77"}},
           {id:"gc-q", issue_type:"task", status:"open", assignee:"human", title:"gascity queued", dependencies:[{type:"tracks", depends_on_id:"gc-b1"}]}]' > "$STATE/gc.json"
   jq -n '[{id:"dx-1", issue_type:"task", status:"open", title:"docs bead"}]' > "$STATE/dx.json"
+  jq -n '[{id:"hq-1", issue_type:"task", status:"open", title:"a city bead"}]' > "$STATE/hq.json"
 }
 run() { set +e; OUT="$(sh "$SCRIPT" "$@" 2>"$TMP/err")"; RC=$?; set -e; ERR="$(cat "$TMP/err")"; }
 row() { printf '%s' "$OUT" | jq -c --arg i "$1" '.conversations[] | select(.id == $i)'; }
@@ -545,6 +557,12 @@ has "$(printf '%s' "$OUT" | jq -r '.refusal')" "carries no converse template" "(
 seed; jq '. + [{id:"dx-shut", issue_type:"task", status:"closed", title:"a closed docs bead"}]' "$STATE/dx.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/dx.json"
 run conversations dx-shut --json
 has "$(printf '%s' "$OUT" | jq -r '.refusal')" "carries no converse template" "(ABOUT-REFUSE) …for a closed subject too"
+seed; run conversations hq-1 --json
+eq "$RC" 0 "(ABOUT-CITY) a city-store subject reads, exit 0"
+eq "$(printf '%s' "$OUT" | jq -c '[.subject.rig, .refusal]')" '["hq",""]' "(ABOUT-CITY) …in the city's store, with no refusal, since the template's city instance can hold it"
+seed; jq '.agents |= map(select(.dir != ""))' "$STATE/agents.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/agents.json"
+run conversations hq-1 --json
+has "$(printf '%s' "$OUT" | jq -r '.refusal')" "carries no converse template" "(ABOUT-CITY) …and a roster with no city instance is said as the refusal"
 seed; run conversations tk-nope --json
 eq "$RC" 4 "(ABOUT-REFUSE) a bead that does not resolve exits 4"
 has "$ERR" "bead not found: 'tk-nope'" "(ABOUT-REFUSE) …naming it"
@@ -671,6 +689,11 @@ seed; run open --new-subject --rig docs --reason "q"
 eq "$RC" 4 "(NEWSUBJ-RIG) a rig with no converse exits 4"
 has "$ERR" "carries no converse template" "(NEWSUBJ-RIG) …saying why"
 hasnt "$(cat "$CALLS")" "bd create" "(NEWSUBJ-RIG) …and nothing was created"
+seed; run open --new-subject --rig hq --reason "tidy the city config" --json
+eq "$RC" 0 "(NEWSUBJ-CITY) --new-subject --rig <the city> exits 0"
+eq "$(printf '%s\n' "$OUT" | tail -n 1)" '{"subject":"hq-newsubj","conversation":"hq-newconv","filed":true}' "(NEWSUBJ-CITY) …naming the subject and its conversation"
+eq "$(cat "$STATE/subj.db")" "$TMP/.beads" "(NEWSUBJ-CITY) …the subject filed in the city store"
+eq "$(cat "$STATE/conv.db")" "$TMP/.beads" "(NEWSUBJ-CITY) …and its conversation filed there beside it"
 seed; run open tk-subj --rig gc-toolkit --reason "q"
 eq "$RC" 2 "(NEWSUBJ-RIG) --rig without --new-subject exits 2"
 has "$ERR" "applies only with --new-subject" "(NEWSUBJ-RIG) …saying why"

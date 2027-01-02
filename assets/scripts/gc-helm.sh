@@ -596,6 +596,16 @@ rig_name_for_bead() {
     printf '%s' "$RIGS" | jq -r --arg p "${1%%-*}" '.[] | select(.prefix==$p) | .name' 2>/dev/null | head -n1
 }
 
+# rig_roster_dir <rig-name> — the dir `gc agent list` gives the agents of a
+# $RIGS row: the rig's name, or empty for the city's own row, which carries hq.
+# A name no row carries is its own dir.
+rig_roster_dir() {
+    enumerate_rigs
+    printf '%s' "$RIGS" | jq -r --arg n "$1" \
+        'first(.[] | select(.name == $n) | if .hq == true then "" else .name end) // $n' 2>/dev/null \
+        || printf '%s' "$1"
+}
+
 # rig_db_for_session — the .beads dir of THIS session's rig, or empty when it
 # cannot be resolved. Where the resolvers above key off a bead id, this one
 # keys off the session itself: a converse sitting's conversation is filed in
@@ -2149,8 +2159,8 @@ engage_say_holds() {
 # `conversations` reports to the form as rig_suspended rather than as its
 # refusal, because a question can still be filed there and wait in the queue
 # until the rig resumes. A rig that carries no converse template
-# can host no converse sitting, and an HQ / city-store bead resolves to the city
-# root, which carries none. A spawned converse sitting is launched and sustained
+# can host no converse sitting. A city-store bead resolves to the city root,
+# whose converse is the templates' city instance. A spawned converse sitting is launched and sustained
 # by the RECONCILER, the city controller's loop — a converse slot sets nudge=""
 # and idle_timeout=0, so no pool backstop cycles it. The reconciler skips a
 # suspended rig's agents and does not run while the controller is down, so on
@@ -2164,8 +2174,8 @@ engage_say_holds() {
 SITTING_REFUSAL=""; SITTING_SUSPENDED=false
 sitting_refusal() {
     SITTING_REFUSAL=""; SITTING_SUSPENDED=false
-    if ! rig_carries_converse "$2"; then
-        SITTING_REFUSAL="converse is not available for '$1': its rig '${2:-?}' ($3) carries no converse template. HQ/city-store beads are not converse-engageable. Nothing filed, nothing spawned."
+    if ! rig_carries_converse "$(rig_roster_dir "$2")"; then
+        SITTING_REFUSAL="converse is not available for '$1': its rig '${2:-?}' ($3) carries no converse template. Nothing filed, nothing spawned."
         return 1
     fi
     if [ "$(rig_suspended "$2")" = "true" ]; then
@@ -2298,22 +2308,32 @@ engage_starter_seed() { sh "$STARTERS_TOOL" seed "$1" "$2" 2>/dev/null || true; 
 # with the skill as its lens on the subject, the opener following it verbatim.
 engage_lens_brief() { sh "$STARTERS_TOOL" lens "$1" "$2" "${3:-}" 2>/dev/null || true; }
 
-# engage_skill_roster <rig> <model> — the skills a converse-<model> sitting in
-# the rig carries, read from `gc skill list --agent` for the sitting's agent:
-# the one the roster converse-capability.sh reads names converse-<model> in the
-# rig. Its qualified name carries the binding the city imports the pack under.
-# That is the agent's effective view, so a skill only the rig imports counts
-# and a skill another rig imports does not. Sets ENGAGE_SKILL_ROSTER (full names, one per line, deduped,
+# converse_agent <dir> <template> — the qualified name of the one <template>
+# agent whose roster dir is <dir>, a rig's name or empty for the city root, in
+# the roster converse_roster read, or nothing when it names no one such agent.
+# The name carries the binding the city imports the pack under, and it is the
+# name `gc session new` resolves exactly, where a bare template name matches the
+# city instance and the rig's from a rig and resolves to neither. The caller
+# runs converse_roster first, in its own shell, so the roster is read once.
+converse_agent() {
+    printf '%s' "${_CONVERSE_ROSTER:-}" | jq -r --arg r "$1" --arg t "$2" \
+        "$SEAT_NAMES_JQ"' seat_names($t; $r) | if length == 1 then .[0] else empty end' 2>/dev/null || true
+}
+
+# engage_skill_roster <dir> <model> — the skills a converse-<model> sitting
+# whose roster dir is <dir> carries, read from `gc skill list --agent` for the
+# sitting's agent (converse_agent). That is the agent's effective view, so a
+# skill only the rig imports counts and a skill another rig imports does not.
+# Sets ENGAGE_SKILL_ROSTER (full names, one per line, deduped,
 # since the listing repeats a skill the city and the rig both import) and
 # ENGAGE_SKILL_ROSTER_OK (1 on a readable answer, 0 when the roster names no one
-# such agent or gc did not answer or answered malformed). Memoized per rig and
+# such agent or gc did not answer or answered malformed). Memoized per dir and
 # model.
 engage_skill_roster() {
     [ "${_esr_key:-}" = "$1/$2" ] && return 0
     _esr_key="$1/$2"; ENGAGE_SKILL_ROSTER=""; ENGAGE_SKILL_ROSTER_OK=0
     converse_roster
-    _esr_agent=$(printf '%s' "${_CONVERSE_ROSTER:-}" | jq -r --arg r "$1" --arg t "converse-$2" \
-        "$SEAT_NAMES_JQ"' seat_names($t; $r) | if length == 1 then .[0] else empty end' 2>/dev/null || true)
+    _esr_agent=$(converse_agent "$1" "converse-$2")
     [ -n "$_esr_agent" ] || return 0
     _esr_json=$(with_timeout "${GC_ROSTER_TIMEOUT:-15}" gc skill list --agent "$_esr_agent" --json 2>/dev/null | scrub || true)
     [ -n "$_esr_json" ] || return 0
@@ -2325,7 +2345,7 @@ engage_skill_roster() {
     fi
 }
 
-# engage_resolve_skill <rig> <model> <name> — resolve a typed skill name against
+# engage_resolve_skill <dir> <model> <name> — resolve a typed skill name against
 # that roster. A full name matches itself, and a bare name matches the one full
 # name ending in ".<name>", so review-arch reaches gc-toolkit.review-arch. Sets
 # ENGAGE_SKILL_STATE to ok (ENGAGE_SKILL_NAME is the full name), ambiguous or
@@ -2388,7 +2408,7 @@ create_subject() {
         echo "$PROG: $_cs_verb: --rig '$_cs_rig' matches no rig in 'gc rig list' (known: $(printf '%s' "$RIGS" | jq -r '[.[].name] | join(", ")' 2>/dev/null)). Nothing created." >&2
         exit 4
     fi
-    if ! rig_carries_converse "$_cs_rig"; then
+    if ! rig_carries_converse "$(rig_roster_dir "$_cs_rig")"; then
         echo "$PROG: $_cs_verb: rig '$_cs_rig' ($_cs_path) carries no converse template, so it can host no converse sitting. Pick a converse-capable rig. Nothing created." >&2
         exit 4
     fi
@@ -2647,15 +2667,15 @@ cmd_engage() {
     # Pin bd at the bead's rig, as open/dismiss do, so the conversation lookup
     # and bind read and write the store the picked bead lives in. A gate and a
     # conversation sit in the store of the bead they are about, so the id's own
-    # prefix names that store. A prefix no rig carries is refused here: the
-    # converse templates are rig-scoped, so with no rig there is nowhere to
-    # resolve "$template" and nothing to spawn.
+    # prefix names that store, the city's own row included. A prefix no row of
+    # `gc rig list` carries names no store, and is refused here.
     path=$(rig_path_for_bead "$bead")
     if [ -z "$path" ]; then
         echo "$PROG: engage: '$bead' — its id prefix '${bead%%-*}' matches no rig in 'gc rig list', so there is no rig to resolve the converse template in. Nothing spawned." >&2
         exit 4
     fi
     rig=$(rig_name_for_bead "$bead")
+    rig_dir=$(rig_roster_dir "$rig")
     if ! sitting_refusal "$bead" "$rig" "$path"; then
         echo "$PROG: engage: $SITTING_REFUSAL" >&2
         exit 4
@@ -2703,6 +2723,14 @@ cmd_engage() {
     # variants engage offers before the template binds.
     engage_check_model
     template="converse-$engage_model"
+    # The sitting is spawned by the qualified name the roster gives the
+    # template's instance for the subject's root. A roster that does not name
+    # one, such as one gc could not answer, leaves the bare name, which
+    # resolves from the city root and which gc refuses from a rig with its
+    # reason.
+    converse_roster
+    spawn_template=$(converse_agent "$rig_dir" "$template")
+    [ -n "$spawn_template" ] || spawn_template="$template"
 
     # The lens brief becomes the new conversation's ask, ahead of any opener (a
     # seed's body, a typed opener, or --reason), and the skill leads the
@@ -2710,11 +2738,11 @@ cmd_engage() {
     # An unreadable roster seeds the typed name unverified, as an unconfirmable
     # --model spawns.
     if [ -n "$engage_skill" ]; then
-        engage_resolve_skill "$rig" "$engage_model" "$engage_skill"
+        engage_resolve_skill "$rig_dir" "$engage_model" "$engage_skill"
         case "$ENGAGE_SKILL_STATE" in
             ok) engage_skill="$ENGAGE_SKILL_NAME" ;;
             unread)
-                echo "$PROG: engage: could not read the skill list for $rig/gc-toolkit.$template, so '$engage_skill' is seeded unverified; the sitting says so in its framing if it cannot load it." >&2 ;;
+                echo "$PROG: engage: could not read the skill list for $spawn_template, so '$engage_skill' is seeded unverified; the sitting says so in its framing if it cannot load it." >&2 ;;
             ambiguous)
                 echo "$PROG: engage: --skill '$engage_skill' matches more than one skill ($ENGAGE_SKILL_MATCHES); name one in full. Nothing spawned." >&2
                 exit 2 ;;
@@ -3192,12 +3220,14 @@ cmd_engage() {
     # other is refused at `gc session new` having spawned nothing, and
     # engage_alias_held reports who holds the conversation.
     #
-    # `gc session new` resolves a bare template through currentRigContext, which
-    # reads GC_DIR (or cwd), NOT the GC_RIG exported above. The converse
-    # templates are rig-scoped, with no city-scoped bare converse-<model>, so
-    # from the city root (where helm-svc's engage route runs it) the bare name
-    # matches no rig and nothing spawns. Point GC_DIR at the subject's rig so the name
-    # resolves to that rig's template.
+    # `gc session new` resolves a template in the current rig, which it takes
+    # from the rig enclosing GC_DIR, else the rig enclosing the working
+    # directory, and not from the GC_RIG exported above. No rig encloses the
+    # city root, so with GC_DIR there the working directory decides, and from a
+    # rig's checkout even the city instance's qualified name resolves to that
+    # rig's instance, whose claim never reads the city store. So the spawn runs
+    # in the subject's root, with GC_DIR there too: the city root for a
+    # city-store subject, the rig's checkout for a rig's.
     #
     # gc says WHY a spawn failed only on stderr (template not found in this rig,
     # alias already held, transport down), so it is kept for the message.
@@ -3206,11 +3236,11 @@ cmd_engage() {
     engage_spawn() {
         spawn_errf=$(mktemp "${TMPDIR:-/tmp}/gctk-engage-spawn.XXXXXX" 2>/dev/null || printf '')
         if [ -n "$spawn_errf" ]; then
-            spawn=$(GC_DIR="$path" gc session new "$template" --alias "$1" --no-attach --json 2>"$spawn_errf" | scrub)
+            spawn=$(cd "$path" 2>"$spawn_errf" && GC_DIR="$path" gc session new "$spawn_template" --alias "$1" --no-attach --json 2>"$spawn_errf" | scrub)
             spawn_why=$(tr '\n' ' ' < "$spawn_errf" 2>/dev/null | cut -c1-300 | sed 's/  */ /g; s/^ *//; s/ *$//')
             rm -f "$spawn_errf" 2>/dev/null || true
         else
-            spawn=$(GC_DIR="$path" gc session new "$template" --alias "$1" --no-attach --json 2>/dev/null | scrub)
+            spawn=$(cd "$path" && GC_DIR="$path" gc session new "$spawn_template" --alias "$1" --no-attach --json 2>/dev/null | scrub)
             spawn_why=""
         fi
         sid=$(printf '%s' "$spawn" | jq -r '.session_id // ""' 2>/dev/null || true)
@@ -3345,11 +3375,7 @@ cmd_engage() {
                 engage_attach_own "$_ah_owner"
                 return 0 ;;
         esac
-        spawn_hint=""
-        case "$spawn_why" in
-            *"not found"*) spawn_hint=" The converse templates are rig-scoped: rig '${rig:-?}' ($path) does not carry $template, so a conversation on a bead there cannot be engaged from that rig." ;;
-        esac
-        echo "$PROG: engage: 'gc session new $template' did not return a session identity — nothing bound.${spawn_why:+ gc said: $spawn_why.}$spawn_hint Output: ${spawn:-<empty>}" >&2
+        echo "$PROG: engage: 'gc session new $spawn_template' did not return a session identity — nothing bound.${spawn_why:+ gc said: $spawn_why.} Output: ${spawn:-<empty>}" >&2
         exit 4
     fi
 

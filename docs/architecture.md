@@ -615,10 +615,6 @@ first. Either way the change is a decision on the record, not a drift.
 Each entry is a place where what is built falls short of the sections above,
 why a reader must know it, and the work that retires it.
 
-- **No sitting holds a conversation on a city-store bead yet.** Engage refuses
-  one, because every converse template is declared for a rig, so such a
-  conversation waits in the operator's queue. tk-pnmylw2.6 files the build on
-  integration/tk-pnmylw2.4.
 - **A city sitting makes no change to the town repo yet.** The town landing it
   lands by is unbuilt, so a town change a city sitting rules goes to the
   mechanik until the town pool effort (tk-6u51vln) lands and tk-pnmylw2.8

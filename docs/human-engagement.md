@@ -346,9 +346,9 @@ these steps:
    whose sitting's session has closed, or files a new one. Pointed at a gate,
    engage makes the conversation it landed on reply to the gate before it
    starts or attaches anything, and a reply the store refuses starts nothing.
-5. **It starts the sitting:**
-   `gc session new converse-<model> --alias <task> --no-attach`, under the
-   prefix `c-` when the runtime refuses the bare id as an alias. A session
+5. **It starts the sitting** in the converse template's instance for the
+   subject's store, the city's or a rig's, under an alias that is the task's id
+   (`engage_spawn` in `assets/scripts/gc-helm.sh`). A session
    still holding that alias that no longer holds the task, as a sitting cut
    short leaves it, is closed first once it is older than the bind wait and
    unattached, and the session whose alias the task is bound to is never

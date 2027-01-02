@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # converse-capability.test.sh — the shared converse-capability predicate
 # (converse-capability.sh). rig_carries_converse reads the import-resolved roster
-# `gc agent list --json` reports, keyed on rig NAME; it never globs a checkout.
+# `gc agent list --json` reports, keyed on the agent's roster dir, a rig's name
+# or empty for the city root; it never globs a checkout.
 #
 # The regression this pins: a rig that obtains converse by IMPORTING
 # the pack carries no agents/converse-* under its own checkout, yet the roster
@@ -81,9 +82,20 @@ is "the pack-source rig is capable" "$(cap gc-toolkit)" 0
 # degraded plane: the predicate must say NOT capable, never fail open here.
 is "a rig absent from a readable roster is NOT capable" "$(cap rig-b)" 1
 
-# An HQ / city-store root carries no converse in the roster — correctly excluded.
+# The city root is asked by its empty dir. Gas City lists a template's city
+# instance with an empty dir and a qualified name of the binding and the name,
+# and an agent with no dir key or a null one is a city agent too.
 ROSTER="$(roster_converse_for gc-toolkit gascity)"; export ROSTER
-is "an HQ/city root absent from the roster is NOT capable" "$(cap mycity)" 1
+is "a city root the roster gives no converse instance is NOT capable" "$(cap "")" 1
+is "…and the city's name, which is no roster dir, is NOT capable either" "$(cap mycity)" 1
+export ROSTER='{"agents":[{"qualified_name":"gc-toolkit/gc-toolkit.converse-claude-opus","name":"converse-claude-opus","dir":"gc-toolkit"},{"qualified_name":"gc-toolkit.converse-claude-opus","name":"converse-claude-opus","dir":""}]}'
+is "a city root with a converse city instance is capable" "$(cap "")" 0
+is "…and the rig beside it still is" "$(cap gc-toolkit)" 0
+export ROSTER='{"agents":[{"qualified_name":"gc-toolkit.converse-claude-opus","name":"converse-claude-opus"}]}'
+is "a city instance listed with no dir key is capable" "$(cap "")" 0
+is "…and answers for no rig" "$(cap gc-toolkit)" 1
+export ROSTER='{"agents":[{"qualified_name":"gc-toolkit.mechanik","name":"mechanik","dir":""}]}'
+is "a city root whose only agent is no converse template is NOT capable" "$(cap "")" 1
 
 # --- the match is converse-specific and variant-aware -------------------------
 

@@ -10,13 +10,15 @@
 # other rig obtains converse by IMPORTING the pack (city.toml source =
 # "rigs/gc-toolkit"), so its converse templates live in the import-resolved
 # ROSTER, not under rigs/<rig>/agents/. The capability is read from the roster
-# `gc agent list --json` reports, keyed on rig NAME — a filesystem glob of one
-# checkout sees converse in the source rig alone and refuses every importer.
+# `gc agent list --json` reports, keyed on the agent's roster dir — a filesystem
+# glob of one checkout sees converse in the source rig alone and refuses every
+# importer. A rig's dir is its name. The city root's is empty, because the
+# converse templates declare no scope and Gas City gives each an instance in the
+# city as well as one in each rig.
 #
 # Fail open: an unreadable or malformed roster refuses nothing. A degraded data
 # plane is not a dead zone, so a rig reads as converse-capable when the roster
-# cannot be read. An HQ / city-store root carries no converse in a readable
-# roster and is correctly excluded.
+# cannot be read.
 
 # converse_roster — populate $_CONVERSE_ROSTER with the import-resolved agent
 # roster JSON, fetched once and memoized for the life of this shell (the
@@ -43,10 +45,10 @@ converse_roster() {
     fi
 }
 
-# rig_carries_converse <rig-name> — 0 iff the resolved roster registers a
-# converse-<model> sitting template for the rig, the only kind of converse
-# agent gc-helm engage can spawn: an agent whose dir is the rig and whose name
-# is converse-<model>. Its qualified name also carries the binding the city
+# rig_carries_converse <dir> — 0 iff the resolved roster registers a
+# converse-<model> sitting template whose roster dir is <dir>: a rig's name, or
+# empty for the city root. That is the only kind of converse agent gc-helm
+# engage can spawn. Its qualified name also carries the binding the city
 # imports the pack under, which the match leaves to the roster. Fail open: an
 # unreadable/malformed/empty roster returns 0 (serviceable).
 rig_carries_converse() {
