@@ -516,6 +516,44 @@ func TestConfigExplainAnswersTheProviderFile(t *testing.T) {
 	}
 }
 
+func TestFormulaShowAnswersTheRefsFile(t *testing.T) {
+	f := newFixture(t, `[]`, "")
+	// Each reply is what `gc formula show <name> --json` printed, cut to one
+	// step; the refusal is gc's own, byte for byte, for a formula it finds in
+	// no search path.
+	atRef := `{"schema_version":"1","ok":true,"name":"mol-a","steps":[{"id":"mol-a.one","description":"at the ref"}]}`
+	atTree := `{"schema_version":"1","ok":true,"name":"mol-a","steps":[{"id":"mol-a.one","description":"in the tree"}]}`
+	for dir, body := range map[string]string{"abc123": atRef, "working-tree": atTree} {
+		if err := os.MkdirAll(filepath.Join(f.dir, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		f.write(filepath.Join(dir, "mol-a.json"), body)
+	}
+	env := []string{"STUB_FORMULAS=" + f.dir}
+	show := []string{"formula", "show", "mol-a", "--var", "k=v", "--var", "w=two words", "--json"}
+	if r := f.run(append(env, "GC_FORMULA_REF=abc123"), show...); r.status != 0 || r.out != atRef {
+		t.Errorf("at a ref: %+v, want the ref's file", r)
+	}
+	for _, ref := range []string{"", "HEAD", " working-tree "} {
+		if r := f.run(append(env, "GC_FORMULA_REF="+ref), show...); r.status != 0 || r.out != atTree {
+			t.Errorf("GC_FORMULA_REF=%q: %+v, want the working tree's file", ref, r)
+		}
+	}
+	refusal := `{"schema_version":"1","ok":false,"error":{"code":"command_failed","message":"loading formula \"mol-b\": formula \"mol-b\" not found in search paths","exit_code":1}}` + "\n"
+	for name, r := range map[string]result{
+		"a formula with no file": f.run(append(env, "GC_FORMULA_REF=abc123"), "formula", "show", "mol-b", "--json"),
+		"a ref with no folder":   f.run(append(env, "GC_FORMULA_REF=def456"), "formula", "show", "mol-b", "--json"),
+		"no setting":             f.gc("formula", "show", "mol-b", "--json"),
+	} {
+		if r.status != 1 || r.out != refusal || r.err != "" {
+			t.Errorf("%s: %+v, want gc's refusal at exit 1 with nothing on stderr", name, r)
+		}
+	}
+	if r := f.run(env, "formula", "show", "mol-a"); r.status != 2 {
+		t.Errorf("a show without --json: %+v, want it refused as unsupported", r)
+	}
+}
+
 func TestHookRunsBeforeTheCallItNames(t *testing.T) {
 	f := newFixture(t, `[{"id":"a","status":"open"}]`, "")
 	hook := filepath.Join(f.dir, "hook.sh")

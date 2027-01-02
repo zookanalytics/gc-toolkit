@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -171,6 +172,10 @@ func run(c *Call) error {
 				return c.configExplain(provider)
 			}
 		}
+	case "formula":
+		if first(args) == "show" && contains(args, "--json") {
+			return c.formulaShow(args[1:])
+		}
 	case "convoy":
 		switch first(args) {
 		case "list":
@@ -235,6 +240,42 @@ func (c *Call) configExplain(provider string) error {
 	}
 	c.out(commandFailed + "\n")
 	return c.fail(1, fmt.Sprintf("gc config explain: no provider %q in resolved config", provider))
+}
+
+// formulaShow answers `gc formula show <name> [--var k=v]... --json` with the
+// file <ref>/<name>.json in the directory STUB_FORMULAS names, where <ref> is
+// GC_FORMULA_REF as gc reads it: unset, empty, "working-tree" and "HEAD" all
+// read the working tree, which the fake names working-tree. The fake renders
+// nothing, so a fixture holds the reply for the variables its case passes, and
+// the call's log line shows which it passed. A formula with no such file is
+// one gc finds in none of its search paths, which it refuses at exit 1 with
+// its error on stdout and nothing on stderr.
+func (c *Call) formulaShow(args []string) error {
+	name := ""
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; {
+		case a == "--var":
+			i++
+		case strings.HasPrefix(a, "-"):
+		case name == "":
+			name = a
+		}
+	}
+	ref := strings.TrimSpace(c.getenv("GC_FORMULA_REF"))
+	if ref == "" || ref == "HEAD" {
+		ref = "working-tree"
+	}
+	dir := c.getenv("STUB_FORMULAS")
+	if dir != "" && name != "" && !strings.ContainsRune(name, '/') && !strings.ContainsRune(ref, '/') {
+		if data, err := os.ReadFile(filepath.Join(dir, ref, name+".json")); err == nil {
+			c.out(string(data))
+			return nil
+		}
+	}
+	msg := fmt.Sprintf("loading formula %q: formula %q not found in search paths", name, name)
+	quoted, _ := json.Marshal(msg)
+	c.out(`{"schema_version":"1","ok":false,"error":{"code":"command_failed","message":` + string(quoted) + `,"exit_code":1}}` + "\n")
+	return exit(1)
 }
 
 // providerArg is the value of --provider, given as its own argument or as

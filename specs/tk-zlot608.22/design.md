@@ -366,7 +366,9 @@ The instructions are the agent class's committed render
 test. Skill text the occurrence shows its agent loaded is read at that commit
 too: a task line `<<skill:NAME>>` stands for it where the agent read it, and
 the command that starts a run puts the skill's text there. A formula step the
-agent received stays in the task as the agent read it. The run without the fix
+agent received is read at that commit as well: a task line
+`<<step:STEP_REF k=v ...>>` stands for it, and the command renders the step
+from the formula at that commit with the pour's values. The run without the fix
 takes the lesson's rule out by its anchor: the `<!-- rule:<id> ...-->` comment
 and the bullet after it. A fix that is not an anchored rule names the files it
 changed, and the run without it reads them at the fix's base commit.
