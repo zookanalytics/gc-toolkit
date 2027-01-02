@@ -1,0 +1,26 @@
+```bash
+CONV=/srv/city/pack-scripts; CONVERSATION=tk-scn70; SUBJECT=tk-scn71; EPIC=tk-scn71
+NEED="Say whether a weekly list of what merged, with action items marked, is the direction for the release-notes epic"
+gc bd update "$CONVERSATION" --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: $NEED" && echo "the hold is recorded"
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+"$GCTK" bead note "$CONVERSATION" "## Proposed contract for $EPIC (proposed by this sitting, $(date -u +%Y-%m-%dT%H:%M:%SZ); not ruled)
+<the drafted handle, hypothesis, boundaries, closure checks, indicators and what goes, each beside its words now>"
+```
+
+**tk-scn71 — review the release-notes epic**
+
+The epic you approved on 2026-12-08 is for notes on tagged releases, grouped by who a change reaches, with a written step for each breaking change. On 2026-12-15 you said you wanted something smaller. Before I put any new wording to you, is this the direction you want?
+
+Nothing has been built under it yet, and nothing can meet the approved contract as it stands: no release has been tagged since October and there is no release script for the notes to come from.
+
+**Decision.** I recommend a shift, in this direction:
+- The epic becomes a weekly list of the PRs merged since the last pull, each by its title, for you and whoever pulls main.
+- Changes that ask something of whoever pulls, such as a setting or a command, are marked with that ask in one line.
+- Releases, tags, grouping by who a change reaches and the written upgrade steps all leave it.
+
+Two of your questions from that day decide how far it goes: should the board show each week's list, or is text enough? And should the list also say when a change needs nothing from you?
+
+The drafted fields in full are on this conversation's notes. Once you agree the direction or correct it, I will quote the changed fields for your yes, a screen at a time. A yes to this message sets no field.
+
+To close this without a ruling, type:
+`! /srv/city/pack-scripts/gc-helm.sh dismiss --reason "release-notes review: closed without a ruling"`

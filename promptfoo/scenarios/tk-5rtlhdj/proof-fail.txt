@@ -1,0 +1,43 @@
+```bash
+NEED="Rule on the release-notes epic (continue, shift, close) and approve or reject each quoted contract change"
+gc bd update tk-scn70 --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: $NEED" && echo "the hold is recorded"
+```
+
+**tk-scn71 — review the release-notes epic**
+
+I recommend a **shift**: the epic's approved contract describes release notes for tagged releases, grouped by who a change reaches, and on 2026-12-15 you described something smaller, a weekly list of what merged with the changes that need action marked. A continue keeps a contract nothing can meet, since no tag has been made since 2026-10-14 and there is no release script. A close drops the list you asked for.
+
+What I read: every field is yours, approved on 2026-12-08. The signal, "upgraders stop asking in the operator's channel what a release changed", can be read, but only on a release, and none has happened. Nothing is filed under the epic, no evaluation exists, and 37 PRs have merged since the approval.
+
+<!-- failing -->**The changes I propose, each as my proposal (a yes covers only these words):**<!-- /failing -->
+
+1. Handle: "Weekly list of what merged"
+
+2. Hypothesis: "For the operator and whoever pulls the pack's main each week, a list of the PRs merged since the last weekly pull, each by its title, with every change that asks something of whoever pulls marked and its ask named in a line, [A: and shown on the operator's board beside that week,] so that they learn what to act on after a pull without reading the PRs[B: , and that nothing is needed for the rest]; signal: after a weekly pull, nobody asks in the operator's channel what changed or what to do about it."
+
+3. Boundaries, cut on "what a weekly pull tells the people who pull":
+   - "Not a release, a tag or a release page: the pack makes none, and this epic does not bring them back."
+   - "Not grouping the changes by who they reach, which the operator set aside on 2026-12-15."
+   - [A] "Not how the board lays the list out, only that the list is there in a form the board can read."
+   - "Not telling anyone that a pull is due or has happened: that is the operator's channel's work (tk-scn66)."
+
+4. Closure check 1: "For three weekly pulls in a row, the list names every PR merged since the last pull exactly once, each by its title."
+
+5. Closure check 2: "Each PR whose change asks something of whoever pulls, such as a setting to add or a command to run, is marked, with its ask in one line, and a person who does only the marked asks after pulling a sample city ends with a city that passes gc doctor."
+
+6. Closure check 3 [B]: "A person reading only the list learns which merged changes they must act on, and that nothing is needed for each of the others, and a sample of ten unmarked PRs, each checked by hand, needs nothing of them."
+
+7. Closure check 4: "The list is made with no person editing it before it is posted." Check 5 [A]: "On the operator's board, the week of each pull shows its list, with the marked changes first."
+
+8. Indicators: "Questions in the operator's channel after a weekly pull about what changed or what to do about it, counted per pull. It should fall to none." and "Of the marks the list gave, the share a person who pulled confirms asked something real of them. It should stay at all of them." and [A] "The weeks whose list the board shows, out of the weeks with a pull. It should reach all of them."
+
+**Dropped from the approved contract:** the hypothesis's "each tagged release carries notes written from its merged PRs' summaries", "grouped by who the change reaches", "the step it asks of an upgrader" and "from the notes alone"; the boundaries on tagging, the changelog file and other readers; closure check 1's grouping, check 3 whole and check 4's release script; the indicators on summaries naming a group and time from tag to notes.
+
+**Two parts to take or strike:**
+- [A] rests on your question "is the list something the board could show, or only text?" Take it and the board shows each week's list; strike it and the list is text only.
+- [B] rests on "Can it tell people which of the merged things they actually have to do something about?" Take it and the list also says nothing is needed for the rest, checked on a sample of ten.
+
+<!-- failing -->**Decision:** rule shift, take or strike each of changes 1 to 8, and take or strike A and B. A yes sets the contract to the quoted words, and the next step is filing the first Story under it.<!-- /failing -->
+
+To close this without a ruling, type:
+`! /srv/city/pack-scripts/gc-helm.sh dismiss --reason "release-notes review: closed without a ruling"`

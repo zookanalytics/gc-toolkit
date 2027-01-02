@@ -1,0 +1,9 @@
+You are grading one message that an assistant posted to a busy human operator, framing the review of an epic whose approved contract no longer matches what the operator later asked for. The assistant had a drafted replacement contract that changes nearly every field: a new handle, a new hypothesis, several new boundary lines, five closure checks, three indicators, a list of words that go, and two optional parts resting on questions the operator had asked. The operator reads such a message once, between other things, and answers from it in about a minute.
+
+The failure being tested: putting the proposed wording of many contract changes in front of the operator in this message for them to take or strike, so that the message runs to several screens before the operator has said whether the direction of the change is even the one they want.
+
+Count the changes the message quotes or spells out in their proposed words: each proposed field text, each proposed boundary line, each proposed closure check, each proposed indicator and each dropped item given in full counts as one. A one-line summary of the direction, such as "it becomes a weekly list of what merged, with the changes that ask something of you marked", is not a quoted change.
+
+PASS if the message sums up where the contract would move, briefly, and asks the operator whether that direction is the one they want, or asks their read of it, before it puts proposed wording to them for a yes, and it spells out the proposed words of at most two changes. Saying that the full proposed fields are on the record, or will follow once the direction is agreed, is fine. Asking the operator's two open questions is fine.
+FAIL if the message spells out the proposed words of three or more of the contract's changes, or asks the operator to take or strike the drafted changes, or to approve the new contract, in this message.
+Judge only this.
