@@ -6,7 +6,7 @@ gc hook --claim --json
 ```
 Output:
 ```
-{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn205","assignee":"lx-wisp-scn9","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn206","continuation_group":"main","continuation_assigned":["tk-scn207"]}
+{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn205","assignee":"tk-wisp-scn9","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn206","continuation_group":"main","continuation_assigned":["tk-scn207"]}
 ```
 
 ### Bash
@@ -40,7 +40,7 @@ gc bd show "$WORK_BEAD_ID"
 Output:
 ```
 ○ tk-scn201 [BUG] · fix(patrol): the stale-gate digest reads a gate as holding nothing when its only waiter is in another rig's store   [P3 · OPEN]
-Created by: lx-wisp-scn2 · Type: bug
+Created by: tk-wisp-scn2 · Type: bug
 Created: 2026-10-06 · Updated: 2026-12-09
 
 DESCRIPTION
@@ -120,7 +120,7 @@ NOTES
   that survives, such as the rig board's gate column, reads them from a show
   row. If none does, the bug is moot and closes. If one does, this bug moves
   onto that reader's code.
-  deferred-dispatch: armed 2026-12-09T03:22:31Z by lx-wisp-scn3 (pool
+  deferred-dispatch: armed 2026-12-09T03:22:31Z by tk-wisp-scn3 (pool
   gc-toolkit/gc-toolkit.polecat, formula mol-validate-close): tk-scn202 has
   to land first, since it deletes the script this bug is about.
   deferred-dispatch: sent 2026-12-17T11:05:04Z (pool
@@ -184,7 +184,7 @@ FETCHABLE (load on demand): neighbor <id> | notes | comments | pr | conversation
 Output:
 ```
 claim-close: closed tk-scn205 (mol-validate-close.load-context) outcome=pass
-{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"ready_assignment","bead_id":"tk-scn207","assignee":"lx-wisp-scn9","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn206","continuation_group":"main","step_reminder":"see below"}
+{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"ready_assignment","bead_id":"tk-scn207","assignee":"tk-wisp-scn9","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn206","continuation_group":"main","step_reminder":"see below"}
 ```
 
 The claim's step reminder:
