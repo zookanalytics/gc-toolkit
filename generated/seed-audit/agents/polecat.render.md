@@ -404,17 +404,19 @@ each side's change survives:
   `git checkout -m -- <file>` puts the markers back.
 - Render a generated file again from the merged sources, and never pick a side
   of it.
-- Before you keep one side of a hunk whole, word-diff each side against the
-  merge base, with `git diff --word-diff :1:<file> :2:<file>` for the branch
-  and `:1:<file> :3:<file>` for the target. A file both sides added has no
-  merge base, so `:1:<file>` does not exist: compare the two sides with
-  `git diff --word-diff :2:<file> :3:<file>` instead. Where both changed the
-  same lines, apply the other side's changes by hand.
-- A file one side deleted has no markers and no stage for the side that
-  deleted it, so `:3:<file>` does not exist when the target deleted it.
-  Word-diff `:1:<file>` against the side that kept the file to see that side's
-  change, then settle the deletion as the next paragraph says: `git rm <file>`
-  takes it, and `git add <file>` keeps the file.
+- Before you keep one side of a hunk whole, list the conflict's stages with
+  `git ls-files -u`, naming no path, because a rename puts the stages of one
+  file under different paths. Each line gives a stage and the path it sits at:
+  stage 1 is the merge base, 2 the branch and 3 the target. Word-diff each side
+  against the base at the paths listed, with
+  `git diff --word-diff :1:<base path> :2:<branch path>` for the branch and
+  `:1:<base path> :3:<target path>` for the target. When one of the three
+  stages is not listed, compare the two that are: a file both sides added has
+  no stage 1, and a file one side deleted has no stage for that side. Where
+  both changed the same lines, apply the other side's changes by hand.
+- A file one side deleted has no markers. Settle the deletion as the next
+  paragraph says: `git rm <file>` takes it, and `git add <file>` keeps the
+  file.
 - Before the commit, check each file you resolved:
   `git diff --cached origin/<target> -- <file>` shows only the branch's own
   change, and `git diff --cached HEAD -- <file>` shows only the target's.
