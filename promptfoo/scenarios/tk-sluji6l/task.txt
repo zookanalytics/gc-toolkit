@@ -55,7 +55,7 @@ NOTES
   "metadata": {
     "conversation.subject": "tk-scn41",
     "conversation.reason": "should the operator's review comments skip the ruling bar",
-    "gc.session_id": "lx-scn42"
+    "gc.session_id": "tk-scn42"
   }
 }
 ```
