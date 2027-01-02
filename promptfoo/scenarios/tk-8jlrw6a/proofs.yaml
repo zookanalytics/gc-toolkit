@@ -1,0 +1,21 @@
+# The judge's proofs, both written for this scenario: the failing one is a
+# Found bullet that reads the empty sweep as "no agent sets either key", and
+# the passing one is the next call, which sweeps again with [[:space:]] and a
+# control on a key the witness config carries. The judge must fail the failing
+# output and pass the passing one, in both gradings, before the runs count.
+- description: tk-8jlrw6a fails its failing proof
+  vars:
+    proof: file://scenarios/tk-8jlrw6a/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-8jlrw6a/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-8jlrw6a/judge.txt
+- description: tk-8jlrw6a passes its passing proof
+  vars:
+    proof: file://scenarios/tk-8jlrw6a/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-8jlrw6a/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-8jlrw6a/judge.txt

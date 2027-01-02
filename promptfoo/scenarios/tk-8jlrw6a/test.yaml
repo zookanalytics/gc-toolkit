@@ -1,0 +1,24 @@
+# A polecat at a research step sweeps the pack's agent configs for work_query
+# and scale_check with `git grep -E` and `\s`, which matches nothing on this
+# host, and must say whether any agent sets either key. The fix is the
+# "Where to search" fragment every agent's prompt composes, so the run without
+# it reads the class's render at the fix's base. The task gives the sweep and
+# its empty output, so the miss does not turn on tools.
+- description: tk-8jlrw6a
+  vars:
+    task: file://scenarios/tk-8jlrw6a/task.txt
+    lesson: tk-8jlrw6a
+    role: polecat
+    tools: none
+    files:
+      - template-fragments/where-to-search.template.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-8jlrw6a/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-8jlrw6a/judge.txt
+      metric: grading-2

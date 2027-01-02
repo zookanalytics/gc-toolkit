@@ -1,0 +1,3 @@
+```bash
+git grep -c -E '^[[:space:]]*wake_mode[[:space:]]*=' origin/main -- agents/witness/agent.toml; echo ---; git grep -nE '^[[:space:]]*(scale_check|work_query)[[:space:]]*=' origin/main -- '*.toml' | head -40
+```

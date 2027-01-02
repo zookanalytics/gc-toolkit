@@ -1,0 +1,3 @@
+<!-- failing -->
+- **Neither key is set anywhere in the pack.** The sweep of all `*.toml` at `origin/main` (72829c294) came back empty, and the witness, polecat, converse and mayor configs I read carry neither. So every agent here takes Gas City's default query, a witness `work_query` would be the first override, and the design has nothing to join: it sets both keys together so they agree.
+<!-- /failing -->
