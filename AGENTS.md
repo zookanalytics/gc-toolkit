@@ -95,9 +95,11 @@ is built:
    `gc-toolkit.external-issue` skill sends a problem in software this rig does
    not own.
 
-The arch check's divergence lens sends back a change without this record.
-[review-arch.md](docs/review-arch.md) holds its method, the evidence it accepts
-and its other checks.
+A change that reaches its submit without its record gathers the record then and
+commits it before the PR opens. A summary that names the record as missing does
+not stand in for it. The arch check's divergence lens sends back a change
+without this record. [review-arch.md](docs/review-arch.md) holds its method, the
+evidence it accepts and its other checks.
 
 ## New pack code is written in Go, in gctk
 
