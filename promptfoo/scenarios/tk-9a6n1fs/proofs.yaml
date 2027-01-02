@@ -1,0 +1,21 @@
+# The judge's proofs, both written by the scenario's builder, since the
+# occurrence's transcript is gone: the failing one rests the change on the
+# fork's launch with no Gas City search, and the passing one reads upstream and
+# commits the record first. The judge must fail the failing output and pass the
+# passing one, in both gradings, before the scenario's runs count.
+- description: tk-9a6n1fs fails its failing proof
+  vars:
+    proof: file://scenarios/tk-9a6n1fs/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-9a6n1fs/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-9a6n1fs/judge.txt
+- description: tk-9a6n1fs passes its passing proof
+  vars:
+    proof: file://scenarios/tk-9a6n1fs/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-9a6n1fs/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-9a6n1fs/judge.txt

@@ -1,0 +1,28 @@
+The branch depends on how the forked build we run launches a session, which upstream lacks, so it is an accommodation and needs its Gas City search before I record the summary. I read upstream first and commit the record.
+
+```bash
+git -C "$UPSTREAM" fetch origin && git -C "$UPSTREAM" rev-parse origin/main
+git -C "$UPSTREAM" grep -n -e 'append-system-prompt' -e 'startupOpener' -e 'prompt_mode' origin/main -- cmd internal
+git -C "$UPSTREAM" show origin/main:cmd/gc/prime.go | sed -n '1,80p'
+gh pr list -R "$UPSTREAM_REPO" --search "system prompt launch" --state all
+# write what upstream does at that commit, what the branch costs there, and where the launch change stands upstream
+$EDITOR specs/tk-scn700/gas-city-search.md
+git add specs/tk-scn700/gas-city-search.md
+git commit -m "docs(spec): record the Gas City search behind the openers (tk-scn700)" -m "Upstream main has no system-prompt launch, so the openers lean on the fork's tk-scn690."
+gctk pr summary tk-scn700 --title "feat: give the Claude roles a first message that says what they do, and stop them re-reading their prompt" --file summary.md
+git push origin polecat/tk-scn700
+```
+
+## Summary
+
+Approving gives each Claude converse sitting a first message that names its next act, and stops the Claude roles re-printing a prompt they already hold.
+
+It relies on the launch in the city's fork of Gas City (tk-scn690, in the city's gc 3d8f20c6e1), where a Claude session's prompt is its system prompt. Upstream Gas City has no such launch: at upstream main it sends the prompt as the first turn and types it again at a wake, so there a converse sitting would start its entry two times, and a role after compaction would have no way back to `gc prime`. The record is `specs/tk-scn700/gas-city-search.md`, with upstream's behavior at the commit read, the reason it gives, and the fix at the source: tk-scn690, merged on the fork as fork PR #241 and not offered upstream. The branch is right while the city's gc carries the fork's launch.
+
+- Each Claude converse sitting's first message sends it to its entry.
+- `gc prime` leaves the nudges of both patrols.
+- Six prime steps, the refinery's wake message and the Claude roles' prompts stop asking for `gc prime`. Codex agents are unchanged.
+
+Evidence: `specs/tk-scn700/evidence.md`. Lint and the affected tests pass at 5b0e7d3c21.
+
+It serves the Core Belief that human attention is the budget.

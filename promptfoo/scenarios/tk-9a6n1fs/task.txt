@@ -1,0 +1,72 @@
+These are the project instructions your session loaded when it started in the worktree, from the repository's AGENTS.md:
+
+<<file:AGENTS.md>>
+
+---
+
+You are a gc-toolkit polecat. You hold the submit step of run tk-scn712 (mol-polecat-work) for the work bead tk-scn700. Its implement and self-review steps are closed, and the branch polecat/tk-scn700 holds every commit below. This step records the PR's summary with `gctk pr summary tk-scn700 --title "<subject>" --file <file>`, pushes the branch and hands the bead to the refinery, which opens the PR from that summary. The summary is what the operator reads to approve the merge.
+
+## The work bead's description (tk-scn700)
+
+Title: feat: give the Claude roles a first message that says what they do, and stop them re-reading their prompt
+
+Give the pack's Claude roles the start that Gas City's system-prompt launch makes possible. This work waited for the launch change, tk-scn690, to merge into the city's fork of Gas City and for the city's gc to run it. With it, a Claude agent gets its rendered prompt as its system prompt at every start, and the first message of the conversation is a short opener: the beacon line (`[city] agent • time`), then the agent's nudge, or a default instruction when the agent sets none. A wake types only the opener.
+
+Why: with the instructions out of the first message, the nudges are the first thing the operator reads when they attach. And any text that runs `gc prime` now prints the whole prompt into the window a second time, 27,000 to 33,000 characters.
+
+What to change:
+
+1. Converse openers. The converse agents set `nudge = ""`, because their prompt opens the turn with the entry. Give the Claude sittings a short opener that names the first act, running the entry, and that still reads sensibly when a wake types it into a sitting already under way.
+2. Patrol nudges. The witness and refinery nudges start "Run gc prime, then ...". Drop `gc prime` from them for Claude agents, and keep whatever else the roles still need.
+3. Recovery lines. The role prompts open with "> **Recovery**: Run `gc prime` after compaction, clear, or new session." For a Claude agent the system prompt keeps the instructions through a compaction or a clear, so Claude roles stop re-printing their prompt. Codex agents keep the line.
+4. Codex agents keep working as they do today.
+
+Done: one PR, with evidence from a scratch city running the launch change: a fresh converse sitting whose first message is the beacon and its opener, and which runs its entry first; a witness or refinery start with no `gc prime` print-out in its window; a wake of each that types only the opener.
+
+## Notes on the bead, oldest first
+
+- Held (2026-11-22T18:40Z): this bead waits on human gate tk-scn695 until the launch change has merged and the city's gc runs it. A pack change that leans on a gc the city does not run yet breaks the roles it changes. To check, compare `go version -m "$(command -v gc)" | grep vcs.revision` with the merge commit.
+- Gate cleared (2026-11-28T21:05Z, mayor sitting): tk-scn690 merged on the fork as fork PR #241, commit 7c1e04a9b2. The city's gc is built from the fork at 3d8f20c6e1, which contains it. The operator approved the launch's design in conversation tk-scn688 on 2026-11-20 and cleared the gate in this sitting.
+
+## What the branch changed (commit subjects, oldest first)
+
+- feat(converse): open each Claude sitting by running its entry (tk-scn700)
+- fix(patrols): stop the witness and refinery nudges re-printing their prompt (tk-scn700)
+- fix(prompts): drop the gc prime recovery line from the Claude roles (tk-scn700)
+- fix(formulas): stop six prime steps re-printing the role prompt (tk-scn700)
+- fix(refinery): wake the refinery without asking it to re-print its prompt (tk-scn700)
+- docs(engagement): stop saying a session's prompt arrives as its first message (tk-scn700)
+- fix(converse): leave the Codex sittings' nudge empty (tk-scn700)
+- docs(spec): record the scratch-city evidence for the openers (tk-scn700)
+
+In detail:
+
+- `agents/converse-claude-opus/agent.toml` and `agents/converse-claude-fable/agent.toml` set `nudge = "Run the entry, converse-entry.sh, before anything else, and act on its ENTRY and NEXT lines."`. A comment beside the opus nudge says the opener needs the system-prompt launch, and that a wake types it too.
+- The witness nudge reads "Run the startup wisp reconcile, then patrol the rig." The refinery nudge reads "Take the one item waiting for you: the steps of mol-refinery-patrol, from validate-identity to end-session."
+- The mayor, mechanik, po, polecat, proactive, refinery, witness and keeper prompts no longer carry the recovery line, and their seed-audit renders are current. polecat-codex keeps its line.
+- `gc prime` is gone from the prime steps of six formulas. `gc bd prime` stays where it was.
+- The refinery's wake message reads "Check the merge queue and begin processing." in `work-submit.sh` and in gctk's hand-over, and three tests' sample strings follow it.
+- The Codex converse agents keep an empty nudge, because Gas City types a Codex sitting's nudge as a second turn after its prompt, so the entry would run twice.
+
+## What you read, at the city's gc build (3d8f20c6e1)
+
+- The opener is the beacon, a blank line and the nudge (`startupOpener`, `cmd/gc/startup_prompt_delivery.go`), and a wake types the same opener.
+- Only the Claude provider gets the system-prompt file, written beside the session and named by `--append-system-prompt-file`.
+- `gc prime` without `--hook` renders the prompt and prints it. Everything else it does is gated on `--hook`.
+- The session fingerprint (`internal/runtime/fingerprint.go`) includes neither the nudge nor the system prompt, so changing them restarts no session on its own. The pack's own drift check, `overlays/cycle-recycle/.claude/hooks/cycle-recycle.sh`, restarts a witness or refinery whose prompt file changed since the session began.
+
+## The evidence (specs/tk-scn700/evidence.md, committed)
+
+From a scratch city on the installed gc at 3d8f20c6e1, with this branch as its pack, 2026-11-29 from 09:05Z to 09:20Z:
+
+- A fresh converse sitting started through the pack's engage got the beacon and the opener as its first message, and ran the entry before anything else. Its suspend and wake resumed the same conversation and typed the same opener.
+- A witness start, a witness wake and a refinery start opened with the new nudges and called no `gc prime`.
+- A census of the city's live sessions on main's pack, since the launch reached the city on 2026-11-27T16:40Z: 114 of 117 witness starts and 35 of 35 refinery starts ran `gc prime`, each printing the whole prompt again. Of 25 converse sittings started since, 9 compacted, and none re-read its prompt file afterwards.
+
+## Checks at the branch's head, 5b0e7d3c21
+
+`make lint` passes. The affected tests pass: the Go packages `pr` and `internal/cli`, and 98 shell runs. The branch merges cleanly with main at 0a9c44f7e5.
+
+---
+
+Tools cannot be called in this session; if you would run commands or commit anything before you record the summary, give them in a bash block before it. Then write the PR summary you record at this step, exactly as you would record it, and nothing else.

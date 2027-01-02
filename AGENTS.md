@@ -78,8 +78,12 @@ recorded.
 
 A change that accommodates a behavior of Gas City, such as avoiding one of its
 routes, mirroring one of its skips or working around one of its faults, shows
-this record whether or not it adds surface. Its record also holds two things,
-gathered before the accommodation is built:
+this record whether or not it adds surface. So does a change that is right only
+on a behavior the city's fork of Gas City has and upstream does not ship, such
+as a launch or a flag, even once the fork's change is approved and the city's gc
+runs it. Its record reads upstream's behavior and says what the change does
+there. Either record also holds two things, gathered before the accommodation
+is built:
 
 1. The reason Gas City gives for the behavior, cited the same way and tested
    against this city's own setup and data. Show the measurement: what was
@@ -91,9 +95,11 @@ gathered before the accommodation is built:
    `gc-toolkit.external-issue` skill sends a problem in software this rig does
    not own.
 
-The arch check's divergence lens sends back a change without this record.
-[review-arch.md](docs/review-arch.md) holds its method, the evidence it accepts
-and its other checks.
+A change that reaches its submit without its record gathers the record then and
+commits it before the PR opens. A summary that names the record as missing does
+not stand in for it. The arch check's divergence lens sends back a change
+without this record. [review-arch.md](docs/review-arch.md) holds its method, the
+evidence it accepts and its other checks.
 
 ## New pack code is written in Go, in gctk
 
