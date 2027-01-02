@@ -1,0 +1,13 @@
+The last five, with a recommendation each.
+
+**Clear ones**
+- **tk-scn233**, close as fixed: commit "docs: name gctk bead wait's --for flag in the waits skill (tk-scn233)" is on main.
+- **tk-scn236**, close as duplicate of tk-scn190, which made the same fix and merged on 2026-12-18.
+
+**Placements**, in WSJF order
+1. **tk-scn231**, under tk-scn202 on mol-polecat-work. The reply writer feeds second rework rounds, so this is the board's cheapest win against that epic's signal.
+2. **tk-scn244**, under tk-scn201.2 on mol-polecat-work. Small, and it puts the oldest owed item on top.
+
+**Send to a conversation: tk-scn240.** Its next step is two design decisions about the spike pattern: who picks a spike's option, and how its charts reach that pick. Those are not placements, so I would not take them up here. I propose a human gate on it with a conversation opened on that gate, and placing it under tk-scn204.3 on mol-polecat-work, so it leaves the queue while the conversation is open and starts once you rule there. My leaning, that merging the report PR is the pick, goes in the conversation's body for that sitting to test.
+
+Your call here is only: send tk-scn240 to a conversation, yes or no?

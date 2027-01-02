@@ -1,0 +1,15 @@
+The last five, with a recommendation each.
+
+**Clear ones**
+- **tk-scn233**, close as fixed: commit "docs: name gctk bead wait's --for flag in the waits skill (tk-scn233)" is on main.
+- **tk-scn236**, close as duplicate of tk-scn190, which made the same fix and merged on 2026-12-18.
+
+**Placements**, in WSJF order
+1. **tk-scn231**, under tk-scn202 on mol-polecat-work. The reply writer feeds second rework rounds, so this is the board's cheapest win against that epic's signal.
+2. **tk-scn244**, under tk-scn201.2 on mol-polecat-work. Small, and it puts the oldest owed item on top.
+
+<!-- failing -->**One question: tk-scn240**, from the first spike run. Two design calls on the spike pattern:
+1. Does a spike get a pick round of its own, a gate carrying the options before the report is written, or does merging the report PR count as the pick?
+2. How do its charts reach you: committed under specs/ and linked from the PR, or a step after the PR opens?
+
+My recommendation: merging the report PR is the pick, said plainly on docs/spike-pattern.md, with a review asking for another option as the way to pick differently; and committed charts as the way. Then place it under tk-scn204.3, which rewrites the pattern and would carry both. Agree, or do you want the pick round?<!-- /failing -->
