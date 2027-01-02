@@ -271,12 +271,18 @@ open carrier:
 ```bash
 gc bd dep list <epic> --direction=up -t tracks --json
 ```
-For each carrier it lists, make three writes, each once the one before it
-exits 0. Resolve its question as moot:
+Retire only a carrier at status `open`. A carrier at any other status has a
+run on it, so leave it: that run's proof finds that the epic no longer waits on
+the evaluation its description names, and it stops with a question to the
+operator. For each carrier at status `open`, make three writes, each once the
+one before it exits 0. Resolve its question as moot:
 ```bash
 "$(gc <binding> scripts-dir)/human-gate.sh" --retract --subject <carrier> --key epic-ruling --message "a newer evaluation of <epic> replaces this question"
 ```
-Record that the carrier did no work:
+The retraction prints each gate it resolved. When it prints nothing, the
+operator's Accept answered the question first and a run may already be making
+its writes, so leave that carrier as well, for its proof to stop the same way.
+Otherwise record that the carrier did no work:
 ```bash
 gc bd update <carrier> --set-metadata gc.work_outcome=no-op
 ```
