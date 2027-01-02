@@ -145,10 +145,9 @@ defect only on a line some test executes.
   its exit status. An unreadable answer holds or fails closed
   (`doctor/check-blocked-work-armed/run.sh`, `bd_list` in `assets/scripts/bd-lib.sh`).
   A `gc bd list … | jq …` without pipefail reads a store that did not answer as
-  an empty list. `gc bd … --json` can carry a raw control byte inside a note,
-  which makes jq refuse the whole payload, so store text goes through the
-  shared `scrub` helper first, and `inline-ctrl-scrub.sh` flags a scrub written
-  inline.
+  an empty list. bd's `--json` output escapes every byte below 0x20 inside a
+  string, so a note that holds a raw tab or 0x01 reaches jq as valid JSON, and
+  a `gc bd … --json | jq` read needs no scrub for jq to parse it.
 - **Loop input.** A loop that can report an all-clear reads its input from a
   process substitution, as `done < <(printf '%s\n' "$step_rows")` does in
   `doctor/check-root-advancing/run.sh`, or from an explicit, checked temp file,
