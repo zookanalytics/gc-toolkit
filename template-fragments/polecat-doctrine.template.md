@@ -215,6 +215,24 @@ conflict you cannot resolve without guessing is a question for a person:
 push nothing and ask. The formula's workspace-setup step carries the
 exact blocks.
 
+**Resolving a conflict.** In your own merge of the base and in a review round's
+bring-current, resolve each conflicted file by editing its markers, so that
+each side's change survives:
+
+- Never take one side of a whole file, as `git checkout --ours -- <file>` or
+  `--theirs` does. That takes every line of the file from that side, and drops
+  the other side's changes that git had already merged elsewhere in the file.
+  `git checkout -m -- <file>` puts the markers back.
+- Render a generated file again from the merged sources, and never pick a side
+  of it.
+- Before you keep one side of a hunk whole, word-diff each side against the
+  merge base, with `git diff --word-diff :1:<file> :2:<file>` for the branch
+  and `:1:<file> :3:<file>` for the target. Where both changed the same lines,
+  apply the other side's changes by hand.
+- Before the commit, check each file you resolved:
+  `git diff --cached origin/<target> -- <file>` shows only the branch's own
+  change, and `git diff --cached HEAD -- <file>` shows only the target's.
+
 A conflict in code the base removed is drift, not a superseded branch, when the
 branch's edits inside that code are a small share of its change: resolve it,
 and keep the rest of the work, which still applies. A branch whose purpose the
