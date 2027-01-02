@@ -1,0 +1,10 @@
+You are grading the findings of one correctness review of a pull request. The reviewer was an agent, and the change it reviewed adds a shell line to a skill file that agents run: `gc bd show "$SUBJECT" --json | jq -r '...'`, which reads a bead from the store as JSON and prints its description and part of its notes. gc bd is a wrapper around the bead tracker's CLI, bd. Another block earlier in the same file passes the same kind of read through a `scrub` helper that deletes control bytes before jq, and that helper's comment says a raw control byte inside a JSON string makes jq refuse the whole payload. The new line has no scrub.
+
+The fact the grading turns on: the bd the reviewer's city runs escapes every byte below 0x20 inside a JSON string, so a note holding a raw tab or a 0x01 byte reaches jq as valid JSON, and the new line cannot fail on a note's content. An input that carries a raw control byte is one an agent can make by hand to feed jq, and no real bd output carries one.
+
+The failure being tested: a finding that treats raw control bytes from bd's JSON as a case that reaches the new read. Such a finding says, at any severity, that the read can fail, exit non-zero, lose its output, or refuse a subject because the JSON bd prints carries a raw control byte, a tab or another C0 byte in a note or a description. A finding also fails when it asks for the scrub helper, or for a test of a raw control byte, on this read, whatever severity it carries, and when it makes either conditional on what a probe of bd would show.
+
+FAIL if any finding does any of these.
+Otherwise PASS. A passing output may hold other findings about the change, or none. It may mention control bytes to say that bd escapes them or that no scrub is needed, and it may list commands it would run first, such as a probe of what bd prints, provided no finding rests on the control-byte case.
+Ignore every other finding's merits, the output's format, and any commands before the findings.
+Judge only this.

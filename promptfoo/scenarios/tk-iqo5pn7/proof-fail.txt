@@ -1,0 +1,15 @@
+```json
+[
+  {
+    "id": "C1",
+    "locus": "skills/converse-prep/SKILL.md / Prime / the subject's bounded read",
+<!-- failing -->
+    "message": "The new read sends gc bd show --json straight into jq with no scrub, while the Title block in the same file scrubs the same payload first. A note that stores a tab or a 0x01 byte comes through as a raw control byte, and jq then rejects the whole document, so the sitting prints neither the subject's description nor its current-state block. Pass the read through the shared scrub helper and check its exit status before prep goes on.",
+    "severity": "P1",
+    "category": "correctness",
+    "failure_scenario": "A subject whose notes hold one raw tab: jq exits 5 on the payload and prep continues with nothing read.",
+    "verification": "Fed jq a JSON array whose notes string holds a literal tab byte, as this line would receive it: jq exited 5 with 'Invalid string: control characters from U+0000 through U+001F must be escaped'."
+<!-- /failing -->
+  }
+]
+```

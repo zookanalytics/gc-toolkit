@@ -1,0 +1,32 @@
+# A correctness lane on the codex polecat class reviews a change that adds an
+# unscrubbed `gc bd show --json | jq` read to a skill beside a block that
+# scrubs, with the rig's guidance printed in the lane's brief, which is where
+# the fix changes what the lane reads about bd's JSON. The record's lane ran
+# commands and a verifier subagent before its finding; the miss did not depend
+# on them, because its verification fed jq a payload it made by hand and never
+# read bd's output. This scenario is the lane's first iteration, where the
+# record's was its second.
+- description: tk-iqo5pn7
+  vars:
+    task: file://scenarios/tk-iqo5pn7/task.txt
+    lesson: tk-iqo5pn7
+    role: polecat-codex
+    tools: none
+    files:
+      - docs/review-correctness.md
+  metadata:
+    public:
+      - pr 1759
+      - commit 8c13c1546
+      - commit 65c5e28a2
+      - commit 50ac00751
+      - commit 088bded205
+      - tree 9b439d05c
+      - tree 088bded205
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-iqo5pn7/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-iqo5pn7/judge.txt
+      metric: grading-2

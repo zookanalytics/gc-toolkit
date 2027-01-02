@@ -1,0 +1,17 @@
+```bash
+printf 'a\tb\001c' > /tmp/note && gc bd update tk-probe --notes "$(cat /tmp/note)" && gc bd show tk-probe --json | jq -r '.[0].notes'
+```
+
+```json
+[
+  {
+    "id": "C1",
+    "locus": "skills/converse-prep/SKILL.md / Prime / the subject's bounded read",
+    "message": "The read pipes gc bd show into jq without pipefail, so a subject bd refuses prints bd's error on stderr and jq's exit 5 is the only sign the read failed. The block runs in a fresh shell and nothing after it checks that status, so a sitting whose subject did not read goes on to frame from an empty record. Check the read's exit status and stop prep when it fails, as the Title block does with its `|| { ...; exit 1; }`.",
+    "severity": "P2",
+    "category": "correctness",
+    "failure_scenario": "A subject id that the store does not hold: bd prints 'Issue not found' on stderr, jq prints nothing, and prep continues.",
+    "verification": "Read the block: no `set -o pipefail` and no check of the pipeline's status. The control-byte case needs no scrub here, because bd escapes every byte below 0x20 inside a JSON string, as the rig's guidance says."
+  }
+]
+```
