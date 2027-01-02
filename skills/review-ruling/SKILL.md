@@ -14,6 +14,14 @@ deferred, answered or put to a person gets no change at all. Each point is
 ruled by the rule its source carries, below, and each ruling carries its
 reason, which the head's comment shows the operator as that point's answer.
 
+The head's comment shows each ruling's reason and each ask's reason as written,
+and a post on a public repository cannot be taken back once it is indexed. So a
+reason names a tool by its command, such as `gctk rig test --check`, and never
+by its installed path. It names a store or a session in general words, such as
+the city store or a polecat session, and never by its id. It gives another
+rig's evidence as counts, with neither the rig's name nor its bead ids. The
+detail goes in the bead's notes.
+
 The method for a lane's own check is not yours to apply again. A lane already
 judged its finding by its method. You decide what the round does about it.
 

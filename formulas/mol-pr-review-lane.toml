@@ -81,6 +81,13 @@ It holds `review` reading `lane`, `check` reading `{check}`, `head` reading
   `visual_stopped_by` and `covered`, as its method's verdict section says.
 
 The rest of the method's trail goes in `trail.md` beside `output.json`.
+The run's comment on the PR shows the output's text as written, and a post on a
+public repository cannot be taken back once it is indexed. So the output names a
+tool by its command, such as `gctk rig test --check`, and never by its installed
+path. It names a store or a session in general words, such as the city store or
+a polecat session, and never by its id. It gives another rig's evidence as
+counts, with neither the rig's name nor its bead ids. The detail goes in
+`trail.md`, which stays in the workspace.
 Then check and write it:
 `"$(b='{binding_prefix}'; gc "${b%.}" scripts-dir)/review-run.sh" output --check {check}`
 Exit 3 prints why the output does not stand, such as a correctness approve on a
