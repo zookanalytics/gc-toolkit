@@ -283,7 +283,10 @@ its sites. Its failure scenario is the next change to the rule, which has to
 find every site, and leaves them deciding differently where it misses one. A
 diff that makes one edit at each site is such a change itself.
 
-On prose, a finding blocks when its failure scenario is one of these:
+On prose, a finding blocks when it violates a work-quality standard, as What
+to check says, even where the text is true as merged, such as a retelling of a
+fact another file owns. Any other prose finding blocks when its failure
+scenario is one of these:
 
 - A claim about the tree that the tree as merged contradicts.
 - An instruction that does the wrong thing when it is followed as written.
