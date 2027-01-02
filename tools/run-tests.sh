@@ -20,7 +20,7 @@
 #       --affected BASE
 #                      run the subset of the change HEAD's commits make since
 #                      BASE (below), for example --affected origin/main
-#       --only         run just the *.test.sh files the PATHs or suite names give (below)
+#       --only         run just the suites the PATHs or names give (below)
 #       --list         print what would run, one run per line, and exit
 #   -q, --quiet        print only the summary and the failures
 #       --seconds FILE write each run's seconds to FILE (below)
