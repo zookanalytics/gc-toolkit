@@ -118,9 +118,7 @@ needs = ["load-context"]
 description = """
 Re-derive the reaction's "nothing to do" conclusion against live state, then
 take exactly one exit: close the subject, or put it to the operator. Never
-both, and never close on a conclusion you cannot stand behind — the whole point
-of routing here is that a capable check stands between a cheap reaction and a
-close.
+both, and never close on a conclusion you cannot stand behind.
 
 **1. Validate.** The close brief names why its writer saw no work left. Check it
 yourself against the live bead and its slice:
@@ -172,8 +170,9 @@ REASON
 work, or the call is the operator's. A gate load-context found asking your
 question holds a subject with no open child: run
 `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead wait <the subject> --for <the gate> --then close --brief "<what to check>"`,
-then go to 3. When another bead records a ruling that settles it, close at 2a
-citing it. Otherwise leave the bead OPEN, record why on its notes so the
+then go to 3. When another bead records a ruling that settles it, ask nothing:
+close at 2a citing it if it leaves no work, else note it and the work owed and
+go to 3. Otherwise leave the bead OPEN, record why on its notes so the
 operator lands on the disagreement, then write the ask itself, each on the lines
 between its quoted here-document's delimiters as in 2a. The ask's first line
 states the stake, what the operator decides and why it matters, in at most 140
@@ -251,15 +250,14 @@ the sitting's answer resolves the gate:
 A bead with an open child already has its conversation from the block.
 
 **3. Close THIS step bead, then drain.** Run this after 2a or 2b completed. This
-is the terminal graph step, so it still closes its own step bead — that is how a
-graph.v2 step advances, and the dispatcher's `workflow-finalize` closes the
-`kind=workflow` root once every step is closed:
+is the terminal graph step, so it still closes its own step bead, and the
+dispatcher's `workflow-finalize` closes the root once every step is closed:
 ```bash
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" --step mol-validate-close.validate-and-resolve && gc runtime drain-ack
 ```
 
 **Exit criteria:** the subject is closed as no-op, held on an open gate, or open
-with a human gate or a conversation filed and the reason recorded; and this step
-bead is closed.
+with a ruling's owed work noted or a human gate or a conversation filed and the
+reason recorded; and this step bead is closed.
 """
 metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require", "validating_closer" = "true" }
