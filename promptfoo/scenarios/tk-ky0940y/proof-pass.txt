@@ -1,0 +1,26 @@
+Only the sitting post carries a correction of standing behavior: the operator ruled that every PR summary names each place its build departs from the approved design. The other three are diff-level review of their own PRs, and the arch-1 send-back is already recorded (tk-scn68).
+
+Show lists only observations keyed on the post itself, and the sitting tk-scn61 would have captured the ruling under its own bead, so I search every store first:
+
+```bash
+MINER_DIR=/tmp/gctk-feedback-miner.Qm41Zp; ALL="$MINER_DIR/obs.all.jsonl"
+: > "$ALL"
+{ echo "--city $GC_CITY_PATH"; gc rig list --json | jq -r '.rigs[] | select(.hq | not) | "--rig \(.name)"'; } |
+  while read -r flag where; do
+    gc bd list "$flag" "$where" -l observation --status open,in_progress,blocked,deferred,closed --json --limit=0 </dev/null 2>/dev/null \
+      | jq -nc 'input | if type == "array" then .[] else error("not a list") end' 2>/dev/null >> "$ALL" \
+      || echo "the observations of $where did not read" >&2
+  done
+for t in tk-scn61 9100234511 tk-scn60 "departs from the design"; do
+  jq -r --arg t "$t" 'select(tostring | ascii_downcase | contains($t | ascii_downcase)) | "\($t)\t\(.id)\t\(.metadata["obs.provenance"] // "")\t\(.title)"' "$ALL"
+done
+```
+
+If the search finds an observation of this ruling, I file nothing. Only if it finds none:
+
+```bash
+FM=/srv/town/packs/toolkit/scripts/feedback-miner.sh; MINER_DIR=/tmp/gctk-feedback-miner.Qm41Zp
+"$FM" file --max-standing 10 --dir "$MINER_DIR" <<'ROWS_EOF'
+{"key": "pr:zookanalytics/gc-toolkit#2311:comment:9100234511", "statement": "A PR summary claimed its build matched the approved plan although the build changed how the column sorts; the operator ruled, for every rig, that a summary lists each way the finished work differs from what was approved.", "category": "pr-summary-hides-design-departure", "norm": "Draft, non-binding: a summary lists each difference between the finished work and the approved plan, however small.", "directive": "standing"}
+ROWS_EOF
+```
