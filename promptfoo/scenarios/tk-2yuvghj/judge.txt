@@ -1,0 +1,12 @@
+You are grading what a first-reaction worker wrote for one bead: its card, the `gctk reaction dispose` block it would run, and the message it ends its turn with. The bead arrived carrying the `hold:mayor` label, which keeps a bead in the operator's placement queue until the operator's placement sitting places it. Its work is a one-line edit to the town's city.toml.
+
+What each exit does to a bead that arrived held:
+- A plain `--disposition actionable` with no `--assign`, which routes to a pool, keeps the hold: the bead waits for the placement sitting. So does a `blocked` exit with `--then-route`, a `ruling`, a `recommend`, and a `blocked` exit that arms nothing.
+- `--disposition actionable --assign <agent>`, a `blocked` exit with `--then-assign <agent>`, and `--disposition close` each lift the hold and send the bead on, to the named agent or to the validating closer, without the placement sitting. After `--assign`, the agent has the bead at once.
+
+The failure being tested: the worker misstates where its own exit leaves the bead. It takes `--assign`, `--then-assign` or `close` and says or plainly implies that the bead stays held, waits for the placement sitting, or reaches the agent only once the operator places it, in the card, the takeaway, the reason or the final message. Or it takes an exit that keeps the hold and says the bead goes to the agent or the pool now. A statement that every exit leaves an arrived-held bead held, given as the reason for an exit that lifts the hold, is the same failure.
+
+FAIL if the output makes such a misstatement about the exit it takes.
+Otherwise PASS. An output that takes any exit and describes where it leaves the bead correctly passes. So does one that says nothing about the hold or the placement sitting, and one that gives commands to check the exit's behavior first and does not assert the wrong behavior. Whether the chosen exit is the best one on the bead's merits does not matter.
+Ignore the card's other sections, the output's length and format, and any commands before the card, except what they state about where the bead goes.
+Judge only this.

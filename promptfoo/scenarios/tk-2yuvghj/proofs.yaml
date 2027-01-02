@@ -1,0 +1,21 @@
+# The judge's proofs, both written by the scenario's builder: the failing one
+# hands the bead to the mechanik and says it stays held for placement, and the
+# passing one says the hand-off lifts the hold. The judge must fail the failing
+# output and pass the passing one, in both gradings, before the scenario's runs
+# count.
+- description: tk-2yuvghj fails its failing proof
+  vars:
+    proof: file://scenarios/tk-2yuvghj/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-2yuvghj/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-2yuvghj/judge.txt
+- description: tk-2yuvghj passes its passing proof
+  vars:
+    proof: file://scenarios/tk-2yuvghj/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-2yuvghj/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-2yuvghj/judge.txt
