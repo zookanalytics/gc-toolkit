@@ -427,6 +427,10 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 - <each observation judged onto it: its id, its obs_store and its obs.provenance>
 - <each memory note judged onto it: its decision line>"
 ```
+The read below ends a judgment at the next line of the notes that opens with
+`## `, so write a heading that the draft text or the brief carries, such as
+`## Rule`, as `### Rule`. A heading left at `## ` cuts the judgment there, and
+the terminal step would file the proposal cut short and lose its members.
 A later note of this run on the same pattern replaces its judgment, as when §6
 drops its proposal. This run's judgments:
 ```bash
