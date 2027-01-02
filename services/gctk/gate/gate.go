@@ -200,7 +200,7 @@ func Validate(req Request) error {
 	case work == conv:
 		return refuse("%s cannot wait on a gate for itself", conv)
 	case prefixOf(work) != prefixOf(conv):
-		return refuse("%s is in another store than %s, and a gate holds a conversation only on work in its own store", work, conv)
+		return refuse("%s is in another store than %s, and a gate holds a conversation only on work in its own store, so the sitting cannot stay for it: end at the hand-off, and tell the operator why the sitting does not stay", work, conv)
 	}
 	return nil
 }

@@ -384,6 +384,15 @@ func (c *Client) InScope(db, flag string) *Client {
 	return p
 }
 
+// DB is the store a pinned client reads, the .beads directory In pinned it to,
+// and empty for a client pinned to no store.
+func (c *Client) DB() string {
+	if c.pin == nil {
+		return ""
+	}
+	return c.pin.db
+}
+
 // ScopeFlag is the gc flag a pinned client names its store with on each `gc
 // bd` call, --rig=<name> for a rig's store and --city=<dir> for the city's own,
 // for a command a caller prints to act in the same store. It is empty for a

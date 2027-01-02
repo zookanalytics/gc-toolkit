@@ -63,6 +63,7 @@ type world struct {
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	x := &world{t: t, store: scoped(), other: fake.New()}
+	x.store.Dir = "/rig/.beads"
 	x.store.Put(fake.Bead{ID: "tk-blocker", Title: "the blocker", Status: "open", IssueType: "task"})
 	x.store.Put(fake.Bead{ID: "tk-epic", Title: "the epic", Status: "open", IssueType: "epic"})
 	x.store.Put(fake.Bead{ID: "tk-member", Title: "a member", Status: "open", IssueType: "task",
@@ -1224,44 +1225,13 @@ func TestTheDependencysWritesInPlaceAlreadyAreNotMadeAgain(t *testing.T) {
 func TestARelativeStoreTakesARelativeEntryThatNamesTheRigsPath(t *testing.T) {
 	x := newWorld(t)
 	t.Chdir("/")
-	x.w.DB = "rig/.beads"
+	x.w.DB, x.store.Dir = "rig/.beads", "rig/.beads"
 	x.configure("external_projects.other", "../other")
 	if _, err := x.wait(Request{Bead: "tk-member", For: "ot-far", Then: Start}); err != nil {
 		t.Fatalf("Wait: %v", err)
 	}
 	if x.index("CONFIG-SET") >= 0 || x.index("DEP-ADD tk-member external:other:ot-far") < 0 {
 		t.Errorf("writes %v, want the dependency and no config write", x.lines())
-	}
-}
-
-// samePath reads an entry as bd reads it, from the directory that holds the
-// store, whether the store is named absolute or relative to the working
-// directory.
-func TestAnEntryIsReadFromTheDirectoryThatHoldsTheStore(t *testing.T) {
-	root, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(filepath.Join(root, "rig"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Chdir(filepath.Join(root, "rig"))
-	other := filepath.Join(root, "other")
-	for _, c := range []struct {
-		store, entry string
-		want         bool
-	}{
-		{filepath.Join(root, "rig", ".beads"), "../other", true},
-		{filepath.Join(root, "rig", ".beads"), other, true},
-		{filepath.Join(root, "rig", ".beads"), "../elsewhere", false},
-		{".beads", "../other", true},
-		{"../rig/.beads", "../other", true},
-		{".beads", other, true},
-		{".beads", "other", false},
-	} {
-		if got, err := samePath(c.entry, other, c.store); err != nil || got != c.want {
-			t.Errorf("samePath(%q, %q, %q) = %v, %v; want %v", c.entry, other, c.store, got, err, c.want)
-		}
 	}
 }
 

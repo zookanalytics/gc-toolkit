@@ -99,13 +99,12 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 The headline goes into the bead's notes, under a `## Takeaway` heading that
 names who wrote it and when. Pass `--no-wait` when the bead waits on nothing.
 When it waits, pass `--waiting-on <bead>` in its place, once for each bead it
-waits on. Each named wait is also written as a `blocks` edge, after the
-headline. A wait in another store than the bead is refused before anything is
-written, because an edge there would hold nothing, and an edge the store
-refuses leaves the headline written and makes the call exit 4 (the `gc-toolkit.waits`
-skill). A headline with neither flag writes no edge. When a live `blocks` edge
-already holds the bead, that edge is its wait. When no such edge holds it, the
-bead waits on the headline's text alone and sits until someone notices.
+waits on, in any store. Each named wait is written after the headline, and a
+wait the store refuses leaves the headline written and makes the call exit 4
+(the `gc-toolkit.waits` skill). A headline with neither flag writes no wait. When a live
+`blocks` edge already holds the bead, that edge is its wait. When no such edge
+holds it, the bead waits on the headline's text alone and sits until someone
+notices.
 
 In a sitting, leave the headlines to the hold and the sign-off (the
 gc-toolkit.converse-hold and gc-toolkit.converse-settle steps). The one other headline a sitting

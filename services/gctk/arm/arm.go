@@ -333,7 +333,7 @@ func (a *Arms) admit(req Request, r *ledger.Record) (string, waits.Holds, string
 		return "", h, "", fmt.Errorf("could not read what holds %s, so whether a wait of its own reaches into another store is unknown, and nothing was written: %w", req.ID, err)
 	}
 	if len(h.Foreign) > 0 {
-		return "", h, "", refuse("%s has a wait edge onto %s, which its store does not hold, so the store holds nothing on it and the start would send %s while that bead is still open. Move the wait into this store, or sequence the two by hand", req.ID, foreignIDs(h.Foreign), req.ID)
+		return "", h, "", refuse("%s has a wait edge onto %s, which its store does not hold, so the store holds nothing on it and the start would send %s while that bead is still open. Remove the edge, and make the wait with gctk bead wait, which holds a wait on a bead in another store", req.ID, foreignIDs(h.Foreign), req.ID)
 	}
 	return formula, h, "", nil
 }

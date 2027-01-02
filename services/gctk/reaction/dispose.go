@@ -14,6 +14,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
+	waitrecord "github.com/zookanalytics/gc-toolkit/services/gctk/wait/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -411,17 +412,37 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		}
 		if on := takeaway.WorkBlockers(h.Pending); len(on) > 0 {
 			return out, usage("%s %s on %s, which is blocked by %s. None of those is a human gate, so the work is on them, and %s would send %s on before they close. Nothing was written. Take the blocked exit, which waits on them and sends %s once they close: --disposition blocked --waiting-on %s %s",
-				flag, dest, d.Bead, strings.Join(on, " "), flag, d.Bead, d.Bead, strings.Join(on, " --waiting-on "), then)
+				flag, dest, d.Bead, strings.Join(on, " "), flag, d.Bead, d.Bead, strings.Join(waitedOn(on), " --waiting-on "), then)
 		}
 	}
 
 	// What holds the subject and the beads it would wait on, read before the
 	// first write. A bead its store does not hold would take an edge that holds
 	// nothing, and a subject with a wait edge into another store would read as
-	// waiting while nothing holds it, which the arm refuses.
-	waiting := slices.Clone(d.WaitingOn)
+	// waiting while nothing holds it, which the arm refuses. A bead in another
+	// rig's store is read there, and its wait is bd's cross-repository
+	// dependency on it (wait/record).
+	var waiting []string
+	var far []waitrecord.Far
+	for _, w := range d.WaitingOn {
+		if !ledger.Elsewhere(d.Bead, w) {
+			waiting = append(waiting, w)
+			continue
+		}
+		if r.Waits == nil {
+			return out, fmt.Errorf("--waiting-on %s is in another store than %s, and this exit was given no writer for a wait there. Nothing was written", w, d.Bead)
+		}
+		f, err := r.Waits.Find(d.Bead, w)
+		switch {
+		case waitrecord.Refused(err):
+			return out, usage("--waiting-on %v. Nothing was written", err)
+		case err != nil:
+			return out, fmt.Errorf("%v. Nothing was written; re-run this command once the store answers", err)
+		}
+		far = append(far, f)
+	}
 	var holds waits.Holds
-	if d.Disposition == Blocked || (d.Disposition == Close && len(waiting) > 0) {
+	if d.Disposition == Blocked || (d.Disposition == Close && len(d.WaitingOn) > 0) {
 		snap, err := waits.Read(r.Ledger, append([]string{d.Bead}, waiting...)...)
 		if err == nil {
 			holds, err = snap.Holds(d.Bead)
@@ -435,9 +456,9 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 					return out, fmt.Errorf("could not read whether %s's store holds %s (%v), so nothing was written. Re-run this command once the store answers for %s", d.Bead, w, err, w)
 				}
 				if d.Disposition == Close {
-					return out, usage("--waiting-on %s is not a bead %s's store holds, so an edge onto it would hold nothing and could not hold %s until %s lands. Nothing was written. When %s is a bead in another store, a person closes %s once it lands instead: put that to the operator with --disposition ruling", w, d.Bead, d.Bead, w, w, d.Bead)
+					return out, usage("--waiting-on %s is not a bead %s's store holds, so an edge onto it would hold nothing and could not hold %s until %s lands. Nothing was written", w, d.Bead, d.Bead, w)
 				}
-				return out, usage("--waiting-on %s is not a bead %s's store holds, so an edge onto it would hold nothing. Nothing was written. When %s is a bead in another store, wait on a bead in %s's store that names it instead, which --blocker \"<title>\" files", w, d.Bead, w, prefixOf(d.Bead))
+				return out, usage("--waiting-on %s is not a bead %s's store holds, so an edge onto it would hold nothing. Nothing was written. When the wait is not a bead yet, --blocker \"<title>\" files it", w, d.Bead)
 			}
 		}
 		if len(holds.Foreign) > 0 {
@@ -445,8 +466,8 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 			for _, f := range holds.Foreign {
 				named = append(named, f.ID+" ("+f.Type+")")
 			}
-			return out, fmt.Errorf("%s carries a wait edge into another store (%s), which holds nothing, so it would read as waiting on that bead while nothing holds it. Nothing was written. Remove the edge (gc bd dep remove %s %s%s), wait on a bead in %s's store that names it instead, and re-run this command",
-				d.Bead, strings.Join(named, ", "), d.Bead, holds.Foreign[0].ID, r.Ledger.ScopeSuffix(), prefixOf(d.Bead))
+			return out, fmt.Errorf("%s carries a wait edge into another store (%s), which holds nothing, so it would read as waiting on that bead while nothing holds it. Nothing was written. Remove the edge (gc bd dep remove %s %s%s) and re-run this command, naming that bead with --waiting-on when %s still waits on it, which makes a wait on it that holds",
+				d.Bead, strings.Join(named, ", "), d.Bead, holds.Foreign[0].ID, r.Ledger.ScopeSuffix(), d.Bead)
 		}
 	}
 
@@ -480,6 +501,10 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		}
 	}
 
+	named := slices.Clone(waiting)
+	for _, f := range far {
+		named = append(named, f.ID)
+	}
 	switch d.Disposition {
 	case Actionable:
 		out.Target = d.Route
@@ -487,11 +512,11 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 			out.Target = d.Assign
 		}
 	case Blocked:
-		out.Target = strings.Join(waiting, ",")
+		out.Target = strings.Join(named, ",")
 	case Close:
 		out.Target = d.Route
-		if len(waiting) > 0 {
-			out.Target += " once " + strings.Join(waiting, ",") + " closes"
+		if len(named) > 0 {
+			out.Target += " once " + strings.Join(named, ",") + " closes"
 		}
 	}
 	if poolTarget != "" {
@@ -508,7 +533,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	}
 
 	if d.Disposition == Close {
-		return r.closeExit(d, waiting, out, arrived)
+		return r.closeExit(d, waiting, far, out, arrived)
 	}
 
 	gate := ""
@@ -558,7 +583,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 			req.Assign = d.Assign
 		}
 	case Blocked:
-		req.WaitingOn = waiting
+		req.WaitingOn = named
 	case Recommend, Ruling:
 		req.WaitingOn = []string{gate}
 	}
@@ -697,14 +722,29 @@ func Admitted(r *ledger.Record) (string, string, error) {
 // the operator. The close brief and the headline land before any closer is
 // dispatched, so a closer that runs at once finds them. A subject whose job
 // ends once other beads land waits on each, and the closer is armed for when
-// they have closed; any other is slung to the closer now. A subject that
-// arrived held has its hold lifted before the closer is sent, since the closer
-// is its next actor and the deferred-dispatch pass fires no arm on a held
-// bead.
-func (r *Reactions) closeExit(d *Dispose, waiting []string, out Disposed, held bool) (Disposed, error) {
+// they have closed; any other is slung to the closer now. A wait on a bead in
+// another rig's store is bd's cross-repository dependency on it, written
+// before the brief, as gctk bead wait --then close writes its wait first, so a
+// dependency that does not land leaves nothing on the subject. One on a bead
+// there that has closed already takes none. A subject that arrived held has
+// its hold lifted before the closer is sent, since the closer is its next
+// actor and the deferred-dispatch pass fires no arm on a held bead.
+func (r *Reactions) closeExit(d *Dispose, waiting []string, far []waitrecord.Far, out Disposed, held bool) (Disposed, error) {
+	on := slices.Clone(waiting)
+	for _, f := range far {
+		if f.Landed() {
+			r.say("%s in rig %s is closed already, so %s takes no wait on it", f.ID, f.Rig, d.Bead)
+			continue
+		}
+		if _, err := r.Waits.Hold(d.Bead, f); err != nil {
+			return out, fmt.Errorf("could not hold %s on %s in rig %s: %v. No close brief was written and no closer dispatched. Clear the cause and re-run this command, which writes only what did not land", d.Bead, f.ID, f.Rig, err)
+		}
+		r.say("%s waits on %s, bd's cross-repository dependency on %s in rig %s", d.Bead, f.Ref(), f.ID, f.Rig)
+		on = append(on, f.ID)
+	}
 	heldOn := ""
-	if len(waiting) > 0 {
-		heldOn = "held on " + strings.Join(waiting, ",") + ", "
+	if len(on) > 0 {
+		heldOn = "held on " + strings.Join(on, ",") + ", "
 	}
 	w := r.Ledger.Write(d.Bead)
 	w.Note("## Close brief (first reaction, " + heldOn + r.stamp() + ")\n" + d.Reason)
@@ -714,19 +754,19 @@ func (r *Reactions) closeExit(d *Dispose, waiting []string, out Disposed, held b
 	if _, err := r.Takeaway(takeaway.Request{Bead: d.Bead, Text: d.Takeaway, By: d.By}); err != nil {
 		return out, fmt.Errorf("the close brief is on %s, but its headline did not land (%v), so no closer was dispatched. Clear the cause and re-run this command", d.Bead, err)
 	}
-	if len(waiting) > 0 {
+	if len(on) > 0 {
 		for _, h := range waiting {
 			if err := r.Ledger.AddBlocker(d.Bead, h); err != nil {
 				return out, fmt.Errorf("could not hold %s on %s (%v), so the closer is not armed, since the deferred-dispatch order would sling it before %s closes. bd keeps one edge type per pair of beads, so an edge of another type %s already has onto %s refuses this one: remove it with gc bd dep remove %s %s%s. Clear the cause and re-run this command", d.Bead, h, err, h, d.Bead, h, d.Bead, h, r.Ledger.ScopeSuffix())
 			}
 		}
 		if held {
-			if err := r.lift(d, "the validating closer armed for when "+strings.Join(waiting, ",")+" closes"); err != nil {
+			if err := r.lift(d, "the validating closer armed for when "+strings.Join(on, ",")+" closes"); err != nil {
 				return out, err
 			}
 		}
 		if _, err := r.Arm(arm.Request{ID: d.Bead, Target: d.Route, Formula: Closer, Reason: "first reaction close: " + d.Reason}); err != nil {
-			return out, fmt.Errorf("the close brief, the headline and the holds stand on %s, but the validating closer was not armed (%v). A wait onto a bead another store holds is an edge that holds nothing, and the arm refuses a bead that carries one: remove it (gc bd dep remove %s <that bead>%s) and put %s's close to the operator with --disposition ruling. Otherwise clear the cause and re-run this command", d.Bead, err, d.Bead, r.Ledger.ScopeSuffix(), d.Bead)
+			return out, fmt.Errorf("the close brief, the headline and the holds stand on %s, but the validating closer was not armed (%v). A wait edge onto a bead another store holds holds nothing, and the arm refuses a bead that carries one: remove it (gc bd dep remove %s <that bead>%s) and re-run this command, naming that bead with --waiting-on, which makes %s wait on it by a wait that holds. Otherwise clear the cause and re-run this command", d.Bead, err, d.Bead, r.Ledger.ScopeSuffix(), d.Bead)
 		}
 		return out, nil
 	}
@@ -839,4 +879,18 @@ func (r *Reactions) lift(d *Dispose, to string) error {
 		r.say("lifted hold:mayor from %s for %s", d.Bead, to)
 	}
 	return nil
+}
+
+// waitedOn names each blocker as --waiting-on names it: a bead by its id, and a
+// cross-repository dependency by the bead in the other rig's store that it
+// waits on.
+func waitedOn(blockers []string) []string {
+	out := make([]string, len(blockers))
+	for i, id := range blockers {
+		out[i] = id
+		if x, ok := ledger.ParseExternal(id); ok {
+			out[i] = x.Capability
+		}
+	}
+	return out
 }

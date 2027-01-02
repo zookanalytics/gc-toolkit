@@ -66,25 +66,13 @@ func TestAnEdgeThatDoesNotLandFailsTheVerbAfterTheHeadline(t *testing.T) {
 	if !w.saidAny("could not wire --waiting-on tk-nope") || !w.saidAny("gc bd dep add tk-a tk-nope -t blocks") {
 		t.Errorf("(EDGEFAIL) the failed edge and its repair are unsaid: %q", w.said)
 	}
-	has(t, errText(err), "a --waiting-on edge on tk-a did not land", "(EDGEFAIL) the error")
+	has(t, errText(err), "a --waiting-on wait on tk-a did not land", "(EDGEFAIL) the error")
 	w = newWorld(t)
 	task(w, "tk-blk1", nil)
 	w.store.EdgeErr = errBroken
 	if code, _, _ := w.take(Request{Bead: "tk-a", Text: "held", WaitingOn: []string{"tk-blk1"}}); code != 4 {
 		t.Errorf("(EDGEFAIL) an edge the store refused exits %d, want 4", code)
 	}
-}
-
-// A wait in another store is refused before anything is written: an id's
-// prefix names its store, and bd stores an edge onto another store's bead
-// without finding it, so the edge holds nothing (XSTORE).
-func TestAWaitInAnotherStoreIsRefused(t *testing.T) {
-	w := newWorld(t)
-	code, _, err := w.take(Request{Bead: "tk-a", Text: "held for the other rig's fix", WaitingOn: []string{"gc-blk9"}})
-	if code != 2 || len(w.log) != 0 {
-		t.Fatalf("(XSTORE) exits %d with %q written, want 2 and nothing", code, w.log)
-	}
-	has(t, errText(err), "--waiting-on gc-blk9 lives in another store than tk-a", "(XSTORE) the refusal")
 }
 
 // A landed rider rode the bead's own branch and has put its work there, proven

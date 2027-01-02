@@ -446,8 +446,7 @@ never one of them.
 
 - **A fix sent to another rig** is that rig's work, filed in its store or
   added to the open bead there that carries it. The pattern waits on that bead
-  as `gc-toolkit.waits` makes a wait on a bead in another rig, which goes on by
-  itself once that bead closes.
+  as on a fix in its own store.
 - **An upstream finding** is not a fix but a report, which the operator sends
   or declines when they choose to look. `gc-toolkit.external-issue` files it
   with no hold, and no bead waits on it. So the pattern takes no edge onto the

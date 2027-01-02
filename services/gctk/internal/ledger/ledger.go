@@ -101,6 +101,17 @@ func (l *Ledger) scopeFlag() string {
 	return ""
 }
 
+// DB is the store the ledger reads, a store's .beads directory: the one its
+// caller named, or the one gc routed the first bead Open named to when its
+// caller named none ([gcbd.Client.DB]). It is empty when the store names none,
+// as for a ledger pinned to no store and a test's fake that sets none.
+func (l *Ledger) DB() string {
+	if s, ok := l.store.(interface{ DB() string }); ok {
+		return s.DB()
+	}
+	return ""
+}
+
 // ScopeSuffix is the ledger's scope flag as a gc bd command a domain prints
 // takes it, to act in the same store: a space and the flag, such as
 // " --rig=<name>", and empty when the store names no flag.
@@ -603,6 +614,21 @@ func (e *NotHeld) Error() string {
 // Unwrap makes a *NotHeld ErrNotHeld.
 func (e *NotHeld) Unwrap() error { return ErrNotHeld }
 
+// Foreign is each bead at the edge's far end that the ledger refused for
+// carrying another id prefix than the bead at its other end, or nil when it
+// refused beads the store does not hold.
+func (e *NotHeld) Foreign() []string {
+	if !e.foreign {
+		return nil
+	}
+	return slices.Clone(e.ids)
+}
+
+// Elsewhere reports whether bd keeps an edge between the beads a and b as one
+// into another store, which holds nothing: their ids carry two prefixes
+// (prefixOf).
+func Elsewhere(a, b string) bool { return prefixOf(a) != prefixOf(b) }
+
 // holds is nil when an edge between a bead of id prefix prefix and each bead
 // of ids would hold: each carries prefix, and the store holds it, read in one
 // Find. Otherwise it is the *NotHeld that names the beads that do not, those
@@ -610,7 +636,7 @@ func (e *NotHeld) Unwrap() error { return ErrNotHeld }
 func (l *Ledger) holds(prefix string, ids []string) error {
 	var foreign []string
 	for _, id := range ids {
-		if prefixOf(id) != prefixOf(prefix+"-") {
+		if Elsewhere(id, prefix+"-") {
 			foreign = append(foreign, id)
 		}
 	}

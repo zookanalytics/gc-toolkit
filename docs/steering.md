@@ -431,11 +431,14 @@ the gate's creator and creation time. Re-running the text form with the same
 text files no second gate. A `--body` on the re-run becomes that gate's
 description, which is how the detail of a park is corrected.
 
-`--waiting-on` parks the bead behind a bead that already exists and files no
-gate. Naming another park's gate parks one more bead for the same reason.
-Naming a task parks the bead until the task closes, and naming a human gate
-parks it until a person clears the gate. A park takes one form or the other,
-never both.
+`--waiting-on` parks the bead behind a bead that already exists. Naming another
+park's gate parks one more bead for the same reason. Naming a task parks the
+bead until the task closes, and naming a human gate parks it until a person
+clears the gate. Naming a bead in another rig's store parks the bead until
+that bead closes, by bd's cross-repository dependency on it, which
+`services/gctk/wait/record` writes for each wait on work in another rig
+([I1](component-model.md#i1-in-full-the-hold-the-demand-and-the-shape-law)).
+A park takes one form or the other, never both.
 
 Either form fails when bd refuses the write that makes the edge, and otherwise
 prints what the park holds and what it leaves running.
@@ -446,10 +449,9 @@ prints what the park holds and what it leaves running.
   (next section), and for the same reason a bead that a live run on a formula
   whose load-context does not read the park works, which the park does not
   hold ([What a park holds](#what-a-park-holds));
-- a closed bead to park, a closed or pinned bead to wait on, a bead in another
-  store to wait on, and one of the bead's own parts to wait on, since each edge
-  would hold nothing or bd refuses it. The store counts a pinned blocker as
-  none.
+- a closed bead to park, a closed or pinned bead to wait on, and one of the
+  bead's own parts to wait on, since each edge would hold nothing or bd refuses
+  it. The store counts a pinned blocker as none.
 
 ### In flight
 

@@ -12,6 +12,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/wait"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/wait/record"
 )
 
 // `gctk bead wait` makes a bead wait on other work, through the wait package.
@@ -143,10 +144,8 @@ func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 			}
 			w := &wait.Waits{Ledger: l, Runtime: rt, Admit: a.Admit, Arm: a.ArmLocked, Locked: a.Locked, Judge: a.DryStart, Rig: rig, DB: db, Now: time.Now,
 				Scripts: os.Getenv("GCTK_SCRIPTS_DIR"), Self: sessionNames(),
-				Elsewhere: func(r gascity.Rig) *ledger.Ledger {
-					return ledger.OpenScope(r.Store(), ledger.RigScope(r.Name, r.Path, r.HQ))
-				},
-				Log: func(line string) { fmt.Fprintf(stderr, "%s: %s\n", prog, line) }}
+				Elsewhere: openRig,
+				Log:       func(line string) { fmt.Fprintf(stderr, "%s: %s\n", prog, line) }}
 			out, err := w.Wait(req)
 			switch {
 			case wait.Refused(err):
@@ -170,4 +169,16 @@ func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 	cmd.Flags().StringVar(&req.Brief, "brief", "", "with close, what the landing fixes here and what to check once it has")
 	cmd.Flags().StringVar(&db, "db", "", "the store, a store's .beads directory")
 	return cmd
+}
+
+// waitWriter is the writer of a wait on a bead in another rig's store, over
+// the store l reads and the rigs the city rt lists, whose stores it opens as
+// the wait does.
+func waitWriter(l *ledger.Ledger, rt *gascity.City) *record.Writer {
+	return &record.Writer{Ledger: l, City: rt, Open: openRig}
+}
+
+// openRig opens the store of r, a row of the city's rig list.
+func openRig(r gascity.Rig) *ledger.Ledger {
+	return ledger.OpenScope(r.Store(), ledger.RigScope(r.Name, r.Path, r.HQ))
 }

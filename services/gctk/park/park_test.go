@@ -233,7 +233,6 @@ func TestParkRefusesWhatItDoesNotPark(t *testing.T) {
 			s.Put(fake.Bead{ID: "tk-c1", Status: "closed", IssueType: "task"})
 		}, "is closed"},
 		{"waiting on itself", Request{Bead: "tk-c1", WaitingOn: "tk-c1"}, nil, "itself"},
-		{"waiting on another store", Request{Bead: "tk-c1", WaitingOn: "zz-1"}, nil, "another store"},
 		{"waiting on a bead under it", Request{Bead: "tk-epic", WaitingOn: "tk-g1"}, nil, "its own part"},
 		{"waiting on a closed bead", Request{Bead: "tk-c1", WaitingOn: "tk-other"}, func(s *fake.Store) {
 			s.Put(fake.Bead{ID: "tk-other", Status: "closed", IssueType: "task"})

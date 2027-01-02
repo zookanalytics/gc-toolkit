@@ -289,6 +289,12 @@ subject open: a reaction disposes a bead and never closes it.
   ruling      only the operator can answer: a human gate under
               first-reaction holds the bead, with --question as its message.
 
+A --waiting-on bead in another rig's store holds the subject by bd's
+cross-repository dependency on it, the edge external:<rig>:<bead>, written as
+gctk bead wait writes it: the close exit writes it before the close brief, and
+the blocked exit's takeaway after the headline. A re-run writes only what did
+not land.
+
 Intake decides whether a pool route or a --then-route arm is written at all:
 only a member of an epic, PR-finishing work (anchor_bead), a failure's tracker
 (failure_key) or an emergency the named check confirms on the default branch's
@@ -398,6 +404,7 @@ func disposeReaction(d *reaction.Dispose, db string, stdout, stderr io.Writer) e
 	}
 	r.Takeaway = takeaways(l, rt, db, r.Log).Take
 	r.Recommend = recommendations(l, rt, rig, r.Log).Record
+	r.Waits = waitWriter(l, rt)
 	done, err := r.Dispose(d)
 	var use *reaction.UsageError
 	switch {

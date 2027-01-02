@@ -266,7 +266,17 @@ func FileAsk(l *ledger.Ledger, req AskRequest, index func(at string) (Index, err
 	id, err = l.Create(f)
 	var refused *ledger.NotHeld
 	if errors.As(err, &refused) {
-		return "", false, &Refusal{Bead: req.Bead, Why: refused.Error()}
+		why := refused.Error()
+		var far []string
+		for _, id := range refused.Foreign() {
+			if slices.Contains(waits, id) {
+				far = append(far, id)
+			}
+		}
+		if len(far) > 0 {
+			why += ". An ask's wait lands in the create that files it, so no run takes the ask first, and only a bead " + owner.ID + "'s store holds can carry it: file the ask with no wait on " + strings.Join(far, " or ") + " once it has closed"
+		}
+		return "", false, &Refusal{Bead: req.Bead, Why: why}
 	}
 	if err != nil {
 		return "", false, err

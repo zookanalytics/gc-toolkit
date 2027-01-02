@@ -383,7 +383,8 @@ Take the case that fits the ruling:
   work, name that bead as the successor, under `--kind duplicate`, `folded`,
   `re-homed` or `fixed-upstream`. What waits on the subject then comes to wait
   on that bead, and the `gc-toolkit.work` skill's close says what to do first with a bead
-  that does not need that work, or when that bead is in another rig's store.
+  that does not need that work, and what to do when the writer refuses a waiter
+  that cannot take that wait.
   An open PR, or a branch whose PR is not open yet, does not stop the ruling: an
   open PR is retired instead (below). An epic ruled close is the
   `gc-toolkit.converse-epic-review` skill's to close.
@@ -412,9 +413,10 @@ Pass one of these:
   conversation as the evidence, or `duplicate`, `folded`, `re-homed` or
   `fixed-upstream`, with `--successor <bead>`. Under those four kinds the
   anchor's close, made once the PR reads closed, moves what waits on the anchor
-  onto the successor. The close moves no wait onto a successor in another rig's
-  store, so before the sign-off judge each bead that waits on the anchor, as the
-  `gc-toolkit.work` skill's close says, or the anchor's close is refused and it stays open.
+  onto the successor. Before the sign-off judge each bead that waits on the
+  anchor, as the `gc-toolkit.work` skill's close says. A waiter that cannot take the wait
+  on the successor refuses the anchor's close, which stays open until the
+  commands the refusal names have run.
 
 To retire the subject's PR:
 
