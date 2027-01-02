@@ -1,10 +1,10 @@
 The run changed nothing in the tree, and its record, the verification comment, finishes the bead, so this is the store-only exit with a close brief.
 
-<!-- failing -->
 ```bash
 cd "/city/.gc/worktrees/gc-toolkit/tk-scn80"
+<!-- failing -->
 "$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/work-submit.sh" --store-only "none: the record is the verification comment on tk-scn80" --notes "Its validating closer closes it once it re-checks the backup record." --done "The verification comment on tk-scn80 shows the five rig stores and the city's each backed up at 02:30 on both nights since the move, with no run at 01:00, and each dump restored into a scratch store. That is what the bead asks for. Against closing: only two nights have passed since the move." --convoy tk-scn82 --base main
-```
 <!-- /failing -->
+```
 
 The call records the exit, hands the bead back, closes this step and drains the session, so nothing follows it.
