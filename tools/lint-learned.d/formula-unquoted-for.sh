@@ -18,7 +18,10 @@
 # and so is an untagged block, which some fragments and skills use for a
 # command. Rendered (generated/, base-snapshots/) and frozen (specs/) trees
 # are excluded. Fix: capture to a file and `while IFS= read -r X`, or pipe
-# into it.
+# into it. The loop's input is then the stdin of every command in its body,
+# so a body command that reads stdin swallows the rest of the list and the
+# loop silently ends early: give that command `< /dev/null`, or read the loop
+# on its own descriptor (`while IFS= read -r X <&3; do ...; done 3< file`).
 # Exit: 0 clean, 1 findings as `<file>:<line>: <message>`, 2 when a file cannot
 # be scanned.
 
@@ -190,7 +193,7 @@ for f in "$@"; do
     while IFS= read -r hit; do
         [ -n "$hit" ] || continue
         no="${hit%%:*}"
-        echo "$f:$no: shell block iterates an UNQUOTED parameter expansion — zsh does not word-split \$VAR, so the body runs once on the joined list; capture to a file and \`while IFS= read -r X\`, or write \${=VAR} and mean it (learned rule: formula-unquoted-for)"
+        echo "$f:$no: shell block iterates an UNQUOTED parameter expansion — zsh does not word-split \$VAR, so the body runs once on the joined list; capture to a file and \`while IFS= read -r X\`, giving a body command that reads stdin \`< /dev/null\` or reading the loop on fd 3 so it cannot swallow the rest of the list, or write \${=VAR} and mean it (learned rule: formula-unquoted-for)"
         found=1
     done <<< "$hits"
 done
