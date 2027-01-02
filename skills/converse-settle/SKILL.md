@@ -391,10 +391,11 @@ Take the case that fits the ruling:
 **Work that closes without landing keeps its details on its bead.** The close
 of a subject that needs no work or that another bead carries, and the close of
 a retired PR's anchor, end the branch the bead names (`bead-rehome.sh`). Before
-that close, list what the branch holds past its fork point:
+that close, list what the branch holds past its fork point. Diff it against
+the bead's `target` metadata, or against `HEAD` where the bead has none:
 
 ```bash
-git diff --stat origin/main...origin/<the branch>
+git diff --stat origin/<the target>...origin/<the branch>
 ```
 
 Put on the bead what a later reader needs of it, and say in its notes what
