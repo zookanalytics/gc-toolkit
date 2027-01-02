@@ -54,7 +54,8 @@ session_live = [
 # Deterministic work-bead description delivery: a Claude PostToolUse hook
 # injects the claimed work bead's description right after the claim, so the
 # spec reaches the worker even on a mid-workflow respawn (tk-osf13). Gates
-# itself to claude-provider polecat pools.
+# itself to claude-provider polecat pools. The same overlay runs the docs
+# reminder (`gctk session docs-reminder --help`).
 [[patches.agent]]
 name = "polecat"
 overlay_dir = "overlays/work-context"

@@ -476,7 +476,7 @@ claimed bead everything else.
 
 ## Notes are APPENDED, never replaced
 
-Put a note on a bead with `gctk bead note` (the `records` skill), which only
+Put a note on a bead with `gctk bead note` (the `gc-toolkit.records` skill), which only
 appends. Never pass `--notes` to a bd write: it REPLACES, silently erasing the
 dispatch note — routing diagnosis, added requirements, reviewer corrections — at
 the exact moment the bead is handed to the people who need it, and nothing
@@ -552,6 +552,19 @@ SCRIPTS=$(gc gc-toolkit scripts-dir) && [ -x "$SCRIPTS/human-gate.sh" ] || SCRIP
 For a plain blocker that gate is the whole ask: continue if possible,
 otherwise leave the bead resumable (branch + notes recorded) and drain.
 
+**Another live branch on your files is a merge to plan, never a wait.** When
+your work starts, a live branch or an armed bead that edits the same files, even
+the same lines, is no reason to decline or to add a wait, even where a design or
+a bead says to wait on such a branch. Read that wait for its intent, as the
+operator's rule on reading a standing ruling says: it keeps an overlap from
+surprising a merge, and a planned merge does that, so planning it changes no
+design and needs nobody's ruling. Build beside the other branch, and record on
+both beads where the two changes meet and how whichever lands second resolves
+them. Only a branch whose landing would leave your work nothing to do, such as
+one that deletes the code your work exists to change, holds the build: make your
+work bead wait on its bead, as the `gc-toolkit.waits` skill says, and
+run load-context's work gate again, which declines your run for that wait.
+
 **Declining work you must not close means cancelling your run, after
 recording its wait.** This covers every reason you decline: a duplicate
 dispatch, a premise you found falsified, work another branch already
@@ -613,7 +626,7 @@ a bead comment. Authoritative "what's true now" belongs in
 in `specs/<bead-id>/` (docs/file-structure.md). Bead comments are
 operational state, not the record. For the full procedure — tier
 decision, bead-keyed naming, frontmatter — use the
-`filing-documentation` skill.
+`gc-toolkit.filing-documentation` skill.
 
 
 ## Done means gone
@@ -702,7 +715,7 @@ own turns. Text the city sends into that session is still the city's.
 When a turn brings you corrective feedback about *standing* agent behavior,
 such as a PR review comment, an operator correction or a rework whose cause
 was a habit rather than a one-off, fix the instance in front of you, then
-file one observation before the turn ends (the `records` skill). Feedback
+file one observation before the turn ends (the `gc-toolkit.records` skill). Feedback
 about one change's content, such as a bug or a wrong approach, is review,
 not an observation. When unsure, file it, because judging is the
 distiller's job and not yours.

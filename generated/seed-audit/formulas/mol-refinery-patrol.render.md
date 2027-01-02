@@ -23,7 +23,7 @@ docs/refinery-merge-cadence.md.
 Variables:
   {{binding_prefix}}: Agent identity prefix with trailing dot. Non-empty default on purpose: this patrol sends a bead back to the polecat pool, and an empty prefix names <rig>/polecat instead of <rig>/<binding>.polecat, which no pool claims. (default=gc-toolkit.)
   {{build_command}}: Build command. Empty = skip. (default=)
-  {{default_merge_strategy}}: The strategy for a bead that names none: 'direct' lands by a fast-forward push, 'mr' publishes a PR. Whatever this says, a bead that would land direct on the rig's default branch takes mr, so the default branch takes work only through a PR (docs/warrants.md). The merge-push step reads the rig's value, else this default. (default=direct)
+  {{default_merge_strategy}}: The strategy for a bead that names none: 'direct' lands by a fast-forward push, 'mr' publishes a PR. Whatever this says, a bead that would land direct on the rig's default branch takes mr, so the default branch takes work only through a PR. The merge-push step reads the rig's value, else this default. (default=direct)
   {{delete_merged_branches}}: Delete a branch from origin once its direct landing is recorded. (default=true)
   {{lint_command}}: Lint command. Empty = skip. (default=)
   {{rig_name}}: The rig this refinery serves, which the prompt's step read passes as it passes every var. (default=)

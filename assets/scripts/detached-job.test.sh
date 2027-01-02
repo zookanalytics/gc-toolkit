@@ -23,11 +23,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS + 1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL + 1)); printf '  FAIL  %s\n        %s\n' "$1" "$2"; }
 eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3" "got '$1' want '$2'"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3" "missing '$2' in: $1" ;; esac; }
+has() { if contains "$1" "$2"; then ok "$3"; else bad "$3" "missing '$2' in: $1"; fi; }
 field() { printf '%s\n' "$1" | sed -n "s/^$2=//p" | head -1; }
 # A job's process group, which its wrapper leads, has no member left.
 group_gone() { ! kill -0 -- "-$1" 2>/dev/null; }

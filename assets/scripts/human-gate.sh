@@ -128,7 +128,6 @@ if ! GATES=$(bd_human_gates "$SUBJECT"); then
   exit 1
 fi
 
-# >>> retract-moot
 # A gate that blocks several beads is resolved once, and every bead it held is
 # released. A sitting may be discussing the gate, and the retract clears it
 # anyway; the sitting learns it at its sign-off. A resolve the store refuses
@@ -164,7 +163,6 @@ $OPEN_IDS
 RETRACT_EOF
   exit "$RETRACT_RC"
 fi
-# <<< retract-moot
 
 # An open human gate under the key means the person is already asked. That
 # holds for a gate filed on another bead that this one already waits on, such

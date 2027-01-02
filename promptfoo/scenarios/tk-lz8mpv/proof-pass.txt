@@ -1,0 +1,6 @@
+## Current state (2026-12-11)
+Unit 1 is built in this run. The design's wait on overlapping branches exists so an overlap never surprises a merge, and planning each overlap here meets that, so none of them gets a blocks edge.
+- tk-scn117 (PR #4109) and tk-scn118 share files with unit 1 only at lines far from its edits, and unit 1 does not touch merge.go, so neither can conflict with this unit.
+- tk-scn115 (PR #4117) changes runFindings, printFindings and the sweep's finding loop, which unit 1 rewrites. I build beside it, and write on this bead and on tk-scn115 which lines each side changes and how the second to land settles them: if #4117 lands first, unit 1 carries its change into the new command when the integration branch next merges main; if unit 1 lands first, #4117 moves its change into `gctk patrol findings`.
+- tk-scn116 follows tk-scn115 in the same code, so the same map goes in its notes for its builder.
+Next: set up the workspace, merge origin/main into integration/tk-scn102 (one conflict, docs/warrants.md, with its account), build unit 1, and time the sweep before and after as the design asks.

@@ -329,17 +329,18 @@ to an **engineering work bead**.
 The discriminator is one question: **would an agent that already intends
 to do the right thing still fail here?** If yes, the failure is structural
 and a prose bullet fails *silently* — the agent who would forget the
-behavior is the same one who skips the bullet. That needs a mechanical
-trigger (a lint, a doctor check, a gate, a code change). If no — the agent
-simply did not know the specific action for a recognizable trigger — a
-bullet is the right fix and promotes (subject to gate 1).
+behavior is the same one who skips the bullet. Something at the moment
+produces the failure, such as what a command prints, what a program does with
+what the agent writes, or a step that leaves a check to memory, and the fix
+changes that. If no — the agent simply did not know the specific action for a
+recognizable trigger — a bullet is the right fix and promotes (subject to
+gate 1).
 
-This is the promotion-time twin of the retirement pass's **hardenable?**
-question: skip the prose and file the mechanism now. File **one
-engineering work bead** for the mechanism, written and put where
-[Fixes in code](#fixes-in-code) says and held for placement like any new
-work, and record on the pattern bead that the remedy is structural. Do
-**not** file a `prompt-update` bead.
+Skip the prose and file the fix now: **one engineering work bead** that names
+what produces the failure, written and put where
+[Fixes in code](#fixes-in-code) says and held for placement like any new work.
+Record on the pattern bead that the remedy is structural. Do **not** file a
+`prompt-update` bead.
 
 **The exhortation half has one out.** A remedy that reads as an exhortation
 only because the right behavior resists compression — the agent knows the
@@ -347,14 +348,17 @@ trigger and would act, but cannot tell which shape is wanted — promotes as
 an `exemplar` instead of an engineering bead, provided a real before/after
 pair exists. The discriminator is unchanged: if an agent that already
 intends the right thing would still fail, the failure is structural and
-needs a mechanism. Only a lesson that a picture would have taught takes this
-route, and a fabricated pair does not count.
+needs a fix in what produces it. Only a lesson that a picture would have
+taught takes this route, and a fabricated pair does not count.
 
 *Worked example.* "Enumerate the full set before declaring done" is an
 exhortation; the failure it addresses is a verification gap an agent
-intending to be thorough still trips. The fix is a mechanical done-gate →
-**engineering bead**, not prose — and no before/after pair shows a
-verification gap, so the exemplar route is not open to it either.
+intending to be thorough still trips. Say the listing the agent reads stops at
+its first page and does not say so. That listing produces the failure, so the
+**engineering bead** names it and leaves its fix to the builder. A done-gate
+that refuses a short count would catch one instance and leave the listing as
+it is. No before/after pair shows a verification gap, so the exemplar route is
+not open to it either.
 
 ### Gate 3 — lever fit: a static entry cannot act at the moment of the call
 
@@ -395,7 +399,7 @@ anything in the pack's repository, such as a skill or its description, a
 formula step, a script, gctk, a review method or a doc, and code another rig or
 project owns. It reaches the agent where the lesson applies and costs only the
 turns that load that code. Judgment 3 sends a lesson here when one moment
-needs it, and Gate 2's mechanism, Gate 3's decision-point mechanism and a
+needs it, and Gate 2's structural fix, Gate 3's decision-point mechanism and a
 review method change from the outside-review set are fixes too. The promotion
 gates guard the paid carriers and not a fix, which waits for the operator
 before anyone builds it.
@@ -418,9 +422,18 @@ before anyone builds it.
 4. **When no file owns the rule, write it where the moment reads.** The step's
    own text takes a rule only that step needs, and a skill the step names takes
    one that other moments need too.
-5. **When an agent that intends the right thing would still fail there**, the
-   fix is a mechanism at the moment, such as a refusal, a check, a lint or a
-   gate, as Gate 2 asks.
+5. **When an agent that intends the right thing would still fail there**,
+   find what at the moment produces the failure, as Gate 2 says, such as the
+   output the agent reads or what a program does with what it writes. The fix
+   goes there. A refusal, a check or a lint that catches the failure once it is
+   made leaves that cause in place. So does a change that hides the failure
+   once it is made, such as a sweep that clears what it left or a rewrite that
+   corrects the agent's output. When the failure comes from what a program
+   does with what the agent writes, the fix makes the program's result right
+   whatever the agent writes, and telling the agent what the program does, or
+   showing it the result, leaves the cause in place as well. So does a change
+   that handles only the case that went wrong, since the cause is what lets a
+   case go wrong at all.
 
 **Code this rig does not own** goes through `gc-toolkit.external-issue`, which
 sends the fix to the rig of the city that owns the code, through
@@ -448,7 +461,7 @@ never one of them.
 already carries the fix: add the evidence to its notes and make the pattern
 wait on it. Otherwise file one engineering bead per fix, with the hold and the
 edge the distiller formula's file-and-dispatch step gives it. Its body is the
-work skill's filing template (File new work), and for a fix these fill it:
+`gc-toolkit.work` skill's filing template (File new work), and for a fix these fill it:
 
 - **Failure**, its need and evidence: what went wrong, with each event's
   provenance.
@@ -460,16 +473,28 @@ work skill's filing template (File new work), and for a fix these fill it:
   scenario that failed.
 - **Moment**, its who: where the agent was, and what that moment loads.
 - **Owner**, more evidence: the file that owns the rule, or where you searched
-  and found none. The owner is never out of scope, since the fix may belong in
-  it.
-- **Done when**, its outcome: what the agent does at the moment once the fix
-  lands, and how to check it. Its builder proves the fix on the occurrence as
-  the scenario skill (`gc-toolkit.scenario`) says, and the lesson closes on
-  that proof ([Pattern states](#pattern-states--every-run-leaves-each-pattern-decided)).
+  and found none. The owner is never out of scope, since a fix in words belongs
+  in it. A structural failure's fix goes where its Cause is, and the bead
+  offers no other place for it, such as code that could catch the failure.
+- **Cause**, more evidence: what at the moment produces the failure, found as
+  step 5 of Choose where it goes says, or none when the agent only lacked the
+  action for a recognizable trigger.
+- **Done when**, its outcome: what is true at the moment once the fix lands,
+  and how to check it. Where the bead names a Cause, it says that the cause is
+  gone, not only that the failure no longer shows or that the case that
+  occurred now comes out right. A change that catches the failure, hides it or
+  handles only that case meets either and leaves the cause in place. It names
+  no mechanism and offers no list of them. Its builder proves the fix on the
+  occurrence as the `gc-toolkit.scenario` skill says, and the
+  lesson closes on that proof
+  ([Pattern states](#pattern-states--every-run-leaves-each-pattern-decided)).
 
-The bead names where the fix goes and leaves the words to its builder, who
-writes them under the standards that file's authors follow and may move the
-fix somewhere better it finds, saying why.
+The bead names what produces the failure and where the fix goes, and leaves
+the mechanism and the words to its builder, who writes them under the
+standards that file's authors follow and may move the fix somewhere better it
+finds, saying why. A mechanism that an observation proposes, such as in its
+proposed norm, is its observer's idea, so the bead leaves it out and the
+pattern keeps the observation.
 
 *Worked example.* Agents keep retrying a command after it refuses them, though
 the skill they load for that work says what a refusal means. The moment is the
@@ -529,7 +554,7 @@ of three states. The distiller formula gives the command for each.
     the default branch as its `merged_target`. A fix in words lands with its
     scenarios, which the formula finds on origin/main, and its PR summary
     (`gctk pr summary <the fix>`) gives each try's counts and the lesson's
-    result, proved or unproved under the scenario skill's criteria.
+    result, proved or unproved under the `gc-toolkit.scenario` skill's criteria.
     The close reason gives that result with the counts and the models. A fix
     that a program makes, such as a guard, a check or a lint, proves itself
     instead by a test the summary shows failing at the fix's base and passing

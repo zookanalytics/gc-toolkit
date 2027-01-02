@@ -431,8 +431,8 @@ export function NeedsList({ needs, ctx, depth }: { needs: Need[]; ctx: string; d
 }
 
 /** A Needs you view: how many needs of each kind count, then the needs that
- *  count, then the needs that do not, folded under Parked or unprioritized as
- *  closed work folds. A kind's count shows that kind alone in both lists. */
+ *  count, then the needs that do not, folded under Not counted as closed work
+ *  folds. A kind's count shows that kind alone in both lists. */
 export function NeedsView({ needs, ctx, depth }: { needs: NeedsYou; ctx: string; depth: number }) {
   const v = useView();
   const kind = v.kindShown(ctx);
@@ -444,7 +444,7 @@ export function NeedsView({ needs, ctx, depth }: { needs: NeedsYou; ctx: string;
       <KindCounts kinds={needs.kinds} shown={kind} ctx={ctx} depth={depth} />
       <NeedsList needs={counted} ctx={ctx} depth={depth} />
       {folded.length > 0 && (
-        <Heading openKey={`${ctx}/not-counted`} def={false} depth={depth} label="Parked or unprioritized" count={folded.length}>
+        <Heading openKey={`${ctx}/not-counted`} def={false} depth={depth} label="Not counted" count={folded.length}>
           <NeedsList needs={folded} ctx={`${ctx}/not-counted`} depth={depth + 1} />
         </Heading>
       )}

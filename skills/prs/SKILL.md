@@ -54,10 +54,10 @@ in a thread the city resolved is still feedback.
 The message is that the branch must change before it lands. An open PR has one
 worker on its branch, its review run, and a sitting whose conversation holds the
 PR can edit the branch beside it with the operator, pushing under the lease
-(`converse-edit`). A send-back that the sitting does not make itself is an ask
+(`gc-toolkit.converse-edit`). A send-back that the sitting does not make itself is an ask
 the run takes. A sitting files it through its sign-off, by adding `--rework` to
-the `--ruled yes` call (the converse-settle step), or to the `--answer` call of
-a turn that does not sign off (the converse-continue step), with
+the `--ruled yes` call (the gc-toolkit.converse-settle step), or to the `--answer` call of
+a turn that does not sign off (the gc-toolkit.converse-continue step), with
 `--check <check>` once for each check the ruling sends back, and
 `--rework-waiting-on <bead>` once for each bead the send-back waits for, such
 as the anchor of a PR that must land first, which the ask carries from the
@@ -86,7 +86,7 @@ the anchor's store does not hold, and a call that finds an ask of the same
 source and reason that does not wait on every `--waiting-on` bead. Exit 2 is a
 read that did not answer, and the next call finds an ask that landed.
 
-To bring the PR's branch current with its target, run the work skill's "Bring
+To bring the PR's branch current with its target, run the `gc-toolkit.work` skill's "Bring
 a branch current" on the PR's anchor: it hands the branch to the PR's review
 run as an ask, which the run answers by merging the target in.
 
@@ -99,7 +99,7 @@ exposed is an ask on the PR.
 The message is that the PR must not land until something is settled. The merge
 holds while any open bead blocks the anchor, and clearing that bead releases
 it. When what must come first is other work landing, make the anchor wait on
-that work with the waits skill's command for work that waits on work, which
+that work with the `gc-toolkit.waits` skill's command for work that waits on work, which
 lets the merge go once that work closes. The line the command prints says what
 holds the merge now. Keep the human gate for what a person must settle. The
 operator sees the gate on the anchor's row of the board and answers it there or
@@ -115,20 +115,20 @@ sitting, so two conversations on one PR each hold its merge, and each one's
 close, by whatever route, frees what it held. A sitting that is helping the PR
 land, or whose conversation has nothing to do with whether it lands, lifts its
 hold with `gc bd dep remove <anchor> <conversation>` and records why on the
-conversation (the converse-hold step). A hold that must outlast the
+conversation (the gc-toolkit.converse-hold step). A hold that must outlast the
 conversation is a gate of its own on the anchor, under a key that names what
 it waits for. The gate is cleared with
 `gc bd gate resolve <gate> --reason "ruled: <the answer>"`, and the same call
 with `--retract` withdraws your own gate once the question has gone. A sitting
 clears a gate the operator ruled on only through its sign-off writer (the
-converse-settle and converse-continue steps), which first carries out what the
+gc-toolkit.converse-settle and gc-toolkit.converse-continue steps), which first carries out what the
 ruling does to the PR, its rework or its retirement, so the merge never lands
 in between.
 
 Every open bead the anchor waits on, and every open bead filed under it, holds
 its merge, whatever it was for. Never make an anchor wait on a follow-up that
 needs the PR on main to do its own work. Make the follow-up wait on the anchor
-instead (the waits skill), and never file it under the anchor (the work skill).
+instead (the `gc-toolkit.waits` skill), and never file it under the anchor (the `gc-toolkit.work` skill).
 
 Before the PR opens, its anchor is the work itself. A gate on the anchor then
 holds the PR's opening as well as its merge. Before the PR opens, put each thing
@@ -137,7 +137,7 @@ a person must do or decide in its place:
 - A ruling that must come before anyone sees the PR, such as whether the change
   may be published at all, is a gate on the anchor.
 - A check a person makes on the open PR, such as a look at its preview, goes in
-  the brief that opens the PR's summary (the commit-conventions skill).
+  the brief that opens the PR's summary (the `gc-toolkit.commit-conventions` skill).
 - An action the merge waits for, such as storing a secret the merge's own run
   reads, goes in that brief too.
 
@@ -158,7 +158,7 @@ successor is the evidence that ruled the work out, such as the conversation
 where it was decided. Under `duplicate`, `folded`, `re-homed` and
 `fixed-upstream` it is the bead that carries the work now, and the anchor's
 close moves what waits on the anchor onto that bead. Judge each waiter before
-you retire the PR, as the `work` skill's close says: a waiter that cannot take
+you retire the PR, as the `gc-toolkit.work` skill's close says: a waiter that cannot take
 the wait on the successor refuses the anchor's close, and the refusal names the
 commands that settle it. Never close the PR by hand first: a PR closed with no
 disposition recorded reads as abandoned, and the landing order files a human
@@ -171,8 +171,8 @@ them has closed.
 
 In a sitting, retire a PR only on the operator's ruling, and only through the
 sign-off writer: `--retire <kind>` on its `--ruled yes` call (the
-converse-settle step), or on its `--answer` call when the ruling comes on a
-turn that does not sign off (the converse-continue step). The writer runs
+gc-toolkit.converse-settle step), or on its `--answer` call when the ruling comes on a
+turn that does not sign off (the gc-toolkit.converse-continue step). The writer runs
 `pr-dispose.sh` before it answers any gate, so a gate that holds the merge
 keeps holding it until the PR is closed. Answered first, that gate would let
 an approved PR merge before its retirement. Under `not-needed` the successor

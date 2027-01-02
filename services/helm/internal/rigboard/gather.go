@@ -14,7 +14,10 @@
 // it. services/gctk/recommendation says what Accept does now with the
 // recommendation a question's bead records, which the listing asks over the
 // same rows (listing.Offers), and the board offers Accept on a question's row
-// from that answer alone (accept.go). The board keeps its words for those
+// from that answer alone (accept.go). services/gctk/epic says where each epic
+// that waits for a ruling stands with its evaluation, over the same listing
+// and standing's reading of it (epic.Over), the answer `gctk epic evaluate`
+// acts on. The board keeps its words for those
 // answers (table.go), its pages, its counts and its views, and holds no rule of
 // its own about what holds a bead, whose move it is, whether work is moving or
 // what Accept takes.
@@ -32,6 +35,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/epic"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/listing"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing"
@@ -119,6 +123,10 @@ type gathered struct {
 	// offers is what Accept does now with each live bead's recommendation, by
 	// the bead (listing.Offers).
 	offers map[string]recommendation.Offer
+	// evaluations is where the epic each ruling row stands for stands with its
+	// evaluation (epic.Over), by each of the epic's rows that waits for the
+	// ruling.
+	evaluations map[string]epic.Reading
 }
 
 // Read reads one rig's store once, through a gctk listing, and builds its
@@ -156,7 +164,23 @@ func gather(ls *listing.Listing, rig string) (*gathered, error) {
 	if g.offers, err = ls.Offers(); err != nil {
 		return nil, fmt.Errorf("read the recommendations of %s: %w", rig, err)
 	}
+	readings, err := epic.Over(ls, g.reading)
+	if err != nil {
+		return nil, fmt.Errorf("read the evaluations of %s's epics: %w", rig, err)
+	}
+	g.evaluations = byRow(readings)
 	return g, nil
+}
+
+// byRow is each epic's reading by each of its rows that waits for the ruling.
+func byRow(readings []epic.Reading) map[string]epic.Reading {
+	out := map[string]epic.Reading{}
+	for _, r := range readings {
+		for _, row := range r.Rows {
+			out[row] = r
+		}
+	}
+	return out
 }
 
 // rowIDs is every row the board draws, live and closed, by id.

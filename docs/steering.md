@@ -63,7 +63,13 @@ A bead may be routed or armed to a work pool only when one of these holds:
   standing ([refinery-merge-cadence.md](refinery-merge-cadence.md)), or once
   the landing order finds files stale there after a landing, the re-render
   after landing the operator approved in the merge design's call 1
-  ([design.md](../specs/tk-1tfzr71.66/design.md#what-the-operator-approves)).
+  ([design.md](../specs/tk-1tfzr71.66/design.md#what-the-operator-approves));
+- it is an epic's evaluation, the task the `epic-evaluation` order files for an
+  epic whose next move is the operator's ruling and slings to its rig's polecat
+  pool (`gctk epic evaluate --help`), a route the operator made standing by
+  approving call 1 of the evaluation's design, "A schedule starts each
+  evaluation, not a person"
+  ([epics-evaluated-before-review.md](../specs/tk-wmwcdlc.4/epics-evaluated-before-review.md#what-approving-this-does)).
 
 Every other bead waits for placement. A bead held this way is open and
 unassigned, carries Gas City's `hold:mayor` label, and has no route and no arm.
@@ -126,6 +132,10 @@ Each writer that files or disposes new work follows the rule.
   placement instead.
 - **The po**, in a sitting and only once the operator agrees, holds a bead with
   the Hold lever of its prompt (`agents/po/prompt.template.md`).
+- **The epic evaluation** (`gctk epic evaluate`, which the `epic-evaluation`
+  order runs in each rig) files each evaluation with no hold and slings it to
+  its rig's polecat pool, the route the intake rule admits for it, and files
+  nothing else.
 
 The witness, the distiller and the first reaction's blocked exit, for a blocker
 it files (`--blocker`), write the label in the create, which is the bead's own

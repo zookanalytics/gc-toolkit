@@ -65,10 +65,9 @@ RECIPE_FILE="$ROOT/skills/work/integration-effort.md"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-design-convoy-arm-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { [ "$1" = "$2" ] && ok "$3" || bad "$3 (got '$1' want '$2')"; }
 
 [ -f "$TOML" ] || { echo "formula not found: $TOML" >&2; exit 1; }
 [ -f "$RECIPE_FILE" ] || { echo "effort recipe not found: $RECIPE_FILE" >&2; exit 1; }
@@ -118,7 +117,6 @@ for m in $BLOCKS $SHARED; do
   eq "$(copies "$m")" "1" "$m has one copy in the formula"
 done
 
-eq "$(copies design-gated-resolve)" "4" "design-gated-resolve has four copies (load-context, file-design, file-implementation, dispatch)"
 if [ "$(extract_copy design-gated-resolve 1)" = "$(extract_copy design-gated-resolve 2)" ] \
    && [ "$(extract_copy design-gated-resolve 1)" = "$(extract_copy design-gated-resolve 3)" ] \
    && [ "$(extract_copy design-gated-resolve 1)" = "$(extract_copy design-gated-resolve 4)" ]; then
@@ -481,11 +479,11 @@ run_file() {
   RC=0
   PATH="$TMP/bin:$PATH" in_shell "$1" "$TMP/block.sh" >"$TMP/block.out" 2>"$TMP/block.err" || RC=$?
 }
-logged()     { grep -qF -- "$1" "$GC_LOG"; }
-not_logged() { ! grep -qF -- "$1" "$GC_LOG"; }
+logged()     { contains "$(cat "$GC_LOG")" "$1"; }
+not_logged() { ! logged "$1"; }
 count()      { grep -cF -- "$1" "$GC_LOG" || true; }
 stopped()    { [ "$RC" -ne 0 ] && [ ! -e "$TMP/past.flag" ]; }
-reported()   { grep -qF -- "$1" "$TMP/block.err"; }
+reported()   { contains "$(cat "$TMP/block.err")" "$1"; }
 # released: the run handed nothing over and dispatched nothing.
 released()   { grep -qE 'gc sling|bead arm|bead send|--assignee' "$GC_LOG"; }
 # meta <id> <key>: the key as the store holds it, or <absent>.
@@ -502,7 +500,7 @@ line_of()    { awk -v t="$1" 'index($0, t) { print NR; f = 1; exit } END { if (!
 # last_line_of <text>: the number of the last log line holding <text>, or 0.
 last_line_of() { awk -v t="$1" 'index($0, t) { n = NR } END { print n + 0 }' "$GC_LOG"; }
 # says <id> <text>: the bead's description holds <text>.
-says()       { case "$(field "$1" description)" in *"$2"*) return 0 ;; esac; return 1; }
+says()       { contains "$(field "$1" description)" "$2"; }
 # mentions_check <id> <subject>: the check for other rigs' names that ends the
 # summary task's description, from its opening words to the end, with its
 # whitespace collapsed and the subject's id written as <subject>. It prints

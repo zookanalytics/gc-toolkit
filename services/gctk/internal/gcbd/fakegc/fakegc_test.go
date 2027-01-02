@@ -163,6 +163,31 @@ func TestDepListReadsDownWhenItNamesNoDirection(t *testing.T) {
 	}
 }
 
+// bd skips an id it cannot resolve when it is one of many, as the city's store
+// answers, warning on stderr and answering the rest at exit 0, and refuses one
+// named alone (cmd/bd/dep.go's depListCmd at beads v1.4.2). The contract test's
+// scratch store cannot pin it, because a proxied server refuses the whole
+// batch (dep_proxied_server.go's runDepListProxiedServer). Many ids read down
+// keep the records shape when one is skipped, since bd chooses the shape by the
+// ids named.
+func TestDepListSkipsAnIdItCannotResolveAmongMany(t *testing.T) {
+	f := newFixture(t, `[{"id":"a"},{"id":"b"},{"id":"c"}]`, "b|tracks|a\nc|blocks|a\n")
+	r := f.gc("bd", "dep", "list", "a", "zz-nope", "--direction=up", "--type", "tracks", "--json")
+	if r.status != 0 || r.out != `[{"id":"b","dependency_type":"tracks"}]`+"\n" ||
+		!strings.Contains(r.err, `warning: resolving zz-nope: no issue found matching "zz-nope" (skipped)`) {
+		t.Errorf("dep list up of a and a missing id: %+v", r)
+	}
+	if r := f.gc("bd", "dep", "list", "zz-nope", "zz-gone", "--direction=up", "--json"); r.status != 0 || r.out != "[]\n" {
+		t.Errorf("dep list up of missing ids alone: %+v", r)
+	}
+	if r := f.gc("bd", "dep", "list", "b", "zz-nope", "--json"); r.status != 0 || r.out != `[{"issue_id":"b","depends_on_id":"a","type":"tracks"}]`+"\n" {
+		t.Errorf("dep list down of b and a missing id: %+v", r)
+	}
+	if r := f.gc("bd", "dep", "list", "zz-nope", "--direction=up", "--json"); r.status != 1 {
+		t.Errorf("dep list up of a lone missing id: %+v", r)
+	}
+}
+
 func TestCloseFailRefusesAnUpdateThatClosesInEitherSpelling(t *testing.T) {
 	f := newFixture(t, `[{"id":"a","status":"open"}]`, "")
 	fail := []string{"STUB_CLOSE_FAIL=a"}
@@ -486,6 +511,71 @@ func TestConfigShowAnswersTheSetting(t *testing.T) {
 	}
 	if r := f.gc("config", "validate"); r.status != 2 {
 		t.Errorf("another config verb: %+v", r)
+	}
+}
+
+func TestConfigExplainAnswersTheProviderFile(t *testing.T) {
+	f := newFixture(t, `[]`, "")
+	spec := `{"ok":true,"name":"claude","builtin_ancestor":"claude","resolved":{"option_defaults":{"effort":"high"}}}`
+	f.write("claude.json", spec)
+	env := []string{"STUB_PROVIDERS=" + f.dir}
+	for _, args := range [][]string{
+		{"config", "explain", "--provider", "claude", "--json"},
+		{"config", "explain", "--json", "--provider=claude"},
+	} {
+		if r := f.run(env, args...); r.status != 0 || r.out != spec {
+			t.Errorf("%v: %+v, want the provider's file", args, r)
+		}
+	}
+	for name, r := range map[string]result{
+		"a provider with no file": f.run(env, "config", "explain", "--provider", "codex", "--json"),
+		"no setting":              f.gc("config", "explain", "--provider", "claude", "--json"),
+		"a name with a path":      f.run(env, "config", "explain", "--provider", "../claude", "--json"),
+	} {
+		if r.status != 1 || r.out != commandFailed+"\n" || !strings.Contains(r.err, "no provider") {
+			t.Errorf("%s: %+v, want gc's refusal at exit 1", name, r)
+		}
+	}
+	if r := f.run(env, "config", "explain", "--agent", "polecat"); r.status != 2 {
+		t.Errorf("explain of an agent: %+v, want it refused as unsupported", r)
+	}
+}
+
+func TestFormulaShowAnswersTheRefsFile(t *testing.T) {
+	f := newFixture(t, `[]`, "")
+	// Each reply is what `gc formula show <name> --json` printed, cut to one
+	// step; the refusal is gc's own, byte for byte, for a formula it finds in
+	// no search path.
+	atRef := `{"schema_version":"1","ok":true,"name":"mol-a","steps":[{"id":"mol-a.one","description":"at the ref"}]}`
+	atTree := `{"schema_version":"1","ok":true,"name":"mol-a","steps":[{"id":"mol-a.one","description":"in the tree"}]}`
+	for dir, body := range map[string]string{"abc123": atRef, "working-tree": atTree} {
+		if err := os.MkdirAll(filepath.Join(f.dir, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		f.write(filepath.Join(dir, "mol-a.json"), body)
+	}
+	env := []string{"STUB_FORMULAS=" + f.dir}
+	show := []string{"formula", "show", "mol-a", "--var", "k=v", "--var", "w=two words", "--json"}
+	if r := f.run(append(env, "GC_FORMULA_REF=abc123"), show...); r.status != 0 || r.out != atRef {
+		t.Errorf("at a ref: %+v, want the ref's file", r)
+	}
+	for _, ref := range []string{"", "HEAD", " working-tree "} {
+		if r := f.run(append(env, "GC_FORMULA_REF="+ref), show...); r.status != 0 || r.out != atTree {
+			t.Errorf("GC_FORMULA_REF=%q: %+v, want the working tree's file", ref, r)
+		}
+	}
+	refusal := `{"schema_version":"1","ok":false,"error":{"code":"command_failed","message":"loading formula \"mol-b\": formula \"mol-b\" not found in search paths","exit_code":1}}` + "\n"
+	for name, r := range map[string]result{
+		"a formula with no file": f.run(append(env, "GC_FORMULA_REF=abc123"), "formula", "show", "mol-b", "--json"),
+		"a ref with no folder":   f.run(append(env, "GC_FORMULA_REF=def456"), "formula", "show", "mol-b", "--json"),
+		"no setting":             f.gc("formula", "show", "mol-b", "--json"),
+	} {
+		if r.status != 1 || r.out != refusal || r.err != "" {
+			t.Errorf("%s: %+v, want gc's refusal at exit 1 with nothing on stderr", name, r)
+		}
+	}
+	if r := f.run(env, "formula", "show", "mol-a"); r.status != 2 {
+		t.Errorf("a show without --json: %+v, want it refused as unsupported", r)
 	}
 }
 
@@ -917,6 +1007,61 @@ func TestRuntimeDrainAckAnswersAndIsLogged(t *testing.T) {
 	}
 	if got := f.file("gc.log"); got != "runtime drain-ack\nruntime request-restart\n" {
 		t.Errorf("log = %q", got)
+	}
+}
+
+func TestAnUnsupportedCallIsAddedToTheRunnersFile(t *testing.T) {
+	f := newFixture(t, `[]`, "")
+	on := []string{"RUN_TESTS_UNSUPPORTED=" + filepath.Join(f.dir, "unsupported")}
+	for _, args := range [][]string{
+		{"frob", "x"},
+		{"workflow", "frob"},
+		{"convoy", "status", "c-1"},
+		{"bd", "frob"},
+		{"bd", "kv", "frob"},
+		{"bd", "gate", "frob"},
+		{"bd", "sql", "SELECT 1"},
+	} {
+		if r := f.run(on, args...); r.status != 2 || !strings.Contains(r.err, "unsupported") {
+			t.Errorf("%q: %+v, want an unsupported refusal", args, r)
+		}
+	}
+	if r := f.runAs("bd", on, "frob"); r.status != 2 {
+		t.Errorf("bd frob: %+v, want an unsupported refusal", r)
+	}
+	if r := f.run(on, "runtime", "drain-ack"); r.status != 0 {
+		t.Errorf("drain-ack: %+v", r)
+	}
+	want := "gc frob x\ngc workflow frob\ngc convoy status c-1\ngc bd frob\ngc bd kv frob\ngc bd gate frob\ngc bd sql SELECT 1\ngc bd frob\n"
+	if got := f.file("unsupported"); got != want {
+		t.Errorf("recorded = %q, want %q", got, want)
+	}
+	if r := f.gc("frob"); r.status != 2 {
+		t.Errorf("frob with no file named: %+v, want an unsupported refusal", r)
+	}
+	if got := f.file("unsupported"); got != want {
+		t.Errorf("a refusal with no file named recorded %q", got)
+	}
+	gone := []string{"RUN_TESTS_UNSUPPORTED=" + filepath.Join(f.dir, "missing", "unsupported")}
+	if r := f.run(gone, "frob"); r.status != 2 || !strings.Contains(r.err, filepath.Join(f.dir, "missing")) {
+		t.Errorf("frob with a file it cannot add to: %+v, want the refusal and the file named", r)
+	}
+}
+
+func TestServiceListNamesNoCity(t *testing.T) {
+	// gc 1.4.3, run where no city.toml or .gc/ stands above its directory,
+	// printed this object under --json, these words on stderr, and exited 1.
+	const failed = `{"schema_version":"1","ok":false,"error":{"code":"command_failed","message":"command failed; see stderr for diagnostics","exit_code":1}}` + "\n"
+	const words = "gc service list: not in a city directory (no city.toml or .gc/ found)\n"
+	f := newFixture(t, `[]`, "")
+	if r := f.gc("service", "list", "--json"); r.status != 1 || r.out != failed || r.err != words {
+		t.Errorf("service list --json: %+v", r)
+	}
+	if r := f.gc("service", "list"); r.status != 1 || r.out != "" || r.err != words {
+		t.Errorf("service list: %+v", r)
+	}
+	if r := f.gc("service", "restart", "helm"); r.status != 2 {
+		t.Errorf("another service verb: %+v, want unsupported", r)
 	}
 }
 

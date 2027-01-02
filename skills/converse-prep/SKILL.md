@@ -39,7 +39,7 @@ conclusion and the actions recorded on the conversation.
 
 Rebuild the state from the record, never from memory. The premise re-check
 printed the conversation with its notes, and each gate in the entry's `GATES`
-with its framing. A sitting re-opened through `converse-continue` skips the
+with its framing. A sitting re-opened through `gc-toolkit.converse-continue` skips the
 re-check. When this session did not run the re-check, read them first: the
 conversation with `gc bd show "$CONVERSATION"`, and each gate with
 `gc bd show <gate>`.
@@ -86,4 +86,4 @@ it:
   `## Current state` block is a scaffold, have it first say whether the
   document carries each line of the block.
 
-Once primed, hold for the operator (`converse-hold`).
+Once primed, hold for the operator (`gc-toolkit.converse-hold`).

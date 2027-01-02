@@ -215,10 +215,9 @@ bead at any other status, such as one claimed or deferred, keeps its marker,
 and no run reads it.
 The marker is never a review or approval fact. On an open or blocked bead whose
 marker is `true`, the record's `blocked_reason` waits on the order's next run,
-and I1 reads that reason as answered (`settled_keys` in
-`lifecycle/lifecycle.toml`). At any other status or marker value, and once the
-marker clears, a reason still on the bead holds, and the bead owes its wait
-edge. Every writer of the record takes the store's
+and I1 reads that reason as answered. At any other status or marker value, and
+once the marker clears, a reason still on the bead holds, and the bead owes its
+wait edge. Every writer of the record takes the store's
 record lock, and `bead-rehome.sh`'s close takes it too and clears any marker it
 finds. Each write is guarded on the status and assignee the writer read, so a
 bead that a close or an assignment reached first gets no record.

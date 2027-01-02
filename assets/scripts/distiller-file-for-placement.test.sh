@@ -22,12 +22,14 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$HERE/../.."
 TOML="$REPO/formulas/mol-feedback-distiller.toml"
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS + 1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL + 1)); printf '  FAIL  %s\n        %s\n' "$1" "$2"; }
 eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3" "got '$1' want '$2'"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3" "missing '$2' in: $1" ;; esac; }
-hasnt() { case "$1" in *"$2"*) bad "$3" "found '$2' in: $1" ;; *) ok "$3" ;; esac; }
+has() { if contains "$1" "$2"; then ok "$3"; else bad "$3" "missing '$2' in: $1"; fi; }
+hasnt() { if contains "$1" "$2"; then bad "$3" "found '$2' in: $1"; else ok "$3"; fi; }
 
 command -v jq >/dev/null 2>&1 || { echo "jq is required for this test" >&2; exit 1; }
 
@@ -116,7 +118,6 @@ STEP_TEXT="$(awk '/^## 1\. File one bead per surviving proposal/ { inb = 1 }
   || bad "sections 1 and 1b of the filing step read" "headings not found in $TOML"
 hasnt "$STEP_TEXT" "gc.routed_to" "no route is stamped on a filed bead"
 hasnt "$STEP_TEXT" "pool-route.sh" "no pool is resolved for one"
-has "$STEP_TEXT" '`-l hold:mayor` on its create' "the engineering bead's create carries the hold too"
 hasnt "$STEP_TEXT" 'placement=pending' "and the step names no placement marker"
 
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"

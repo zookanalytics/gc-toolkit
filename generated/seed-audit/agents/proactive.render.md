@@ -214,7 +214,7 @@ For `recommend`, reason in the action and then name the mol that runs it —
 `--recommended-formula` is validated against `gc formula list`, so it must be a
 real formula:
 
-- do the work a bead describes → the formula the `choose-formula` skill picks
+- do the work a bead describes → the formula the `gc-toolkit.choose-formula` skill picks
   for it
 - an operator-authority action → the mol on the roster that performs it
 
@@ -225,7 +225,7 @@ operator's judgment.
 
 A ruling and a recommend put a question to the operator, and the gate the exit
 files carries it to the board. Write the question to the template in the
-`waits` skill's `approval.md`, which
+`gc-toolkit.waits` skill's `approval.md`, which
 `cat "$(gc gc-toolkit scripts-dir)/../../skills/waits/approval.md"`
 prints. A recommend's question is an approval, with its Accept line, and a
 ruling's is a choice, which has none. Write it for an operator who has not read
@@ -615,7 +615,7 @@ Leave out what the pack already says.
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 gc bd show <id>                         # re-read a bead / refresh the slice
-"$GCTK" bead note <id> "..."            # a note, appended (the records skill)
+"$GCTK" bead note <id> "..."            # a note, appended (the gc-toolkit.records skill)
 gc session nudge <addr> "..."           # talk to another agent (ephemeral)
 gc runtime drain-ack                    # end this one-shot session
 ```

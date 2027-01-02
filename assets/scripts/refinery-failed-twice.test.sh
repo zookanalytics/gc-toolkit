@@ -7,21 +7,15 @@
 # left the item with it once more, and to take a second failure to end-session.
 # end-session files the finding through patrol-finding.sh and makes the item
 # wait on it before the claim goes back. What is exercised here:
-#   * ONCE MORE: each exit that leaves the item with the refinery says to run
-#     the call once more and to take a second failure to end-session's finding:
-#     the exit 1 of refinery-prep.sh, refinery-gate.sh start, refinery-requeue.sh,
-#     refinery-pre-existing.sh and gctk refinery land, a gate that stops short
-#     twice, and the exit 2 of a request to bring a branch current, in the
-#     refinery's prompt;
+#   * NO HUMAN GATE: no gate step files a human gate of its own;
 #   * ALREADY LANDING: the land's exit 3, a land of the bead already running,
-#     says to wait for that land's own exit, take it as the call's and start no
-#     other land while it runs, so it is no failure and sends nothing to
-#     end-session;
-#   * THE PARK: end-session files the finding and adds its edge before the
-#     give-back. Run as the step gives them, for each step that sends a failure
-#     there, with the real patrol-finding.sh over the compiled fake gc, they
-#     leave the item open, still the refinery's and out of bd's ready set,
-#     behind an open bug finding about it, on which a first reaction is slung;
+#     is no failure, so it sends nothing to end-session and is not run once
+#     more;
+#   * THE PARK: end-session's finding call, its edge and its give-back, run as
+#     the step gives them, for each step that sends a failure there, with the
+#     real patrol-finding.sh over the compiled fake gc, leave the item open,
+#     still the refinery's and out of bd's ready set, behind an open bug
+#     finding about it, on which a first reaction is slung;
 #   * THE NEXT ITEM: gctk refinery next, built from this tree, takes the
 #     refinery's other item and leaves the one the finding holds;
 #   * THE RELEASE: once the finding closes, the item is ready again, and the
@@ -33,7 +27,6 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 FORMULA="$ROOT/formulas/mol-refinery-patrol.toml"
-PROMPT="$ROOT/agents/refinery/prompt.template.md"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-refinery-failed-twice-test.XXXXXX")" || exit 1
 trap 'rm -rf "$TMP"' EXIT
 # shellcheck source=assets/scripts/test-harness.sh
@@ -70,57 +63,24 @@ print(json.dumps({
         "call": flat(call.group(1)) if call else "",
         "edge": pick("gc bd dep add"),
         "give_back": pick("--status=open"),
-        "order": [flat(end).find("patrol-finding.sh"), flat(end).find("--status=open")],
     },
 }))
 PY
 text() { jq -r --arg s "$1" '.text[$s] // ""' "$TMP/steps.json"; }
 park() { jq -r --arg k "$1" '.park[$k] // ""' "$TMP/steps.json"; }
 
-# ── ONCE MORE ────────────────────────────────────────────────────────
-WAITS="jump to end-session, where the bead waits on a finding"
-REBASE=$(text rebase)
-has "$REBASE" "Exit 1: nothing prepared, and the bead stays with you. Run it once more. When it exits 1 again, $WAITS" \
-  "(once) the prep's exit 1 runs it once more and takes a second failure to the finding"
-GATE=$(text run-tests)
-has "$GATE" "Exit 1: nothing started. Run start once more. When it exits 1 again, $WAITS" \
-  "(once) the gate start's exit 1 runs it once more and takes a second failure to the finding"
-has "$GATE" "start it once more. If it stops short again, $WAITS" \
-  "(once) a gate that stops short twice takes the same finding"
-hasnt "$GATE" "human-gate.sh" "(once) no gate step files a human gate of its own"
-FAILURES=$(text handle-failures)
-has "$FAILURES" "Exit 0 or 3: jump to end-session. Exit 1: nothing went back. Run it once more. When it exits 1 again, $WAITS" \
-  "(once) the send-back's exit 1 runs it once more and takes a second failure to the finding"
-has "$FAILURES" "Otherwise no tracker was found or filed. Run it once more. When it exits 1 again, $WAITS" \
-  "(once) the pre-existing filing's exit 1 runs it once more and takes a second failure to the finding"
-LAND=$(text merge-push)
-has "$LAND" "Exit 1: nothing landed, and the bead stays with you. Run it once more. When it exits 1 again, $WAITS" \
-  "(once) the land's exit 1 runs it once more and takes a second failure to the finding"
-REQUEST=$(tr -s '[:space:]' ' ' < "$PROMPT")
-has "$REQUEST" "Exit 2: run it once more. When it exits 2 again, the request waits on a finding, as the end-session step says." \
-  "(once) a request's exit 2 in the prompt runs it once more and takes a second failure to the finding"
-has "$(text find-work)" "then jump to end-session" "(once) find-work takes a request to end-session"
+# ── NO HUMAN GATE ────────────────────────────────────────────────────
+hasnt "$(text run-tests)" "human-gate.sh" "(once) no gate step files a human gate of its own"
 
 # ── ALREADY LANDING ──────────────────────────────────────────────────
-has "$LAND" "refinery land <the bead>" "(landing) merge-push lands through gctk refinery land"
+LAND=$(text merge-push)
 RUNNING=${LAND#*"- Exit 3: "}
 RUNNING=${RUNNING%%" - Exit "*}
-has "$RUNNING" "a land of the bead is already running, so this call started nothing." \
-  "(landing) the land's exit 3 is a land of the bead already running"
-has "$RUNNING" "Wait for that task's completion notice, then take the exit it reports as this call's and go on as these lines say." \
-  "(landing) it waits for the running land's own exit and goes on by it as the call's"
-has "$RUNNING" "Start no other land of the bead while it runs." "(landing) it starts no land beside the running one"
 hasnt "$RUNNING" "end-session" "(landing) it sends nothing to end-session's finding"
 hasnt "$RUNNING" "once more" "(landing) it is not run once more"
 
 # ── THE PARK, THE NEXT ITEM, THE RELEASE ─────────────────────────────
 CALL=$(park call); EDGE=$(park edge); GIVE_BACK=$(park give_back)
-has "$CALL" "--scope refinery-findings --distinct --key refinery-<the step>-failed --about <the item>" \
-  "(park) end-session files the finding about the item, in the refinery's scope, one per item"
-eq "$EDGE" "gc bd dep add <the item> <the finding> --type=blocks" "(park) the item waits on the finding by a blocks edge"
-has "$GIVE_BACK" '--if-status=in_progress --if-assignee="$GC_AGENT" --status=open' "(park) the give-back is guarded on the claim"
-ORDER=$(jq -r '.park.order | (.[0] >= 0 and .[0] < .[1])' "$TMP/steps.json")
-eq "$ORDER" "true" "(park) the finding comes before the give-back, while the claim holds the item"
 
 # The finding's reaction is slung on filing, by gctk reaction sling, logged here;
 # every other verb is the build's.

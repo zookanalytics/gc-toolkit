@@ -34,12 +34,14 @@ SCRIPT="$HERE/tmux-keeper-toggle.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-tmux-keeper-toggle-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS + 1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL + 1)); printf '  FAIL  %s\n        %s\n' "$1" "$2"; }
 eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3" "got '$1' want '$2'"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3" "missing '$2' in: $1" ;; esac; }
-hasnt() { case "$1" in *"$2"*) bad "$3" "found '$2' in: $1" ;; *) ok "$3" ;; esac; }
+has() { if contains "$1" "$2"; then ok "$3"; else bad "$3" "missing '$2' in: $1"; fi; }
+hasnt() { if contains "$1" "$2"; then bad "$3" "found '$2' in: $1"; else ok "$3"; fi; }
 
 [ -s "$SCRIPT" ] || { echo "missing $SCRIPT"; exit 1; }
 [ -x "$SCRIPT" ] || { echo "$SCRIPT is not executable"; exit 1; }

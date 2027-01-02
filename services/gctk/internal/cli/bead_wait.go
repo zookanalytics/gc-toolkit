@@ -53,8 +53,7 @@ hand-off has the bead handed to the named agent --to names once that work
 lands, as gctk bead send arms a hand-off: the mechanik takes Gas City's
 route, and a refinery or the keeper the assignee. Until then the agent is
 handed nothing it cannot act on. It is the agent's own work, so intake does
-not read it. A bead in the city's own store, which no deferred-dispatch pass
-reads, takes no hand-off.
+not read it.
 
 Where the arm refuses a start, a closer or a hand-off because something else already sets
 where the bead goes, such as a route, a claim, an arm for another target or

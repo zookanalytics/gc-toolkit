@@ -34,13 +34,15 @@ FXDIR="$(mktemp -d "${TMPDIR:-/tmp}/gctk-helm-surface-fixture.XXXXXX")"
 cleanup() { rm -rf "$FXDIR"; }
 trap cleanup EXIT
 
+# shellcheck source=../assets/scripts/test-harness.sh
+. "$HERE/../assets/scripts/test-harness.sh"   # its assertions only
 PASS=0
 FAIL=0
 ok()  { PASS=$((PASS + 1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL + 1)); printf '  FAIL  %s\n        expected: [%s]\n        actual:   [%s]\n' "$1" "$2" "$3"; }
 eq()  { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1" "$2" "$3"; fi; }
-has() { case "$3" in *"$2"*) ok "$1" ;; *) bad "$1" "contains: $2" "$3" ;; esac; }
-absent() { case "$3" in *"$2"*) bad "$1" "absent: $2" "$3" ;; *) ok "$1" ;; esac; }
+has() { if contains "$3" "$2"; then ok "$1"; else bad "$1" "contains: $2" "$3"; fi; }
+absent() { if contains "$3" "$2"; then bad "$1" "absent: $2" "$3"; else ok "$1"; fi; }
 
 # The write verbs resolve a bead's rig through GC_HELM_FIXTURE/rigs.json (it
 # stands in for `gc rig list`).

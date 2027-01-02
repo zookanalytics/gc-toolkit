@@ -76,12 +76,11 @@
 #     alone, and GitHub through the fake gh.
 # No live city, store, GitHub or network.
 
+# shellcheck source=test-harness.sh
+. "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
 rt_ok()   { PASS=$((PASS + 1)); echo "ok   - $1"; }
 rt_bad()  { FAIL=$((FAIL + 1)); echo "FAIL - $1${2:+ ($2)}"; }
-eq()      { if [ "$1" = "$2" ]; then rt_ok "$3"; else rt_bad "$3" "got '$1' want '$2'"; fi; }
-has()     { case "$1" in *"$2"*) rt_ok "$3" ;; *) rt_bad "$3" "missing '$2' in: $1" ;; esac; }
-hasnt()   { case "$1" in *"$2"*) rt_bad "$3" "found '$2' in: $1" ;; *) rt_ok "$3" ;; esac; }
 
 # rt_init <sut script>... — the fixture, with the named scripts copied in.
 rt_init() {

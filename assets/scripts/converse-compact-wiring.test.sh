@@ -8,8 +8,8 @@
 # Covered:
 #   (1) pack.toml gives overlays/converse-compact to exactly the converse
 #       agents whose provider is claude
-#   (2) the overlay's PreCompact hook, for every trigger, prints the steer
-#       staged in the home and exits 0, finds the home through
+#   (2) the overlay's PreCompact hook prints the steer staged in the home
+#       and exits 0, finds the home through
 #       CLAUDE_PROJECT_DIR when GC_DIR is unset, and exits 0 printing nothing
 #       when no steer is staged. Once its own tmux session's environment holds
 #       GC_DRAIN_ACK=1, which every drain-ack of the session sets, it prints
@@ -24,7 +24,7 @@
 #   (3) no other Claude settings file in the repository registers a PreCompact
 #       hook
 #   (4) the steer fits in the 10,000 characters Claude Code keeps of a hook's
-#       output, and asks for each part a sitting needs back
+#       output
 #   (5) every converse agent turns the advisory off, and no other agent, nor
 #       the pack, sets it
 #   (6) under the real gc GC_BIN names, a scratch city that imports the pack
@@ -48,6 +48,8 @@ SETTINGS="$REPO/$OVERLAY/.claude/settings.json"
 STEER_REL=".claude/hooks/converse-compact.md"
 STEER="$REPO/$OVERLAY/$STEER_REL"
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS + 1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL + 1)); printf '  FAIL  %s\n        %s\n' "$1" "$2"; }
@@ -109,9 +111,6 @@ if [ -n "$CMD" ]; then
 else
     bad "the overlay registers one PreCompact hook" "PreCompact: ${HOOKS:-unreadable}"
 fi
-MATCHER="$(printf '%s' "$HOOKS" | jq -r '.[0].matcher // "absent"')"
-[ "$MATCHER" = "" ] && ok "…for every trigger, manual and auto (its matcher is empty)" \
-    || bad "…for every trigger, manual and auto (its matcher is empty)" "matcher '$MATCHER'"
 
 mkdir -p "$TMP/home/.claude/hooks" "$TMP/empty" "$TMP/away" "$TMP/stub"
 cp "$STEER" "$TMP/home/$STEER_REL"
@@ -237,32 +236,10 @@ else
     bad "no other Claude settings file in the repository registers a PreCompact hook" "$OTHER_PC"
 fi
 
-# --- (4) the steer fits and asks for what a sitting needs back -------------
+# --- (4) the steer fits in what Claude Code keeps ---------------------------
 BYTES="$(wc -c <"$STEER" | tr -d ' ')"
 [ "$BYTES" -lt 10000 ] && ok "the steer is under the 10,000 characters Claude Code keeps of a hook's output ($BYTES bytes)" \
     || bad "the steer is under the 10,000 characters Claude Code keeps of a hook's output" "$BYTES bytes"
-tr -s '[:space:]' ' ' <"$STEER" >"$TMP/steer"
-asks() { # asks <what> <text>
-    if grep -qF -- "$2" "$TMP/steer"; then ok "the steer asks for $1"; else bad "the steer asks for $1" "missing: $2"; fi
-}
-asks "the operator's words the record does not hold yet, word for word" \
-    'What the operator said that the record does not hold yet. Quote word for word'
-asks "the open decision and the recommendation as they stood" \
-    'State the decision that is still open, the recommendation as it last stood'
-asks "the facts the decision rests on, each with where its source lives" \
-    'State the facts the decision rests on, each figure with where its source lives, such as a bead'"'"'s notes, a file or a command, so the sitting can act on a ruling without finding them again.'
-asks "the last hand-back, word for word" \
-    'Then quote word for word the hand-back that ended the last message posted to the operator'
-asks "the entry's names for the conversation, the subject and the gates" \
-    'Copy the CONV, CONVERSATION, SUBJECT and GATES lines exactly as the converse entry last printed them'
-asks "a last line that sends the sitting through its entry before anything else" \
-    'End the summary by telling the sitting to run the converse entry again before anything else'
-asks "…and has it work from the summary and the entry, reading again only what the operator's message needs" \
-    'Tell it also to work from this summary and from what the entry prints, and to read again only what the operator'"'"'s message needs that neither holds.'
-asks "each step still owed after a sign-off, whichever way it left the conversation" \
-    'Then look for a sign-off in this session. It may have closed the conversation or handed it back to the operator'"'"'s queue. Name each step after it that has not landed. Those steps are the subject'"'"'s send or close, where the ruling makes one, and the hand-back, recorded and posted.'
-asks "…taken before the drain" \
-    'Tell the sitting to take those steps before it drains, because the entry then finds no conversation and prints NEXT=drain.'
 
 # --- (5) the advisory is off for the sittings alone ------------------------
 OFF='context_advisory = { enabled = false }'

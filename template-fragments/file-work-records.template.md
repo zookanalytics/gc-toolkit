@@ -8,5 +8,5 @@ a bead comment. Authoritative "what's true now" belongs in
 in `specs/<bead-id>/` (docs/file-structure.md). Bead comments are
 operational state, not the record. For the full procedure — tier
 decision, bead-keyed naming, frontmatter — use the
-`filing-documentation` skill.
+`gc-toolkit.filing-documentation` skill.
 {{ end }}

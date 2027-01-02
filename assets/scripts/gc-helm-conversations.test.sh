@@ -111,12 +111,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 SCRIPT="$HERE/gc-helm.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-gc-helm-conversations-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()    { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has()   { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
-hasnt() { case "$1" in *"$2"*) bad "$3 (unexpected '$2' in: $1)" ;; *) ok "$3" ;; esac; }
 
 # The session's own city must not reach a hermetic run, and GC_NO_API is the
 # script's own to set: the stub reads it to tell the store from the cache.

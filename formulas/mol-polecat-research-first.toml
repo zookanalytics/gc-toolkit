@@ -79,7 +79,7 @@ that a session without your context can choose the approach from them.
 **2. Separate the problem from how the order suggests solving it.** Read the
 order and the record it cites, and sort what they say into the parts below.
 Sort each claim by its source, whichever part of the order holds it: a part of
-the work skill's filing template (File new work), or a list of what done looks
+the `gc-toolkit.work` skill's filing template (File new work), or a list of what done looks
 like in an order written without it. A claim is the operator's only where the
 order quotes them or names where they said it.
 
@@ -198,7 +198,7 @@ that decided it.
 
 Meet every constraint. When one stands in the way of an approach the evidence
 shows would serve the outcome better, file the concern as a follow-up held for
-placement, through the work skill's File new work: the rule, its source, the
+placement, through the `gc-toolkit.work` skill's File new work: the rule, its source, the
 evidence against it and what changing it would allow. The work goes on to its
 build without waiting for it. A convention or a code comment the approach
 changes within the work's scope needs no follow-up. When the chosen approach

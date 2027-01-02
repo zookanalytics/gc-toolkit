@@ -15,11 +15,11 @@
 #   (MODEL, NOARG, FORM-MODEL-BAD) an unknown --model, on the flag-driven path
 #             or before the conversation form opens, or a missing bead is
 #             refused (exit 2)
-#   (CONVID)  engaging a conversation in the queue spawns converse-claude-opus --alias
+#   (CONVID)  engaging a conversation in the queue spawns converse-claude-fable --alias
 #             <conversation> --no-attach and binds it to the sitting's alias,
 #             guarded on `human`, the holder engage read
 #   (NO-KICK) a sitting starts itself from the prompt its launch delivers, so
-#             engage sends it no opening turn, on claude-opus and on codex-sol
+#             engage sends it no opening turn, on claude-fable and on codex-sol
 #   (SUBJECT) engaging a bead takes its conversation from the queue, says so,
 #             and offers --reason; a bead with none gets one filed
 #   (JOIN-RACE) a conversation another open files in the queue after engage's
@@ -159,12 +159,9 @@ export STUB_GC_BD="$HERE/gc-bd.stub.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-gc-helm-engage-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { [ "$1" = "$2" ] && ok "$3" || bad "$3 (got '$1' want '$2')"; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
-hasnt(){ case "$1" in *"$2"*) bad "$3 (unexpected '$2')" ;; *) ok "$3" ;; esac; }
 
 [ -f "$SCRIPT" ] && ok "gc-helm.sh present" || bad "gc-helm.sh missing at $SCRIPT"
 
@@ -530,7 +527,7 @@ case "$1 ${2:-}" in
       exit 1
     fi
     if [ -n "${SPAWN_EMPTY:-}" ]; then
-      echo "gc session new: agent \"converse-claude-opus\" not found in city.toml" >&2; jq -n '{ok:true}'
+      echo "gc session new: agent \"converse-claude-fable\" not found in city.toml" >&2; jq -n '{ok:true}'
     elif [ -n "${ALIAS_COLLIDE:-}" ] && case "$*" in *"--alias c-"*) false ;; *) true ;; esac; then
       # ValidateAlias refuses an alias matching the session-id syntax (a gascity
       # all-numeric bead id, gc-62297) before any session spawns, wrapping the
@@ -832,7 +829,7 @@ eq "$RC" 2 "(NOARG) a missing bead-id exits 2"
 echo "# engaging a conversation in the queue spawns a sitting named for it and binds it"
 reset; run_engage tk-conv --no-attach
 eq "$RC" 0 "(CONVID) engaging a queued conversation exits 0"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv --no-attach --json" "(CONVID) spawns converse-claude-opus --alias <conversation> --no-attach"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv --no-attach --json" "(CONVID) spawns converse-claude-fable --alias <conversation> --no-attach"
 eq "$(asg tk-conv)" "gc-toolkit/gc-toolkit.tk-conv" "(BIND) the conversation is assigned to the sitting's qualified alias, the actor its claim runs as"
 has "$CALLED" "bd update tk-conv --if-assignee human --if-status open --unset-metadata gc.session_id --unset-metadata gc.session_name --assignee gc-toolkit/gc-toolkit.tk-conv" "(BIND) …guarded on the holder and the status engage read, the operator's queue and open"
 # The session pins belong to the assignee and go with it ("The executor
@@ -842,9 +839,9 @@ bind_write=$(printf '%s\n' "$CALLED" | grep -- '--assignee gc-toolkit/gc-toolkit
 has "$bind_write" "--unset-metadata gc.session_id --unset-metadata gc.session_name" \
     "(BIND-PINS) …and drops any session pin an earlier sitting left, in the same write"
 eq "$(cat "$TMP/psc.log")" "" "(CONVID-PRCOMMENT) engage posts no comment on the PR of the bead the conversation tracks"
-hasnt "$CALLED" "session nudge" "(NO-KICK) a claude-opus sitting self-starts from its prompt and is not kicked"
+hasnt "$CALLED" "session nudge" "(NO-KICK) a claude-fable sitting self-starts from its prompt and is not kicked"
 hasnt "$OUT" "took the conversation" "(CONVID) an explicit conversation id is not reported as one engage chose"
-has "$OUT" "✓ converse-claude-opus on existing conversation tk-conv for tk-subj" "(CONVID) the summary names the conversation and its bead"
+has "$OUT" "✓ converse-claude-fable on existing conversation tk-conv for tk-subj" "(CONVID) the summary names the conversation and its bead"
 hasnt "$OUT" "visit" "(CONVID) engage's words name no visit"
 
 echo "# --model selects the tier"
@@ -853,8 +850,8 @@ has "$CALLED" "session new converse-codex-sol --alias tk-conv" "(MODELFLAG) --mo
 hasnt "$CALLED" "session nudge" "(NO-KICK) a codex sitting self-starts from its prompt too, and is not kicked"
 reset; run_engage tk-conv --model codex-astra --no-attach
 has "$CALLED" "session new converse-codex-astra --alias tk-conv" "(MODELFLAG) --model codex-astra spawns converse-codex-astra"
-reset; run_engage tk-conv --model claude-fable --no-attach
-has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(MODELFLAG) --model claude-fable spawns converse-claude-fable"
+reset; run_engage tk-conv --model claude-opus --no-attach
+has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(MODELFLAG) --model claude-opus spawns converse-claude-opus"
 
 echo "# engage supplies the subject's rig context so a bare template resolves"
 reset
@@ -869,7 +866,7 @@ echo "# engaging a bead takes its conversation from the queue"
 reset; run_engage tk-subj --no-attach
 eq "$RC" 0 "(SUBJECT) engaging a bead with a queued conversation exits 0"
 hasnt "$CALLED" "bd create" "(SUBJECT) …files nothing"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv --no-attach --json" "(SUBJECT) …and spawns for that conversation"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv --no-attach --json" "(SUBJECT) …and spawns for that conversation"
 has "$OUT" 'took the conversation "an earlier concern" already on tk-subj' "(SUBJECT) …saying which conversation it took"
 has "$OUT" "engage tk-subj --reason" "(SUBJECT) …and offering --reason to open a fresh one instead"
 
@@ -880,18 +877,18 @@ eq "$RC" 0 "(SUBJECT-NONE) engaging a bead with no conversation exits 0"
 has "$CALLED" "bd create" "(SUBJECT-NONE) …a conversation is filed"
 has "$CALLED" "--deps tracks:tk-subj" "(SUBJECT-NONE) …tracking the bead"
 has "$CALLED" "--assignee human" "(SUBJECT-NONE) …in the operator's queue"
-has "$CALLED" "session new converse-claude-opus --alias tk-new" "(SUBJECT-NONE) …then a sitting is spawned named for it"
+has "$CALLED" "session new converse-claude-fable --alias tk-new" "(SUBJECT-NONE) …then a sitting is spawned named for it"
 eq "$(asg tk-new)" "gc-toolkit/gc-toolkit.tk-new" "(SUBJECT-NONE) …and the new conversation is bound to it"
-has "$OUT" "✓ converse-claude-opus on new conversation tk-new for tk-subj" "(SUBJECT-NONE) the summary names it new"
+has "$OUT" "✓ converse-claude-fable on new conversation tk-new for tk-subj" "(SUBJECT-NONE) the summary names it new"
 hasnt "$OUT" "no session spawned" "(SUBJECT-NONE) open's own success chatter is not repeated"
 
 echo "# a conversation another open files after engage's listing is the one engage takes"
 reset; CONV_FILED_AFTER=1 run_engage tk-subj --no-attach
 eq "$RC" 0 "(JOIN-RACE) engaging a bead whose conversation another open filed in the meantime exits 0"
 hasnt "$CALLED" "bd create" "(JOIN-RACE) …filing no second conversation"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv --no-attach --json" "(JOIN-RACE) …and spawning the sitting for the queued one"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv --no-attach --json" "(JOIN-RACE) …and spawning the sitting for the queued one"
 eq "$(asg tk-conv)" "gc-toolkit/gc-toolkit.tk-conv" "(JOIN-RACE) …bound to it"
-has "$OUT" "✓ converse-claude-opus on existing conversation tk-conv for tk-subj" "(JOIN-RACE) the summary names it as one that already existed"
+has "$OUT" "✓ converse-claude-fable on existing conversation tk-conv for tk-subj" "(JOIN-RACE) the summary names it as one that already existed"
 unset HAVE_CONV
 
 echo "# --reason files a fresh conversation for a distinct concern, even when one waits"
@@ -901,7 +898,7 @@ eq "$(cat "$TMP/psc.log")" "" "(REASON-PRCOMMENT) engage posts nothing on the PR
 has "$CALLED" "bd create" "(REASON-NEW) …a NEW conversation is filed"
 has "$CALLED" "--title a distinct concern" "(REASON-NEW) …titled with the reason"
 has "$CALLED" "-d a distinct concern" "(REASON-NEW) …and asking it"
-has "$CALLED" "session new converse-claude-opus --alias tk-new" "(REASON-NEW) …then a sitting is spawned for it"
+has "$CALLED" "session new converse-claude-fable --alias tk-new" "(REASON-NEW) …then a sitting is spawned for it"
 hasnt "$OUT" "took the conversation" "(REASON-NEW) …no took-an-existing hint"
 reset; run_engage tk-subj --reason "a distinct concern" --model codex-sol --no-attach
 has "$CALLED" "-d a distinct concern" "(REASON-CODEX) a codex sitting's new conversation asks the reason too, which the sitting reads at its claim"
@@ -970,7 +967,7 @@ reset; held tk-conv gc-toolkit/gc-toolkit.tk-conv
 SUBJ_META='{"merge_result":"pull_request_pending"}' run_engage tk-conv --no-attach
 eq "$RC" 0 "(PR-HOLD-ENDED) engaging a conversation whose sitting ended exits 0"
 has "$CALLED" "bd dep bd dep add tk-subj tk-conv --type blocks" "(PR-HOLD-ENDED) …and the new sitting holds the merge again"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(PR-HOLD-ENDED) …starting a sitting of its own"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(PR-HOLD-ENDED) …starting a sitting of its own"
 export LIVE_SITTINGS="gc-50=gc-toolkit/gc-toolkit.tk-conv"
 
 echo "# a live sitting engage reuses is attached only once the reconciler has started it"
@@ -1034,7 +1031,7 @@ has "$OUT" "waiting for the reconciler to start s-gc-50 (it is listed with no st
 reset; held tk-conv gc-toolkit/gc-toolkit.tk-conv
 run_engage tk-subj --reason "another angle" --no-attach
 eq "$RC" 0 "(LIVE-CONCERN) a concern beside a live sitting still files its own conversation"
-has "$CALLED" "session new converse-claude-opus --alias tk-new" "(LIVE-CONCERN) …and spawns its own sitting"
+has "$CALLED" "session new converse-claude-fable --alias tk-new" "(LIVE-CONCERN) …and spawns its own sitting"
 has "$OUT" "warning: another live sitting is on tk-subj already — conversation tk-conv" "(WARN-LIVE) …warning of the live sitting beside it, not refusing"
 unset LIVE_SITTINGS
 
@@ -1044,7 +1041,7 @@ echo "# a conversation whose sitting's session closed is resumed under the same 
 reset; held tk-conv gc-toolkit/gc-toolkit.tk-conv
 run_engage tk-subj --no-attach
 eq "$RC" 0 "(LEFT) engaging a conversation left by a closed session exits 0"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(LEFT) …spawning a new sitting under the same alias"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(LEFT) …spawning a new sitting under the same alias"
 hasnt "$CALLED" "bd update" "(LEFT) …with no bind, since it is already assigned to that alias"
 eq "$(asg tk-conv)" "gc-toolkit/gc-toolkit.tk-conv" "(LEFT) …and the conversation stays assigned to the alias"
 
@@ -1058,7 +1055,7 @@ reset; run_engage tk-subj --no-attach
 eq "$RC" 0 "(CUT-SHORT) engaging a queued conversation beside its old session exits 0"
 has "$CALLED" "session close gc-60" "(CUT-SHORT) …closing the old session that holds the alias"
 case "$CALLED" in
-  *"session close gc-60"*"session new converse-claude-opus --alias tk-conv"*) ok "(CUT-SHORT) …before spawning under it" ;;
+  *"session close gc-60"*"session new converse-claude-fable --alias tk-conv"*) ok "(CUT-SHORT) …before spawning under it" ;;
   *) bad "(CUT-SHORT) the close should precede the spawn (calls: $CALLED)" ;;
 esac
 reset; CLOSE_STICKS=1 run_engage tk-subj --no-attach
@@ -1211,7 +1208,7 @@ eq "$RC" 0 "(GATE-TWO) a gate two open beads wait on, engaged from nothing, exit
 has "$OUT" "tk-gate is a gate about tk-subj and tk-child — engaging tk-subj, which has waited on it longest" "(GATE-TWO) …taking the bead whose wait on it is oldest, and saying so"
 has "$CALLED" "bd dep bd dep add tk-conv tk-gate --type replies-to" "(GATE-TWO) …landing on its conversation, which replies to the gate"
 has "$CALLED" "bd update tk-conv --append-notes Gate tk-gate also holds tk-child, which waits on the same answer." "(GATE-TWO) …and takes a note naming the other bead the gate holds"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(GATE-TWO) …and starting its sitting"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(GATE-TWO) …and starting its sitting"
 reset; printf '%s\n' "Gate tk-gate also holds tk-child, which waits on the same answer." > "$STATE_DIR/tk-conv.notes"
 run_engage tk-gate --no-attach
 eq "$RC" 0 "(GATE-TWO) the gate engaged again exits 0"
@@ -1236,7 +1233,7 @@ reset; run_engage tk-gate --from tk-subj --no-attach
 eq "$RC" 0 "(GATE-FROM) a gate two open beads wait on, engaged --from one of them, exits 0"
 has "$OUT" "tk-gate is a gate about tk-subj" "(GATE-FROM) …taking that bead"
 has "$CALLED" "bd dep bd dep add tk-conv tk-gate --type replies-to" "(GATE-FROM) …whose conversation replies to the gate"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(GATE-FROM) …and starting its sitting"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(GATE-FROM) …and starting its sitting"
 export HAVE_CONV=0
 reset; run_engage tk-gate --from tk-child --reason "is the wording right?" --no-input --no-attach
 eq "$RC" 0 "(GATE-FROM-NEW) a concern engaged on the gate --from the other bead exits 0"
@@ -1288,7 +1285,7 @@ run_engage tk-child --no-attach
 eq "$RC" 0 "(WARN-GATE) engaging the child beside the anchor's sitting exits 0"
 has "$CALLED" "--deps tracks:tk-child" "(WARN-GATE) …filing the child's own conversation, which tracks the child alone"
 has "$OUT" "tk-conv (replies to gate tk-gate)" "(WARN-GATE) …warning that a live sitting replies to a gate the child waits on"
-has "$CALLED" "session new converse-claude-opus --alias tk-new" "(WARN-GATE) …and still starting the child's sitting"
+has "$CALLED" "session new converse-claude-fable --alias tk-new" "(WARN-GATE) …and still starting the child's sitting"
 unset HAVE_CONV CONV_SUBJECT LIVE_SITTINGS BEAD_GATES GATE_REPLIES
 
 echo "# a spawn that yields no identity aborts without binding"
@@ -1452,7 +1449,7 @@ echo "# two conversations in the queue: engage takes the oldest"
 export HAVE_CONV=2
 reset; run_engage tk-subj --no-attach
 eq "$RC" 0 "(MULTI) a bead with two queued conversations exits 0"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv --no-attach" "(MULTI) …taking the oldest, the first the queue offers"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv --no-attach" "(MULTI) …taking the oldest, the first the queue offers"
 unset HAVE_CONV
 
 echo "# a task assigned to human that tracks the bead and another is no conversation"
@@ -1462,7 +1459,7 @@ echo "# a task assigned to human that tracks the bead and another is no conversa
 export HAVE_CONV=two
 reset; run_engage tk-subj --no-attach
 eq "$RC" 0 "(TWO-TRACKS) a bead with a two-bead task beside its queued conversation exits 0"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv --no-attach" "(TWO-TRACKS) …taking the real conversation"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv --no-attach" "(TWO-TRACKS) …taking the real conversation"
 hasnt "$CALLED" "tk-two" "(TWO-TRACKS) …and neither spawning for nor binding the two-bead task"
 unset HAVE_CONV
 
@@ -1486,8 +1483,8 @@ echo "# a conversation id the runtime refuses as an alias is retried once under 
 # bare --alias. engage retries under a c- prefix no ValidateAlias rule can match.
 reset; ALIAS_COLLIDE=1 run_engage tk-conv --no-attach
 eq "$RC" 0 "(ALIAS-RETRY) a rejected bare alias is retried and engage exits 0"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv --no-attach --json" "(ALIAS-RETRY) …the bare conversation id is tried first"
-has "$CALLED" "session new converse-claude-opus --alias c-tk-conv --no-attach --json" "(ALIAS-RETRY) …then retried under a c- prefix"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv --no-attach --json" "(ALIAS-RETRY) …the bare conversation id is tried first"
+has "$CALLED" "session new converse-claude-fable --alias c-tk-conv --no-attach --json" "(ALIAS-RETRY) …then retried under a c- prefix"
 eq "$(asg tk-conv)" "gc-toolkit/gc-toolkit.c-tk-conv" "(ALIAS-RETRY) …and the conversation binds to the retried sitting's alias"
 
 # run_fresh / run_fresh_tty — a clean store, then run_engage / run_engage_tty.
@@ -1526,7 +1523,7 @@ echo "# an importer whose CHECKOUT holds no converse template is still engageabl
 export RIG_PATH="$TMP/rig-bare"
 run_fresh tk-conv --no-attach
 eq "$RC" 0 "(IMPORTER) an importer with converse in the roster but not the checkout engages"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(IMPORTER) …spawning the converse sitting"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(IMPORTER) …spawning the converse sitting"
 export RIG_PATH="$TMP/rig"
 
 echo "# attach behaviour: default attaches, --no-attach does not"
@@ -1534,7 +1531,7 @@ run_fresh tk-conv --no-attach
 hasnt "$CALLED" "session attach" "(ATTACH) --no-attach does not attach"
 run_fresh tk-conv
 has "$CALLED" "session attach gc-77" "(ATTACH) the default attaches to the captured session id"
-hasnt "$CALLED" "session nudge" "(ATTACH) …and a claude-opus sitting is not kicked; it self-starts before the operator lands"
+hasnt "$CALLED" "session nudge" "(ATTACH) …and a claude-fable sitting is not kicked; it self-starts before the operator lands"
 run_fresh tk-conv --model codex-sol
 has "$CALLED" "session attach gc-77" "(ATTACH) a codex sitting is attached the same way"
 hasnt "$CALLED" "session nudge" "(ATTACH) …and is not kicked either; it self-starts before the operator lands"
@@ -1659,7 +1656,7 @@ eq "$(asg tk-conv)" "gc-toolkit/gc-toolkit.tk-conv" "(START-FAILED) …and leavi
 printf 'gc-50 gc-toolkit/gc-toolkit.tk-conv\n' > "$STATE_DIR/live"
 LIVE_STATES="failed-create" run_engage tk-conv --no-input
 eq "$RC" 0 "(START-RERUN) engage --no-input, the call the named attach makes, exits 0"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv --no-attach" "(START-RERUN) …spawning a new sitting under the conversation's alias"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv --no-attach" "(START-RERUN) …spawning a new sitting under the conversation's alias"
 hasnt "$CALLED" "bd update" "(START-RERUN) …with no bind, since the conversation is still assigned to that alias"
 has "$CALLED" "session attach gc-77" "(START-RERUN) …and attaching the new sitting once it starts"
 hasnt "$CALLED" "session attach gc-50" "(START-RERUN) …not the one that failed"
@@ -1814,7 +1811,7 @@ export HQ_RUNNING=false STATUS_CONTROLLER=true
 run_fresh tk-conv --no-attach
 eq "$RC" 0 "(CTRL-PING-MISSED) engaging when gc status reports the controller running exits 0"
 has "$CALLED" "status --json" "(CTRL-PING-MISSED) …after asking gc status"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(CTRL-PING-MISSED) …and spawns the sitting"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(CTRL-PING-MISSED) …and spawns the sitting"
 unset HQ_RUNNING STATUS_CONTROLLER
 
 echo "# a rig list with no HQ row reads as unknown and does not refuse"
@@ -1824,7 +1821,7 @@ echo "# a rig list with no HQ row reads as unknown and does not refuse"
 export NO_HQ_ROW=1 STATUS_CONTROLLER=false
 run_fresh tk-conv --no-attach
 eq "$RC" 0 "(NO-HQ) engaging with no HQ row in the rig list exits 0"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(NO-HQ) …and spawns the sitting"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(NO-HQ) …and spawns the sitting"
 hasnt "$CALLED" "status --json" "(NO-HQ) …without asking gc status"
 unset NO_HQ_ROW STATUS_CONTROLLER
 
@@ -1845,7 +1842,7 @@ echo "# an idle subject rig (running=false) engages while the controller is up"
 export HQ_RUNNING=true RIG_SUSPENDED=false RIG_RUNNING=false
 run_fresh tk-conv --no-attach
 eq "$RC" 0 "(IDLE) engaging on an idle rig exits 0"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(IDLE) …and spawns the sitting"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(IDLE) …and spawns the sitting"
 hasnt "$CALLED" "status --json" "(IDLE) …and an HQ running=true asks gc status nothing"
 unset HQ_RUNNING RIG_SUSPENDED RIG_RUNNING
 
@@ -1862,19 +1859,19 @@ echo "# an explicitly live city (controller running, rig not suspended) spawns a
 export HQ_RUNNING=true RIG_SUSPENDED=false RIG_RUNNING=true
 run_fresh tk-conv --no-attach
 eq "$RC" 0 "(LIVE) engaging on an explicitly live city exits 0"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(LIVE) …and spawns the sitting"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(LIVE) …and spawns the sitting"
 unset HQ_RUNNING RIG_SUSPENDED RIG_RUNNING
 
 # ── Interactive TTY flow + starter/model/debug ───────────────────────
 echo
 echo "# the model set is the configured converse-* variants; bare 'converse' is excluded"
-# --model validates against the globbed variants (claude-opus, claude-fable,
-# codex-astra and codex-sol from the fixture agents dir, claude-opus first);
+# --model validates against the globbed variants (claude-fable, claude-opus,
+# codex-astra and codex-sol from the fixture agents dir, claude-fable first);
 # the bare 'converse' pool template is not an engage variant.
 run_fresh tk-conv --model converse --no-attach
 eq "$RC" 2 "(IA-MODEL-SET) --model converse (the bare pool template) is not a variant, exit 2"
 hasnt "$CALLED" "session new" "(IA-MODEL-SET) …and nothing spawned"
-has "$OUT" "must be one of: claude-opus claude-fable codex-astra codex-sol (got 'converse')" "(IA-MODEL-SET) …the message lists the variants engage offers, claude-opus first"
+has "$OUT" "must be one of: claude-fable claude-opus codex-astra codex-sol (got 'converse')" "(IA-MODEL-SET) …the message lists the variants engage offers, claude-fable first"
 
 echo "# every success carries a ✓ summary on stdout and an always-on [debug] line"
 run_fresh tk-conv --no-attach
@@ -1882,13 +1879,13 @@ eq "$RC" 0 "(IA-DEBUG) engaging exits 0"
 has "$OUT" "[debug] conversation=tk-conv" "(IA-DEBUG) the provenance rides an always-on [debug] line"
 has "$OUT" "sitting=gc-77" "(IA-DEBUG) …carrying the sitting id"
 has "$OUT" "work_dir=/w" "(IA-DEBUG) …and the sitting work_dir"
-has "$OUT" "✓ converse-claude-opus" "(IA-DEBUG) …and the human summary names the sitting template"
+has "$OUT" "✓ converse-claude-fable" "(IA-DEBUG) …and the human summary names the sitting template"
 
 echo "# --no-input keeps the non-interactive one-shot behavior (takes the queued conversation)"
 run_fresh tk-subj --no-input --no-attach
 eq "$RC" 0 "(IA-NOINPUT) --no-input on a bead with a queued conversation exits 0"
 hasnt "$CALLED" "bd create" "(IA-NOINPUT) …taking that conversation, filing nothing"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(IA-NOINPUT) …with no prompts"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(IA-NOINPUT) …with no prompts"
 
 echo "# --template pre-fills the starter and skips its prompt (here under --no-input)"
 run_fresh tk-subj --template unstick-a-stall --no-input --no-attach
@@ -1925,7 +1922,7 @@ has "$(printf '%s\n' "$CALLED" | grep 'update tk-newsubj' || true)" "--if-status
 eq "$(cat "$STATE_DIR/newsubj.store")" "--rig=gc-toolkit" "(NEWSUBJ) …in the chosen rig's store (cross-rig create)"
 eq "$(cat "$STATE_DIR/newsubj.title")" "ship the new intake flow" "(NEWSUBJ) …titled with the question, which is short"
 has "$OUT" "filed subject tk-newsubj in rig 'gc-toolkit'" "(NEWSUBJ) reports the filed subject"
-has "$CALLED" "session new converse-claude-opus --alias tk-new --no-attach" "(NEWSUBJ) then engages the one conversation it filed"
+has "$CALLED" "session new converse-claude-fable --alias tk-new --no-attach" "(NEWSUBJ) then engages the one conversation it filed"
 # The question is the conversation's opener when no --reason/--template is
 # given: the conversation cmd_open files carries it as its ask.
 eq "$(cat "$STATE_DIR/tk-new.title")" "ship the new intake flow" "(NEWSUBJ-OPENER) the question is the conversation's opener"
@@ -2023,30 +2020,30 @@ SCRIPT_REAL="$(readlink -f "$SCRIPT" 2>/dev/null || printf '%s' "$SCRIPT")"
 form_argv_is() { eq "$(printf '%s\n' "$FORM_ARGV" | paste -s -d'|' -)" "$1" "$2"; }
 reset; run_engage_tty ''
 eq "$RC" 0 "(FORM) a bare engage on a terminal runs the form"
-form_argv_is "form|--helm|$SCRIPT_REAL|--models|claude-opus,claude-fable,codex-astra,codex-sol" "(FORM) …handed this script's path and the converse variants, the default first"
+form_argv_is "form|--helm|$SCRIPT_REAL|--models|claude-fable,claude-opus,codex-astra,codex-sol" "(FORM) …handed this script's path and the converse variants, the default first"
 hasnt "$CALLED" "bd create" "(FORM) …and engage itself files nothing"
 hasnt "$CALLED" "session new" "(FORM) …and starts nothing"
 reset; run_engage_tty '' tk-subj
-form_argv_is "form|--helm|$SCRIPT_REAL|--models|claude-opus,claude-fable,codex-astra,codex-sol|--subject|tk-subj" "(FORM-SUBJECT) a subject fills in the subject field"
-reset; run_engage_tty '' tk-subj --model claude-fable
-form_argv_is "form|--helm|$SCRIPT_REAL|--models|claude-opus,claude-fable,codex-astra,codex-sol|--subject|tk-subj|--model|claude-fable" "(FORM-MODEL) --model fills in the model"
+form_argv_is "form|--helm|$SCRIPT_REAL|--models|claude-fable,claude-opus,codex-astra,codex-sol|--subject|tk-subj" "(FORM-SUBJECT) a subject fills in the subject field"
+reset; run_engage_tty '' tk-subj --model claude-opus
+form_argv_is "form|--helm|$SCRIPT_REAL|--models|claude-fable,claude-opus,codex-astra,codex-sol|--subject|tk-subj|--model|claude-opus" "(FORM-MODEL) --model fills in the model"
 reset; run_engage_tty '' tk-subj --no-attach
-form_argv_is "form|--helm|$SCRIPT_REAL|--models|claude-opus,claude-fable,codex-astra,codex-sol|--subject|tk-subj|--no-attach" "(FORM-NOATTACH) --no-attach turns the form's attaching off, as it turns engage's off"
+form_argv_is "form|--helm|$SCRIPT_REAL|--models|claude-fable,claude-opus,codex-astra,codex-sol|--subject|tk-subj|--no-attach" "(FORM-NOATTACH) --no-attach turns the form's attaching off, as it turns engage's off"
 reset; run_engage_tty '' tk-gate --from tk-subj
-form_argv_is "form|--helm|$SCRIPT_REAL|--models|claude-opus,claude-fable,codex-astra,codex-sol|--subject|tk-gate|--from|tk-subj" "(FORM-FROM) --from rides with the subject, so the form reads the gate from that bead"
+form_argv_is "form|--helm|$SCRIPT_REAL|--models|claude-fable,claude-opus,codex-astra,codex-sol|--subject|tk-gate|--from|tk-subj" "(FORM-FROM) --from rides with the subject, so the form reads the gate from that bead"
 reset; run_engage_tty '' tk-subj --model typo
 eq "$RC" 2 "(FORM-MODEL-BAD) a --model no variant carries is refused on a terminal too, exit 2"
 eq "$FORM_ARGV" "" "(FORM-MODEL-BAD) …before the form opens"
-has "$OUT" "--model must be one of: claude-opus claude-fable codex-astra codex-sol (got 'typo')" "(FORM-MODEL-BAD) …naming the variants, as the flag-driven path does"
+has "$OUT" "--model must be one of: claude-fable claude-opus codex-astra codex-sol (got 'typo')" "(FORM-MODEL-BAD) …naming the variants, as the flag-driven path does"
 reset; run_engage_tty '' "$(printf 'draft the plan\nwith two lines')" --new-subject --rig gc-toolkit
-form_argv_is "form|--helm|$SCRIPT_REAL|--models|claude-opus,claude-fable,codex-astra,codex-sol|--new-subject|--question|draft the plan|with two lines|--rig|gc-toolkit" "(FORM-NEWSUBJ) --new-subject opens a new topic, the text its question and --rig its rig"
+form_argv_is "form|--helm|$SCRIPT_REAL|--models|claude-fable,claude-opus,codex-astra,codex-sol|--new-subject|--question|draft the plan|with two lines|--rig|gc-toolkit" "(FORM-NEWSUBJ) --new-subject opens a new topic, the text its question and --rig its rig"
 hasnt "$CALLED" "--metadata" "(FORM-NEWSUBJ) …and nothing is created before the form saves it"
 reset; run_engage_tty '' tk-subj --reason "a concern of its own" --no-attach
 eq "$FORM_ARGV" "" "(FORM-CONCERN) a concern on the command line opens no form"
 has "$CALLED" "bd create" "(FORM-CONCERN) …and files its conversation directly"
 reset; run_engage_tty '' tk-subj --no-input --no-attach
 eq "$FORM_ARGV" "" "(FORM-NOINPUT) --no-input opens no form on a terminal"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(FORM-NOINPUT) …and takes the flag-driven path"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(FORM-NOINPUT) …and takes the flag-driven path"
 reset; FORM_BIN="$TMP/no-such-form" run_engage_tty '' tk-subj
 eq "$RC" 3 "(FORM-MISSING) a terminal engage with no form built exits 3"
 has "$OUT" "no helm-svc binary is built" "(FORM-MISSING) …saying the form is not built"
@@ -2060,7 +2057,7 @@ OUT="$(GC_HELM_ASSUME_TTY=1 GC_HELM_FORM_BIN="$TMP/bin/form-stub" sh "$SCRIPT" a
 set -e
 FORM_ARGV="$(cat "$FORM_ARGV_FILE" 2>/dev/null || true)"
 eq "$RC" 0 "(ATTACH-LIST) a bare attach on a terminal runs the form"
-form_argv_is "form|--helm|$SCRIPT_REAL|--models|claude-opus,claude-fable,codex-astra,codex-sol|--return" "(ATTACH-LIST) …on its return list"
+form_argv_is "form|--helm|$SCRIPT_REAL|--models|claude-fable,claude-opus,codex-astra,codex-sol|--return" "(ATTACH-LIST) …on its return list"
 set +e
 OUT="$(sh "$SCRIPT" attach </dev/null 2>&1)"; RC=$?
 set -e
@@ -2072,7 +2069,7 @@ OUT="$(sh "$SCRIPT" attach tk-conv </dev/null 2>&1)"; RC=$?
 set -e
 CALLED="$(cat "$CALLS")"
 eq "$RC" 0 "(ATTACH-ID) attach <conversation> exits 0"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(ATTACH-ID) …holding a queued conversation in a sitting, as engage does"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(ATTACH-ID) …holding a queued conversation in a sitting, as engage does"
 has "$CALLED" "session attach gc-77" "(ATTACH-ID) …and attaching to it"
 
 echo "# --skill files a NEW conversation whose ask is the lens brief, even with one queued"
@@ -2082,22 +2079,22 @@ echo "# --skill files a NEW conversation whose ask is the lens brief, even with 
 # spawn: its rig, and its model's converse agent.
 run_fresh tk-subj --skill review-arch --no-input --no-attach
 eq "$RC" 0 "(SKILL) --skill on a subject exits 0"
-has "$CALLED" "skill list --agent gc-toolkit/gc-toolkit.converse-claude-opus" "(SKILL) the name is checked against the sitting's own roster (its rig and model)"
+has "$CALLED" "skill list --agent gc-toolkit/gc-toolkit.converse-claude-fable" "(SKILL) the name is checked against the sitting's own roster (its rig and model)"
 has "$CALLED" "bd create" "(SKILL) …a NEW conversation is filed, past the queued one"
 hasnt "$OUT" "already open" "(SKILL) …deliberately, past the queue's join"
 has "$CALLED" "--title review-arch lens" "(SKILL) …titled by the skill, so the board row says whose view it brings"
 has "$CALLED" "look at tk-subj through the gc-toolkit.review-arch" "(SKILL) …its ask is the lens brief, the bare name resolved to the full one"
 has "$CALLED" "Load that skill" "(SKILL) …which has the sitting load the skill"
 has "$CALLED" "then WAIT for the operator" "(SKILL) …and, with no opener, frame through the lens and wait"
-has "$CALLED" "session new converse-claude-opus --alias tk-new" "(SKILL) …then a sitting spawns for the new conversation"
-hasnt "$CALLED" "session nudge" "(SKILL) …and the claude-opus sitting reads the lens from its ask, unkicked"
-has "$OUT" "✓ converse-claude-opus with review-arch on new conversation" "(SKILL) the summary names the skill the sitting was seeded with"
+has "$CALLED" "session new converse-claude-fable --alias tk-new" "(SKILL) …then a sitting spawns for the new conversation"
+hasnt "$CALLED" "session nudge" "(SKILL) …and the claude-fable sitting reads the lens from its ask, unkicked"
+has "$OUT" "✓ converse-claude-fable with review-arch on new conversation" "(SKILL) the summary names the skill the sitting was seeded with"
 
 # A city names the key it imports the pack under, so the sitting's agent is the
 # one the roster names under that key, and its roster is read there.
 STUB_BINDING=kit run_fresh tk-subj --skill review-arch --no-input --no-attach
 eq "$RC" 0 "(SKILL-BINDING) --skill in a city that imports the pack under another key exits 0"
-has "$CALLED" "skill list --agent gc-toolkit/kit.converse-claude-opus" "(SKILL-BINDING) …checking the name against that key's sitting"
+has "$CALLED" "skill list --agent gc-toolkit/kit.converse-claude-fable" "(SKILL-BINDING) …checking the name against that key's sitting"
 has "$CALLED" "look at tk-subj through the gc-toolkit.review-arch" "(SKILL-BINDING) …and resolving it against that sitting's roster"
 
 echo "# a full skill name resolves to exactly that skill"
@@ -2409,7 +2406,7 @@ fresh_gctk; run_fresh tk-subj --no-attach --no-input
 eq "$RC" 0 "(HOLD-NOINPUT) --no-input on a held bead exits 0"
 has "$OUT" 'tk-subj is held by human gate tk-gate ("Approve the rollout"). To answer it: gc-helm engage tk-gate --from tk-subj' "(HOLD-NOINPUT) …naming the gate and how to engage it from the bead"
 hasnt "$(cat "$TMP/err")" "is held by human gate" "(HOLD-NOINPUT) …on stdout, all the board's route returns from an engage that exits 0"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(HOLD-NOINPUT) …and carrying on with the bead's conversation"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(HOLD-NOINPUT) …and carrying on with the bead's conversation"
 hasnt "$CALLED" "--type replies-to" "(HOLD-NOINPUT) …which answers no gate unasked"
 fresh_gctk; run_fresh tk-subj --reason "a distinct concern" --no-attach
 has "$OUT" "tk-subj is held by human gate tk-gate" "(HOLD-REASON) a concern on the argv names the gate too"
@@ -2437,7 +2434,7 @@ fresh_gctk; run_fresh tk-subj --no-attach --no-input
 eq "$RC" 0 "(HOLD-UNREAD) a reader that fails does not stop the engage"
 has "$OUT" "could not read what holds tk-subj" "(HOLD-UNREAD) …which says so"
 hasnt "$(cat "$TMP/err")" "could not read what holds" "(HOLD-UNREAD) …on stdout, as what holds it is"
-has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(HOLD-UNREAD) …and goes on"
+has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(HOLD-UNREAD) …and goes on"
 unset GCTK_REASONS_FAIL
 GCTK_BIN=none run_fresh tk-subj --no-attach --no-input
 has "$OUT" "could not read what holds tk-subj" "(HOLD-NOBIN) no gctk says the same"

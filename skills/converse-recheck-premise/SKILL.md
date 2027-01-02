@@ -104,4 +104,4 @@ Then take the case that matches what the block printed:
   safe to repeat.
 
 When the premise holds and needs a person, the conversation earns a sitting:
-prepare it (`converse-prep`). A gate this check cleared stays cleared.
+prepare it (`gc-toolkit.converse-prep`). A gate this check cleared stays cleared.

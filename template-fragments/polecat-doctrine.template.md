@@ -284,7 +284,7 @@ claimed bead everything else.
 
 ## Notes are APPENDED, never replaced
 
-Put a note on a bead with `gctk bead note` (the `records` skill), which only
+Put a note on a bead with `gctk bead note` (the `gc-toolkit.records` skill), which only
 appends. Never pass `--notes` to a bd write: it REPLACES, silently erasing the
 dispatch note — routing diagnosis, added requirements, reviewer corrections — at
 the exact moment the bead is handed to the people who need it, and nothing
@@ -338,6 +338,19 @@ SCRIPTS=$(gc {{ .BindingName }} scripts-dir) && [ -x "$SCRIPTS/human-gate.sh" ] 
 
 For a plain blocker that gate is the whole ask: continue if possible,
 otherwise leave the bead resumable (branch + notes recorded) and drain.
+
+**Another live branch on your files is a merge to plan, never a wait.** When
+your work starts, a live branch or an armed bead that edits the same files, even
+the same lines, is no reason to decline or to add a wait, even where a design or
+a bead says to wait on such a branch. Read that wait for its intent, as the
+operator's rule on reading a standing ruling says: it keeps an overlap from
+surprising a merge, and a planned merge does that, so planning it changes no
+design and needs nobody's ruling. Build beside the other branch, and record on
+both beads where the two changes meet and how whichever lands second resolves
+them. Only a branch whose landing would leave your work nothing to do, such as
+one that deletes the code your work exists to change, holds the build: make your
+work bead wait on its bead, as the `{{ .BindingPrefix }}waits` skill says, and
+run load-context's work gate again, which declines your run for that wait.
 
 **Declining work you must not close means cancelling your run, after
 recording its wait.** This covers every reason you decline: a duplicate

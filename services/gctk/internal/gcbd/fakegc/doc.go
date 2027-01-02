@@ -64,6 +64,12 @@
 // (harnessRead), and one led by --harness-write its fixture write
 // (harnessWrite). Neither logs anything.
 //
+// A call the fake does not answer is refused at exit 2, with a line on stderr
+// that names it as unsupported. When RUN_TESTS_UNSUPPORTED names a file, the
+// refusal first adds the call to it as "gc <args>", one line each
+// (Call.unsupported). tools/run-tests.sh names that file for each run, and its
+// header says what the runner does with it.
+//
 // # The verbs
 //
 // Run under the name bd, the program answers `bd <args>` as `gc bd <args>`, and
@@ -75,6 +81,14 @@
 //     file STUB_RIGS names, and a list of no rig when the setting names none.
 //     config show prints the file STUB_CONFIG names, and a config that names
 //     no agent when the setting names none or that file cannot be read.
+//     config explain --provider <name> --json prints the file <name>.json in
+//     the directory STUB_PROVIDERS names, and fails at exit 1, as gc does for
+//     a provider its config does not hold, when there is no such file.
+//     formula show <name> --json prints the file <ref>/<name>.json in the
+//     directory STUB_FORMULAS names, <ref> being the commit GC_FORMULA_REF
+//     names, or working-tree where gc reads the working tree
+//     (Call.formulaShow). It renders no variable, and it refuses a formula
+//     with no such file as gc refuses one it finds in no search path.
 //   - convoy status <id> --json answers the convoy's members from the store,
 //     as gc reads them: the beads that name it as their parent, then the
 //     beads its tracks edges point at, sorted by created_at and then id, with
@@ -95,6 +109,9 @@
 //     gc.execution_routed_to and records poured_priority. With --no-formula it
 //     routes instead, writing gc.routed_to.
 //   - gc-toolkit scripts-dir prints STUB_PACK's assets/scripts.
+//   - service list answers as gc answers where it finds no city: it exits 1
+//     with gc's words on stderr, and under --json prints gc's object for a
+//     failed command, so the listing names no city.
 //   - bd where, show, list, children, update, create, close, dep (list, add,
 //     add --file, remove, --blocks), kv (get, set, clear, list), gate (list,
 //     resolve), comment, comments, set-state, blocked, ready, statuses, the

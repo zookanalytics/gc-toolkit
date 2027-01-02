@@ -963,14 +963,22 @@ has "$out" "names no commit" "…and says so"
 # environment but not the working directory, and `gc` discovers a city by walking
 # up from cwd, so a render invoked from a worktree nested inside the live city
 # could resolve that city rather than the synthetic one. The wrapper pins cwd to
-# the synthetic city to close that path. This reads the wrapper's text rather than
-# rendering: proving the behavior needs a gc binary and a city this suite does
-# without, and a dropped pin is a text change the read catches.
+# the synthetic city to close that path. The wrapper runs here as the script
+# defines it, from another directory, against a gc stub that reports the
+# directory, the arguments and whether a caller's variable reached it.
 echo "# gcq pins cwd so the render cannot inherit a city from the caller's cwd"
 gcq_body="$(sed -n '/^gcq() {/,/^}/p' "$SUT")"
-has "$gcq_body" 'cd "$CITY"' "gcq runs gc from the synthetic city, not the invoking cwd"
-has "$gcq_body" 'env -i' "gcq still scrubs the environment"
-has "$gcq_body" 'gc --city "$CITY"' "gcq still names the synthetic city explicitly"
+mkdir -p "$TMP/gcq/city" "$TMP/gcq/bin" "$TMP/gcq/elsewhere"
+cat > "$TMP/gcq/bin/gc" <<'STUB'
+#!/usr/bin/env bash
+printf 'cwd=%s\nargs=%s\nleak=%s\n' "$(pwd -P)" "$*" "${GCQ_LEAK:-}"
+STUB
+chmod +x "$TMP/gcq/bin/gc"
+gcq_out="$(cd "$TMP/gcq/elsewhere" && CITY="$TMP/gcq/city" PATH="$TMP/gcq/bin:$PATH" GCQ_LEAK=1 \
+  bash -c "$gcq_body"$'\ngcq config show' 2>&1)"
+eq "$(grep '^cwd=' <<< "$gcq_out")" "cwd=$(cd "$TMP/gcq/city" && pwd -P)" "gcq runs gc from the synthetic city, not the invoking cwd"
+eq "$(grep '^leak=' <<< "$gcq_out")" "leak=" "gcq still scrubs the environment"
+eq "$(grep '^args=' <<< "$gcq_out")" "args=--city $TMP/gcq/city config show" "gcq still names the synthetic city explicitly"
 
 # ------------------------------------------------ the hook install's refusal
 #

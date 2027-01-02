@@ -58,6 +58,8 @@
 #   (NONPID)      a non-numeric run.* is not mistaken for a dead pid
 #   (DEGRADE)     an unwritable scratch root degrades to a reported failure,
 #                 leaves the last good binary intact, and the service still starts
+#   (OWNED)       a run dir refused on a writable root leaves every other
+#                 build's scratch in place
 #   (LISTROOT)    the state root comes from the city's own service listing
 #   (SCOPED)      an inherited GC_SERVICE_STATE_ROOT, or gctk's override, does
 #                 not move helm's state root
@@ -94,7 +96,7 @@
 #   (OTHER)       a commit that touches none of helm-svc's inputs moves no
 #                 revision and rebuilds nothing
 #   (STATUSPEND)  a published-but-not-serving binary is recorded as such
-#   (STATUSTMP)   the record is published by rename, leaving no staging file
+#   (STATUSTMP)   the record's publish leaves no staging file
 #
 #   the order's check (--due); gc-build.test.sh pins its build cases
 #   (DUESKIP)     a city with no helm service: the run records its pass, so the
@@ -115,6 +117,7 @@
 #   static guards
 #   (STATIC)      the toolchain is never re-pointed at the unbounded $GOTMP;
 #                 the launcher contains no build at all
+#   (EXEC)        the launcher execs the binary, keeping its pid
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -163,14 +166,11 @@ unset _leak
 # cannot land on the live service's binary even if the strip above is defeated.
 SAFE_NAME="helm-selftest-$$"
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()      { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad()     { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()      { [ "$1" = "$2" ] && ok "$3" || bad "$3 (got '$1' want '$2')"; }
 present() { [ -e "$1" ] && ok "$2" || bad "$2 (missing: $1)"; }
 absent()  { [ ! -e "$1" ] && ok "$2" || bad "$2 (still present: $1)"; }
-has()     { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (got: $1)" ;; esac; }
-hasnt()   { case "$1" in *"$2"*) bad "$3 (unexpectedly got: $1)" ;; *) ok "$3" ;; esac; }
 
 [ -f "$SVC" ]   && ok "gc-helm-svc.sh present"   || bad "gc-helm-svc.sh missing at $SVC"
 [ -f "$BUILD" ] && ok "gc-build.sh present"     || bad "gc-build.sh missing at $BUILD"
@@ -274,6 +274,7 @@ cache_binary() { # plant a previously-built binary
     mkdir -p "$STATE/bin"
     cat > "$STATE/bin/helm-svc" <<'CACHED'
 #!/bin/sh
+[ -n "${STUB_PID_FILE:-}" ] && echo "$$" > "$STUB_PID_FILE"
 echo "cached-binary ran: $*"
 CACHED
     chmod +x "$STATE/bin/helm-svc"
@@ -604,6 +605,26 @@ run_svc --socket /run/helm.sock
 eq "$RC" 0 "(DEGRADE) the service still starts — the launcher does not depend on the build"
 has "$OUT" "cached-binary ran:" "(DEGRADE) on the binary the last good build left"
 fi
+
+# --- case: the degraded scratch path removes no scratch it did not create -----
+# On the degraded path $GOTMP_RUN is the shared root. A run dir that cannot be
+# made while the root stays writable, as on a full disk, must leave every other
+# build's scratch in place. A mkdir stand-in refuses only the run dir, so the
+# root stays writable and the cleanup's rm would succeed if it ran.
+fixture
+cache_binary
+touch_source
+mkdir -p "$GOTMP/run.$$" "$TMP/case$CASE/mkdir-refuses"
+: > "$GOTMP/run.$$/obj"                             # a live build's scratch
+cat > "$TMP/case$CASE/mkdir-refuses/mkdir" <<STUB
+#!/bin/sh
+case "\$*" in *"$GOTMP/run."*) exit 1 ;; esac
+exec /bin/mkdir "\$@"
+STUB
+chmod +x "$TMP/case$CASE/mkdir-refuses/mkdir"
+PATH="$TMP/case$CASE/mkdir-refuses:$PATH" run_build
+has "$ERR" "cannot create" "(OWNED) the run dir is refused while the root stays writable"
+present "$GOTMP/run.$$/obj" "(OWNED) cleanup only removes scratch this invocation created"
 
 # --- case: the listing's state_root is authoritative -------------------------
 # A service's state root is the one the city's listing reports for it.
@@ -970,10 +991,6 @@ if [ -n "$(find "$STATE" -maxdepth 1 -name '.build-status.*' -print -quit)" ]; t
 else
     ok "(STATUSTMP) no staging file survives the publish"
 fi
-grep -q 'mv -f "$tmp" "$STATUS"' "$BUILD" \
-    && ok "(STATUSTMP) the record is published by rename, never written in place" \
-    || bad "(STATUSTMP) the record is no longer published by rename"
-
 # ==============================================================================
 # THE ORDER'S CHECK (--due) — whether the helm-build order runs this pass
 # ==============================================================================
@@ -1135,20 +1152,6 @@ if grep -qE '(TMPDIR|GOTMPDIR)="\$GOTMP"' "$BUILD"; then
 else
     ok "(STATIC) build never points TMPDIR/GOTMPDIR at the unbounded \$GOTMP"
 fi
-grep -q 'GOTMPDIR="\$GOTMP_RUN"' "$BUILD" \
-    && ok "(STATIC) build is handed the per-invocation scratch dir" \
-    || bad "(STATIC) build no longer uses \$GOTMP_RUN"
-
-# On the degraded path $GOTMP_RUN IS the shared root, so cleanup must be
-# ownership-guarded: unguarded, a fallback triggered by ENOSPC — mkdir fails
-# while the directory is still perfectly writable — would rm -rf every
-# concurrent build's scratch, on the full disk this bounding exists to prevent.
-# (DEGRADE) cannot demonstrate that: its fallback is triggered by unwritability,
-# and the same unwritability defeats the destructive rm. So it is pinned here.
-grep -q 'GOTMP_RUN_OWNED" -eq 1' "$BUILD" \
-    && ok "(STATIC) cleanup only removes scratch this invocation created" \
-    || bad "(STATIC) cleanup is no longer ownership-guarded — a degraded run can rm -rf the shared root"
-
 # The launcher must contain no build. (NOBUILD) proves the current one does not
 # build for the cases it exercises; this refuses the whole shape, so a future
 # edit cannot reintroduce a build down some path the cases do not reach.
@@ -1157,9 +1160,18 @@ if grep -qE '(go build|GC_GO_BIN|GOTMPDIR|newer_than_binary)' "$SVC"; then
 else
     ok "(STATIC) the launcher contains no build"
 fi
-grep -q 'exec "\$BIN"' "$SVC" \
-    && ok "(STATIC) the launcher still exec's, so SIGTERM reaches the Go process" \
-    || bad "(STATIC) the launcher no longer exec's the binary"
+
+# The launcher execs the binary, so the supervisor's SIGTERM reaches the Go
+# process: the binary runs with the pid the launcher started with.
+fixture
+cache_binary
+STUB_PID_FILE="$TMP/case$CASE/svc.pid" STUB_RECORD="$RECORD" GC_GO_BIN="$GOBIN" \
+    GC_HELM_GOTMP="$GOTMP" GC_SERVICE_STATE_ROOT="$STATE" \
+    bash "$ROOT/assets/scripts/gc-helm-svc.sh" --socket /run/helm.sock >/dev/null 2>&1 &
+svc_pid=$!
+wait "$svc_pid" || true
+eq "$(cat "$TMP/case$CASE/svc.pid" 2>/dev/null || true)" "$svc_pid" \
+    "(EXEC) the launcher execs the binary, so SIGTERM reaches the Go process"
 
 # The isolation is load-bearing, so it is asserted rather than assumed. If a
 # future edit drops the strip above, this fails in the suite instead of being

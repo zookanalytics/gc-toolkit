@@ -11,10 +11,10 @@ literally, from the entry's output, at the top of every call below.
 The sign-off answers the gates the ruling settles and closes the conversation,
 so take it only when nothing important is pending. When the operator still has
 something to read or answer, such as a live decision or a routing answer, post
-the hand-back, keep the conversation open, and go on (`converse-continue`).
+the hand-back, keep the conversation open, and go on (`gc-toolkit.converse-continue`).
 That skill answers at once a gate the operator has ruled on. A settled sitting
 signs off here rather than waiting for a dismiss. A sitting that stays runs
-everything below up to the sign-off, then signs off through `converse-stay` in
+everything below up to the sign-off, then signs off through `gc-toolkit.converse-stay` in
 place of the close.
 
 Whether a sitting that sends work ends here or stays is the operator's choice.
@@ -22,7 +22,7 @@ Put it to them with your recommendation, and say when a stay would come back,
 in their terms (the prompt's End or stay). A stay comes back for one piece of
 work, to discuss the result with the operator whatever it finds. The city has
 finished with a PR when only the operator's part is left on it, as
-`converse-stay`'s When a stay comes back defines.
+`gc-toolkit.converse-stay`'s When a stay comes back defines.
 
 | The stay is for | It comes back |
 |---|---|
@@ -36,7 +36,7 @@ finished with a PR when only the operator's part is left on it, as
 Record what the operator decided in the subject's notes, as a decision: what
 was decided, why, the question or recommendation it answered, the conversation
 it was made in, and what it changes. When they accepted a recommendation, what
-was decided is the recommendation as it was put to them. The `records` skill
+was decided is the recommendation as it was put to them. The `gc-toolkit.records` skill
 says when their exact words belong in the note. Put `--notify` before
 `"$SUBJECT"` when the decision changes what the work on the subject should do:
 
@@ -68,7 +68,7 @@ Open questions: <each open question, or none>"
 ```
 
 When the operator judged an epic's contract or its course, the
-`converse-epic-review` skill's writes record it, each field in its own key.
+`gc-toolkit.converse-epic-review` skill's writes record it, each field in its own key.
 The record goes on the subject alone. A gate the sitting answers can block a
 bead that is not the subject, and that bead reads the answer in the gate's
 resolve reason.
@@ -114,13 +114,13 @@ subject's validating closer, and the disarm would take that arm off too.
 
 When the ruling needs work, file it, make the subject wait on it, and then send
 it, in one block before the sign-off, so the subject is checked and closed once
-the work lands. The `work` skill says which bead carries the work
-and what its description holds, and the `choose-formula` skill chooses its
+the work lands. The `gc-toolkit.work` skill says which bead carries the work
+and what its description holds, and the `gc-toolkit.choose-formula` skill chooses its
 formula. Write what was agreed into the order as a list of items. Each item is
 a thing the result either covers or does not.
 
 Record a ruling that changes what the work on a bead should do as a note on
-that bead, with `--notify` (the `records` skill). Add the flag whether or not
+that bead, with `--notify` (the `gc-toolkit.records` skill). Add the flag whether or not
 that work is running.
 
 The work you send is yours to get right. What the operator says is direction to
@@ -133,7 +133,7 @@ they would most want to stop: anything the course removes, any change of
 scope, and anything it asks of another rig. Send the work once they have
 decided, not while they are still thinking it through.
 
-Write the order in your own voice, on the `work` skill's filing template (File
+Write the order in your own voice, on the `gc-toolkit.work` skill's filing template (File
 new work), with each point the operator raised carried into it. Each item of
 what was agreed goes under the part it is: an outcome under Outcome, and a
 requirement or a design they approved under Constraints. Quote their words
@@ -155,7 +155,7 @@ PR lists:
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 DESC=$(cat <<'BLOCK'
-<the order, on the work skill's filing template, with each point the operator raised>
+<the order, on the `gc-toolkit.work` skill's filing template, with each point the operator raised>
 BLOCK
 ) \
   && WORK=$(gc bd create "<title>" -t task -d "$DESC" --json | jq -er '.id') \
@@ -183,7 +183,7 @@ Record any other act on the subject's universe the same way once the act
 lands, in one plain sentence that names no other rig or its beads.
 
 When the sitting stays for work it sends itself, promise that work right after
-its send, before the sign-off (`converse-stay`, Stay). The stay comes back for
+its send, before the sign-off (`gc-toolkit.converse-stay`, Stay). The stay comes back for
 that one piece. Before it stays, tell the operator that each other piece of
 work the ruling sends brings no return of its own.
 
@@ -204,7 +204,7 @@ work the ruling sends brings no return of its own.
 - **Another rig's pool**: run the create as `gc bd --rig <rig> create`. The
   block's wait holds the subject on that work as it does on work in this rig,
   and asks nobody anything. The line the wait prints says how it waits.
-- **An epic the ruling files**: create it with the `work` skill's epic create,
+- **An epic the ruling files**: create it with the `gc-toolkit.work` skill's epic create,
   then append a note that says whose words each field is:
 
 ```bash
@@ -222,7 +222,7 @@ the rework needs more than their decision, write the order in the notes of the
 PR's anchor, the bead the rework is for: the subject, or the bead
 `--pr-anchor` names when the ruling reaches more than one PR (below). A
 scaffold is such an order already, because the operator ruled each of its lines
-(`converse-iterate-document`):
+(`gc-toolkit.converse-iterate-document`):
 
 ```bash
 # >>> gctk-bin
@@ -231,7 +231,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
   && BRIEF="## Rework brief ($NOW)
 $(cat <<'BLOCK'
-<the order, on the work skill's filing template, with each point the operator raised>
+<the order, on the `gc-toolkit.work` skill's filing template, with each point the operator raised>
 BLOCK
 )" \
   && "$GCTK" bead note --notify <anchor> "$BRIEF" \
@@ -239,12 +239,12 @@ BLOCK
 ```
 
 No closing line means the store refused the brief: send no rework. Otherwise
-the ruling line names the brief, as `converse-iterate-document`'s line names
+the ruling line names the brief, as `gc-toolkit.converse-iterate-document`'s line names
 its scaffold:
 `--ruling "Rework PR #<number> to the brief in the notes of <anchor>, the block headed ## Rework brief (<the time the write printed>)"`.
 
 **A follow-up that cannot start until another bead lands waits on it, and
-starts by itself once it has** (the `waits` skill). Never send it now, and never
+starts by itself once it has** (the `gc-toolkit.waits` skill). Never send it now, and never
 leave it for someone to send later. The operator routed it in this sitting, and
 nothing on the bead shows that or the pool they chose, so the call says both:
 
@@ -327,7 +327,7 @@ Take the case that fits the ruling:
   A subject held for placement is refused, with the placement that carries the
   ruling out. Never send a formula the subject recommends this way: the next
   case takes it. A sitting that stays for the subject sends it first, then
-  promises it, then makes this sign-off its stay (`converse-stay`).
+  promises it, then makes this sign-off its stay (`gc-toolkit.converse-stay`).
 - **The subject takes its recommendation.** Reply to the recommendation's
   question, the human gate the subject's recommendation names, under whatever
   key its asker filed it, and sign off with `--ruled yes --accept`.
@@ -350,7 +350,7 @@ Take the case that fits the ruling:
   they Start the conversation on it and rule there. A recommendation an epic's
   member records is the member's, which this case does not take. A sitting that
   stays makes this sign-off its stay, which promises the subject once Accept has
-  started its work (`converse-stay`).
+  started its work (`gc-toolkit.converse-stay`).
 - **The work will not go on, and a human gate holds the subject.** Stand the
   subject down first, with the gate's `await_id` as the key:
   `"$CONV/stand-down.sh" "$SUBJECT" --key <situation-key> --ruling "<the ruling, one line>" --successor "$CONVERSATION"`.
@@ -363,14 +363,14 @@ Take the case that fits the ruling:
 - **New work carries the ruling.** Send the work with the subject's wait on it
   (Send the work, above), then sign off with `--ruled yes`. A sitting that
   stays promises the work after its send, then makes this sign-off its stay
-  (`converse-stay`).
+  (`gc-toolkit.converse-stay`).
 - **New work decomposes an epic subject.** Send each member without the
   block's wait, and park the epic on each dependency the sitting also sent
   (Send the work, above). Then sign off with `--ruled yes`. A sitting that
   stays promises the member and signs off the same way.
 - **The subject needs no work.** Sign off first, because an open gate on the
   subject holds its close. Then close the subject through the disposition
-  writer (the `work` skill), with this conversation as the evidence. The
+  writer (the `gc-toolkit.work` skill), with this conversation as the evidence. The
   writer runs only once the no-op record lands:
 
   ```bash
@@ -382,12 +382,12 @@ Take the case that fits the ruling:
   closed: run it again once that gate clears. When another bead carries the
   work, name that bead as the successor, under `--kind duplicate`, `folded`,
   `re-homed` or `fixed-upstream`. What waits on the subject then comes to wait
-  on that bead, and the `work` skill's close says what to do first with a bead
+  on that bead, and the `gc-toolkit.work` skill's close says what to do first with a bead
   that does not need that work, and what to do when the writer refuses a waiter
   that cannot take that wait.
   An open PR, or a branch whose PR is not open yet, does not stop the ruling: an
   open PR is retired instead (below). An epic ruled close is the
-  `converse-epic-review` skill's to close.
+  `gc-toolkit.converse-epic-review` skill's to close.
 
 **A ruling that reaches an open PR** says what it does to that PR. A ruling
 reaches the subject's PR, the PR whose merge this conversation holds, and any
@@ -395,7 +395,7 @@ PR that a gate the ruling answers releases, and the sign-off finds each one.
 Pass one of these:
 
 - `--rework` when the PR's branch must change and you do not make the change
-  yourself (the `prs` skill), with `--check <check>` once for each check the
+  yourself (the `gc-toolkit.prs` skill), with `--check <check>` once for each check the
   ruling sends back, and the PR's review run takes the ruling as an ask. When
   the PR goes back only once other work lands, add `--rework-waiting-on <bead>`
   once for each bead it waits for, such as the anchor of the PR that must land
@@ -408,13 +408,13 @@ Pass one of these:
   hold nothing. A re-run that names a wait the ruling's ask was filed without
   stops and names that ask, since a run may already have taken it;
 - `--no-rework` when the PR stands as it is, as it does once you have pushed
-  the change the ruling asked for onto its branch yourself (`converse-edit`);
+  the change the ruling asked for onto its branch yourself (`gc-toolkit.converse-edit`);
 - `--retire <kind>` when the PR will not land: `not-needed`, with this
   conversation as the evidence, or `duplicate`, `folded`, `re-homed` or
   `fixed-upstream`, with `--successor <bead>`. Under those four kinds the
   anchor's close, made once the PR reads closed, moves what waits on the anchor
   onto the successor. Before the sign-off judge each bead that waits on the
-  anchor, as the `work` skill's close says. A waiter that cannot take the wait
+  anchor, as the `gc-toolkit.work` skill's close says. A waiter that cannot take the wait
   on the successor refuses the anchor's close, which stays open until the
   commands the refusal names have run.
 
@@ -508,4 +508,4 @@ the one ending that drains with the conversation open. Never end a sitting the
 operator has not ruled on to unblock something else. A full context ends no
 sitting either: the provider compacts it, and the sitting runs its entry again
 and goes on (the prompt's "How a sitting ends"). During a return,
-`converse-stay` says how the comparison carries on through a compaction.
+`gc-toolkit.converse-stay` says how the comparison carries on through a compaction.

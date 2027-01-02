@@ -30,6 +30,7 @@ through `gc bd` and the supervisor's API.
 | `doctor run` | the doctor order's run: `gc doctor --json` under a deadline, never with `--fix`, recorded as one `gc-toolkit.doctor.ran` event whose payload names each failing check with the time it first failed and its streak, each check the run did not measure, each the accepted file accepts, and each monitor order's last good run; a run that did not complete carries the previous run's lists and exits 1 | `gctk doctor run --help`, `internal/cli/doctor.go`, `doctor` |
 | `epic create` | filing an epic with its contract, each field in its own key, refused when the epic has no hypothesis and its parent is not an epic | `gctk epic create --help`, `internal/cli/epic.go` |
 | `epic unweighed` | the time it read a rig's epics, which a portfolio sync marks each epic it weighs with, then each close and each latest shift of those epics that no sync has weighed, oldest first, one line each, from one read of the rig's epics, and a read that stops and says so when the store does not answer | `gctk epic unweighed --help`, `internal/cli/epic_unweighed.go`, `epic` |
+| `epic members` | what sits under an epic or a Delivery, through its Deliveries, each bead with its close, merged commit and PR | `gctk epic members --help`, `internal/cli/epic_members.go`, `epic` |
 | `failure key`, `failure find`, `failure file` | the tracker of a failure already red on a base branch: the key that names a failure; the bead that tracks a key, or the key's tracker closed since a date; and the filing of a key's tracker, sent to be fixed, or the bead that tracks it already | `gctk failure <verb> --help`, `internal/cli/failure.go`, `failure` |
 | `gate create` | a staying conversation's promise: one `bd gate create` of a gate of the pack's type `gctk:needs-review` whose await id is the work and which blocks the conversation, or the open one the conversation already waits on for that work, once the checks `gate.(*Promises).Create` makes have passed | `gctk gate create --help`, `internal/cli/gate.go`, `gate`, [docs/warrants.md](../../docs/warrants.md#the-stays-gate) |
 | `lifecycle` | the plain write of a bead's `merge_result` outside the pending record, with the work record a landing writes, in one atomic update whose exit decides. It parses its own verbs and flags | `gctk lifecycle`, `internal/cli/lifecycle.go` |
@@ -64,6 +65,7 @@ through `gc bd` and the supervisor's API.
 | `session progress` | the seat-progress-detect order's look: each busy pool seat whose claim it holds under the identity its writes carry, and that has written nothing to the claim's store or the city's for three hours since it last woke, recorded as one `gc-toolkit.seat-progress.stalled` event when it finds one | `gctk session progress --help`, `internal/cli/session_progress.go`, `session` |
 | `session prompt-alert` | the prompt-alert orders' pass: each prompt a pool seat waits at that Gas City escalated the seat for (`work.escalated` with reason `nudge_refused`), mailed once to the escalation recipient, and once more, as a note saying how it cleared, when Gas City records its clear | `gctk session prompt-alert --help`, `internal/cli/session_alert.go`, `session` |
 | `session kill-guard` | the `PreToolUse` hook every agent's provider runs before a shell call: a call that runs `pkill` or `killall`, which pick processes by their name or command line, is refused with a reason that names the ways to stop a process the agent started | `gctk session kill-guard --help`, `internal/cli/session_killguard.go`, `session` |
+| `session docs-reminder` | the `PostToolUse` hook the polecat's overlay runs: once a polecat saves a Markdown file a commit can take, a reminder to name the code its prose describes instead of retelling it, printed as that hook's context | `gctk session docs-reminder --help`, `internal/cli/session_docsreminder.go`, `session`, `internal/claudecode` |
 | `session beacon` | the `SessionStart` hook each Claude agent's overlay runs after a compaction: the session's beacon, the line Gas City's own SessionStart hook opens a session's context with, printed as that hook's context | `gctk session beacon --help`, `internal/cli/session_beacon.go`, `session` |
 | `session detach-when-ended` | gc-helm's engage, beside each attach of its tab to a converse sitting: the client on the terminal it runs on, detached from the city's tmux server once the sitting has ended, with its stop acknowledged and its conversation closed or back in the operator's queue | `gctk session detach-when-ended --help`, `internal/cli/session_detach.go`, `session`, `internal/tmux` |
 | `version` | the revision the binary was built from | `cmd/gctk` |
@@ -231,7 +233,8 @@ internal/gh/fake/    the GitHub adapter's in-memory fake, for the domains' tests
 internal/feedback/   the pack's one definition of feedback, pr-post.sh's feedback-def, run
                      through jq
 internal/claudecode/ the Claude Code adapter: where a session started in a directory keeps
-                     its auto memory, asked of Claude Code itself
+                     its auto memory, asked of Claude Code itself, and when a session's
+                     tool call started, read from the session's transcript
 internal/claudecode/fake/  the Claude Code adapter's fake, which answers as a test says
 internal/promptfoo/  the promptfoo adapter: the lesson scenarios' suite's promptfoo.sh, which
                      lists the evals of a store, exports one and runs one
@@ -307,6 +310,9 @@ tools/run-tests.sh --only assets/scripts/lifecycle.test.sh      # lifecycle thro
 tools/run-tests.sh --only assets/scripts/epic.test.sh           # epic through its bridge
 tools/run-tests.sh --only assets/scripts/gctk-resolve.test.sh   # which binary a bridge runs
 ```
+
+The store acceptance cases and the contract test also run on GitHub, in
+[store-acceptance.yml](../../.github/workflows/store-acceptance.yml).
 
 A shell suite that reaches `lifecycle.sh` or `epic.sh` builds the
 binary from the checkout itself, and fails if it cannot.

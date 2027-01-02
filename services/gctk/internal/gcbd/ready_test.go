@@ -83,3 +83,41 @@ func TestDependentsReadWhatHasAnEdgeOntoTheBead(t *testing.T) {
 		t.Errorf("no dependents read as %v, %v", rows, err)
 	}
 }
+
+// The dependents of many beads are read in one dep list up their edges of one
+// type, and bd's warning on stderr for an id it skipped fails nothing. A read
+// that fails or answers with anything but one array of rows with ids is a
+// *ReadError, and a read of no ids runs nothing.
+func TestDependentsOfEachReadManyBeadsInOneRead(t *testing.T) {
+	log := stubWriter(t)
+	t.Setenv("STUB_REPLY", `[{"id":"tk-s1","status":"closed","metadata":{"gc.root_bead_id":"tk-r1"},"dependency_type":"tracks"},{"id":"tk-s2","status":"open","metadata":{"gc.root_bead_id":"tk-r2"},"dependency_type":"tracks"}]`)
+	t.Setenv("STUB_ERR", `warning: resolving tk-gone: no issue found matching "tk-gone" (skipped)`)
+	rows, err := New().In("/rig/.beads").DependentsOfEach([]string{"tk-r1", "tk-gone", "tk-r2"}, "tracks")
+	if err != nil || len(rows) != 2 || rows[0].ID != "tk-s1" || rows[1].KeyText("gc.root_bead_id") != "tk-r2" {
+		t.Fatalf("DependentsOfEach = %+v, %v", rows, err)
+	}
+	if got, want := ranArgs(t, log), "bd --rig=gc-toolkit dep list tk-r1 tk-gone tk-r2 --direction=up --type tracks --json"; got != want {
+		t.Fatalf("the dependents read ran %q, want %q", got, want)
+	}
+	t.Setenv("STUB_ERR", "")
+	for _, reply := range []string{`{"error":"not found: issue tk-gone"}`, `[{"title":"no id"}]`, ``, `[][]`} {
+		t.Setenv("STUB_REPLY", reply)
+		if rows, err := New().DependentsOfEach([]string{"tk-r1", "tk-r2"}, "tracks"); err == nil {
+			t.Errorf("the reply %q read as %v", reply, rows)
+		}
+	}
+	t.Setenv("STUB_REPLY", `[]`)
+	t.Setenv("STUB_EXIT", "1")
+	if _, err := New().DependentsOfEach([]string{"tk-r1", "tk-r2"}, "tracks"); err == nil || !strings.Contains(err.Error(), "exited 1") {
+		t.Errorf("a read that exited 1 read as %v", err)
+	}
+	if err := os.Remove(log); err != nil {
+		t.Fatal(err)
+	}
+	if rows, err := New().DependentsOfEach(nil, "tracks"); err != nil || rows != nil {
+		t.Errorf("a read of no ids = %v, %v", rows, err)
+	}
+	if _, err := os.Stat(log); err == nil {
+		t.Errorf("a read of no ids ran gc %s", ranArgs(t, log))
+	}
+}

@@ -202,6 +202,34 @@ func TestAFilingFoundFromABeadCarriesItsDiscoveredFromEdge(t *testing.T) {
 	}
 }
 
+// The bead a filing tracks is the new bead's own tracks edge onto it, last in
+// the create's one --deps list, and no wait: the create reads nothing first,
+// as it reads nothing for a filing whose only edge is its discovered-from.
+func TestAFilingThatTracksABeadCarriesItsTracksEdge(t *testing.T) {
+	s := fake.New()
+	s.IDPrefix = "b"
+	s.Put(fake.Bead{ID: "b-epic", Status: "open", IssueType: "epic"})
+	s.Put(fake.Bead{ID: "src", Status: "closed"})
+	l := New(s)
+	f := l.File("evaluate", "task")
+	f.From("src")
+	f.Tracks("b-epic")
+	id, err := l.Create(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"-t", "task", "--deps", "discovered-from:src,tracks:b-epic"}; !slices.Equal(s.Creates()[0].Args, want) {
+		t.Fatalf("the create carried %q, want %q", s.Creates()[0].Args, want)
+	}
+	row, _ := s.Row(id)
+	if !slices.ContainsFunc(row.Edges, func(e gcbd.Edge) bool { return e.Type == "tracks" && e.ID == "b-epic" }) {
+		t.Fatalf("the new bead's edges are %+v, without its tracks edge onto b-epic", row.Edges)
+	}
+	if len(s.Finds()) != 0 {
+		t.Fatalf("a filing with no wait edge read the store first: %+v", s.Finds())
+	}
+}
+
 // A bead a filing waits on is the new bead's own blocks edge onto it, in the
 // create's one --deps list after the beads it blocks, so the new bead lands
 // with its wait or not at all, and no update follows.

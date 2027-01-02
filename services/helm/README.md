@@ -90,7 +90,7 @@ artifact that can go stale on its own. Full rationale in
 ### The conversation form (`helm-svc form`)
 
 ```
-helm-svc form --helm <gc-helm.sh> --models claude-opus,claude-fable,codex-astra,codex-sol [--subject <ref> [--from <bead>] | --new-subject [--rig <name>] [--question <text>]] [--model <variant>] [--no-attach]
+helm-svc form --helm <gc-helm.sh> --models claude-fable,claude-opus,codex-astra,codex-sol [--subject <ref> [--from <bead>] | --new-subject [--rig <name>] [--question <text>]] [--model <variant>] [--no-attach]
 helm-svc form --helm <gc-helm.sh> --return     # the conversations to return to
 ```
 
@@ -297,9 +297,8 @@ request is a need, and `Reading.Beneath` names the needs a row is listed
 beneath. Each Needs you view leads with how many of its needs count, and
 beneath that how many of each kind count, as `kindCounts` in
 `internal/rigboard/build.go` lists them. A kind's count shows that kind alone,
-and a second click shows every kind again. The needs
-that do not count, those about parked work or work held for the Product Owner,
-fold beneath the rest under Parked or unprioritized, closed until opened. The
+and a second click shows every kind again. `NeedsView` in
+`web/src/rigboard/rows.tsx` draws the needs that do not count. The
 Work queue is the work in the
 order it is expected to land, with the ready work nothing sends anywhere
 after it, folded under Not scheduled. Work that waits on other work stays in
@@ -431,6 +430,7 @@ document never mixes two reads of a bead:
 | `services/gctk/pr/prstatus` (`Read` over the listing, `Derive`, `Held`, `Reasons`, `OwnAttention`) | each open pull request's facts, and where one on the old record stands, what holds it and whether it needs attention for a reason of its own |
 | `services/gctk/pr` (`FromStore` through `Listing.PRAnswers`), rendered by `prstatus` (`Render`, `RenderHeld`, `RenderReasons`, `RenderOwnAttention`) | where a pull request on Gas Town's pending record stands, what holds it and whether it needs attention for a reason of its own: the evaluator's answer over the listing's rows and the read the one-PR update saved on the PR's bead, as `gctk pr status` gives it, so the board reads no GitHub. A pull request whose answer did not read, because a read of the store failed, reads unread |
 | `services/gctk/conversation` | what a conversation is, what it tracks and replies to, so a decision it tracks and a gate it replies to read its state |
+| `services/gctk/epic` (`Over` over the listing and standing's reading) | where each epic that waits for a ruling stands with its evaluation, the answer `gctk epic evaluate` acts on: the proposed ruling its ruling rows show, and whether the city runs the evaluation |
 | `services/gctk/recommendation` (`Read` and `Snapshot.Offer`, through `Listing.Offers`) | what Accept does now with each live bead's recommendation, which `rigboard`'s `offerAccept` puts on the row of the question the recommendation names, by the rule `gctk bead accept`'s live read calls |
 | `services/gctk/queue` (`Order` over the listing) | the order the rig's open work is expected to land in, which `queue` reads from the listing's rows, waits' answers, the store's ready set and the live runs, and which of it is the ready work nothing sends anywhere |
 
@@ -467,19 +467,8 @@ up the front of the queue. `specs/tk-yhquh93.13/gas-city-search.md` cites the ru
 order composes, and `specs/tk-yhquh93.13/board-views.md` records the board's
 two views.
 
-**What it counts.** Every Needs you view, the rig's and each epic's and
-Delivery's, lists each need it covers once, counts the needs that count, and
-counts them by kind (`NeedsYou` in `internal/rigboard/document.go`), so a count
-reaches zero only when nothing that counts needs the operator. A need does not
-count when what it is about is parked or waits for the Product Owner. It is
-parked itself when it, or an epic or Delivery above it, waits on a park, which
-the read tells as a wait on a gate that is no human gate and carries no `human`
-label, the wait standing reads as parked (`Reading.Parked`) and the row as
-"Held by a gate". A gate, a decision or a conversation does not count when
-every bead it holds or is about is parked, is a need that does not count, or
-carries hold:mayor. A pull request
-or other work that is itself a need counts unless it is parked itself, and a
-need about nothing else counts. A question a sitting
+**What it counts.** `NeedsYou` in `internal/rigboard/document.go` says what
+each Needs you view lists and counts. A question a sitting
 is talking over counts as in conversation. An epic's or a Delivery's needs
 count on its line counts the needs that count too.
 `specs/tk-yhquh93.14/needs-you-count.md` records the rule and the calls it

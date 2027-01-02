@@ -1,0 +1,1416 @@
+{
+  "about": {
+    "cut_at": "2027-01-01T00:05:14Z",
+    "from": "the gc-toolkit rig store, by gc bd list --id and --parent with --all --json, and gc bd show --json for each gate, which bd lists only by show",
+    "fields": "Each row keeps id, title, status, issue_type, priority, assignee, await_type, labels, created_at, closed_at and close_reason, its edges onto beads in the cut, and the metadata keys named in kept_keys. Descriptions, notes and the rest of the metadata are left out, since no reader the sweep runs reads them.",
+    "kept_keys": [
+      "task_kind",
+      "epic_hypothesis",
+      "epic_ruling",
+      "epic_ruling_at",
+      "epic_ruling_reason",
+      "anchor_bead",
+      "gc.routed_to",
+      "gc.work_outcome",
+      "merge_result"
+    ]
+  },
+  "rows": [
+    {
+      "id": "tk-1m99y85",
+      "title": "test(review): stop a taken port from failing the demo isolation check",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 3,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-05T00:34:41Z",
+      "closed_at": "2026-11-24T06:02:16Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-1m99y85",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-32d2zpi",
+      "title": "feat: run a test case against the pre-change code or a mutant",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [
+        "learning"
+      ],
+      "created_at": "2026-12-07T21:48:46Z",
+      "closed_at": "2027-01-01T00:04:12Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-32d2zpi",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-5yx20h6",
+      "title": "fix(doctor): stop flagging a review ask that waits on other work",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 3,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-24T06:34:46Z",
+      "closed_at": "2026-12-14T00:18:41Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-5yx20h6",
+          "depends_on_id": "tk-mecvxq2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-610rh6k",
+      "title": "Parked 2026-11-13 in portfolio sync: work goes to Simplify, Review coverage, gctk, Memory; a later sync brings it forward",
+      "status": "open",
+      "issue_type": "gate",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-14T06:47:55Z",
+      "closed_at": "",
+      "close_reason": "",
+      "metadata": {},
+      "dependencies": []
+    },
+    {
+      "id": "tk-6x82jy8",
+      "title": "The landed suite-time Delivery waits for its Epic Checkpoint with no evaluation of where it stands",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [
+        "epic-evaluation"
+      ],
+      "created_at": "2026-12-29T07:21:46Z",
+      "closed_at": "2026-12-29T07:55:38Z",
+      "close_reason": "Report: proposed shift for tk-a5mwcic. The Delivery landed its aim, but check 1 fails (macOS 16.6-23.1 min) and the design's budget no longer fits CI since Go and web tests joined each check; evaluation on the epic",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "no-op",
+        "task_kind": "epic-evaluation"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-6x82jy8",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "tracks"
+        }
+      ]
+    },
+    {
+      "id": "tk-9a9vesg",
+      "title": "fix: fail a test file that calls a command its shell cannot find",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 3,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-09T21:11:25Z",
+      "closed_at": "2026-11-24T06:36:39Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-9a9vesg",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic",
+      "title": "Epic: Testing Strategy & Speed — the whole suite tests every change in minutes, with sane, reasonably mocked tests",
+      "status": "open",
+      "issue_type": "epic",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-14T05:45:33Z",
+      "closed_at": "",
+      "close_reason": "",
+      "metadata": {
+        "epic_hypothesis": "For the operator and the agents who change gc-toolkit, tests that are sane, reasonably mocked and cheap to run let the whole suite test every change in minutes, and the signal is that each required test check, the macOS one included, finishes within five minutes and still catches what it catches today."
+      },
+      "dependencies": []
+    },
+    {
+      "id": "tk-a5mwcic.1",
+      "title": "docs: design the testing strategy for a five-minute suite",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-14T05:45:53Z",
+      "closed_at": "2026-11-15T06:31:12Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.1",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.2",
+      "title": "Delivery: every PR shows its effect on the suite's time, and the first suites move onto a compiled fake gc",
+      "status": "open",
+      "issue_type": "epic",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-16T22:58:26Z",
+      "closed_at": "",
+      "close_reason": "",
+      "metadata": {},
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.2",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.2.1",
+      "title": "build: show what each PR does to the suite's time in its size comment",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "gc-toolkit/gc-toolkit.refinery",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-16T22:58:55Z",
+      "closed_at": "2026-11-18T07:02:00Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.2.1",
+          "depends_on_id": "tk-a5mwcic.2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.2.10",
+      "title": "test(gctk): run converse-rework and bead-rehome suites on the fake gc",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-19T04:34:29Z",
+      "closed_at": "2026-11-20T11:23:28Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.2.10",
+          "depends_on_id": "tk-a5mwcic.2.4",
+          "type": "blocks"
+        },
+        {
+          "issue_id": "tk-a5mwcic.2.10",
+          "depends_on_id": "tk-a5mwcic.2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.2.11",
+      "title": "test(engagement): run the stand-down suite on the compiled fake gc",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-19T04:34:30Z",
+      "closed_at": "2026-11-20T04:19:33Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.2.11",
+          "depends_on_id": "tk-a5mwcic.2",
+          "type": "parent-child"
+        },
+        {
+          "issue_id": "tk-a5mwcic.2.11",
+          "depends_on_id": "tk-a5mwcic.2.4",
+          "type": "blocks"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.2.12",
+      "title": "test: run the work-submit suite on the compiled fake gc",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-19T04:43:40Z",
+      "closed_at": "2026-11-20T10:01:03Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.2.12",
+          "depends_on_id": "tk-a5mwcic.2.5",
+          "type": "blocks"
+        },
+        {
+          "issue_id": "tk-a5mwcic.2.12",
+          "depends_on_id": "tk-a5mwcic.2",
+          "type": "parent-child"
+        },
+        {
+          "issue_id": "tk-a5mwcic.2.12",
+          "depends_on_id": "tk-a5mwcic.2.4",
+          "type": "blocks"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.2.13",
+      "title": "test(engagement): run the bead-context suite on the compiled fake gc",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-19T23:33:16Z",
+      "closed_at": "2026-11-20T14:14:09Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.2.13",
+          "depends_on_id": "tk-a5mwcic.2",
+          "type": "parent-child"
+        },
+        {
+          "issue_id": "tk-a5mwcic.2.13",
+          "depends_on_id": "tk-a5mwcic.2.10",
+          "type": "blocks"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.2.2",
+      "title": "perf: run the step-number citation suite as fast on Linux as on macOS",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "gc-toolkit/gc-toolkit.refinery",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-16T22:58:56Z",
+      "closed_at": "2026-11-18T06:42:12Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.2.2",
+          "depends_on_id": "tk-a5mwcic.2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.2.3",
+      "title": "test(gctk): run the shared harness on a compiled fake gc held to bd",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-16T22:58:58Z",
+      "closed_at": "2026-11-19T04:14:17Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.2.3",
+          "depends_on_id": "tk-a5mwcic.2",
+          "type": "parent-child"
+        },
+        {
+          "issue_id": "tk-a5mwcic.2.3",
+          "depends_on_id": "tk-a5mwcic.2.1",
+          "type": "blocks"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.2.4",
+      "title": "test(gctk): run converse's sign-off and merge-hold suites on the fake gc",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-16T22:58:59Z",
+      "closed_at": "2026-11-19T22:26:22Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.2.4",
+          "depends_on_id": "tk-a5mwcic.2",
+          "type": "parent-child"
+        },
+        {
+          "issue_id": "tk-a5mwcic.2.4",
+          "depends_on_id": "tk-a5mwcic.2.3",
+          "type": "blocks"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.2.5",
+      "title": "test(work): run self-review-check and work-setup on the fake gc",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-16T22:59:01Z",
+      "closed_at": "2026-11-19T19:57:14Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.2.5",
+          "depends_on_id": "tk-a5mwcic.2",
+          "type": "parent-child"
+        },
+        {
+          "issue_id": "tk-a5mwcic.2.5",
+          "depends_on_id": "tk-a5mwcic.2.3",
+          "type": "blocks"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.2.6",
+      "title": "build: run every Go test on macOS in a Go check of its own",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-16T22:59:02Z",
+      "closed_at": "2026-11-18T23:24:54Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.2.6",
+          "depends_on_id": "tk-a5mwcic.2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.2.7",
+      "title": "test(gctk): have the fake gc refuse an edge to or from a missing bead",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-18T08:11:32Z",
+      "closed_at": "2026-11-28T19:54:14Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.2.7",
+          "depends_on_id": "tk-a5mwcic.2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.2.8",
+      "title": "test: run the patrol-finding and feedback-miner suites on the fake gc",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-19T04:30:05Z",
+      "closed_at": "2026-11-20T04:25:08Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.2.8",
+          "depends_on_id": "tk-a5mwcic.2.5",
+          "type": "blocks"
+        },
+        {
+          "issue_id": "tk-a5mwcic.2.8",
+          "depends_on_id": "tk-a5mwcic.2",
+          "type": "parent-child"
+        },
+        {
+          "issue_id": "tk-a5mwcic.2.8",
+          "depends_on_id": "tk-a5mwcic.2.4",
+          "type": "blocks"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.2.9",
+      "title": "test(doctor): run check-armed-dispatch-owed's suite on the fake gc",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-19T04:30:11Z",
+      "closed_at": "2026-11-20T14:19:17Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.2.9",
+          "depends_on_id": "tk-a5mwcic.2.8",
+          "type": "blocks"
+        },
+        {
+          "issue_id": "tk-a5mwcic.2.9",
+          "depends_on_id": "tk-a5mwcic.2.10",
+          "type": "blocks"
+        },
+        {
+          "issue_id": "tk-a5mwcic.2.9",
+          "depends_on_id": "tk-a5mwcic.2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.3",
+      "title": "build: run every test through make test and make test-affected",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-19T04:54:18Z",
+      "closed_at": "2026-11-24T05:36:25Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.3",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.4",
+      "title": "Found: tools/run-tests.sh's affected subset leaves out the suites that run on the fake gc when only the fake changes",
+      "status": "open",
+      "issue_type": "bug",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-20T00:27:20Z",
+      "closed_at": "",
+      "close_reason": "",
+      "metadata": {},
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.4",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.5",
+      "title": "Nothing runs the store acceptance cases, so a change that breaks them lands unnoticed",
+      "status": "open",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [
+        "hold:mayor"
+      ],
+      "created_at": "2026-12-31T05:28:04Z",
+      "closed_at": "",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": ""
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.5",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.6",
+      "title": "Board page tests fail vitest's per-test time limit on a loaded host, though they would pass given time",
+      "status": "open",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-12-31T09:17:18Z",
+      "closed_at": "",
+      "close_reason": "",
+      "metadata": {},
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.6",
+          "depends_on_id": "tk-q8v5996",
+          "type": "blocks"
+        },
+        {
+          "issue_id": "tk-a5mwcic.6",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-a5mwcic.7",
+      "title": "tools/mutant.sh: a shell case's reading shows whether that case ran, in a passing suite and a long log",
+      "status": "open",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-12-31T10:36:17Z",
+      "closed_at": "",
+      "close_reason": "",
+      "metadata": {},
+      "dependencies": [
+        {
+          "issue_id": "tk-a5mwcic.7",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        },
+        {
+          "issue_id": "tk-a5mwcic.7",
+          "depends_on_id": "tk-lunsdid",
+          "type": "blocks"
+        },
+        {
+          "issue_id": "tk-a5mwcic.7",
+          "depends_on_id": "tk-32d2zpi",
+          "type": "blocks"
+        }
+      ]
+    },
+    {
+      "id": "tk-c5cf7h",
+      "title": "fix(doctor): stop a failed temp-file write passing for a clean store",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 3,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-10-03T03:20:22Z",
+      "closed_at": "2026-11-30T06:27:12Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-c5cf7h",
+          "depends_on_id": "tk-mecvxq2",
+          "type": "parent-child"
+        },
+        {
+          "issue_id": "tk-c5cf7h",
+          "depends_on_id": "tk-mecvxq2.3",
+          "type": "blocks"
+        },
+        {
+          "issue_id": "tk-c5cf7h",
+          "depends_on_id": "tk-mecvxq2.1",
+          "type": "blocks"
+        }
+      ]
+    },
+    {
+      "id": "tk-drd7vx1",
+      "title": "The reworded rule that stops agents telling you that you asked for what you only approved (rule tk-cnzyj8p) still lets that slip through in…",
+      "status": "open",
+      "issue_type": "gate",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "human",
+      "labels": [],
+      "created_at": "2026-12-31T13:15:08Z",
+      "closed_at": "",
+      "close_reason": "",
+      "metadata": {},
+      "dependencies": []
+    },
+    {
+      "id": "tk-g2zq3wc",
+      "title": "test(gctk): stop the lock test racing the waiting call's poll",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-15T06:23:01Z",
+      "closed_at": "2026-11-19T23:55:24Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-g2zq3wc",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-g8v4d0b",
+      "title": "doctor gc-toolkit:check-armed-dispatch-owed: armed-dispatch check ran partially",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-26T21:46:50Z",
+      "closed_at": "2026-11-30T00:02:42Z",
+      "close_reason": "validated done: tk-mecvxq2.3 (#1760) deleted check-armed-dispatch-owed, and the live doctor no longer registers it",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "no-op"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-g8v4d0b",
+          "depends_on_id": "tk-mecvxq2.1",
+          "type": "blocks"
+        },
+        {
+          "issue_id": "tk-g8v4d0b",
+          "depends_on_id": "tk-mecvxq2",
+          "type": "parent-child"
+        },
+        {
+          "issue_id": "tk-g8v4d0b",
+          "depends_on_id": "tk-mecvxq2.3",
+          "type": "blocks"
+        }
+      ]
+    },
+    {
+      "id": "tk-h5lunbg",
+      "title": "fix: end a suite only when it goes quiet, not when it runs long",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 1,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-10-19T07:48:23Z",
+      "closed_at": "2026-11-17T00:51:12Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-h5lunbg",
+          "depends_on_id": "tk-a5mwcic.2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-jeo36kf",
+      "title": "feat(doctor): accept census-owner-liveness, which cannot pass here",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-12-12T06:30:03Z",
+      "closed_at": "2026-12-31T04:11:48Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-jeo36kf",
+          "depends_on_id": "tk-mecvxq2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-keyqvmb",
+      "title": "fix(doctor): accept the refinery warning whose fix gc lint refuses",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-12-12T06:29:30Z",
+      "closed_at": "2026-12-31T22:36:05Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-keyqvmb",
+          "depends_on_id": "tk-mecvxq2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-kivg7d1",
+      "title": "fix: refuse a bash older than 5.1 in the test runner",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 1,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-07T06:34:58Z",
+      "closed_at": "2026-11-16T03:40:23Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-kivg7d1",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-laxxypo",
+      "title": "A clean doctor waits for a ruling with no evaluation of where it stands",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [
+        "epic-evaluation"
+      ],
+      "created_at": "2026-12-29T07:22:00Z",
+      "closed_at": "2026-12-29T08:22:21Z",
+      "close_reason": "Report: proposed ruling continue for A clean doctor; 8 doctor failures have stood 1.5 to 42 days, and check 5 reads met only on trackers the cutover closed",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "no-op",
+        "task_kind": "epic-evaluation"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-laxxypo",
+          "depends_on_id": "tk-mecvxq2",
+          "type": "tracks"
+        }
+      ]
+    },
+    {
+      "id": "tk-lunsdid",
+      "title": "feat: show a passing suite's tally and skips, and keep logs on request",
+      "status": "open",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "gc-toolkit/gc-toolkit.refinery",
+      "await_type": "",
+      "labels": [
+        "learning"
+      ],
+      "created_at": "2026-12-07T21:48:48Z",
+      "closed_at": "",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "pull_request_head_changed"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-lunsdid",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-mb8kj6v",
+      "title": "test(work): catch a work-context hook that exits non-zero",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 3,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-10-15T09:16:37Z",
+      "closed_at": "2026-11-24T06:04:45Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-mb8kj6v",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-mecvxq2",
+      "title": "Epic: A clean doctor — every standing doctor failure is cleared, so a finding means something just broke",
+      "status": "open",
+      "issue_type": "epic",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-25T20:08:32Z",
+      "closed_at": "",
+      "close_reason": "",
+      "metadata": {
+        "epic_hypothesis": "For the operator and the mechanik, clearing every doctor failure that stands today, by fixing its cause, fixing the check that misreports it, or removing a check that has no good reason to stay, leads to a doctor that is quiet on a healthy city, so a finding that fires means something just broke; the signal is that a doctor run shows no failure more than a day old, and that this holds."
+      },
+      "dependencies": []
+    },
+    {
+      "id": "tk-mecvxq2.1",
+      "title": "docs: judge every doctor check and standing doctor failure",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-25T21:09:47Z",
+      "closed_at": "2026-11-29T03:49:05Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-mecvxq2.1",
+          "depends_on_id": "tk-mecvxq2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-mecvxq2.2",
+      "title": "feat(doctor): delete the demo-toolchain check",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-28T01:34:33Z",
+      "closed_at": "2026-11-29T20:13:31Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-mecvxq2.2",
+          "depends_on_id": "tk-mecvxq2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-mecvxq2.3",
+      "title": "feat(doctor): delete the eleven checks the operator ruled removed",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-28T05:47:12Z",
+      "closed_at": "2026-11-29T23:54:31Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-mecvxq2.3",
+          "depends_on_id": "tk-mecvxq2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-mecvxq2.4",
+      "title": "feat(doctor): accept the dolt-noms-size warning this city cannot clear",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-28T05:47:42Z",
+      "closed_at": "2026-11-29T21:01:22Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-mecvxq2.4",
+          "depends_on_id": "tk-mecvxq2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-n1pz3m3",
+      "title": "fix: keep a run's two work-dir keys on the same tree",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-29T10:11:32Z",
+      "closed_at": "2026-12-31T06:38:06Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-n1pz3m3",
+          "depends_on_id": "tk-mecvxq2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-nscjzjd",
+      "title": "test(gctk): make the city acceptance tests build a single-store city",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-12-30T07:13:03Z",
+      "closed_at": "2026-12-31T04:09:16Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-nscjzjd",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-ojzagjf",
+      "title": "fix(doctor): stop warning that a current rig checkout may be behind",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-29T01:13:32Z",
+      "closed_at": "2026-12-31T07:11:07Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-ojzagjf",
+          "depends_on_id": "tk-mecvxq2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-pxbnhjl",
+      "title": "fix(gctk): hold an existing bead for placement in one command",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 3,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-24T05:43:43Z",
+      "closed_at": "2026-11-30T06:12:02Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "shipped",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-pxbnhjl",
+          "depends_on_id": "tk-mecvxq2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-q8v5996",
+      "title": "test(board): keep the copy tests passing on a loaded host",
+      "status": "blocked",
+      "issue_type": "bug",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-29T03:31:56Z",
+      "closed_at": "",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "pull_request_pending"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-q8v5996",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-snd449h",
+      "title": "fix(doctor): stop the wait-is-an-edge check reporting a held bead",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 3,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-11-24T06:34:49Z",
+      "closed_at": "2026-11-28T00:26:36Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "no-op",
+        "merge_result": "pull_request_pending"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-snd449h",
+          "depends_on_id": "tk-mecvxq2",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-snlrftk",
+      "title": "test(gctk): keep gcbd's Show test off the real gc and the live store",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 3,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-10-14T06:55:09Z",
+      "closed_at": "2026-11-24T06:24:48Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-snlrftk",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-t7ipv8v",
+      "title": "build: fail the lint when the pack fails gc lint",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 3,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-10-04T21:39:02Z",
+      "closed_at": "2026-11-25T07:59:07Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-t7ipv8v",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-vzecgfx",
+      "title": "test: give a suite run directly the test floor beneath its stubs",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 3,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-10-12T10:22:01Z",
+      "closed_at": "2026-11-27T01:05:26Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "gc.work_outcome": "no-op",
+        "merge_result": "pull_request_pending"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-vzecgfx",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-wsdlsff",
+      "title": "land the design on main or an integration branch",
+      "status": "closed",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "gc-toolkit/gc-toolkit.tk-wsdlsff",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-12-31T03:55:25Z",
+      "closed_at": "2026-12-31T06:36:39Z",
+      "close_reason": "ruled — the design lands on an integration branch with its build; the mechanik moves it",
+      "metadata": {
+        "gc.work_outcome": "no-op"
+      },
+      "dependencies": []
+    },
+    {
+      "id": "tk-ysli0jq",
+      "title": "feat: build and remove a throwaway city for a check against the real gc",
+      "status": "blocked",
+      "issue_type": "task",
+      "priority": 2,
+      "assignee": "",
+      "await_type": "",
+      "labels": [
+        "learning"
+      ],
+      "created_at": "2026-12-14T21:45:35Z",
+      "closed_at": "",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "pull_request_pending"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-ysli0jq",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    },
+    {
+      "id": "tk-zctvc35",
+      "title": "test(patrol): run dolt-reclaim's budget case on a clock of its own",
+      "status": "closed",
+      "issue_type": "bug",
+      "priority": 3,
+      "assignee": "",
+      "await_type": "",
+      "labels": [],
+      "created_at": "2026-10-11T12:19:40Z",
+      "closed_at": "2026-11-24T06:31:27Z",
+      "close_reason": "",
+      "metadata": {
+        "gc.routed_to": "",
+        "merge_result": "mr_merged"
+      },
+      "dependencies": [
+        {
+          "issue_id": "tk-zctvc35",
+          "depends_on_id": "tk-a5mwcic",
+          "type": "parent-child"
+        }
+      ]
+    }
+  ]
+}

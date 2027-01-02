@@ -134,8 +134,10 @@ func (l *Ledger) ScopeArgs() []string {
 }
 
 // Unpinned returns a ledger over the city's store adapter pinned to no store,
-// so gc routes each call it makes: one that names a bead to the store that
-// holds the bead, and one that names none to the store it resolves here.
+// so each call it makes answers from the store it is routed to: one that names
+// a bead from the store that holds the bead, a find of several beads from the
+// store gc routes each to ([gcbd.Client.Find]), and one that names none from
+// the store gc resolves here.
 func Unpinned() *Ledger { return New(gcbd.New()) }
 
 // Route is the store Open pins to when db is empty, a .beads directory: the
@@ -412,7 +414,7 @@ type Filing struct {
 	keys                    map[string]string
 	closed                  bool
 	blocks, blockedBy       []string
-	from                    string
+	from, tracks            string
 	err                     error
 }
 
@@ -459,6 +461,10 @@ func (f *Filing) BlockedBy(ids ...string) { f.blockedBy = append(f.blockedBy, id
 // discovered-from edge onto it, which is no wait and holds nothing.
 func (f *Filing) From(id string) { f.from = id }
 
+// Tracks ties the new bead to the bead it is about, by the new bead's own
+// tracks edge onto it, which is no wait and holds nothing.
+func (f *Filing) Tracks(id string) { f.tracks = id }
+
 // Kind gives the new bead its role: task_kind, and the label of the same name
 // that every writer of a kind sets beside it (lifecycle/lifecycle.toml,
 // [metadata.gates]). Shell writes each kind and several domains read the key,
@@ -490,7 +496,7 @@ func (f *Filing) fail(err error) {
 // args is the create's arguments: the type, the priority, the description, the
 // assignee, the parent, the labels as one --labels list, a closed status, the
 // keys as one JSON object, then the beads the new one blocks, the beads it waits
-// on and the bead it was found from, as one --deps list.
+// on, the bead it was found from and the bead it tracks, as one --deps list.
 func (f *Filing) args() ([]string, error) {
 	args := []string{"-t", f.typ}
 	if f.prio != nil {
@@ -518,7 +524,7 @@ func (f *Filing) args() ([]string, error) {
 		}
 		args = append(args, "--metadata", string(raw))
 	}
-	deps := make([]string, 0, len(f.blocks)+len(f.blockedBy)+1)
+	deps := make([]string, 0, len(f.blocks)+len(f.blockedBy)+2)
 	for _, id := range f.blocks {
 		deps = append(deps, "blocks:"+id)
 	}
@@ -527,6 +533,9 @@ func (f *Filing) args() ([]string, error) {
 	}
 	if f.from != "" {
 		deps = append(deps, "discovered-from:"+f.from)
+	}
+	if f.tracks != "" {
+		deps = append(deps, "tracks:"+f.tracks)
 	}
 	if len(deps) > 0 {
 		args = append(args, "--deps", strings.Join(deps, ","))

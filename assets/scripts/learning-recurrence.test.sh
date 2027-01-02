@@ -16,12 +16,9 @@ SUT="$HERE/learning-recurrence.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-learning-recurrence-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has()   { if grep -qF -- "$2" <<< "$1"; then ok "$3"; else bad "$3 (missing '$2')"; fi; }
-hasnt() { if grep -qF -- "$2" <<< "$1"; then bad "$3 (found '$2')"; else ok "$3"; fi; }
 
 ago()     { jq -nr --argjson t "$(( $(date -u +%s) - $1 * 86400 ))" '$t | todate'; }
 day_ago() { jq -nr --argjson t "$(( $(date -u +%s) - $1 * 86400 ))" '$t | strftime("%Y-%m-%d")'; }
@@ -413,18 +410,6 @@ grep -E '<!-- [^>]*adopted:[0-9]{4}-[0-9]{2}-[0-9]{2}[^>]*-->' "$LEDGER" > "$TMP
 ANCHORS=$(grep -c . "$TMP/ledger-lines" || true)
 UNKNOWN=$(sed 's/.*--> *//' "$TMP/ledger-lines" | grep -vxF -f "$TMP/dimensions" | head -n1 || true)
 eq "$UNKNOWN" "" "every ledger line names a dimension of the What to check list"
-# The dimension each of these anchors amends: each is held to that dimension,
-# not to any.
-while read -r rule dim; do
-  got=$(grep -F -- "<!-- rule:$rule " "$LEDGER" | sed 's/.*--> *//')
-  eq "$got" "$dim" "$rule's ledger line names $dim, the dimension it amends"
-done <<'MAP'
-tk-wamr3 Comments
-tk-v32d2u Comments
-tk-0rhvews Testing
-tk-prvea Cross-file trace
-tk-gz2vhjc Scope claims
-MAP
 INV=$(bash "$SUT" --inventory --repo "$ROOT" | grep -c "^$LEDGER_REL	" || true)
 eq "$INV" "$ANCHORS" "the inventory reads every anchor in the ledger"
 

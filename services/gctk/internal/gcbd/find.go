@@ -3,6 +3,7 @@ package gcbd
 import (
 	"bytes"
 	"encoding/json"
+	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -83,7 +84,8 @@ func (q Query) args() []string {
 // Find reads the beads q selects through `gc bd list`, under Blocked's strict
 // contract: a non-zero exit, or a reply that is not one JSON array, fails the
 // read with a *ReadError. The ids q names are read in batches of idBatch, and a
-// query that selects nothing is refused before any read.
+// query that selects nothing is refused before any read. A client pinned to no
+// store reads several ids from the store gc routes each to ([Client.routed]).
 func (c *Client) Find(q Query) ([]Bead, error) {
 	if !q.selects() {
 		return nil, &ReadError{Reason: "a find selects no beads: name ids, a key, a key and its value, a parent, a title's text, an issue type, an assignee, statuses, or every bead"}
@@ -92,15 +94,101 @@ func (c *Client) Find(q Query) ([]Bead, error) {
 		return c.findOnce(q.args())
 	}
 	ids := slices.Compact(slices.Sorted(slices.Values(q.IDs)))
+	if c.pin != nil || len(ids) == 1 {
+		return c.findIDs(ids, q.args())
+	}
+	groups, err := c.routed(ids)
+	if err != nil {
+		return nil, err
+	}
 	var out []Bead
-	for batch := range slices.Chunk(ids, idBatch) {
-		rows, err := c.findOnce(append([]string{"--id", strings.Join(batch, ",")}, q.args()...))
+	for _, g := range groups {
+		rows, err := g.client.findIDs(g.ids, q.args())
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, rows...)
 	}
 	return out, nil
+}
+
+// findIDs reads ids, with args, in batches of idBatch.
+func (c *Client) findIDs(ids, args []string) ([]Bead, error) {
+	var out []Bead
+	for batch := range slices.Chunk(ids, idBatch) {
+		rows, err := c.findOnce(append([]string{"--id", strings.Join(batch, ",")}, args...))
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, rows...)
+	}
+	return out, nil
+}
+
+// A storeGroup is the ids one store answers for and the client that reads
+// them there.
+type storeGroup struct {
+	client *Client
+	ids    []string
+}
+
+// routed groups ids, sorted, by the store gc routes a read of each to, as `gc
+// bd where --json <id>` names it ([Client.StoreOf]), asked once for each id
+// prefix. A `gc bd list --id a,b` that names no store answers from the store gc
+// resolves for this process ([Client.Where]), whatever stores hold the ids: gc
+// picks a list's store by a probe that reads the comma list as one id, finds no
+// bead by it and falls back (resolveBdScopeTarget in gascity's
+// cmd/gc/cmd_bd.go). So the group of that store is read by c as it is, and each
+// other group by c pinned to its store ([Client.In]). An id gc routes to no
+// store is read from the resolved store, as [Client.Route] reads one. A gc that
+// does not answer returns a *ReadError, and so does a store no gc bd call can
+// name ([Client.resolveScope]).
+func (c *Client) routed(ids []string) ([]storeGroup, error) {
+	here, err := c.Where()
+	if err != nil {
+		return nil, err
+	}
+	at := map[string]string{}
+	var groups []storeGroup
+	index := map[string]int{}
+	for _, id := range ids {
+		key := idPrefix(id)
+		path, asked := at[key]
+		if !asked {
+			p, ok, err := c.StoreOf(id)
+			if err != nil {
+				return nil, err
+			}
+			path = here
+			if ok {
+				path = p
+			}
+			at[key] = path
+		}
+		i, seen := index[path]
+		if !seen {
+			client := c
+			if filepath.Clean(path) != filepath.Clean(here) {
+				client = c.In(path)
+			}
+			i = len(groups)
+			index[path] = i
+			groups = append(groups, storeGroup{client: client})
+		}
+		groups[i].ids = append(groups[i].ids, id)
+	}
+	return groups, nil
+}
+
+// idPrefix is the part of an id that decides its route: the id up to its last
+// dash, or the whole id when it holds none. gc routes an id to the store whose
+// prefix it begins with, followed by a dash, and that dash stands at or before
+// the id's last one, so ids that share this part are routed alike.
+func idPrefix(id string) string {
+	if i := strings.LastIndex(id, "-"); i >= 0 {
+		return id[:i]
+	}
+	return id
 }
 
 func (c *Client) findOnce(args []string) ([]Bead, error) {

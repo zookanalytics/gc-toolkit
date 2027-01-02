@@ -312,6 +312,14 @@ func (ls *Listing) HandedBack() ([]Bead, error) {
 	return out, nil
 }
 
+// Select reads the beads s selects through the listing's pass, for a domain
+// that finds beads by a key it declares, such as the epic domain's read of an
+// epic's evaluations, so what it finds answers from the rows the listing's
+// other questions answer from. A selection of live beads answers from the rows
+// the listing read, and one that reaches closed beads reads the store once. A
+// selection is built only inside gctk, so a reader outside it spells no key.
+func (ls *Listing) Select(s ledger.Selection) ([]*ledger.Record, error) { return ls.pass.Find(s) }
+
 // Holds answers what holds each bead named, through waits, from the listing's
 // rows: the answer for each bead it could answer, and the error for each it
 // could not. A read that fails returns its error. It implements queue.Store.

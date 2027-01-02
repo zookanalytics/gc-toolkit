@@ -49,8 +49,10 @@ declares.
 - The refinery runs the same `lint_command` at merge, and no tests.
 - CI runs `make test` on Linux and on macOS (`.github/workflows/tests.yml`), as
   the checks `test` and `test-macos`, golangci-lint for Linux and for macOS
-  (`.github/workflows/lint.yml`), and scans for known vulnerabilities in what
-  the code calls (`.github/workflows/govulncheck.yml`). Main's ruleset requires
+  (`.github/workflows/lint.yml`), scans for known vulnerabilities in what
+  the code calls (`.github/workflows/govulncheck.yml`), and runs gctk's store
+  acceptance cases and the fake gc's contract test against real bd and dolt
+  (`.github/workflows/store-acceptance.yml`). Main's ruleset requires
   `test` and `test-macos`, so every merge waits on every test passing on both
   platforms.
 
@@ -62,6 +64,14 @@ nothing.
 `tools/run-tests.sh` runs only the suites, so after a pass of a command that
 runs it alone, the review runs `make test-affected` plain for the Go tests and
 the web checks, and the suites run again with them.
+
+A targeted suite runs as `tools/run-tests.sh --only <the suite's path>`, as
+AGENTS.md says. A new case runs against the pre-change code, or against a
+mutant of the head, through `tools/mutant.sh`, as
+[testing.md](testing.md#proving-a-case-fails-without-its-change) says. When the
+PR's target is not main, name its base as
+`--base "$(git merge-base HEAD origin/<the PR's target>)"`. Neither runs through
+the gate, so the reviewed commit's record stays as it is.
 
 ## Pack content every rig runs
 
