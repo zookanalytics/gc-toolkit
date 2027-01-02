@@ -81,14 +81,11 @@ behind the surface, such as a file's fields, the commands the feature runs or
 the choices a design settles, follows from it and comes after it.
 
 Draw each answer from the product goals and from the operator's own words on
-record about the feature. Before you write the answers, read the goals, in the
-rig's `docs/product-goals.md` or where its `docs/review-pm.md` says it keeps
-them, and each earlier conversation the prep's read listed for the subject:
-```bash
-cat <the rig's checkout>/docs/product-goals.md
-gc bd show <each earlier conversation>
-```
-Cite where you found each answer. An answer none of them gives is a question
+record about the feature. Before you write the answers, read the goals with
+`cat <the rig checkout>/docs/product-goals.md`, or where the rig's
+`docs/review-pm.md` says it keeps them, and read each earlier conversation the
+prep's read listed for the subject with `gc bd show <conversation>`. Cite where
+you found each answer. An answer none of them gives is a question
 for the operator in the framing, even one you could infer from the contract or
 from the complaints that prompted the feature, because the operator's words
 are the ones the design must serve.
