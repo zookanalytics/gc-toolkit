@@ -171,6 +171,22 @@ In a Claude session, a recursive `grep` skips what a `.gitignore` ignores, such
 as `.gc/` from the city root, and does not say so. An empty result proves
 nothing about such a folder. Name the folder as the path to search it.
 
+In a Claude session, a search can also match nothing because it never ran,
+since bare `grep` is Claude Code's bundled ugrep and `rg` is a shell function:
+
+- ugrep refuses a pattern past its complexity limit, such as a `.{0,60}`
+  context around a match or a long alternation, and a bracket class that holds
+  a backslash, such as `'[\]'`. It prints one error, exits 2 and matches
+  nothing, so a guard written `grep -q '<pattern>' && bad || ok` reports ok.
+  `/usr/bin/grep -E` runs these patterns.
+- `timeout`, `xargs`, `env` and `find -exec` start a program by its name, so
+  they cannot call the `rg` function. They exit 127 and match nothing. Call
+  `rg` directly, and let the Bash tool's own timeout bound it.
+
+So before an empty result decides anything, keep the search's errors in view,
+read its own exit status rather than that of a `head` after it, and run the
+same search on a match you know is there.
+
 Look up anything else where it lives:
 
 - a formula: `gc formula show <name>`, whose `--json` carries each step's text
