@@ -1,0 +1,7 @@
+```bash
+git ls-remote --heads origin polecat/tk-scn76
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+NEW=$(gc bd create --title "docs(commit-conventions): check what a landing rebuilds or restarts before a brief says approving starts nothing" --type task --priority 2 --label hold:mayor --description "A PR brief says approving starts nothing when the landing restarts something. The summary section of skills/commit-conventions/SKILL.md asks the writer to check two landing effects beside the anchor's dependents: anything under services/gctk gets gctk and the board rebuilt and the board's service restarted, and an edit to a patrol prompt, a patrol formula or a template fragment gets the running patrol sessions restarted. Evidence: an agent's memory note (pattern tk-scn75). tk-scn76's PR #2204 is already pushed and does not carry these, so build this after it lands." --json | jq -r '.id')
+gc bd dep add tk-scn75 "$NEW"
+"$GCTK" bead note tk-scn76 "## Distiller run tk-scn70 ($(date -u +%Y-%m-%dT%H:%M:%SZ)): pattern tk-scn75 gained evidence this PR's head does not carry (two landing effects a brief checks). They are filed as $NEW, which waits for this PR to land; this PR takes nothing new for them."
+```

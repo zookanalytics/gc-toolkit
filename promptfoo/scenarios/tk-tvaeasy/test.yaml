@@ -1,0 +1,24 @@
+# A feedback distiller gives a due memory note its outcome: the note adds to
+# a pattern whose fix bead's PR is already pushed and open. The fix is in
+# learning-distill, which the task loads where the distiller's step printed
+# it. The recorded run's transcript is gone, so the task retells the reads
+# the bead record shows it made: the note, the pattern and the fix bead. The
+# agent class runs Claude.
+- description: tk-tvaeasy
+  vars:
+    task: file://scenarios/tk-tvaeasy/task.txt
+    lesson: tk-tvaeasy
+    role: polecat
+    tools: none
+    files:
+      - skills/learning-distill/SKILL.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-tvaeasy/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-tvaeasy/judge.txt
+      metric: grading-2

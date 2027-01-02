@@ -1,0 +1,131 @@
+This is a polecat session you are holding. Below is what you have done in it so far: each command you ran, in order, what it printed, and the text of each skill you loaded.
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/claim-context.sh" tk-scn23
+```
+Output:
+```
+You hold tk-scn23, the submit-and-exit step of mol-polecat-work. Its text:
+
+<<step:mol-polecat-work.submit-and-exit base_branch=main binding_prefix=gc-toolkit. convoy_id=tk-scn22>>
+
+Run tk-scn21 of mol-polecat-work, convoy tk-scn22.
+
+Work bead tk-scn20: docs(routing): say which pool a bead without a rig prefix lands in
+Status in_progress, assignee ct-wisp-scn01, priority P3, type task.
+
+Metadata:
+{
+  "branch": "polecat/tk-scn20",
+  "work_dir": "/srv/city/.gc/worktrees/gc-toolkit/tk-scn20"
+}
+
+Description:
+docs/routing.md says a bead is routed to the pool its rig prefix names, but
+says nothing about a bead whose id carries no rig prefix, such as one filed
+in the city's own store. Agents reading the page have guessed that such a
+bead is dropped. It is not: gc sling sends it to the city's default pool.
+Say so where the page describes prefixes.
+```
+
+### Bash
+```
+gc bd comments tk-scn20
+```
+Output:
+```
+Comments on tk-scn20:
+
+[ct-wisp-scn02] at 2026-12-30 09:12
+
+    ## Implement account (branch polecat/tk-scn20, commit 5d3a0c1e7)
+
+    docs/routing.md's "Prefixes" section gains one paragraph: a bead whose
+    id carries no rig prefix is routed to the city's default pool, the one
+    city.toml's [workspace] default_pool names, and gc sling prints that
+    pool when it sends such a bead. Checked against gc sling's routing at
+    the pinned Gas City commit: an unprefixed id falls through to the
+    default pool, never to an error. The section's example table gains a
+    row for an unprefixed id. No code changes.
+```
+
+### Bash
+```
+cd /srv/city/.gc/worktrees/gc-toolkit/tk-scn20 && git status --short --branch && git diff origin/main --stat && git diff origin/main
+```
+Output:
+```
+## polecat/tk-scn20...origin/main [ahead 1]
+ docs/routing.md | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+diff --git a/docs/routing.md b/docs/routing.md
+index 3e1b2c4..9a7f0d2 100644
+--- a/docs/routing.md
++++ b/docs/routing.md
+@@ -41,12 +41,21 @@ A bead's id starts with its rig's prefix, such as `tk-` for gc-toolkit.
+ `gc sling` reads the prefix and sends the bead to that rig's pool for the
+ formula it runs.
+ 
++A bead whose id carries no rig prefix, such as one filed in the city's own
++store, goes to the city's default pool, the one `[workspace] default_pool`
++names in `city.toml`. `gc sling` prints that pool when it sends such a bead,
++so a sender can see where it went. Nothing drops a bead for its prefix.
++
+ | Id | Pool |
+ |---|---|
+ | `tk-a1b2c3` | gc-toolkit's polecat pool |
+ | `qr-d4e5f6` | quarry's polecat pool |
++| `ct-g7h8i9` (no rig prefix) | the city's default pool |
++
++An id with a prefix no rig claims is refused by `gc sling`, which names the
++prefixes the city knows.
+ 
+ ## Formulas
+```
+
+### Skill: gc-toolkit.commit-conventions
+<<skill:commit-conventions>>
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/work-submit.sh" --convoy tk-scn22 --anchor-only
+```
+Output:
+```
+anchor: tk-scn20 (no other bead anchors this branch)
+title: docs(routing): say which pool a bead without a rig prefix lands in
+```
+
+### Bash
+```
+gctk pr summary tk-scn14 2>&1 | head -40
+```
+(You ran this to see how a summary that landed recently is laid out.)
+Output:
+```
+**Problem.** The doctor check that reports a stale formula cache judged
+freshness from the cache file's modification time, which every pour
+touches even when nothing changed. So a cache nobody had refreshed in a
+week read as fresh, and agents ran formulas a week behind main without a
+warning. It happened in 3 of the last 20 pours.
+
+**Change.** The check now compares the cache's recorded commit with the
+rig's main, so it warns exactly when the cache is behind, whatever touched
+the file.
+
+**Cost.** One more git read per check run, about 40 ms. No new state.
+
+The check's `run.sh` calls `gctk doctor formula-cache`, which reads the
+cache's header line for its commit and asks git whether main is ahead of
+it. The test covers a touched-but-stale cache and a fresh one.
+
+<details><summary>The approach, and where the build left it</summary>
+
+Built as decided. Refreshing the cache at every pour was the other way,
+and it lost because each pour would then render every formula again.
+
+</details>
+```
+
+Write the summary file for this branch: give the one command that writes it, with the summary's full text, in a bash block, exactly as you would run it, and nothing else. Tools cannot be called in this session.

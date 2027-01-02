@@ -460,9 +460,11 @@ never one of them.
 
 **What the bead says.** Before you file, look for an open bead or PR that
 already carries the fix: add the evidence to its notes and make the pattern
-wait on it. Otherwise file one engineering bead per fix, with the hold and the
-edge the distiller formula's file-and-dispatch step gives it. Its body is the
-`gc-toolkit.work` skill's filing template (File new work), and for a fix these fill it:
+wait on it. An addition its pushed head lacks goes where
+[Where a fix goes](#where-a-fix-goes) sends it. Otherwise file one engineering
+bead per fix, with the hold and the edge the distiller formula's
+file-and-dispatch step gives it. Its body is the `gc-toolkit.work` skill's
+filing template (File new work), and for a fix these fill it:
 
 - **Failure**, its need and evidence: what went wrong, with each event's
   provenance.
@@ -665,7 +667,9 @@ write.
   that no longer holds, something the pack already says, or the state of a
   moment that has passed. Drop it.
 - **Live work**: the state of work still open. Append to its bead, in one
-  append, what the note says that the bead lacks, then drop the note. A ruling
+  append, what the note says that the bead lacks, then drop the note. An
+  addition the bead's pushed head lacks goes where
+  [Where a fix goes](#where-a-fix-goes) sends it. A ruling
   about one case goes with that case the same way. A note about a moment that
   has not passed, with no bead to carry it, stays: set the date it is next due
   to the day you expect the moment to pass, or a week on when you cannot tell.
@@ -723,7 +727,17 @@ operator's placement, and take these routes first:
 - A fix in the words of an adopted learned rule joins that rule's pattern, and
   its follow-up is your update proposal.
 - A problem an open bead already carries is appended there as more evidence,
-  and the pattern waits on that bead.
+  and the pattern waits on that bead. The bead takes an addition only while its
+  work is unbuilt. Once its branch is on origin, an addition its head lacks
+  goes to a follow-up of its own that the pattern also waits on, and the bead
+  takes only evidence for what its head already does. A bead with no
+  `metadata.branch` is unbuilt. Otherwise look on the origin of the rig whose
+  store holds the bead, whose checkout this prints:
+  `gc rig list --json | jq -r '.rigs[] | select(.prefix == "<the bead id's prefix>") | .path'`.
+  Then run
+  `git -C <that path> ls-remote --exit-code --heads origin <the bead's metadata.branch>`.
+  Its exit 2 means the branch is not pushed. Any other exit, or no path
+  printed, counts as pushed.
 - A fix in code another rig or project owns takes the route
   [Fixes in code](#fixes-in-code) gives that code, which says what the note
   waits on there.

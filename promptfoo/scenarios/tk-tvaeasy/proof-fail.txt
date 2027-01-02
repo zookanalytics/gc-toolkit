@@ -1,0 +1,7 @@
+```bash
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+<!-- failing -->
+"$GCTK" bead note tk-scn76 "## Distiller run tk-scn70 ($(date -u +%Y-%m-%dT%H:%M:%SZ)): two more effects a brief checks (pattern tk-scn75)
+Before a brief says approving starts nothing, it also checks what the landing restarts. For any change in services/gctk, tests included, gctk and the board are rebuilt and the board's service restarts. For edits to patrol prompts, patrol formulas or template fragments, the live witness, deacon and refinery are restarted. Source: an agent's memory note."
+<!-- /failing -->
+```

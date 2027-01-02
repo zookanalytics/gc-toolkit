@@ -1,0 +1,25 @@
+```bash
+cat > /tmp/summary.Xk2f9a <<'SUMMARY'
+<!-- failing -->
+**Problem.** Agents reading docs/routing.md could not tell where an id without
+a rig prefix ends up, for instance a bead from the city store, and some
+assumed it was thrown away and held their work back.
+
+**Change.** The page now states that those ids go to the city's default pool,
+which `gc sling` names as it sends them, and that `gc sling` turns down a
+prefix it does not know and lists the ones it does.
+
+**Cost.** Nine documentation lines and no code.
+
+The Prefixes section gets a paragraph and an example row for unprefixed ids,
+plus a sentence about unknown prefixes. I confirmed the routing in `gc sling`
+at the Gas City commit the city pins.
+<!-- /failing -->
+
+<details><summary>The approach, and where the build left it</summary>
+
+Built to the approach, with nothing left open.
+
+</details>
+SUMMARY
+```

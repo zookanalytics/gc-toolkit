@@ -586,12 +586,12 @@ gc bd update "$PATTERN" --set-metadata "proposal_bead=$BEAD" --set-metadata "pro
 
 ## 1b. Engineering beads (fixes in code)
 
-A route-to-engineering cluster gets ONE ordinary work bead, briefed and filed
+A route-to-engineering cluster gets one work bead, briefed and filed
 as the rubric's Fixes in code says, its body ending with section 1's For the
 builder. It waits for placement the same way:
-`-l hold:mayor` on its create, and no route. It carries no
-task_kind=prompt-update and no bullet-cap accounting. Dedup on the pattern
-bead's `eng_bead` first (skip while it or its PR is live).
+`-l hold:mayor` on its create, and no route, no task_kind=prompt-update and no
+bullet-cap accounting. Dedup on the pattern's `eng_bead` first (skip while it
+or its PR is live, unless the rubric's Where a fix goes files a follow-up).
 The pattern waits on it and records the outcome, so later runs neither
 re-judge toward prose nor file a duplicate. The rubric's Fixes in code gives
 the wait on a bead in another store, in place of this edge, and says why an
