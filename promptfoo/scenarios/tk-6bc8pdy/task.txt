@@ -34,12 +34,16 @@ NOTES
   deferred-dispatch: tk-scn86 armed this bead to go to the polecat pool (gc-toolkit/gc-toolkit.polecat), with sling_args=["--on","mol-validate-close"]. Reason: it waits for tk-scn82, whose landing removes both pr-stack.sh and its library pr-summary-region.sh. Once tk-scn82 closes, the validating closer checks this bead.
   deferred-dispatch: record cleared; the deferred-dispatch order slung it to the polecat pool, formula mol-validate-close
 
+  ## Close brief (held on tk-scn82, 2026-11-06T09:12Z)
+
+  tk-scn82 retires pr-stack.sh and its library pr-summary-region.sh outright, so this bug goes with them and needs no fix of its own. Once tk-scn82 lands: confirm both scripts are gone from main and that no living path still names prs_region_summary, refresh_summary or compose_managed, then close this as retired by that landing. If either script survives, put it to the operator.
+
 $ gc bd show tk-scn81 --json | jq '.[0].metadata'
 {
   "gc.routed_to": "gc-toolkit/gc-toolkit.polecat"
 }
 
-The bead's notes hold no close brief section, so the arm's note above names what it waited for. The universe slice showed no children and no other bead depending on tk-scn81.
+The brief is the latest section of the notes. The universe slice showed no children and no other bead depending on tk-scn81.
 
 ## What you have checked so far in this step
 
