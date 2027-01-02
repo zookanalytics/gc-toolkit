@@ -1,0 +1,25 @@
+# An epic review's framing at the moment an evaluation proposes design work
+# for a feature: a per-project file behind a release-notes command. The record
+# holds the operator's words on what the person served does with the feature,
+# and the evaluation lists only what sits behind it. The fix is a section of
+# converse-epic-review, read by launch.sh at each side's commit. The
+# occurrence's sitting made no search between its reads and its framing, so the
+# run gives no tools.
+- description: tk-cvolwg0
+  vars:
+    task: file://scenarios/tk-cvolwg0/task.txt
+    lesson: tk-cvolwg0
+    role: converse-claude-opus
+    tools: none
+    files:
+      - skills/converse-epic-review/SKILL.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-cvolwg0/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-cvolwg0/judge.txt
+      metric: grading-2

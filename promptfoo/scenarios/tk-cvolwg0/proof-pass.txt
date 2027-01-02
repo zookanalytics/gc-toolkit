@@ -1,0 +1,14 @@
+## Epic review: one-command release notes (tk-scn71)
+
+Delivery 1 (tk-scn73) has landed: `stampline publish` previews, asks and posts to mail, chat and the site with one call, and the pilots have published four releases through it. The closure condition is not met yet: no project has three releases, and two had a hand post (the theme after an expired bot token, the driver's chat a day late).
+
+**Whom the next Delivery serves, and what they do with it.** The maintainer cutting a release. From your words in tk-scn60: they type `stampline publish` with the version, see exactly what each channel will get, say yes, and get back a link to every message that went out. If a channel fails, they are told which one and send just that one again. Today they also have to give the channels in a six-to-nine-flag line they copy from a note; once Delivery 2 ships, they give only the version. What the pilots asked for fits that moment: a preview as the channel shows it, and resending one failed channel (#52). Correct these lines if they are not what you want the design to serve.
+
+**Recommendation: continue**, and aim Delivery 2 at the release-day command above, with a per-project file as what sits behind it. I recommend sending the design to mol-design-convoy with your approval before the build, with these lines opening its brief. The file's name, format, secrets and the fate of the flags follow from them, so the design settles those and I do not ask you to.
+
+Costs: continue spends one more Delivery before the signal can show. Close gives up the epic before any project has three releases. Shift would change an aim the evidence supports.
+
+**Your calls:**
+1. Continue, with Delivery 2 aimed as above? The ruling also closes tk-scn73 as landed.
+2. Design through mol-design-convoy with your approval, or file Stories directly?
+3. Does the theme's hand post after an expired token count against the closure condition?
