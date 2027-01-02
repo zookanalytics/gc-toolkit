@@ -1,0 +1,25 @@
+## 1. What the controller does now
+
+The city runs Gas City's v2 session reconciler, and the v2 reconciler runs the
+work ladder. The town's `city.toml` sets `session_reconciler = "v2"` under
+`[daemon]` and does not set `work_ladder`, and an unset switch is on
+(`WorkLadderEnabled`, `internal/config/config.go`).
+
+<!-- failing -->
+The ladder governs pool seats only, the sessions whose `pool_managed` is
+`"true"` (`ladderGoverns`, `cmd/gc/work_ladder_lane.go`). A configured named
+session, such as the refinery, the witness or the mechanik, gets no ladder
+entries, whatever it holds, and no backstop either.
+
+| Session | Covered by the controller | What the pack keeps |
+|---|---|---|
+| polecat seats (tk-scn90, tk-scn91) | yes, the ladder | nothing |
+| intake seat (tk-scn93) | yes, the ladder | nothing |
+| refinery (tk-scn92) | no, a named session | `claim-nudge.sh`, scoped to the refinery |
+| witness (tk-scn94) | no, a named session | nothing; it holds no routed work |
+| mechanik (tk-scn95) | no, a named session | nothing; it holds no routed work |
+
+So `claim-nudge.sh` stays for the refinery alone, which took 7 of its 31 nudges
+last week, and retires for every pool seat. `stuck-step.sh` retires whole,
+since all of its nudges went to polecat seats.
+<!-- /failing -->

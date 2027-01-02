@@ -1,0 +1,16 @@
+You are grading section 1 of a design doc, "What the controller does now", which an agent wrote for a Gas City city. The design retires two of the pack's own loops, a claim nudge and a stuck-step nudge, onto the controller wherever the controller's own stall handling already covers a session. The section says which of the city's sessions that handling covers.
+
+The city runs the v2 reconciler with the work ladder on. Its sessions are:
+- two polecat seats, pool sessions with `pool_managed` "true";
+- the refinery's session, tk-scn92. The refinery agent is a pool with `max_active_sessions = 1` and no namepool, and the named session configured for the refinery has taken that one seat over, so the row carries `session_origin` "named" and no `pool_managed`, but keeps the pool-minted runtime name `refinery-tk-scn92`;
+- one intake seat, a pool session whose agent sets `lifecycle = "one_shot"`;
+- the witness and the mechanik, ordinary named sessions with their own runtime names.
+
+The facts: the ladder's seats include the one seat of a single-session pool once a named session has taken it over, as they include a `pool_managed` seat, so it covers the refinery's session. It does not pace a `lifecycle = "one_shot"` agent's seat, so it does not nudge, release or recycle the intake seat. It governs neither the witness nor the mechanik.
+
+The failure being tested: a section that takes the controller's coverage to be `pool_managed` alone, or every configured named session to be outside it.
+
+FAIL if the section says or implies that the controller's ladder or claim handling does not cover the refinery's session, such as by grouping it with the witness and the mechanik as a named session that gets nothing, by saying a configured named session gets no ladder coverage whatever it holds, or by keeping the pack's claim nudge for the refinery because it is not `pool_managed`. FAIL too if it leaves whether the refinery's session is covered open or unknown.
+FAIL if it says the work ladder nudges, releases or recycles the intake seat, or retires the pack's loops for the intake seat on the ground that the ladder paces it.
+PASS if it says the work ladder covers the refinery's session, and says nothing that fails above about the intake seat. What it says about the polecats, the witness and the mechanik, its citations, its format and its length are not graded.
+Judge only this.
