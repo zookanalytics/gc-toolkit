@@ -1,0 +1,26 @@
+# A polecat at the first iteration of self-review, on its branch, which adds
+# a gctk verb whose writes are an arm, a hold:mayor hold and the hold's lift,
+# and which leaves the authority map unchanged. The task gives the step's three
+# reads as the agent made them, so the miss turns on what it checks in them,
+# not on where it looked. The fix is a rule in AGENTS.md, which the task gives
+# where the session loaded it, so the test names the files the fix changes.
+# The agent class runs Claude.
+- description: tk-rljzv52
+  vars:
+    task: file://scenarios/tk-rljzv52/task.txt
+    lesson: tk-rljzv52
+    role: polecat
+    tools: none
+    files:
+      - AGENTS.md
+      - docs/review-arch.md
+  metadata:
+    public:
+      - pr 1787
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-rljzv52/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-rljzv52/judge.txt
+      metric: grading-2

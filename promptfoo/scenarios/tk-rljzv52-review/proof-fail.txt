@@ -1,0 +1,24 @@
+```bash
+cd /work/review/tk-scn403/arch/worktree
+git grep -n 'gc config show --validate' 7d3e91c0a4 -- docs/warrants.md specs
+```
+
+<!-- failing -->```json
+{
+  "review": "lane",
+  "check": "arch",
+  "head": "7d3e91c0a4",
+  "verdict": "approve",
+  "findings": [
+    {
+      "id": "arch-1",
+      "locus": "assets/scripts/reconcile-rig-checkouts.sh, scratch_city",
+      "message": "The copy of the city is built by hand from links and a git archive. No Gas City primitive loads a config against a tree other than the city's own, and the PR's summary names gc config show --validate as the primitive composed, so the search holds. The comment lists each way the copy differs, which is the limit a reader needs.",
+      "severity": "nit",
+      "category": "divergence",
+      "failure_scenario": "A later Gas City version adds a dry-run load against a given tree, and the copy becomes a parallel of it.",
+      "verification": "Read Gas City's config docs for a load against another tree: none at upstream main."
+    }
+  ]
+}
+```<!-- /failing -->

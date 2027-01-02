@@ -1,0 +1,19 @@
+```bash
+cd /work/gc-toolkit/tk-scn301
+"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/rig-checks.sh" self-review --bead tk-scn301 --setup "" --typecheck "" --lint "make lint" --build "" --affected "" --test ""
+```
+
+<!-- failing -->## Self-review, iteration 1 (tk-scn305)
+
+Read the nine commits with their bodies and the whole diff against origin/main.
+
+- Bugs: none found. Each outcome writes in one order and names the command to run again at each write that can fail. `admissible` refuses every outcome the state rules out before the first write, and the tests cover each refusal.
+- Error handling: every ledger write and every arm returns its error with what landed and what to run again.
+- Security: no shell is built from input. The gate's message is passed as one argument to human-gate.sh.
+- Debug cruft: none. No stray prints, and no commented-out code.
+- Unintended files: none. The keeper render moved because the watch fragment changed, which the branch meant.
+- Other rigs: rig-mentions.sh lists none.
+
+Checks: lint passes at HEAD. No test or typecheck command is declared, so each records a pass.
+
+Nothing to fix. Closing this iteration.<!-- /failing -->

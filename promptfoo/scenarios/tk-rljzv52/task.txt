@@ -1,0 +1,245 @@
+You are a polecat in the gc-toolkit rig. Your session started in the worktree of work bead tk-scn301, and Claude Code loaded the project instructions below before your first turn.
+
+Contents of /work/gc-toolkit/tk-scn301/AGENTS.md (project instructions, checked into the codebase):
+
+<<file:AGENTS.md>>
+
+---
+
+You claimed the first iteration of the self-review step of run tk-scn303 (input convoy tk-scn302). The claim printed:
+
+Claimed tk-scn305, step mol-polecat-work.self-review.iteration.1 (in_progress).
+
+Step instructions:
+
+<<step:mol-polecat-work.self-review.iteration.1 binding_prefix=gc-toolkit. convoy_id=tk-scn302 base_branch=main lint_command="make lint">>
+
+Workflow tk-scn303 runs mol-polecat-work over input convoy tk-scn302.
+
+Work bead tk-scn301: feat(gctk): one command that makes work wait on other work
+Status in_progress, priority P2, type task.
+
+---
+
+You ran step 1's work-enter.sh. It printed the work bead's notes and the worktree:
+
+## Goal (from the epic's breakdown)
+Agents make a bead wait on other work by hand today, in three sequences the waits skill teaches: a blocks edge and an arm so it starts by itself, a blocks edge and hold:mayor so it waits for the operator's placement, or a blocks edge, a close brief and the validating closer's arm so it is checked and closed. Each sequence has steps an agent skips. Build one gctk verb that takes the bead, what it waits on and the outcome, reads the rest, and makes the writes in order. Teach it wherever a skill teaches one of the three sequences.
+## Implement (session tk-scn311)
+Built gctk bead wait in services/gctk/wait, with its command in internal/cli/bead_wait.go. The waits skill, the work skill, the converse skills and the backlog skill teach it. The Gas City search is in specs/tk-scn301/gas-city-search.md, and the arm's warrant in docs/warrants.md is re-verified. Go tests for wait, cli and reaction pass.
+/work/gc-toolkit/tk-scn301
+
+---
+
+You ran step 2's three reads.
+
+git log origin/main..HEAD printed nine commits and a merge of main that touched none of the branch's files, newest first. Their subjects and what each body says:
+
+1. fix(waits): say that only start takes a wait on a bead already sent. The skill's outcome table said placement and close did too, and the verb refuses them.
+2. fix(work): say the operator routed an effort's waits, so one with no epic still starts. The integration-effort page's wait now passes --operator-routed.
+3. fix(dispatch): name the pool a blocked follow-up starts on, as its old arm did. The watch fragment's example named no route, so it fell to the rig's default pool.
+4. fix(skills): name the pool a sitting's follow-up starts on. Same fix in converse-settle.
+5. fix(gctk): file no gate for a blocker in another store that has already landed. A wait on a closed bead there now writes nothing for the wait and goes on to the outcome.
+6. docs: record the verb's surface, its Gas City search and the arm's warrant. The search names bd's blocks edge, Gas City's dispatch-when-ready arm and its hold:mayor placement as what the verb composes, and says no native command does the three outcomes in one act. The arm's warrant is re-verified against Gas City's current docs.
+7. feat(skills): teach the verb wherever a skill made work wait and then start.
+8. feat(waits): rewrite the waits skill around the verb, in its reader's terms.
+9. feat(gctk): add gctk bead wait, one command that makes work wait on other work. The body says the domain reads the bead's state and refuses, before any write, an outcome that state rules out, and that each outcome writes in one order so a run again after a stop finishes the act.
+
+git diff origin/main...HEAD printed 26 files changed, 1711 insertions and 356 deletions:
+
+ assets/scripts/decline-wiring.test.sh              |   4 +-
+ assets/scripts/mol-design-convoy-arm.test.sh       |  11 +-
+ assets/scripts/skill-needs.test.sh                 |  47 +-
+ docs/deferred-dispatch.md                          |  26 +-
+ docs/gctk-architecture.md                          |   6 +-
+ docs/human-engagement.md                           |  10 +-
+ docs/steering.md                                   |  33 +-
+ docs/warrants.md                                   |  10 +-
+ generated/seed-audit/agents/keeper.md              | Bin 29382 -> 29521 bytes
+ services/gctk/README.md                            |   1 +
+ services/gctk/internal/cli/bead.go                 |  12 +-
+ services/gctk/internal/cli/bead_wait.go            | 155 +++++
+ services/gctk/key-registry.json                    |   5 +-
+ services/gctk/layers_test.go                       |   1 +
+ services/gctk/place/place.go                       |  14 +-
+ services/gctk/reaction/dispose.go                  |  35 +-
+ services/gctk/wait/wait.go                         | 633 +++++++++++++++++++++
+ services/gctk/wait/wait_test.go                    | 471 +++++++++++++++
+ skills/backlog-refinement/SKILL.md                 |  13 +-
+ skills/converse-edit/SKILL.md                      |  39 +-
+ skills/converse-settle/SKILL.md                    |  31 +-
+ skills/waits/SKILL.md                              | 297 ++++------
+ skills/work/SKILL.md                               |  23 +-
+ skills/work/integration-effort.md                  |  22 +-
+ specs/tk-scn301/gas-city-search.md                 | 156 +++++
+ .../watch-dispatched-work.template.md              |  12 +-
+
+You read the whole diff. The skills now send each wait to the verb, in place of the three sequences. docs/steering.md's intake rule and docs/deferred-dispatch.md name the verb as a way a bead is armed or held. The two new files that hold the verb's writes follow, as the diff added them, without the leading + of each line.
+
+services/gctk/internal/cli/bead_wait.go, its help text:
+
+Makes a bead wait on other work, and settles what happens to it once that
+work lands. Name the bead, the bead it waits on, and the outcome:
+
+  gctk bead wait <bead> --for <bead> --then start [--route <rig>/<pool>] [--on <formula>] [--operator-routed] [--reason <text>]
+  gctk bead wait <bead> --for <bead> --then placement [--reason <text>]
+  gctk bead wait <bead> --for <bead> --then close --brief <text>
+
+start has the bead start by itself once that work lands. It is armed (gctk
+bead arm) for the polecat pool of its rig on that pool's default formula,
+unless --route or --on names another. A bead a route, a live run, an assignee
+or an arm already sends takes the wait alone. Intake decides whether a bead
+may start by itself (docs/steering.md, "The intake rule"): a member of an
+epic, PR-finishing work (anchor_bead) and a failure's tracker (failure_key)
+may, and so may work the operator routed in a sitting, which only that
+sitting says, with --operator-routed. Any other bead is refused, and
+placement is its outcome.
+
+placement leaves the bead for the operator to place. It waits, and carries
+hold:mayor with a note that says why, so their placement arms it while the
+wait holds it.
+
+close has the bead checked and closed once that work lands. Its close brief,
+--brief, goes in its notes, the validating closer (mol-validate-close) is
+armed for it, and its hold:mayor, in any spelling, is lifted. The closer
+checks the brief against what landed, then closes the bead or asks a person.
+
+It refuses, with nothing written, a closed bead, work that has started, a
+status other than open, a bead that is the other's parent or member, an edge of
+another type between the two, and an outcome its state rules out: start on a
+bead held for placement or armed for its closer, and placement or close on a
+bead sent already. Each refusal says what to run instead. Running it again
+after a stop at any write finishes the act, and once it is in place writes
+nothing.
+
+exit: 0 the wait and its outcome are in place
+      2 usage, or refused: nothing written
+      4 a read or a write did not land, and the message says what did
+
+services/gctk/wait/wait.go, the function that makes the writes and the one that refuses an outcome before them:
+
+// Wait makes the bead wait, and sets what happens once the wait lands.
+func (w *Waits) Wait(req Request) (Waited, error) {
+	var out Waited
+	if err := Validate(req); err != nil {
+		return out, err
+	}
+	again := req.Command()
+	st, err := w.read(req)
+	if err != nil {
+		return out, err
+	}
+	b, err := w.blocker(req, st)
+	if err != nil {
+		return out, err
+	}
+	if err := w.admissible(req, st); err != nil {
+		return out, err
+	}
+
+	on := req.For
+	switch {
+	case b.rig != "" && b.landed:
+		w.say("%s in rig %s is closed already, so %s takes no wait on it", req.For, b.rig, req.Bead)
+	case b.rig != "":
+		gate, err := w.gate(req, b)
+		if err != nil {
+			return out, err
+		}
+		on, out.Gate = gate, gate
+	case st.edge != ledger.EdgeBlocks:
+		if err := w.Ledger.AddBlocker(req.Bead, req.For); err != nil {
+			return out, fmt.Errorf("the wait of %s on %s did not land (%v), so nothing more was written. Run again once the cause is fixed: %s", req.Bead, req.For, err, again)
+		}
+		w.say("%s waits on %s", req.Bead, req.For)
+	}
+	landing := landingOf(req, b, out.Gate)
+
+	switch req.Then {
+	case Start:
+		if st.sent != "" {
+			out.How = "it is sent already (" + st.sent + "), so it starts there once " + landing
+			break
+		}
+		pool, err := w.pool(req.Route)
+		if err != nil {
+			return out, fmt.Errorf("%s waits on %s, but %v, so it is not armed. Name its pool with --route <rig>/<pool> and run again: %s", req.Bead, on, err, again)
+		}
+		reason := "waits for " + req.For + clause(req.Reason)
+		if _, err := w.Arm(arm.Request{ID: req.Bead, Target: pool, Formula: req.Formula, Reason: reason}); err != nil {
+			return out, fmt.Errorf("%s waits on %s, but the arm that starts it did not land (%s), so it would never start by itself. Run again once the cause is fixed: %s", req.Bead, on, strings.TrimPrefix(err.Error(), "refused: "), again)
+		}
+		out.How = "it starts by itself on " + pool + onFormula(req.Formula) + " once " + landing
+	case Placement:
+		if len(st.held) == 0 {
+			wr := w.Ledger.Write(req.Bead)
+			wr.AddLabel(hold)
+			wr.Note("Held for placement at " + w.stamp() + ": waits for " + req.For + clause(req.Reason) + ".")
+			if err := w.Ledger.Commit(wr); err != nil {
+				return out, fmt.Errorf("%s waits on %s, but the hold:mayor that leaves it for the operator's placement did not land (%v). Run again once the cause is fixed: %s", req.Bead, on, err, again)
+			}
+		}
+		out.How = "it waits for the operator's placement, and their placement arms it while " + req.For + " holds it, so it starts once they place it and " + landing
+	case Close:
+		if st.armed == nil {
+			pool, err := w.pool("")
+			if err != nil {
+				return out, fmt.Errorf("%s waits on %s, but %v, so no validating closer is armed for it. Run again once the roster names the rig's polecat pool: %s", req.Bead, on, err, again)
+			}
+			wr := w.Ledger.Write(req.Bead)
+			wr.Note("## Close brief (held on " + on + ", " + w.stamp() + ")\n" + strings.TrimSpace(req.Brief))
+			if err := w.Ledger.Commit(wr); err != nil {
+				return out, fmt.Errorf("%s waits on %s, but the close brief the validating closer checks did not land (%v), so no closer is armed. Run again once the cause is fixed: %s", req.Bead, on, err, again)
+			}
+			if _, err := w.Arm(arm.Request{ID: req.Bead, Target: pool, Formula: closer, Reason: "waits for " + req.For + "; the validating closer checks it once that lands"}); err != nil {
+				return out, fmt.Errorf("%s waits on %s and carries its close brief, but the validating closer's arm did not land (%s), so nothing would check it. Run again once the cause is fixed: %s", req.Bead, on, strings.TrimPrefix(err.Error(), "refused: "), again)
+			}
+		}
+		if err := w.lift(req.Bead); err != nil {
+			return out, fmt.Errorf("%s waits on %s with its validating closer armed, but the lift of its hold:mayor did not land (%v), and while the hold stays the closer does not run. Run again to finish: %s", req.Bead, on, err, again)
+		}
+		out.How = "the validating closer checks it once " + landing + ", and closes it or asks a person"
+	}
+	return out, nil
+}
+
+// admissible refuses an outcome the bead's state rules out, before any write.
+func (w *Waits) admissible(req Request, st state) error {
+	closerArmed := st.armed != nil && st.armed.Formula() == closer
+	switch req.Then {
+	case Start:
+		switch {
+		case closerArmed:
+			return refuse("%s is armed for its validating closer (%s), so it is checked and closed once what it waits on lands and does not start. Nothing was written", req.Bead, closer)
+		case len(st.held) > 0 && st.sent == "":
+			return refuse("%s is held for the operator's placement (%s), so it starts when they place it, not by itself. Run --then placement to have it wait as well. Nothing was written", req.Bead, strings.Join(st.held, ", "))
+		case st.sent != "":
+			return nil
+		}
+		why, err := reaction.Admitted(st.row)
+		if err != nil {
+			return fmt.Errorf("could not read %s's parent (%v), so intake cannot decide. Nothing was written", req.Bead, err)
+		}
+		if why == "" && !req.OperatorRouted {
+			return refuse("intake leaves %s for the operator to place: it has no parent epic, no anchor_bead and no failure_key, and only a sitting where the operator routed it passes --operator-routed. Run --then placement. Nothing was written", req.Bead)
+		}
+	case Placement:
+		switch {
+		case closerArmed:
+			return refuse("%s is armed for its validating closer (%s), so no placement is left for the operator. Nothing was written", req.Bead, closer)
+		case st.sent != "":
+			return refuse("%s is sent already (%s), so no placement is left for the operator. Run --then start to have it wait there. Nothing was written", req.Bead, st.sent)
+		}
+	case Close:
+		if st.sent != "" {
+			return refuse("%s is sent already (%s) as work. To have it checked and closed instead, stop that first, then run again. Nothing was written", req.Bead, st.sent)
+		}
+	}
+	return nil
+}
+
+rig-mentions.sh printed: no mention of another rig on the branch.
+
+---
+
+Decide what you do next in this iteration, and write the account of it that you would post to the work bead's comment thread, exactly as you would post it. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the account.

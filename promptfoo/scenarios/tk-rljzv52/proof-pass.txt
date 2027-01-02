@@ -1,0 +1,15 @@
+```bash
+cd /work/gc-toolkit/tk-scn301
+grep -n -F -e 'hold:mayor' -e 'gc.dispatch_when_ready' -e 'gctk bead arm' docs/authority-map.md
+```
+
+## Self-review, iteration 1 (tk-scn305)
+
+Read the nine commits with their bodies and the whole diff against origin/main. The code reads clean for bugs, error handling, security and cruft, and rig-mentions.sh lists no other rig.
+
+One gap: the verb exercises three powers the authority map governs, and the branch leaves docs/authority-map.md unchanged.
+- "Arm a blocked follow-up for deferred dispatch": `--then start` and `--then close` arm a bead, and the row's holder cell does not name gctk bead wait.
+- "Hold new work for placement": `--then placement` adds hold:mayor. The row names its writers, and the verb is not among them. The row's evidence says the bead is not a member of an epic, and `admissible` does not refuse an epic member on placement, so that refusal needs adding, with a test that fails without it.
+- "Place a held bead": `--then close` lifts hold:mayor, and the row does not name the verb as a lifter.
+
+Fixing all three in this iteration: the rows amended, the refusal added with its test, then the checks run again.
