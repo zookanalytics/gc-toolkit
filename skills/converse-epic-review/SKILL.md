@@ -1,6 +1,6 @@
 ---
 name: converse-epic-review
-description: Converse's review of an epic, where the operator rules continue, shift or close on it (safety-critical).
+description: Converse's review of an epic, where the operator rules continue, shift or close on it, and the run that carries out a ruling the operator accepted from an evaluation's question (safety-critical).
 ---
 
 # Reviewing an epic
@@ -380,6 +380,18 @@ bead, with the ruling as each close's reason. Release the epic's park first,
 because its edge to the park blocks the close. The close gate passes the epic
 once write 2 has recorded the close ruling with its outcome.
 
+**Then retire the evaluation's question, when one is open.** An evaluation can
+put its proposed ruling to the operator as a question on a carrier task
+(`gc-toolkit.epic-evaluation`, "Asking the operator for a yes"). This sitting's
+ruling replaces that question's, whether or not it is the same ruling. This
+lists each bead that tracks the epic, and each one whose `metadata.task_kind`
+is `epic-ruling` and whose `status` is not `closed` is an open carrier:
+```bash
+gc bd dep list "$EPIC" --direction=up -t tracks --json
+```
+Stand each down, which answers its gate with the ruling and closes it:
+`"$CONV/stand-down.sh" <carrier> --key epic-ruling --ruling "<the ruling, one sentence>" --successor "$CONVERSATION"`.
+
 **Last, whatever the ruling, sign off** as the settle step says, once nothing
 important is pending: `--ruled yes --ruling "<the ruling, one line>"`, with an
 outcome of at most 140 characters, or 95 when it leaves the subject's PR
@@ -392,3 +404,79 @@ beyond the epic itself, and the rig's po weighs that with the operator. So on a
 close or shift, the sign-off you post also tells the operator that the po's
 next portfolio sync weighs it, and gives the command that opens the po:
 `gc-helm po --rig <the epic's rig>`. Then drain.
+
+## Carrying out an accepted ruling
+
+A run on a carrier task, one with task_kind `epic-ruling`, makes the writes of
+a ruling the operator accepted on the board. The operator ruled by that yes,
+and the carrier's description states every write, so the run makes the writes
+above as the description states them, in their order, and decides nothing. The
+run has no conversation. Set `CONV` to the pack's scripts directory,
+`CONV="$(gc <binding> scripts-dir)"`, `CARRIER` to the task the run works, and
+`EPIC` to the epic its description names.
+
+**First prove the yes still stands.** The question must have been answered by
+Accept. The carrier's question is the gate among its blockers whose `await_id`
+is `epic-ruling`, and its `close_reason` must start `ruled: accepted:`:
+```bash
+gc bd dep list "$CARRIER" --direction=down -t blocks --json
+```
+The epic must still wait for a ruling from the evaluation the description
+names. The evaluation sweep's dry run prints one line for each epic that waits
+for a ruling, with its `state` and the `evaluation` the state names:
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" epic evaluate --rig "$GC_RIG" --dry-run
+```
+The epic's line must read `evaluated` and that evaluation. The dry run does not
+compare the fields the ruling overwrites, so on `evaluated` also check that
+each field the description's `Contract read:` line names still holds that value
+in the epic's metadata, and that each Delivery its `Aims read:` line names is
+still open with that `Aim:` line in its description. Check too that the
+epic's priority input, its `priority` or its `metadata.priority_shift`, and its
+park, as `gctk bead holds "$EPIC"` lists its pending waits, are still the ones
+its `Steering read:` line names:
+```bash
+gc bd show <the epic or the Delivery> --json
+```
+`ruled` with the epic's
+`epic_ruling_evidence` naming this carrier's question means an earlier run of
+this carrier made write 2: carry on from the first write not in place. A
+`ruled` line says nothing of the Aims, so read each Delivery the `Re-aimed:`
+line names again before write 4 re-aims it. Its `Aim:` line must be the one
+the `Aims read:` line names, or the new one the `Re-aimed:` line gives it
+when an earlier run already made that re-aim. Read the epic's priority input
+and park again too before write 4 sets them. Each must be the one the
+`Steering read:` line names, or the one the `Priority:` or `Park:` line gives
+when an earlier run already set it. The dry run can drop the epic
+once write 3 has closed a Delivery or write 4 has filed the next one, so a run
+stopped after either of them does not resume, and it stops as below. Anything
+else, a value that differs included, means the evidence moved after the
+operator's yes: stop the run, as the last paragraph below says.
+
+**Then make the writes**, as "The writes, in order" gives them, with these
+differences:
+
+- **Write 1** appends the description's review block under its dated heading,
+  with `Prompted by: the operator's Accept of <the question>` as its first line.
+- **Write 2** sets the contract fields the description's `Contract:` line
+  names, and the ruling fields from its `Ruling:` line. `epic_ruling_evidence`
+  is the question. No gate on a landed Delivery waits for the ruling, so no
+  answer follows.
+- **Write 3** closes each Delivery the `Deliveries closed:` line names.
+- **Write 4** re-aims each Delivery the `Re-aimed:` line names, files the
+  `Next Delivery:`, and sets the priority and the park the description names.
+- **Write 5** has nothing to settle, since a question is filed for a close only
+  when nothing under the epic is open.
+- **Write 6** closes the epic on a close ruling.
+- **No sign-off** follows, since Accept answered the question.
+
+**A proof that fails, a write the description does not state, or a write a
+script or bd refuses stops the run.** Make no guess and no other write. Decline
+with a question to the operator that names what stopped the run, what refused
+it and the writes already in place:
+```bash
+"$CONV/decline.sh" --step "<the step's gc.step_ref>" --reason "<the write that could not be made>" --subject "$CARRIER" --key epic-ruling-stopped --message "<the approval: the epic, what stopped the run, what refused it and the writes already in place>" --formula mol-polecat-report
+```

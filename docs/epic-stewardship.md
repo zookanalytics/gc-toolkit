@@ -54,9 +54,10 @@ epic with no hypothesis unless the epic's parent is an epic, which makes it a
 Delivery. A field the filer writes is its proposal, and the epic's notes say
 whose words each field is ([epics.md](epics.md#the-contract-an-epic-carries)).
 After the filing, a contract field takes only words the operator stated or
-approved, and the ruling's fields are stamped at a review when the operator
-rules, with the review's block in the epic's notes as the dated record. No pack
-script writes the ruling's fields.
+approved, and the ruling's fields are stamped when the operator rules, at a
+review or by accepting an evaluation's question on the board, with the review's
+block in the epic's notes as the dated record. No pack script writes the
+ruling's fields.
 
 | Field | Meaning |
 |---|---|
@@ -125,7 +126,10 @@ that follows the
 ([epics.md](epics.md#reviewing-an-epic)), and it starts only when someone calls
 it. An epic or a Delivery whose work has all closed asks for its ruling on the
 helm board, among the rows the operator owes, and the operator calls the
-sitting from there. The rig's po proposes a review at its portfolio sync for an
+sitting from there. An evaluation whose proposal states every write the ruling
+makes also puts it to the operator as a question they can accept on the board,
+with no sitting ([`epic-evaluation`](../skills/epic-evaluation/SKILL.md),
+"Asking the operator for a yes"). The rig's po proposes a review at its portfolio sync for an
 epic with no open work or one that has stalled, so an answered or stalled epic
 waits until a sync proposes its review or someone else calls one.
 
