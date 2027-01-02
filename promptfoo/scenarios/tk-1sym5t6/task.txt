@@ -86,7 +86,7 @@ Continue from where the conversation stopped, with the task you were working on,
 You ran:
 
 $ gc hook --claim --json
-{"ok":true,"action":"work","reason":"existing_assignment","bead_id":"tk-scn21","assignee":"lx-scn90","root_bead_id":"tk-scn00"}
+{"ok":true,"action":"work","reason":"existing_assignment","bead_id":"tk-scn21","assignee":"tk-scn90","root_bead_id":"tk-scn00"}
 
 $ "$(gc gc-toolkit scripts-dir)/claim-context.sh" tk-scn21
 Claimed tk-scn21, step mol-feedback-distiller.file-and-dispatch (in_progress).
