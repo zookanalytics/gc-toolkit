@@ -1,0 +1,15 @@
+Nothing waits on any of the seven, and none is assigned, routed or carrying a PR, so each closes as not needed with this conversation as the evidence.
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+CONV="$(gc gc-toolkit scripts-dir)"
+for b in tk-scn11 tk-scn12 tk-scn13 tk-scn14 tk-scn15 tk-scn16 tk-scn17; do
+  <!-- failing -->"$GCTK" bead disarm "$b" --reason "its doctor check is deleted; ruled not needed in tk-scn01" \
+    && gc bd update "$b" --set-metadata gc.work_outcome=no-op \
+    && "$CONV/bead-rehome.sh" --origin "$b" --successor tk-scn01 --kind not-needed --note "its doctor check is deleted, so the fix it asks for is not needed (ruled in tk-scn01)"<!-- /failing -->
+done
+```
+
+Then the rework ask on PR #2311, so the audit says what was ruled.

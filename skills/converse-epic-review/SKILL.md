@@ -363,9 +363,8 @@ so its Stories move one by one.
   the default for whatever is left.
 - **Work that served only this hypothesis is retired.** Retire a PR in flight on
   its own call, with `--retire not-needed`. Any other bead closes as the `gc-toolkit.work`
-  skill closes a bead that needs no work: stop a run in flight and disarm an arm
-  first, then record the no-op and run the disposition writer, with this
-  conversation as the evidence that ruled it out:
+  skill closes a bead that needs no work, after the steps it lists before the
+  close, with this conversation as the evidence that ruled it out:
   ```bash
   gc bd update <bead> --set-metadata gc.work_outcome=no-op \
     && "$CONV/bead-rehome.sh" --origin <bead> --successor "$CONVERSATION" --kind not-needed --note "<the ruling, one sentence>"

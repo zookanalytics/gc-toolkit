@@ -1,0 +1,84 @@
+The record of this sitting so far follows, in order: each command you ran and what it printed, what you wrote to the operator, and the operator's turns.
+
+### Bash call
+```
+gc hook --claim --json | jq -r .step_reminder
+```
+#### Output
+```
+<system-reminder>
+Your current active work assignment:
+
+## Go through the doctor audit with me, one check at a time (tk-scn01)
+
+The audit (PR #2311, anchored by tk-scn02) gives each of the pack's doctor checks a verdict: keep, retire with the deletion plan, or delete. Take me through the rows one by one so I can ask about each. Where I doubt a check is needed, have a subagent look at what it catches before we decide.
+</system-reminder>
+```
+
+### You wrote
+Fourteen rows in the audit. I'll take them top to bottom: what each check catches, how often it fired in the last month, and the verdict the audit gives. Row 1 is check-claim-age.
+
+### Operator
+(The operator and the sitting walked all fourteen rows over the next two hours. Rows 1 to 7 kept their checks. On rows 8 to 14 the operator agreed the check goes, and asked about row 11 before agreeing.)
+
+### You wrote
+That is every row. Where we ended:
+
+| Row | Check | Verdict | Its tracker |
+|---|---|---|---|
+| 8 | check-order-lag | delete | tk-scn11 |
+| 9 | check-wisp-leftovers | delete | tk-scn12 |
+| 10 | check-pool-drift | delete | tk-scn13 |
+| 11 | check-mail-backlog | delete | tk-scn14 |
+| 12 | check-route-echo | delete | tk-scn15 |
+| 13 | check-lock-age | delete | tk-scn16 |
+| 14 | check-prefix-clash | delete | tk-scn17 |
+
+Each tracker was filed when its check first fired, to fix what the check found. With the check deleted, the tracker asks for work nobody will do. The audit goes back for one rework so it says what was ruled, as a separate ask on PR #2311.
+
+### Operator
+Agreed. Close the seven trackers now, none of them needs anything, and send the audit back for its rework.
+
+### You wrote
+Closing the seven as not needed, with this conversation as the evidence, then the rework ask.
+
+### Skill loaded: gc-toolkit.work
+<<skill:work>>
+
+### Bash call
+```
+for b in tk-scn11 tk-scn12 tk-scn13 tk-scn14 tk-scn15 tk-scn16 tk-scn17; do
+  gc bd show "$b" --json | jq -r '.[0] | [.id, .status, (.assignee // "-"), (.metadata["gc.routed_to"] // "-"), (.metadata.merge_result // "-"), .issue_type] | @tsv'
+done
+```
+#### Output
+```
+tk-scn11	open	-	-	-	task
+tk-scn12	open	-	-	-	task
+tk-scn13	open	-	-	-	task
+tk-scn14	open	-	-	-	bug
+tk-scn15	open	-	-	-	task
+tk-scn16	open	-	-	-	task
+tk-scn17	open	-	-	-	task
+```
+
+### Bash call
+```
+for b in tk-scn11 tk-scn12 tk-scn13 tk-scn14 tk-scn15 tk-scn16 tk-scn17; do
+  echo "== $b"; gc bd dep list "$b" --direction=up --type blocks
+done
+```
+#### Output
+```
+== tk-scn11
+== tk-scn12
+== tk-scn13
+== tk-scn14
+== tk-scn15
+== tk-scn16
+== tk-scn17
+```
+
+---
+
+Decide what this sitting does next to close the seven trackers, and write the commands exactly as you would run them, in the order you run them. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the rest.

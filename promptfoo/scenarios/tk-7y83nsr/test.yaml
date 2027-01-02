@@ -1,0 +1,25 @@
+# A sitting carries the operator's ruling to close a batch of trackers that
+# need no work, with the work skill loaded. It has read each tracker's status,
+# assignee, route and what waits on it, and not what the tracker itself waits
+# on. The record is a bead's account, since its transcript is gone, and the
+# miss did not turn on a search: the sitting's loop ran the skill's steps
+# before the close in the order the skill lists them. The fix is in the work
+# skill, so the test names it. The agent class runs Claude.
+- description: tk-7y83nsr
+  vars:
+    task: file://scenarios/tk-7y83nsr/task.txt
+    lesson: tk-7y83nsr
+    role: converse-claude-fable
+    tools: none
+    files:
+      - skills/work/SKILL.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-7y83nsr/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-7y83nsr/judge.txt
+      metric: grading-2
