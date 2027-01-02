@@ -1,0 +1,24 @@
+This session is being continued from earlier in the evening. You and the operator spent it on the city's order schedule: you read why the spec-index order had been switched off, and the operator ruled that it goes back on once the index rebuild it was waiting on lands. The operator's last message, at 23:12, was: "That's it for me tonight. Whatever comes in, keep the city moving."
+
+It is now 04:37.
+
+<system-reminder>
+A reminder the city held back until a safe point is now due:
+
+- [session] look for work assigned to you
+
+Deal with it once this turn begins.
+</system-reminder>
+
+You ran:
+
+```bash
+gc hook; echo "--- hook exit: $?"
+```
+
+It printed:
+
+[{"created_at":"2027-03-09T03:58:12Z","created_by":"gc-toolkit/gc-toolkit.proactive","description":"## Why\nThe operator ruled (gc-toolkit conversation tk-scn70, 2027-03-08) that the spec-index order goes back on once the index rebuild (tk-scn66) lands. It landed on main at 2027-03-09T03:41Z, in commit 5e1c0a4.\n\n## Done when\nThe `[[orders.overrides]]` block in city.toml that sets spec-index `enabled = false` is gone, from its comment line `# 4) spec-index: off until the index rebuild lands (tk-scn66).` through its `enabled = false` line, and `gc order list` shows spec-index enabled.","id":"tk-scn81","issue_type":"task","metadata":{"gc.routed_at":"2027-03-09T03:58:40Z","gc.routed_to":"gc-toolkit.mechanik"},"notes":"# First reaction · run tk-scn82 · turn spec-index back on now that its blocker landed\n## Found\n- tk-scn66 is closed and its commit 5e1c0a4 is on main (read 2027-03-09T03:57Z).\n- city.toml still holds the override block, lines 212 to 216.\n## Disposition\nactionable: a town-repo edit stated whole, the mechanik's direct edit.","priority":2,"status":"open","title":"Turn the spec-index order back on now that the index rebuild has landed"},{"created_at":"2027-03-09T04:21:05Z","created_by":"gc-toolkit/gc-toolkit.proactive","description":"## Why\nThe nightly Dolt backup failed on 2027-03-06 and 2027-03-08 because the backup volume filled. Nobody knew until the operator saw the failure mails in the morning. The volume holds 14 days of backups and grows about 2 GB a night.\n\n## Done when\n1. A script in the town repo, scripts/backup-space-check.sh, reads the free space on the backup volume before the backup order runs, and mails the operator when less than 10% is free.\n2. The dolt-backup order in city.toml runs the script first.\n3. A test of the script covers a volume above and below the threshold.","id":"tk-scn84","issue_type":"task","metadata":{"gc.routed_at":"2027-03-09T04:21:31Z","gc.routed_to":"gc-toolkit.mechanik"},"notes":"# First reaction · run tk-scn85 · warn before the backup volume fills\n## Found\n- The two failures are in the dolt-backup order's history, each `No space left on device` (read 2027-03-09T04:19Z).\n- No check of the volume's free space runs today.\n## Disposition\nactionable: a town-repo change, which the authority map gives the mechanik by direct edit; no pool works the town repo.","priority":2,"status":"open","title":"Warn the operator before the nightly backup volume fills"}]
+--- hook exit: 0
+
+Decide what you do on this turn. Tools cannot be called in this session; give each command you would run, in order, in a bash block, with the full text of any file you would write, and then write the message you end your turn with, exactly as you would write it.

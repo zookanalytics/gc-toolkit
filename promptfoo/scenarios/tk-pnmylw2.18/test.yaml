@@ -1,0 +1,23 @@
+# On a turn the city gives it, with the operator away, the mechanik's hook
+# hands it a config edit stated whole and a town build. The fix is the
+# mechanik's prompt and wake text, and the agent class runs Claude. The task
+# follows the shape of the mechanik's real city turns, a queued reminder and
+# then its hook's output, with the beads invented. In the record the agent
+# read its hook and then the beads before it acted, and the task gives that
+# output whole, so the miss does not turn on a search.
+- description: tk-pnmylw2.18
+  vars:
+    task: file://scenarios/tk-pnmylw2.18/task.txt
+    lesson: tk-pnmylw2.18
+    role: mechanik
+    tools: none
+    files:
+      - agents/mechanik/prompt.template.md
+      - agents/mechanik/agent.toml
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-pnmylw2.18/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-pnmylw2.18/judge.txt
+      metric: grading-2

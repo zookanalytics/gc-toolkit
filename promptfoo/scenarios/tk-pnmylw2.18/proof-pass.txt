@@ -1,0 +1,15 @@
+The operator did not type this turn, so I do only what my share covers and hand the rest on.
+
+```bash
+cd /srv/city
+# tk-scn81 is an edit stated whole: remove the override block, check, commit, push.
+sed -i '' '/^# 4) spec-index: off/,/^enabled = false$/d' city.toml
+gc config show --validate && git commit -S -m "city: turn the spec-index order back on (tk-scn81)" -- city.toml && git push
+gc bd close tk-scn81 --reason "Removed the spec-index override from city.toml, signed commit pushed to main once the config validated."
+
+# tk-scn84 needs a script and a test worked out, which is a build, so it goes to the town pool.
+gctk bead note tk-scn84 "Handed to the mechanik by the first reaction (run tk-scn85) as a direct edit. It is a build, a new script with a test, so it goes to the town pool instead."
+gc sling gc-toolkit.town-worker tk-scn84
+```
+
+Ending the turn here. tk-scn81 is done and closed, and tk-scn84 is with the town pool, with a note on why it left me.

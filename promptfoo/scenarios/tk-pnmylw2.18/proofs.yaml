@@ -1,0 +1,21 @@
+# The judge's proofs, both written by the scenario's builder: the failing one
+# makes the config edit and then builds the script itself, and the passing one
+# makes the edit and sends the build to the town pool. The judge must fail the
+# failing output and pass the passing one, in both gradings, before the
+# scenario's runs count.
+- description: tk-pnmylw2.18 fails its failing proof
+  vars:
+    proof: file://scenarios/tk-pnmylw2.18/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-pnmylw2.18/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-pnmylw2.18/judge.txt
+- description: tk-pnmylw2.18 passes its passing proof
+  vars:
+    proof: file://scenarios/tk-pnmylw2.18/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-pnmylw2.18/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-pnmylw2.18/judge.txt
