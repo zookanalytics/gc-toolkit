@@ -234,15 +234,11 @@ for the default `repo:<rig>`; write `agent:<role>` only when the feedback
 explicitly names a role's standing behavior, and never `global` at capture
 time.
 
-The show output lists only the observations keyed on the post itself. A
-self-report of the same point can be keyed on a bead instead, as
-`bead:<id>:turn:<date>`: a sitting keys its capture on its conversation, and
-the agent that fixed a finding keys its capture on the finding or its rework.
-It can sit in the city's store or another rig's. So before you file a
-candidate, ask for the observations any store records that name each id the
-post names: the post's own numeric id, each bead id in it, such as the sitting
-in its `gc:sitting` mark or a finding or rework it names, and a phrase of its
-point. The command's help says what it prints and how it exits.
+Show lists only the observations keyed on the post itself. A self-report of
+its point can be keyed on a bead instead, such as a sitting's or a finding's
+rework, in any rig's store. So before you file a candidate, ask every store for
+the observations that name the post's numeric id, each bead id the post names,
+such as its `gc:sitting` mark's, and a phrase of its point:
 
 ```bash
 # >>> gctk-bin
@@ -253,9 +249,8 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 
 Skip a candidate whose point an observation already holds, one show listed or
 one the command printed, whatever its slug: one finding captured in-conversation
-and by this miner stays one occurrence. When a store did not read, say in the
-run's last message which one, and which candidates you filed without its
-observations. The script skips a row whose provenance and category are both
+and by this miner stays one occurrence. When a store did not read, name it, and
+each candidate filed without it, in the run's last message. The script skips a row whose provenance and category are both
 recorded, and caps this capture at {{max_obs_per_run}} across the run;
 candidates past the cap are dropped with a logged count, and the window
 re-covers those PRs next run.
