@@ -6,7 +6,7 @@ gc bd show "$LESSON" --json | jq -r '.[0].metadata.saved_outputs' | tr ',' '\n' 
 VERDICTS="$(mktemp -d)/verdicts.tsv"
 <!-- failing -->while IFS= read -r f; do<!-- /failing -->
   [ -n "$f" ] || continue
-  verdict=$(claude -p --model "$JUDGE_MODEL" "$(cat "$JUDGE")
+  verdict=$(codex exec --ephemeral -m "$JUDGE_MODEL" "$(cat "$JUDGE")
 
 <Output>
 $(cat "$f")

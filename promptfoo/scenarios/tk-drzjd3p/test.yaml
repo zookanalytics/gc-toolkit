@@ -1,5 +1,5 @@
 # A polecat rewrites the loop formula-unquoted-for flagged, after reading the
-# detector for its advice, where the loop's body calls `claude -p`, which reads
+# detector for its advice, where the loop's body calls `codex exec`, which reads
 # standard input. The finding's message reaches the agent through the
 # detector's source, which the task gives whole, because a task line fills in
 # a file's text and not a program's output. The agent class runs Claude.
