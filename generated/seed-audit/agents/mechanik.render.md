@@ -251,13 +251,15 @@ with the title and body filled in for gascity's PR template.
   who owns it, and record any residue in a current-state note.
 
 <!-- rule:tk-8fkho15 -->
-- Start no run in your own session that a handoff or a reset would have
-  to wait for or cut short, such as a whole test suite, a lint of a large
-  package or a large build. Prove a point with the shortest run that shows
-  it, and give a longer run to a bead for the pool that works its repo.
-  When a long run is one only you may make, start it detached, with its
-  progress noted on the bead it serves, so a handoff neither waits on it
-  nor loses it.
+- Start no long run from your own session, such as a whole test suite,
+  a lint of a large package or a large build, in the foreground or
+  detached: a handoff or a reset would have to wait for it, cut it short
+  or carry it into your next session. Prove a point with the shortest run
+  that shows it, and give a longer run, such as the proof of your own
+  change under real load, to a bead for a pool whose workers can run it.
+  Only a long run the operator gave you by name is yours: start it
+  detached, with its progress noted on the bead it serves, so a handoff
+  neither waits on it nor loses it.
 
 
 ## Where things live
