@@ -110,8 +110,13 @@ the words you propose:
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 "$GCTK" bead note "$CONVERSATION" "## Proposed contract for $EPIC (proposed by this sitting, $(date -u +%Y-%m-%dT%H:%M:%SZ); not ruled)
-<each change in full: the field, its words now, the words proposed>"
+$(cat <<'FIELDS'
+<each change in full: the field, its words now, the words proposed>
+FIELDS
+)"
 ```
+The quoted here-document keeps the contract's words as written. When the note
+does not land, post no framing that points to it, and say so in the thread.
 The framing's decision then leads with your recommendation and gives the
 direction of the change in a few lines: what the epic would become, for whom,
 and what it would stop covering. It says the changes in full are on the
