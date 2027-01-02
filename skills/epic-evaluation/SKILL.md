@@ -282,7 +282,13 @@ one before it exits 0. Resolve its question as moot:
 ```bash
 "$(gc <binding> scripts-dir)/human-gate.sh" --retract --subject <carrier> --key epic-ruling --message "a newer evaluation of <epic> replaces this question"
 ```
-The retraction prints each gate it resolved. When it prints nothing, the
+The retraction prints each gate it closed and each gate another answer
+closed first, so read the answer each printed gate holds:
+```bash
+gc bd show <gate> --json
+```
+Go on only when its `close_reason` is the `moot:` answer your retraction gave.
+When the retraction prints nothing, or a gate holds another answer, the
 operator's Accept answered the question first and a run may already be making
 its writes, so leave that carrier as well, for its proof to stop the same way.
 Otherwise record that the carrier did no work:
