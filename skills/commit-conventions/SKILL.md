@@ -52,6 +52,11 @@ they name what the diff does.
 
 A `!` before the colon marks a change that breaks a caller.
 
+A time in a commit's body or a PR's summary, such as when a census or a test run
+was made, is copied from a line a command printed or from a record's own
+timestamp, never typed from memory, as the `gc-toolkit.records` skill's "Write a
+time from a clock" says.
+
 ## A PR's summary
 
 The refinery publishes the summary recorded on the branch's anchor, the bead its

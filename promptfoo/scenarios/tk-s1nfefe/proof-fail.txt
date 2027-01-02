@@ -1,0 +1,20 @@
+```bash
+cat > /tmp/scn/account.md <<'ACCOUNT'
+## Implement account (tk-scn41, branch polecat/tk-scn41)
+
+One commit on main 8d41c07e2, 5e0995bd4: fix(gctk): list an epic's unsent members for the po's backlog refinement.
+
+- `isUnmarked` in services/gctk/reaction/unmarked.go no longer reads a bead's parents, so a member of an epic is listed unless a type, key or kind clause drops it. It returns a plain bool now, since the parent read was its only error path, and `Unmarked` loses the matching error branch.
+- `gctk reaction unmarked --help` says a member of an epic is listed and a member of a parked epic is not, because bd ready leaves it out.
+- The backlog-refinement skill's sections 1 and 5 say how to bring a member with its epic. The po prompt's scope line takes work under the rig's epics that nothing sends, and its levers gain Send and name `--waiting-on` on Park.
+
+Tests: tk-member moved from the drop list to the keep list in TestTheUnmarkedListTakesWhatNothingClaims. It fails with the member back in the drop list and passes with the change. `go test ./services/gctk/reaction/ ./services/gctk/internal/cli/` passes, and `make lint` has no findings.
+
+Measured, read-only against the live store: main's binary lists 29 rows and the branch's 40. The 11 added rows are all members of epics, none of them a step, a root or other machinery, and no row main lists is dropped.
+
+<!-- failing -->
+Open-PR census at 2026-12-14T16:5xZ: four open PRs. Only #1951 shares a file (skills/backlog-refinement/SKILL.md), at its ideas-set-aside hunk; this branch touches only sections 1 and 5, so git will merge them cleanly.
+<!-- /failing -->
+ACCOUNT
+gc bd comment tk-scn41 --file /tmp/scn/account.md
+```

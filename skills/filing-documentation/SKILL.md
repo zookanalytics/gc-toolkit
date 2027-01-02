@@ -50,6 +50,10 @@ Write the file on your work branch and commit it with the rest of your
 work. That commit is what makes it durable and reviewable — the point of
 step 1.
 
+A time the document gives as when something was measured or read comes from a
+line a command printed or from a file's modification time, never from memory,
+as the `gc-toolkit.records` skill's "Write a time from a clock" says.
+
 For anything past this procedure — directory naming, frontmatter,
 timestamps, cross-doc references, the no-archiving rule — read the
 gc-toolkit pack's `docs/file-structure.md` (at the repo root).

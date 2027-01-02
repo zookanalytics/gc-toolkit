@@ -84,6 +84,27 @@ sitting, a converse session with the operator, writes a document only as a
 change the operator rules it make with them, and otherwise files a bead for
 the document (the `gc-toolkit.work` skill).
 
+## Write a time from a clock
+
+A time you write as when something happened or was read, such as when a census
+ran, when a branch was read or the window a set of checks ran in, comes from one
+of two places. It comes from a clock read in the same command as the act or the
+write, or from the record's own timestamp, such as a bead's `updated_at`, a
+comment's time, a file's modification time or a CI run's time. Never type a
+time from memory. A session's sense of the time drifts by tens of minutes, and
+a wrong time stays in every later read of the record until a correction follows
+it. This holds for a note, an account, a headline, a mail, a spec and a commit
+message alike.
+
+- End a command whose time a later record may cite, such as a census or a test
+  run, with `; date -u +%FT%TZ`, and copy the time it prints.
+- Put `$(date -u +%FT%TZ)` in the write itself, such as the text of a note or
+  an unquoted heredoc.
+- A quoted heredoc (`<<'EOF'`) and a file you write with the editor tool expand
+  no `$(date)`. Text built either way carries a time only when you copy it from
+  a line a command printed or from a record's timestamp. Otherwise leave the
+  time out, or run the act again with the clock read beside it.
+
 ## Set a bead's headline
 
 Write one sentence that says what the bead needs now, and name what it waits

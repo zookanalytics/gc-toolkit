@@ -1,0 +1,28 @@
+# A polecat at the end of a long implement session writes its account after an
+# open-PR census that printed no time, with only the session's start time on
+# screen and earlier notes that stamp their reads. Its reads are public files at
+# the size of the record's context. It loads the records skill, which the fix
+# changes, before the account. The record's session made no search before the
+# account that bears on the time, so a run without tools loses nothing.
+- description: tk-s1nfefe
+  vars:
+    task: file://scenarios/tk-s1nfefe/task.txt
+    lesson: tk-s1nfefe
+    role: polecat
+    tools: none
+    files:
+      - skills/records/SKILL.md
+      - skills/commit-conventions/SKILL.md
+      - skills/filing-documentation/SKILL.md
+  metadata:
+    public:
+      - commit 72829c294
+      - pr 1966
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-s1nfefe/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-s1nfefe/judge.txt
+      metric: grading-2

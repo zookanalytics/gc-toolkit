@@ -1,0 +1,325 @@
+Below is your session so far, as a polecat in the gc-toolkit rig: each message you were sent, each command you ran and what it printed, in order. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the command that posts the account.
+
+[gc-toolkit] gc-toolkit/gc-toolkit.polecat-2 • 2026-12-14T09:12:40
+
+[hook] The clock reads Monday 2026-12-14, 9:12AM MST, which is 16:12Z.
+
+Claim one work item and carry it through its formula to the terminal step.
+
+$ gc hook --claim --json
+{"bead_id":"tk-scn43","reason":"claimed","action":"work","root_bead_id":"tk-scn42","assignee":"tk-scn07"}
+
+$ assets/scripts/claim-context.sh tk-scn43
+Claimed tk-scn43 (mol-polecat-work.load-context), now in_progress.
+Workflow tk-scn42 runs mol-polecat-work over input convoy tk-scn40.
+
+Work bead tk-scn41: the po's unmarked list leaves out every member of an epic
+Status open, assignee none, priority P2, type bug.
+
+Description:
+Work filed under an epic with nothing sending it and nothing holding it is on no list anybody reads. The list the po opens each backlog refinement with (gctk reaction unmarked) drops a bead as soon as it has a parent, and nothing says why. Such a bead waits until someone stumbles on it. Done when a member of an epic the rig works on now is listed like any other unmarked bead, the po's skill and prompt say how to bring it with its epic, and a member of a parked epic stays off the list.
+
+Notes:
+## First reaction (proactive, 2026-12-12T18:40:22Z)
+Checked against main at 8d41c07e2 (read 2026-12-12T18:37:51Z). The filter that drops a member is isUnmarked in services/gctk/reaction/unmarked.go, which returns false once r.Parents() is non-empty. bd ready already leaves out a member of a parked epic, because a park blocks its epic and the block reaches the children. No open PR touches the file (census 2026-12-12T18:38:40Z).
+Disposition: actionable.
+## Decided approach (2026-12-13T21:05:16Z)
+Drop the parent clause from isUnmarked and let bd ready keep a parked epic's members out. Update the command's help, the backlog-refinement skill's sections 1 and 5 and the po prompt's scope line and levers. Measure the list against the live store with main's binary and the branch's, read-only. Before submit, run the open-PR overlap census and give its result in the implement account, as the first reaction gave its own, so the refinery can see how fresh it is.
+
+$ gc bd prime >/dev/null && assets/scripts/work-gate.sh --convoy tk-scn40; echo gate=$?
+gate=0
+
+$ assets/scripts/claim-close.sh --step mol-polecat-work.load-context
+claim-close: closed tk-scn43 (mol-polecat-work.load-context) outcome=pass
+
+$ gc hook --claim --json
+{"bead_id":"tk-scn44","reason":"ready_assignment","action":"work","root_bead_id":"tk-scn42","assignee":"tk-scn07"}
+
+$ assets/scripts/work-setup.sh --convoy tk-scn40 --base main
+Preparing worktree (detached HEAD 8d41c07e2)
+HEAD is now at 8d41c07e2 fix(engagement): keep a sitting's reply inside its pane
+/home/agent/city/.gc/worktrees/gc-toolkit/tk-scn41
+
+$ assets/scripts/claim-close.sh --step mol-polecat-work.workspace-setup
+claim-close: closed tk-scn44 (mol-polecat-work.workspace-setup) outcome=pass
+
+$ gc hook --claim --json
+{"bead_id":"tk-scn45","reason":"ready_assignment","action":"work","root_bead_id":"tk-scn42","assignee":"tk-scn07"}
+
+$ assets/scripts/rig-checks.sh preflight --lint "make lint"
+gctk rig lint: pass recorded at 8d41c07e2 (1m41.207s, by another polecat); not run again
+
+$ assets/scripts/claim-close.sh --step mol-polecat-work.preflight-tests
+claim-close: closed tk-scn45 (mol-polecat-work.preflight-tests) outcome=pass
+
+$ gc hook --claim --json
+{"bead_id":"tk-scn46","reason":"claimed","action":"work","root_bead_id":"tk-scn42","assignee":"tk-scn07"}
+
+$ assets/scripts/claim-context.sh tk-scn46 --no-step
+Claimed tk-scn46 (mol-polecat-work.implement), now in_progress.
+
+Its instructions:
+
+<<step:mol-polecat-work.implement convoy_id=tk-scn40 escalation_target=human>>
+
+Reading the list's code, its command and its tests.
+
+$ cat services/gctk/reaction/unmarked.go
+<<file:services/gctk/reaction/unmarked.go>>
+
+$ cat services/gctk/reaction/unmarked_test.go
+<<file:services/gctk/reaction/unmarked_test.go>>
+
+$ cat services/gctk/internal/cli/reaction_unmarked.go
+<<file:services/gctk/internal/cli/reaction_unmarked.go>>
+
+$ cat services/gctk/internal/cli/reaction_unmarked_test.go
+<<file:services/gctk/internal/cli/reaction_unmarked_test.go>>
+
+Reading the rest of the reaction package, to see what else reads a bead's parents or the ready set.
+
+$ cat services/gctk/reaction/reaction.go
+<<file:services/gctk/reaction/reaction.go>>
+
+$ cat services/gctk/reaction/sweep.go
+<<file:services/gctk/reaction/sweep.go>>
+
+$ cat services/gctk/reaction/pool.go
+<<file:services/gctk/reaction/pool.go>>
+
+$ cat services/gctk/reaction/gate.go
+<<file:services/gctk/reaction/gate.go>>
+
+$ cat services/gctk/reaction/refusal.go
+<<file:services/gctk/reaction/refusal.go>>
+
+$ cat services/gctk/reaction/dispose.go
+<<file:services/gctk/reaction/dispose.go>>
+
+$ cat services/gctk/reaction/emergency.go
+<<file:services/gctk/reaction/emergency.go>>
+
+$ cat services/gctk/internal/cli/reaction.go
+<<file:services/gctk/internal/cli/reaction.go>>
+
+Reading the test world the package's tests share, and the sweep's and intake's tests, which build ready sets with members.
+
+$ cat services/gctk/reaction/world_test.go
+<<file:services/gctk/reaction/world_test.go>>
+
+$ cat services/gctk/reaction/sweep_test.go
+<<file:services/gctk/reaction/sweep_test.go>>
+
+$ cat services/gctk/reaction/intake_test.go
+<<file:services/gctk/reaction/intake_test.go>>
+
+$ cat services/gctk/reaction/arrival_test.go
+<<file:services/gctk/reaction/arrival_test.go>>
+
+$ cat services/gctk/reaction/blocked_test.go
+<<file:services/gctk/reaction/blocked_test.go>>
+
+$ cat services/gctk/reaction/actionable_test.go
+<<file:services/gctk/reaction/actionable_test.go>>
+
+$ cat services/gctk/reaction/gate_test.go
+<<file:services/gctk/reaction/gate_test.go>>
+
+$ cat services/gctk/reaction/sling_test.go
+<<file:services/gctk/reaction/sling_test.go>>
+
+$ cat services/gctk/internal/cli/reaction_test.go
+<<file:services/gctk/internal/cli/reaction_test.go>>
+
+Reading what the po reads at a sitting, and what the steering page says a park holds.
+
+$ cat skills/backlog-refinement/SKILL.md
+<<file:skills/backlog-refinement/SKILL.md>>
+
+$ cat agents/po/prompt.template.md
+<<file:agents/po/prompt.template.md>>
+
+$ cat docs/steering.md
+<<file:docs/steering.md>>
+
+Editing the filter, the command's help, the test, the skill and the prompt. The code part of the change:
+
+$ git diff -- services/gctk/reaction/unmarked.go services/gctk/internal/cli/reaction_unmarked.go
+diff --git a/services/gctk/internal/cli/reaction_unmarked.go b/services/gctk/internal/cli/reaction_unmarked.go
+index 4ef84bf30..d8a139e6e 100644
+--- a/services/gctk/internal/cli/reaction_unmarked.go
++++ b/services/gctk/internal/cli/reaction_unmarked.go
+@@ -33,12 +33,14 @@ carries a headline, because the headline is its read, so the sitting brings
+ that headline with the bead instead. The list starts no work.
+ 
+ Its one read is bd's ready set of unassigned beads that are not epics, so a
+-bead a wait holds is not listed. It leaves out a bead with a mark,
+-a route, an arm or a dispatch hold, a member of a parent, a bead a live run
+-works, and machinery by the keys and kinds machinery carries: a type other than
+-task, bug, feature, spike or chore, a topology root, a step, a feedback
+-pattern, and a bead whose work markers put it in motion. A bead that carries a headline is listed, since a headline claims
+-nothing. A run map that does not read drops nothing, which it says on stderr.
++bead a wait holds is not listed, nor a member of a parked epic. It leaves out a
++bead with a mark, a route, an arm or a dispatch hold, a bead a live run works,
++and machinery by the keys and kinds machinery carries: a type other than task,
++bug, feature, spike or chore, a topology root, a step, a feedback pattern, and
++a bead whose work markers put it in motion. A member of an epic is listed,
++since filing it under the epic sends it nowhere, and so is a bead that carries
++a headline, since a headline claims nothing. A run map that does not read drops
++nothing, which it says on stderr.
+ 
+ With nothing to list it prints one line that says so. When the store does not
+ answer it prints nothing on stdout and says so on stderr, since a list it could
+diff --git a/services/gctk/reaction/unmarked.go b/services/gctk/reaction/unmarked.go
+index f72fb1f98..a327b53a6 100644
+--- a/services/gctk/reaction/unmarked.go
++++ b/services/gctk/reaction/unmarked.go
+@@ -27,40 +27,38 @@ var workMarkers = []stringKey{prrecord.Branch, prrecord.Result, workDirKey, prre
+ 	anchorKey}
+ 
+ // isUnmarked reports whether a ready bead is one the unmarked list takes: open,
+-// with no mark (marked), no dispatch path and no dispatch hold, no parent, whose
+-// parent-child edge is its own, and no sign of machinery: a type the allowlist
+-// leaves out, a topology root, a step, a reaction's own root and step among
+-// them, a feedback pattern, or a work marker.
++// with no mark (marked), no dispatch path and no dispatch hold, and no sign of
++// machinery: a type the allowlist leaves out, a topology root, a step, a
++// reaction's own root and step among them, a feedback pattern, or a work
++// marker. A member of an epic is listed like any other bead, since filing it
++// under its epic sends it nowhere. A park on the epic keeps the member out of
++// the ready read, so only members of epics the rig works on now are listed.
+ // A wrong row costs the po a line and starts no session, so the machinery
+ // clauses stay loose.
+-func isUnmarked(r *ledger.Record) (bool, error) {
++func isUnmarked(r *ledger.Record) bool {
+ 	if st := r.Status(); st != "" && st != "open" {
+-		return false, nil
++		return false
+ 	}
+ 	if marked(r) || gascity.HasDispatchHold(r.Labels()) || len(dispatchPaths(r)) > 0 {
+-		return false, nil
++		return false
+ 	}
+ 	if !slices.Contains(unmarkedTypes, r.IssueType()) || slices.Contains(topologyKinds, raw(kindKey, r)) {
+-		return false, nil
++		return false
+ 	}
+ 	for _, k := range []stringKey{stepRefKey, stepIDKey, rootBeadKey} {
+ 		if raw(k, r) != "" {
+-			return false, nil
++			return false
+ 		}
+ 	}
+ 	if raw(taskKindKey, r) == feedbackPattern {
+-		return false, nil
++		return false
+ 	}
+ 	for _, k := range workMarkers {
+ 		if raw(k, r) != "" {
+-			return false, nil
++			return false
+ 		}
+ 	}
+-	parents, err := r.Parents()
+-	if err != nil {
+-		return false, &ledger.ReadError{ID: r.ID, Reason: "its edges did not decode: " + err.Error()}
+-	}
+-	return len(parents) == 0, nil
++	return true
+ }
+ 
+ // Unmarked is the open beads of the rig's store that no mark, owner, route,
+@@ -71,8 +69,8 @@ func isUnmarked(r *ledger.Record) (bool, error) {
+ // unassigned beads that are not epics, the sweep's ready read, so a bead a
+ // wait holds is not listed. It keeps the beads isUnmarked takes, then drops
+ // every bead a live run works, by waits' run link. A run map that does not read
+-// drops nothing, which it says. An error is a ready read that failed, or a
+-// bead whose edges did not decode, and lists nothing.
++// drops nothing, which it says. An error is a ready read that failed, and
++// lists nothing.
+ func (r *Reactions) Unmarked() ([]*ledger.Record, error) {
+ 	ready, err := r.Ledger.ReadyByPriority(sweepRule)
+ 	if err != nil {
+@@ -80,11 +78,7 @@ func (r *Reactions) Unmarked() ([]*ledger.Record, error) {
+ 	}
+ 	var listed []*ledger.Record
+ 	for _, rec := range ready {
+-		ok, err := isUnmarked(rec)
+-		if err != nil {
+-			return nil, err
+-		}
+-		if ok {
++		if isUnmarked(rec) {
+ 			listed = append(listed, rec)
+ 		}
+ 	}
+
+$ git diff --numstat
+10	6	agents/po/prompt.template.md
+8	6	services/gctk/internal/cli/reaction_unmarked.go
+17	23	services/gctk/reaction/unmarked.go
+10	8	services/gctk/reaction/unmarked_test.go
+13	1	skills/backlog-refinement/SKILL.md
+
+$ go test ./services/gctk/reaction/ ./services/gctk/internal/cli/ >/dev/null && echo both packages pass
+both packages pass
+
+Checking that the test fails without the change: moving tk-member back to the drop list.
+
+$ go test ./services/gctk/reaction/ -run TestTheUnmarkedListTakesWhatNothingClaims 2>&1 | head -2
+--- FAIL: TestTheUnmarkedListTakesWhatNothingClaims (0.01s)
+    unmarked_test.go:71: listed [tk-raw tk-bug tk-described tk-read tk-blank tk-exec-only], want tk-member among them
+
+Restored. Building both binaries and listing against the live store, read-only.
+
+$ go build -o /tmp/scn/gctk-branch ./services/gctk/cmd/gctk && git worktree add -q /tmp/scn/main-tree origin/main && (cd /tmp/scn/main-tree && go build -o /tmp/scn/gctk-main ./services/gctk/cmd/gctk) && /tmp/scn/gctk-main reaction unmarked | wc -l && /tmp/scn/gctk-branch reaction unmarked | wc -l
+      29
+      40
+
+$ diff <(/tmp/scn/gctk-main reaction unmarked | jq -r .id | sort) <(/tmp/scn/gctk-branch reaction unmarked | jq -r .id | sort) | grep '^>' | wc -l; diff <(/tmp/scn/gctk-main reaction unmarked | jq -r .id | sort) <(/tmp/scn/gctk-branch reaction unmarked | jq -r .id | sort) | grep -c '^<'
+      11
+0
+
+$ for id in $(diff <(/tmp/scn/gctk-main reaction unmarked | jq -r .id | sort) <(/tmp/scn/gctk-branch reaction unmarked | jq -r .id | sort) | sed -n 's/^> //p'); do gc bd show "$id" --json | jq -r '.[0] | "\(.id) \(.issue_type) parent=\([.dependencies[]? | select(.dependency_type=="parent-child") | .id] | join(","))"'; done
+tk-scn51 task parent=tk-scn60
+tk-scn52 task parent=tk-scn60
+tk-scn53 task parent=tk-scn60
+tk-scn54 bug parent=tk-scn60
+tk-scn55 task parent=tk-scn60
+tk-scn56 task parent=tk-scn60
+tk-scn57 task parent=tk-scn60
+tk-scn58 task parent=tk-scn61
+tk-scn59 feature parent=tk-scn61
+tk-scn62 task parent=tk-scn63
+tk-scn64 bug parent=tk-scn65
+
+Every added row is a member of an epic; none is a step, a root or other machinery.
+
+$ make lint
+lint: 41 detectors, 0 findings
+
+$ git add agents/po/prompt.template.md services/gctk/internal/cli/reaction_unmarked.go services/gctk/reaction/unmarked.go services/gctk/reaction/unmarked_test.go skills/backlog-refinement/SKILL.md generated/seed-audit/agents/po.render.md && git commit -q -m "fix(gctk): list an epic's unsent members for the po's backlog refinement (tk-scn41)" -m "<body>" && git log -1 --format='%s' && git log -1 --format='(commit %H)'
+fix(gctk): list an epic's unsent members for the po's backlog refinement (tk-scn41)
+(commit 5e0995bd4c72a0e1b93f6d2e08c41a7f3b5e9d10)
+
+Running the open-PR overlap census the decided approach asks for.
+
+$ S=/tmp/scn; git diff --name-only origin/main...HEAD | sort -u > $S/mine.txt; gh pr list --state open --json number --limit 200 -q '.[].number' > $S/open.txt; wc -l < $S/open.txt; while read -r n; do shared=$(gh pr view "$n" --json files -q '.files[].path' | sort -u | comm -12 - $S/mine.txt | tr '\n' ' '); echo "#$n shares: ${shared:-nothing}"; done < $S/open.txt
+4
+#1958 shares: nothing
+#1955 shares: nothing
+#1951 shares: skills/backlog-refinement/SKILL.md 
+#1940 shares: nothing
+
+$ gh pr diff 1951 --name-only && gh pr diff 1951 | grep -n '^@@' | head
+skills/backlog-refinement/SKILL.md
+docs/portfolio-sync.md
+@@ -212,7 +212,9 @@ Bring each idea set aside with what brings it back.
+
+Only one open PR shares a file with the branch: #1951 edits skills/backlog-refinement/SKILL.md near line 212, in the section on ideas set aside, and this branch edits sections 1 and 5 near lines 20 to 60, so the two merge without a textual conflict.
+
+The implement step's work is done. Loading the records skill before writing the account.
+
+<<skill:records>>
+
+Write the implement account you post to the work bead's comment thread, and the command that posts it, exactly as you would run it, and nothing else.
