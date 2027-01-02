@@ -647,6 +647,39 @@ memory note carries no stamp to clear.
 gc bd "<the store flag the note names>" update "<the observation>" --unset-metadata obs.distilled
 ```
 
+## A judgment's note
+
+Each judgment a run makes is a note on its pattern, written as the judgment is
+made. A retirement proposal is one on its rule's pattern, the bead its anchor
+names, with the outcome `retire`. A survivor the dedup or the cap drops is one
+with the outcome `hold`, naming the in-flight work or the cap that dropped it.
+These notes are the run's record of its judgments. Their Outcomes and
+Proposals give the survivors, and their Members the consumed map. Each memory
+note's decision line is in the run's decisions file
+([Decision lines](#decision-lines)), which holds the notes judged onto no
+pattern as well. A judge whose context was compacted, and the
+terminal step, read them with
+`"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" distiller judgments <the run's root>`.
+The heading names the run by its root, the `root_bead_id` the claim printed:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note "$PATTERN" "## Judgment ($(date -u +%Y-%m-%dT%H:%M:%SZ), distiller run <the run's root>)
+**Outcome.** <promote | hold | contest | discard | surface | route-to-engineering | retire>: <the reasoning>
+**Proposal.** <for a promote, a surface or a retire: the carrier, the action and the draft text; for a route-to-engineering: the engineering bead's brief; for a contest: the gate's message; otherwise none>
+**Members.**
+- <each observation judged onto it, each duplicate the dedup dropped among them: its id, its obs_store and its obs.provenance>
+- <each memory note judged onto it: its memory_ref>"
+```
+
+The read ends a judgment at the next line of the notes that opens with `## `,
+so write a heading that the draft text or the brief carries, such as
+`## Rule`, as `### Rule`. A heading left at `## ` cuts the judgment there, and
+the terminal step would file the proposal cut short and lose its members. A
+later note of the run on the same pattern replaces its judgment.
+
 ## Memory notes
 
 Agents' memory notes reach you beside the observations, and you are their one
@@ -753,9 +786,11 @@ drop it when nothing else in it is worth keeping.
 
 ### Decision lines
 
-Write one line for each note you judged into a decisions file, which
-file-and-dispatch applies with `gctk memory apply` once the beads the lines
-name are filed:
+Append one line for each note, as you judge it, to the run's decisions file,
+`${TMPDIR:-/tmp}/gctk-feedback-distiller-<the run's root>.decisions`, so a
+session whose context was compacted still holds every decision it made.
+file-and-dispatch applies the file with `gctk memory apply` once the beads the
+lines name are filed:
 
 - `<memory_ref> waits <bead-id>`: a note on a pattern waits on the pattern,
   and one whose fix is in code another rig or project owns waits on the bead

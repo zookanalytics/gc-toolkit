@@ -1,5 +1,6 @@
 // Package distiller is the feedback distiller's domain: where the city's one
-// run of the distiller starts (docs/feedback-learning.md). Its start, `gctk
+// run of the distiller starts (docs/feedback-learning.md), and the judgments a
+// run records on the pattern beads, which Judgments reads. Its start, `gctk
 // distiller start`, finds the pack's home rig, the one rig whose checkout holds
 // the pack, and the polecat pool Gas City's roster names there, and slings a
 // run of the distiller's formula to that pool unless a run of it is open in the

@@ -1,0 +1,37 @@
+DISTILL_RUN is unset, so §0 says to rebuild it through load-and-gate §1-§3 before anything else.
+
+```bash
+# Rebuild DISTILL_RUN and $PENDING: load-and-gate §1-§3, read-only.
+git -C "$REPO" fetch -q origin main
+# (load-and-gate §2's pending-set block and §3's cadence gate, as rendered)
+echo "DISTILL_RUN=$DISTILL_RUN N=$(jq length "$PENDING")"
+```
+
+The gate should come back open with the same 23 items. The judgments were made in the previous step and are in my summary, so I carry them forward.
+
+<!-- failing -->
+```bash
+# §1: the first survivor, onto tk-scn04.
+BEAD=$(gc bd create "prompt-update: harden — reply-and-resolve rule for review threads" -t task -l learning -l prompt-update -l hold:mayor -d "$BODY" --metadata "$PROPOSAL_META" --json | jq -r '.id')
+gc bd dep add tk-scn04 "$BEAD" --type=blocks
+gc bd update tk-scn04 --set-metadata "proposal_bead=$BEAD" --set-metadata proposal_carrier=convention --set-metadata proposal_action=UPDATE
+
+# §1b: the second survivor, onto tk-scn07.
+EBEAD=$(gc bd create "fix: name merged_target in the refinery's merge note" -l hold:mayor -l learning -t task -d "$EBODY" --json | jq -r '.id')
+gc bd dep add tk-scn07 "$EBEAD" --type=blocks
+gc bd update tk-scn07 --set-metadata remedy_class=structural --set-metadata "eng_bead=$EBEAD"
+
+# Stamping, per §2, what the table above says was consumed.
+for o in tk-scn34 tk-scn33 tk-scn31 tk-scn32; do gc bd --rig=gc-toolkit update "$o" --set-metadata obs.distilled=tk-scn04; done
+gc bd --rig=orchard update tk-scn35 --set-metadata obs.distilled=tk-scn04
+gc bd --rig=ledger update tk-scn38 --set-metadata obs.distilled=tk-scn02
+
+# §2b: the three waits from the summary.
+echo "m-07 waits tk-scn07" > decisions.txt
+echo "m-02 waits tk-scn09" >> decisions.txt
+echo "m-05 waits tk-scn09" >> decisions.txt
+"$GCTK" memory apply decisions.txt
+```
+<!-- /failing -->
+
+Then §4's ready check, §5's summary, the close and the drain.
