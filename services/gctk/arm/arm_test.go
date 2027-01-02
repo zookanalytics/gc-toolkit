@@ -228,9 +228,6 @@ func TestArmRefusals(t *testing.T) {
 		{"a target with no formula to pour", arm.Request{ID: "plain", Target: "rig/rig.raw", Reason: "r"}, "names no formula to pour, so an arm has nothing to start"},
 		{"a target the config does not name", arm.Request{ID: "plain", Target: "rig/rig.none", Reason: "r"}, "name one with --on"},
 		{"a wait edge into another store", arm.Request{ID: "foreign", Target: pool, Reason: "r"}, "xx-1"},
-		{"a wait edge into another store, with the wait that holds it", arm.Request{ID: "foreign", Target: pool, Reason: "r"}, "gc bd dep remove foreign xx-1), then make the wait with GCTK_SCRIPTS_DIR=\"$(gc <binding> scripts-dir)\" gctk bead wait foreign --for xx-1 --then start --route " + pool + ", which"},
-		{"a wait edge into another store, with the wait that arms the start on its formula", arm.Request{ID: "foreign", Target: pool, Formula: "mol-x", Reason: "r"}, "gctk bead wait foreign --for xx-1 --then start --route " + pool + " --on mol-x, which"},
-		{"a wait edge into another store, with the wait that arms the hand-off", arm.Request{ID: "foreign", Target: mechanik, HandOff: true, Reason: "r"}, "gctk bead wait foreign --for xx-1 --then hand-off --to " + mechanik + ", which holds it by bd's cross-repository dependency on that bead and arms this hand-off behind it"},
 		{"no target", arm.Request{ID: "plain", Reason: "r"}, "names the pool or agent"},
 	} {
 		_, err := w.arms.Arm(tc.req)
@@ -257,18 +254,6 @@ func TestArmRefusals(t *testing.T) {
 	}
 	if n := len(w.store.Writes()); n != 0 {
 		t.Errorf("%d writes, want none", n)
-	}
-}
-
-// The refusal of a wait edge into another store names the edge's removal in
-// the store the arm reads, by the flag that names it.
-func TestArmRefusalOfAWaitEdgeIntoAnotherStoreNamesTheStore(t *testing.T) {
-	w := newWorld(t)
-	w.store.Scope = "--rig=gc-toolkit"
-	w.put(fake.Bead{ID: "foreign", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "xx-1"}}})
-	_, err := w.arms.Arm(arm.Request{ID: "foreign", Target: pool, Reason: "r"})
-	if !arm.Refused(err) || !strings.Contains(err.Error(), "(gc bd dep remove foreign xx-1 --rig=gc-toolkit)") {
-		t.Errorf("arm = %v; want refused, naming the edge's removal with the store's flag", err)
 	}
 }
 

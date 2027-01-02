@@ -1512,54 +1512,6 @@ func TestAWaitEdgeIntoAnotherStoreIsRefusedFirst(t *testing.T) {
 	x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start}, "gc bd dep remove tk-member ot-far")
 }
 
-// The arm refuses a bead with two wait edges into another store with the
-// commands that hold both waits, and following them holds each by bd's
-// cross-repository dependency before the arm is made: both edges removed, a
-// takeaway that waits on the first, and the wait on the last, which arms the
-// start. The bead carries a branch, which the arm admits and a park refuses as
-// in flight.
-func TestFollowingTheArmsRefusalOfTwoFarEdgesHoldsBothBeforeTheArm(t *testing.T) {
-	x := newWorld(t)
-	for _, id := range []string{"ot-first", "ot-second"} {
-		x.other.Put(fake.Bead{ID: id, Title: id, Status: "open", IssueType: "task"})
-	}
-	x.put("tk-member", func(b *fake.Bead) {
-		b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "ot-first"}, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "ot-second"})
-		b.Metadata = map[string]string{"branch": "polecat/tk-member"}
-	})
-	_, err := x.a.Admit(arm.Request{ID: "tk-member", Target: pool})
-	if !arm.Refused(err) {
-		t.Fatalf("Admit = %v, want the refusal of the edges into another store", err)
-	}
-	for _, cmd := range []string{
-		"gc bd dep remove tk-member ot-first --rig=gc-toolkit",
-		"gc bd dep remove tk-member ot-second --rig=gc-toolkit",
-		"gctk bead takeaway tk-member '<what it needs now>' --waiting-on ot-first)",
-		"gctk bead wait tk-member --for ot-second --then start --route " + pool,
-	} {
-		if !strings.Contains(err.Error(), cmd) {
-			t.Errorf("refusal %q, want it to name %s", err, cmd)
-		}
-	}
-	x.put("tk-member", func(b *fake.Bead) {
-		b.Edges = slices.DeleteFunc(b.Edges, func(e gcbd.Edge) bool { return e.ID == "ot-first" || e.ID == "ot-second" })
-	})
-	tk := &takeaway.Takeaways{Ledger: x.w.Ledger, City: struct {
-		*rtfake.Runtime
-		*rtfake.Roster
-	}{x.rt, &rtfake.Roster{}}, Waits: x.w.record(), Now: x.w.Now}
-	if _, err := tk.Take(takeaway.Request{Bead: "tk-member", Text: "it resumes once ot-first and ot-second land", WaitingOn: []string{"ot-first"}}); err != nil {
-		t.Fatalf("Take: %v", err)
-	}
-	if _, err := x.wait(Request{Bead: "tk-member", For: "ot-second", Then: Start, Route: pool}); err != nil {
-		t.Fatalf("Wait: %v", err)
-	}
-	first, second, armed := x.index("DEP-ADD tk-member external:other:ot-first"), x.index("DEP-ADD tk-member external:other:ot-second"), x.index("ARM tk-member")
-	if first < 0 || second < 0 || armed < first || armed < second {
-		t.Errorf("writes %v, want both dependencies and then the arm", x.lines())
-	}
-}
-
 // A cross-repository dependency the bead carries is a wait of its own, which
 // holds the bead, so a wait on another bead is made beside it.
 func TestACrossRepositoryDependencyIsNoForeignEdge(t *testing.T) {

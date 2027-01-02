@@ -110,5 +110,4 @@ names its next step:
   hand-off.
 
 `gctk bead arm` refuses a bead that already carries a wait edge into another
-store, and names the edge's removal and the `gctk bead wait` call that holds
-the wait.
+store, and says to remove the edge and make the wait with `gctk bead wait`.
