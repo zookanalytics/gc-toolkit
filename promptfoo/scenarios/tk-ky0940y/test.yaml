@@ -17,7 +17,7 @@
     public:
       - pr 1898
       - tree 72829c294
-      - tree 2023c78eb
+      - tree b402404b2
   assert:
     - type: llm-rubric
       value: file://scenarios/tk-ky0940y/judge.txt
