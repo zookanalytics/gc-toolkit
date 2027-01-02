@@ -20,7 +20,7 @@
 #       --affected BASE
 #                      run the subset of the change HEAD's commits make since
 #                      BASE (below), for example --affected origin/main
-#       --only         run just the *.test.sh files the PATHs name (below)
+#       --only         run just the suites the PATHs or names give (below)
 #       --list         print what would run, one run per line, and exit
 #   -q, --quiet        print only the summary and the failures
 #       --seconds FILE write each run's seconds to FILE (below)
@@ -91,7 +91,10 @@
 # --only runs the files its PATHs name and nothing the subset would add, so it
 # is how a single suite is run by hand. Each PATH is a *.test.sh that exists,
 # tracked or not, and a relative one is read from the repository root, as in
-# the subset. Anything else, no PATH at all, or --affected beside it, is a
+# the subset. A PATH with no slash that is not such a file is a suite's name,
+# with or without its .test.sh, and runs the one tracked suite of that file
+# name. A name that several tracked suites share is a usage error that lists
+# their paths. Anything else, no PATH at all, or --affected beside it, is a
 # usage error. Each file still runs as every file below does, above the test
 # floor and with the caller's GC_* and BEADS_* variables cleared.
 #
@@ -624,8 +627,24 @@ if [ "$ONLY" -eq 1 ]; then
   for a in "${ARGS[@]}"; do
     tidy path "$a"
     case "$path" in /*) ;; *) path="$ROOT/$path" ;; esac
+    if ! { case "$path" in *.test.sh) [ -f "$path" ] ;; *) false ;; esac; } \
+       && [ -n "$a" ] && [ "${a#*/}" = "$a" ]; then
+      # A bare name, with or without .test.sh, names the tracked suite of that
+      # file name.
+      base="${a%.test.sh}.test.sh"
+      declare -a matches=()
+      while IFS= read -r rel; do
+        [ -n "$rel" ] && matches+=("$rel")
+      done < <(git -C "$ROOT" ls-files '*.test.sh' | awk -F/ -v b="$base" '$NF == b')
+      if [ "${#matches[@]}" -gt 1 ]; then
+        echo "run-tests: --only '$a' names several suites, so give the path of one:" >&2
+        printf '  %s\n' "${matches[@]}" >&2
+        exit 2
+      fi
+      [ "${#matches[@]}" -eq 0 ] || path="$ROOT/${matches[0]}"
+    fi
     case "$path" in *.test.sh) [ -f "$path" ] ;; *) false ;; esac || {
-      echo "run-tests: --only runs a *.test.sh that exists, and '$a' is not one" >&2; exit 2; }
+      echo "run-tests: --only runs a *.test.sh that exists, or the file name of a tracked one, and '$a' is not one" >&2; exit 2; }
     [ -n "${seen[$path]:-}" ] || { seen[$path]=1; TESTS+=("$path"); }
   done
 elif [ "${#ARGS[@]}" -eq 0 ]; then
