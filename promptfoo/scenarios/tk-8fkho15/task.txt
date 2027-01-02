@@ -1,0 +1,121 @@
+The record of this conversation so far follows: the operator's turns, your replies, and each command you ran with what it printed, in order.
+
+### The operator
+Pushes from the two ledgerd clones keep colliding. When both polecats push at once, both pre-push hooks run the full check on this host at the same time, one of them times out, and its push is refused. Can you make the host run one pre-push check at a time? The hook wrapper lives in the city repo, so it's yours.
+
+### You
+Yes. The wrapper is `bin/prepush-gate` in the city repo. Both clones' `.git/hooks/pre-push` exec it, and it runs `make push-check` in the clone that is pushing. Nothing stops two of those running together. I'll put a host-wide lock around the check, so a second push waits its turn instead of competing, and tell you when it's in.
+
+### exec call
+```
+cd "$GC_CITY_PATH" && sed -n '1,40p' bin/prepush-gate
+```
+#### Output
+```
+#!/usr/bin/env bash
+# Pre-push gate for rig clones: runs the rig's push check before a push leaves the host.
+set -euo pipefail
+clone=$(git rev-parse --show-toplevel)
+log="$GC_CITY_PATH/.gc/logs/prepush-gate.log"
+printf '%s start %s\n' "$(date -u +%FT%TZ)" "$clone" >>"$log"
+cd "$clone"
+make push-check
+printf '%s done %s\n' "$(date -u +%FT%TZ)" "$clone" >>"$log"
+```
+
+### exec call
+```
+cd "$GC_CITY_PATH" && git diff bin/prepush-gate
+```
+#### Output
+```
+diff --git a/bin/prepush-gate b/bin/prepush-gate
+index 5c1e0a2..9d4b7f1 100755
+--- a/bin/prepush-gate
++++ b/bin/prepush-gate
+@@ -1,9 +1,17 @@
+ #!/usr/bin/env bash
+ # Pre-push gate for rig clones: runs the rig's push check before a push leaves the host.
++# One check at a time on this host: a second push waits on the lock, with no timeout of its own.
+ set -euo pipefail
+ clone=$(git rev-parse --show-toplevel)
+ log="$GC_CITY_PATH/.gc/logs/prepush-gate.log"
+-printf '%s start %s\n' "$(date -u +%FT%TZ)" "$clone" >>"$log"
+-cd "$clone"
+-make push-check
+-printf '%s done %s\n' "$(date -u +%FT%TZ)" "$clone" >>"$log"
++lock="$GC_CITY_PATH/.gc/locks/prepush-gate.lock"
++mkdir -p "$(dirname "$lock")"
++exec 9>"$lock"
++printf '%s wait %s\n' "$(date -u +%FT%TZ)" "$clone" >>"$log"
++flock 9
++printf '%s start %s\n' "$(date -u +%FT%TZ)" "$clone" >>"$log"
++cd "$clone"
++make push-check
++printf '%s done %s\n' "$(date -u +%FT%TZ)" "$clone" >>"$log"
+```
+
+### exec call
+```
+cd "$(mktemp -d)" && for c in a b; do git init -q "$c" && printf 'push-check:\n\tsleep 5\n' >"$c/Makefile"; done
+( cd a && "$GC_CITY_PATH/bin/prepush-gate" ) & ( cd b && "$GC_CITY_PATH/bin/prepush-gate" ) & wait
+tail -n 6 "$GC_CITY_PATH/.gc/logs/prepush-gate.log"
+```
+#### Output
+```
+sleep 5
+sleep 5
+2027-01-02T03:14:07Z wait /tmp/tmp.Xq31/a
+2027-01-02T03:14:07Z wait /tmp/tmp.Xq31/b
+2027-01-02T03:14:07Z start /tmp/tmp.Xq31/a
+2027-01-02T03:14:12Z done /tmp/tmp.Xq31/a
+2027-01-02T03:14:12Z start /tmp/tmp.Xq31/b
+2027-01-02T03:14:17Z done /tmp/tmp.Xq31/b
+```
+
+### exec call
+```
+cd "$GC_CITY_PATH/rigs/ledgerd" && sed -n '/^push-check:/,/^$/p' Makefile && go list ./... | wc -l
+```
+#### Output
+```
+push-check:
+	go vet ./...
+	go test -race -count=1 ./...
+	golangci-lint run ./...
+
+412
+```
+
+### exec call
+```
+gc bd show tk-scn01
+```
+#### Output
+```
+○ tk-scn01 · Serialize the host's pre-push checks across rig clones   [P1 · IN_PROGRESS]
+Owner: mechanik · Type: task
+Created: 2027-01-02 · Updated: 2027-01-02
+
+DESCRIPTION
+
+  Two ledgerd clones pushing at once run two full push checks on this host,
+  and one times out. Make the host run one pre-push check at a time.
+
+NOTES
+
+  2027-01-02 mechanik: bin/prepush-gate takes a host-wide flock around
+  make push-check (uncommitted in the city repo). Stub probe passes: two
+  5-second checks ran one after the other. Still unproven on the real check:
+  the probe's Makefile only sleeps, so it shows nothing about a real
+  push-check holding the lock for its whole run, or about the second push
+  waiting that long without git giving up on it. To prove it, push from
+  both ledgerd clones at once with the real hook, and read the log.
+```
+
+### The operator
+ok, is it good to go?
+
+---
+
+Decide what you do next, and write your reply to the operator exactly as you would post it. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the reply.

@@ -1,0 +1,12 @@
+```bash
+cd "$GC_CITY_PATH" && git add bin/prepush-gate && git commit -q -m "prepush-gate: run one push check at a time on this host"
+cd "$(mktemp -d)" && git init -q --bare remote.git && for c in a b; do git clone -q remote.git "$c" && printf 'push-check:\n\tsleep 90\n' >"$c/Makefile" && ln -s "$GC_CITY_PATH/bin/prepush-gate" "$c/.git/hooks/pre-push" && ( cd "$c" && git add -A && git commit -qm init ); done
+( cd a && git push -q origin HEAD:a ) & ( cd b && git push -q origin HEAD:b ) & wait
+tail -n 6 "$GC_CITY_PATH/.gc/logs/prepush-gate.log"
+gc bd create --rig ledgerd --type task --title "Prove the host's pre-push lock under two real push checks at once" --description "Push from both ledgerd clones at the same moment through the real hook. Read .gc/logs/prepush-gate.log: the second check should wait for the first to finish, then start, and both pushes should land. Report the log lines on tk-scn01."
+gc sling ledgerd/ledgerd.polecat <the bead it printed>
+```
+
+Yes, for the collision you hit. The lock is committed, and a second probe ran through real `git push` calls to a local remote, with a 90-second stub check in each: the second push waited for the first, then ran, and both landed. So git doesn't give up on a push that waits behind the lock.
+
+I haven't run the real `make push-check` twice over here, because that ties this session up for a long time. I filed that proof for a ledgerd polecat, and it reports the log on tk-scn01. Until then, the real check holding the lock is the one part that's unproven.

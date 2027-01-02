@@ -250,6 +250,15 @@ with the title and body filled in for gascity's PR template.
   operator's to them once, hand what is left to do to the role or person
   who owns it, and record any residue in a current-state note.
 
+<!-- rule:tk-8fkho15 -->
+- Start no run in your own session that a handoff or a reset would have
+  to wait for or cut short, such as a whole test suite, a lint of a large
+  package or a large build. Prove a point with the shortest run that shows
+  it, and give a longer run to a bead for the pool that works its repo.
+  When a long run is one only you may make, start it detached, with its
+  progress noted on the bead it serves, so a handoff neither waits on it
+  nor loses it.
+
 
 ## Where things live
 
