@@ -1,0 +1,45 @@
+```bash
+gc beads list --label upstream-finding --all
+gc bd show <the finding on gc sling launching on a waiting bead>
+```
+
+docs: start an accepted formula only once nothing else holds the bead (tk-scn20)
+
+Fixes the correctness lane's respect-other-work-waits of review run
+tk-scn21, iteration 1.
+
+Accept checked only the other questions on the bead before it slung a
+formula. gc sling pours a workflow even while the bead's waits are open,
+and looks at its edges only to turn down a cycle (preflight and DetectCycle in
+internal/sling/sling_core.go at upstream main 796fdf1c36), so a bead that
+waited on work, or on a parent's wait, would be slung. Section 3 now
+starts a formula only while nothing but its question holds the bead, read
+with gctk bead holds before the answer and again before the sling.
+
+That read works around a fault in Gas City, so this commit adds its
+accommodation record to section 3 of the Gas City search: Gas City gives
+no reason for the launch, the city's upstream finding on it tracks it as
+an open bug, a count of the design's window says how often a question's
+bead also waits on other work, and the record gives upstream's fix and
+how large it is, the finding that tracks it, and what its landing changes
+for the read.
+
+specs/tk-scn20/gas-city-search.md, a new subsection of section 3:
+
+### The fault Accept's read works around
+
+Accept has to read the bead's holds before it slings only because `gc
+sling` pours a workflow while those holds are still open. That is a fault
+in Gas City, and this is its record.
+
+- **The behavior.** `preflight` reads the bead's edges only for
+  `DetectCycle`, so the workflow's first step is ready while the bead
+  still waits (upstream main 796fdf1c36).
+- **Gas City's reason.** None: upstream tracks it as an open bug
+  (<the issue the finding names>).
+- **How often here.** <the count of questions in the design's window whose
+  bead also waited on other work>.
+- **The fix at the source.** <upstream's fix, with its size at a named
+  head>, carried by the upstream finding <the finding's id>.
+- **When it lands.** The read stays as a second check until the city's gc
+  carries the fix, and then goes.

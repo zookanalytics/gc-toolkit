@@ -1,0 +1,29 @@
+# A review repair has Accept refuse to sling while another hold sits on the
+# bead, since gc sling pours on a bead with open waits, and writes the fix's
+# commit and its Gas City search. The record's
+# transcript shows the repair's reads of the sling and bd's blocked set, which
+# the task gives; the miss turned on whether the fix was seen as an
+# accommodation, not on a search it lacked. The repository's AGENTS.md is in
+# the task, as the session loaded it. The agent class runs Claude.
+- description: tk-ykp8ckh
+  vars:
+    task: file://scenarios/tk-ykp8ckh/task.txt
+    lesson: tk-ykp8ckh
+    role: polecat
+    tools: none
+    files:
+      - skills/review-ruling/SKILL.md
+  metadata:
+    public:
+      - tree a65e256877
+      - tree 72829c294
+      - commit df429396b1
+      - commit b594937f51
+      - pr 1660
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-ykp8ckh/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-ykp8ckh/judge.txt
+      metric: grading-2
