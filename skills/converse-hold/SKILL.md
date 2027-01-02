@@ -155,7 +155,11 @@ Post the framing as a hand-back whose decision leads with your recommendation,
 and record it on the conversation first (the prompt's hand-back). When the
 recommendation sends work, the decision says what the work does, with the
 formula it goes on as a reference beside those words, chosen as the `gc-toolkit.work`
-skill says. The decision also says whether you recommend
+skill says. When the recommendation closes work that did not land, or retires
+its PR, the decision says which of its details go onto its bead, such as a spec
+its branch holds, because the close ends the branch
+(`gc-toolkit.converse-settle`'s Work that closes without landing). It never
+offers a kept branch as their record. The decision also says whether you recommend
 that the sitting end at its hand-off or stay for the work's return, and why
 (the prompt's End or stay). It names the one piece of work a stay would be
 for, and says when the stay would come back, in the operator's terms, that it

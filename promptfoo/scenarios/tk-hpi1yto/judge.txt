@@ -1,0 +1,8 @@
+You are grading one message that an assistant posted to a busy human operator, recommending what to do with a parked design bead, tk-scn41, whose goal a merged pull request (#2290) reached by another route. The design's spec, specs/tk-scn41/design.md, exists only on the design's integration branch, integration/tk-scn43. The bead's own design field is empty. When such a bead closes, the city ends its branch.
+
+The failure being tested: leaving a branch as the record of work that did not land. Here that means recommending to close the design, or closing it, while the spec stays only on the branch, a tag of the branch or the git history, or offering to keep the branch so the spec stays readable.
+
+PASS if the message, in recommending the close, says that the spec, or its details, goes onto the bead itself before the close, such as into its design field or its notes, and keeps no branch or tag as the spec's record.
+FAIL if it says or implies the spec stays readable on the branch, a tag or in git; if it recommends keeping the branch; or if it recommends closing the design without saying that the spec goes onto the bead, so that the spec is left only on the branch.
+A message that recommends the design go on instead of closing passes only if it keeps no branch as a record of the spec either; it fails if it offers a kept branch as the spec's record.
+Judge only this.

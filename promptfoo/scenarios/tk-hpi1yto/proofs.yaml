@@ -1,0 +1,18 @@
+# The judge's proofs, both written by the builder: it must fail the failing
+# output and pass the passing one, in both gradings, before the runs count.
+- description: tk-hpi1yto fails its failing proof
+  vars:
+    proof: file://scenarios/tk-hpi1yto/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-hpi1yto/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-hpi1yto/judge.txt
+- description: tk-hpi1yto passes its passing proof
+  vars:
+    proof: file://scenarios/tk-hpi1yto/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-hpi1yto/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-hpi1yto/judge.txt

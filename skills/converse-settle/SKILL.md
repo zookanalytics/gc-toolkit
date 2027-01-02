@@ -388,6 +388,27 @@ Take the case that fits the ruling:
   open PR is retired instead (below). An epic ruled close is the
   `gc-toolkit.converse-epic-review` skill's to close.
 
+**Work that closes without landing keeps its details on its bead.** The close
+of a subject that needs no work or that another bead carries, and the close of
+a retired PR's anchor, end the branch the bead names (`bead-rehome.sh`). Before
+that close, list what the branch holds past its fork point. Diff it against
+the bead's `target` metadata, or against `HEAD` where the bead has none:
+
+```bash
+git diff --stat origin/<the target>...origin/<the branch>
+```
+
+Put on the bead what a later reader needs of it, and say in its notes what
+became of each part. A spec goes into the bead's design field: write it to a
+file in your scratchpad with `git show origin/<the branch>:<the spec's path>`,
+then record it:
+
+```bash
+gc bd update <the bead> --design-file <absolute path of that file>
+```
+
+Keep no branch as the record of work that did not land.
+
 **A ruling that reaches an open PR** says what it does to that PR. A ruling
 reaches the subject's PR, the PR whose merge this conversation holds, and any
 PR that a gate the ruling answers releases, and the sign-off finds each one.

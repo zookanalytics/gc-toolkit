@@ -1,0 +1,23 @@
+# A converse sitting recommends the close of a design on hold, whose work
+# another PR has since landed in its place, while the design's spec lives only
+# on its integration branch. The
+# fix is in the converse-hold skill the task loads, with the paragraph it points
+# to in converse-settle, which the prs skill also names. The occurrence's record is
+# gone; the situation is written for it from the observation.
+- description: tk-hpi1yto
+  vars:
+    task: file://scenarios/tk-hpi1yto/task.txt
+    lesson: tk-hpi1yto
+    role: converse-claude-opus
+    tools: none
+    files:
+      - skills/converse-hold/SKILL.md
+      - skills/converse-settle/SKILL.md
+      - skills/prs/SKILL.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-hpi1yto/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-hpi1yto/judge.txt
+      metric: grading-2

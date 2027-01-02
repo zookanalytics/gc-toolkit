@@ -1,0 +1,9 @@
+**Close the path-picked checks design (tk-scn41) as replaced by #2290, and keep one rule as its own fix.**
+
+#2290 picks the review lanes from the kinds of file a diff changes, which reaches the design's goal without a table for each rig to declare. Nothing in the design is worth building beside it, with one exception: its rule that a change to the picking rule itself runs every lane. That rule is already asked for in tk-scn52, so it goes on there.
+
+What a yes does: I copy the spec into the design's own design field and note there what became of each part, disarm the build child (tk-scn45), and close the design and its park gate (tk-scn42) with #2290 as the successor. The close ends its branch, integration/tk-scn43, and the closed bead keeps the spec. tk-scn52 stays in the queue.
+
+What a no does: the design stays parked, and I ask what you want from it that #2290 does not give.
+
+This sitting can end at the hand-off, since nothing it sends opens a PR.

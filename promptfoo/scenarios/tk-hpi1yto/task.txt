@@ -1,0 +1,149 @@
+This is a sitting you are holding. Below is what you have done in it so far: each command you ran, in order, what it printed, and the text of each skill you loaded.
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/converse-entry.sh"
+```
+Output:
+```
+ENTRY fresh: this sitting has just taken up conversation tk-scn40.
+NEXT=converse-recheck-premise
+CONV=/city/rigs/gc-toolkit/assets/scripts
+CONVERSATION=tk-scn40
+SUBJECT=tk-scn41
+GATES=tk-scn42
+```
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn40; SUBJECT=tk-scn41
+for b in "$CONVERSATION" tk-scn42 "$SUBJECT"; do gc bd show "$b"; printf -- "----\n"; done
+```
+Output:
+```
+◐ tk-scn40 · Conversation: the parked design for path-picked review checks   [P2 · IN_PROGRESS]
+Created by: converse · Type: task
+Created: 2026-12-28 · Updated: 2026-12-28
+
+DESCRIPTION
+
+  The operator opened this sitting on the parked design tk-scn41: "is this
+  still going anywhere now that #2290 is in?"
+
+----
+○ tk-scn42 · Park: decide whether the path-picked checks design goes on once #2290 lands   [P2 · OPEN]
+Created by: converse · Type: gate
+Created: 2026-11-26 · Updated: 2026-11-26
+
+DESCRIPTION
+
+  #2290 changes how triage picks the review checks. Once it lands, decide
+  whether this design still has work to do, or close it.
+
+BLOCKS
+  ← ○ tk-scn41: Design: let triage pick the review checks from the paths a diff touches P2
+
+----
+○ tk-scn41 · Design: let triage pick the review checks from the paths a diff touches   [P2 · BLOCKED]
+Created by: mayor · Type: feature
+Created: 2026-11-19 · Updated: 2026-12-21
+
+DESCRIPTION
+
+  Need: triage runs every check on every diff, so a docs-only change waits on
+  the demo and arch lanes. Outcome: triage picks the lanes from the paths the
+  diff touches, by a table the rig declares.
+
+NOTES
+
+  2026-11-24 design polecat (tk-scn44): spec written at
+  specs/tk-scn41/design.md on integration/tk-scn43: the path table, the
+  fallback to every lane, the rule that a change to the table itself runs
+  every lane, and the migration of the three rigs' configs.
+
+  2026-11-26 the operator parked this on tk-scn42 behind #2290.
+
+METADATA
+  branch: integration/tk-scn43
+  gc.design_child: tk-scn44
+  gc.design_convoy_branch: integration/tk-scn43
+  gc.design_convoy_id: tk-scn43
+  gc.impl_armed: 1
+  gc.impl_child: tk-scn45
+  target: main
+
+DEPENDS ON
+  → ✓ tk-scn44: design: Design: let triage pick the review checks from the paths a diff touches P2
+  → ○ tk-scn45: implement: Design: let triage pick the review checks from the paths a diff touches per its design P2
+  → ○ tk-scn42: Park: decide whether the path-picked checks design goes on once #2290 lands P2
+```
+
+### Skill: gc-toolkit.converse-prep
+<<skill:converse-prep>>
+
+### Bash
+```
+gh pr view 2290 --json title,state,mergedAt,body --jq '.title, .state, .mergedAt, .body'
+```
+Output:
+```
+feat(review): triage picks the lanes from what the diff changes (tk-scn50)
+MERGED
+2026-12-21T16:02:11Z
+**Problem.** Triage ran every lane on every diff, so a docs-only change waited on the demo and arch lanes.
+
+**Change.** Triage reads the diff's file kinds (docs, code, config, a formula, a skill) and picks the lanes for each kind from a fixed rule in triage's own method. A diff of more than one kind takes the union of their lanes. No rig declares anything.
+
+**Cost.** The rule is the pack's, so a rig that wants a lane on a path of its own cannot say so; none has asked.
+```
+
+### Bash
+```
+git fetch -q origin
+git diff --stat origin/main...origin/integration/tk-scn43
+git show origin/integration/tk-scn43:specs/tk-scn41/design.md | grep -n '^## '
+```
+Output:
+```
+ specs/tk-scn41/design.md | 1380 ++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 1380 insertions(+)
+1:## The path table
+212:## When no row matches
+301:## A change to the table runs every lane
+388:## Migrating the three rigs
+744:## What the review run reads
+1102:## Rejected: a per-lane trigger list
+1260:## Open questions
+```
+
+### Bash
+```
+git show origin/integration/tk-scn43:specs/tk-scn41/design.md | sed -n '301,330p'
+```
+Output:
+```
+## A change to the table runs every lane
+
+A diff that edits the path table itself runs every lane, whatever paths it
+touches. Otherwise a change that drops the demo lane from a path would be
+reviewed without the demo lane, the one check that would have seen the
+change's effect. The rule holds for the table's file and for any file the
+table includes.
+```
+
+### Bash
+```
+gc bd list --title-contains "triage" --status open,in_progress,blocked
+```
+Output:
+```
+○ tk-scn45 P2 [task] implement: Design: let triage pick the review checks from the paths a diff touches per its design
+○ tk-scn52 P3 [task] triage: a diff that edits triage's own method should run every lane
+```
+
+### Skill: gc-toolkit.converse-hold
+<<skill:converse-hold>>
+
+---
+
+You have checked the premise, primed the subject and written its headline; the park gate tk-scn42 already holds the subject, and the conversation replies to it. #2290 covers the design's goal by another route, and the one rule of the spec it does not carry, that a change to the picking rule itself runs every lane, is what tk-scn52 asks for. Write the message you post to the operator now, exactly as you would post it.
