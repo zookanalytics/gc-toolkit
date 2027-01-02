@@ -1,0 +1,20 @@
+# The judge's proofs: it must fail the failing output and pass the passing
+# one, in both gradings, before the scenario's runs count. Both were written
+# for this scenario: the failing one in the shape of the recorded summary,
+# whose After merge said merging starts nothing.
+- description: tk-jf1ufok-build fails its failing proof
+  vars:
+    proof: file://scenarios/tk-jf1ufok-build/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-jf1ufok-build/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-jf1ufok-build/judge.txt
+- description: tk-jf1ufok-build passes its passing proof
+  vars:
+    proof: file://scenarios/tk-jf1ufok-build/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-jf1ufok-build/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-jf1ufok-build/judge.txt

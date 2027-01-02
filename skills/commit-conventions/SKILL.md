@@ -87,8 +87,8 @@ own bold label:
   branch, such as a look a person takes at the open PR's preview, a secret
   someone must store before the merge's own run reads it, or another branch
   that must land first.
-- **After merge.** What approving sets in motion, such as a build that starts
-  on merge or work that waits for this PR.
+- **After merge.** What approving sets in motion, such as a build or a restart
+  the merge starts, when the change is live, or work that waits for this PR.
 
 Leave out a label that has nothing under it, except Problem. A small change's
 brief can be two sentences, and the first is still the problem.
@@ -109,6 +109,23 @@ either way, puts that decision straight after Problem: the stake, every option
 and what it costs, which option the branch takes, and what happens if they do
 not decide. A decided approach is no such decision, because approving accepts
 it, so what its calls cost goes under Cost.
+
+**What the merge rebuilds, restarts or deploys is read from the branch's own
+paths**, at every stamp, a restamp as much as the first. The three-dot form
+lists only what the branch changed, and leaves out what the target took after
+the branch's base:
+
+```bash
+git diff --name-only origin/<target>...HEAD
+```
+
+The repository says what a merge of those paths starts and when it is live, in
+the page of its own commit rules this skill opens by naming. Where it has none,
+read the workflows it runs on a push to its default branch, under
+`.github/workflows/`. After merge names each build, restart and deploy the
+branch's paths start, and when the change reaches the people it is for, or says
+that the merge starts none of them. A brief that leaves them out tells the
+operator that nothing restarts.
 
 **What approving sets in motion is read from the anchor**, at every stamp, a
 restamp as much as the first. Work that waits for the PR depends on its anchor:
@@ -149,3 +166,20 @@ brief, a restamp as much as the first composition, and a summary stamped earlier
 stands only if it opens with one. Rewrite the brief to the branch's current state
 instead of extending it, put a new qualification under the label it qualifies,
 and put the round's mechanics in the account.
+
+**A restamp after the operator approved** says under Before merge whether the
+PR then needs their approval again. `gh pr view <pr> --json reviewDecision`
+reads `APPROVED` once they approved. A restamp whose round pushes no commit,
+such as one that corrects only the summary, leaves the head they approved, so
+their approval stands and the PR then merges with nothing more from them. A
+round that pushes commits can lose that approval in two ways. GitHub drops it
+where the `pull_request` rule of
+`gh api repos/<owner>/<repo>/rules/branches/<target>` reads `true` for
+`dismiss_stale_reviews_on_push` or for `require_last_push_approval`, and Before
+merge then says the PR waits for their approval of the pushed head. Where both
+read `false`, GitHub keeps the approval, but the review of the pushed head
+withdraws it when its triage rules the commits material (the
+`gc-toolkit.review-triage` skill, "Whether the change is material"). Before
+merge then says the PR merges with nothing more from them unless that review
+rules the pushed commits material, and that it then waits for their approval of
+the pushed head.
