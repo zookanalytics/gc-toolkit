@@ -419,8 +419,10 @@ each side's change survives:
   of it.
 - Before you keep one side of a hunk whole, word-diff each side against the
   merge base, with `git diff --word-diff :1:<file> :2:<file>` for the branch
-  and `:1:<file> :3:<file>` for the target. Where both changed the same lines,
-  apply the other side's changes by hand.
+  and `:1:<file> :3:<file>` for the target. A file both sides added has no
+  merge base, so `:1:<file>` does not exist: compare the two sides with
+  `git diff --word-diff :2:<file> :3:<file>` instead. Where both changed the
+  same lines, apply the other side's changes by hand.
 - Before the commit, check each file you resolved:
   `git diff --cached origin/<target> -- <file>` shows only the branch's own
   change, and `git diff --cached HEAD -- <file>` shows only the target's.
