@@ -234,11 +234,11 @@ for the default `repo:<rig>`; write `agent:<role>` only when the feedback
 explicitly names a role's standing behavior, and never `global` at capture
 time.
 
-Show lists only the observations keyed on the post itself. A self-report of
-its point can be keyed on a bead instead, such as a sitting's or a finding's
-rework, in any rig's store. So before you file a candidate, ask every store for
-the observations that name the post's numeric id, each bead id the post names,
-such as its `gc:sitting` mark's, and a phrase of its point:
+Show lists only observations keyed on the post. A self-report of its point can
+be keyed on a bead, such as a sitting's or a rework's, in any rig's store. So
+before you file a candidate, ask every store for observations that name the
+post's numeric id, each bead id it names (its `gc:sitting` mark's, say), and a
+phrase of its point:
 
 ```bash
 # >>> gctk-bin
@@ -247,16 +247,14 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 "$GCTK" observation naming "<an id the post names>" "<another id or phrase>"
 ```
 
-Skip a candidate whose point an observation of the same event already holds,
-whatever its slug: one show listed, or one the command printed whose provenance
-or text names this post or a bead it names. One finding captured
-in-conversation and by this miner stays one occurrence. A hit that shares only
-a phrase or the lesson is another event's, so file the candidate: a post that
-repeats an earlier correction is a recurrence. When a store did not read, name
-it, and each candidate filed without it, in the run's last message. The script
-skips a row whose provenance and category are both recorded, and caps this
-capture at {{max_obs_per_run}} across the run; candidates past the cap are
-dropped with a logged count, and the window re-covers those PRs next run.
+Skip a candidate whose point an observation of the same event holds, whatever
+its slug: one show listed, or one the command printed whose provenance or text
+names this post or a bead it names. A hit sharing only a phrase or the lesson is
+another event's, so file the candidate as a recurrence. When a store did not
+read, name it, and each candidate filed without it, in the run's last message.
+The script skips a row already recorded and caps this capture at
+{{max_obs_per_run}} across the run, dropping the rest with a logged count for
+the window to re-cover next run.
 
 ## 4. Flag the city's unmarked posts, move the outside capture's day, summarize, and drain
 
