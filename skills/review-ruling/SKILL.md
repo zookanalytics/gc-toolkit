@@ -208,8 +208,9 @@ goes.
 ## A red check the target carries
 
 A red-check ask names a required check that fails at the PR's head. Fix the
-check on the branch, as any must-fix point. The target carries the failure
-when both of these hold:
+check on the branch, as any must-fix point, unless the target carries the
+failure or a re-run does not reproduce it (A red check a re-run passes,
+below). The target carries the failure when both of these hold:
 
 - The PR's target is the rig's default branch. `gc rig list --json` names each
   rig's `default_branch`.
@@ -263,6 +264,58 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 
 Rule the red-check ask declined, and name in its reason the tracker and the
 ask the third call filed.
+
+### A red check a re-run passes
+
+When the target's head passes the check, the branch may still not cause the
+failure, as with a flaky test. A re-run of the failed jobs tests the same merge
+commit, so it decides. The run is the number after `/actions/runs/` in the
+failing check's link, which `gh pr checks <the PR> --json name,state,link`
+prints. Wait until the whole run has finished, because a later job can file a
+second red-check ask at this head, and only a finished run re-runs. Then re-run
+its failed jobs, and read the new attempt until it finishes:
+
+```bash
+gh run view <the run> --json status,conclusion --jq '"\(.status) \(.conclusion)"'
+gh run rerun <the run> --failed
+gh run view <the run> --json attempt,status,conclusion --jq '"\(.attempt) \(.status) \(.conclusion)"'
+```
+
+When the re-run fails the same way, the failure is the branch's, so fix it as
+a must-fix point. When it passes, commit nothing for the failure, and rule the
+ask answered, with the failed job and the job that passed in its reason.
+
+Then decide on the failure's tracker. Take its key with `gctk failure key`, as
+the route for a failure the target carries does, and look it up:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" failure find "<the key>"
+```
+
+When it prints a tracker, add this occurrence to it with
+`gc bd comment <the tracker> --file <a file holding it>`. When it prints
+nothing, count the failure's earlier occurrences in the workflow's runs since
+the failing test last changed on the target, which
+`git log -1 --format=%cs origin/<target> -- <the test's file>` dates. Read
+every attempt, because a re-run that passes turns its run's conclusion to
+success, so a list of failed runs misses each failure an earlier round re-ran.
+The first call lists each run that failed or was re-run, and the second lists
+the failed jobs of one attempt. Read the second for each attempt of a listed
+run, then read each failed job's log for the same failure:
+
+```bash
+gh run list --workflow <the workflow's file> --created ">=<that date>" --limit 1000 --json databaseId,attempt,conclusion --jq '.[] | select(.conclusion == "failure" or .attempt > 1) | "\(.databaseId) \(.attempt) \(.conclusion)"'
+gh run view <a listed run> --attempt <n> --json jobs --jq '.jobs[] | select(.conclusion == "failure") | "\(.databaseId) \(.name)"'
+gh run view --job <a failed job> --log-failed
+```
+
+When the count finds the failure in another run, file its tracker with
+`gctk failure file`, as that route does, and file no ask that waits on it,
+since the ask is answered. Either way, give the count in the ask's reason, with
+the runs and attempts it read.
 
 ## A person's comment
 
