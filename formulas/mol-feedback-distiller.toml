@@ -406,8 +406,9 @@ its bead). §7 turns each outcome into the pattern's state.
 
 Record each judgment on its pattern before you judge the next cluster, as the
 rubric's A judgment's note says. When your context was compacted inside this
-step, read this run's judgments with the command that section gives, and judge
-only the clusters they do not hold.
+step, read this run's judgments with the command that section gives and its
+decisions file (the rubric's Decision lines), and judge only what they do not
+hold.
 
 ## 5. Retirement pass over adopted rules — EVERY run (gated runs included)
 
@@ -481,8 +482,7 @@ If this run leaves observations or due memory notes unjudged, or
 `gctk memory due` said it could not read a memory directory, one may be its
 recurrence, so defer it `--until +12h` with a reason that says so.
 
-Then close this step (non-terminal; the session carries the survivors and
-the consumed-observation map forward):
+Then close this step (non-terminal):
 ```bash
 "${SC:?claim-close.sh not found in the pack}" --step mol-feedback-distiller.judge-and-cluster --outcome pass
 ```
@@ -490,11 +490,10 @@ the consumed-observation map forward):
 **Exit criteria:** judgeable set deduped and judged into pattern beads with
 recomputed rollups (vacuous on a gated run); retirement pass asked of every
 adopted rule; a bounded proposal list with written reasoning; contested
-rules marked; every pattern decided (§7); a consumed map
-`(obs id, obs rig, obs rig path) -> pattern` and a decision line for each
-memory note judged, for file-and-dispatch, each also in its §4 note. Bead
-closed on every path;
-session NOT drained.
+rules marked; every pattern decided (§7); for file-and-dispatch, a consumed
+map `(obs id, obs rig, obs rig path) -> pattern` in the §4 notes, and each
+memory note's decision line in the run's decisions file. Bead closed on every
+path; session NOT drained.
 """
 metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require" }
 
@@ -523,14 +522,14 @@ if [ "${DISTILL_RUN:-}" = "aborted" ]; then
 fi
 ```
 `DISTILL_RUN` unset, as after a compaction: rebuild it and `$PENDING` via
-load-and-gate §1-§3. Then rebuild the survivors, the consumed map and the
-decision lines from this run's judgments (the rubric's A judgment's note), by
-the `root_bead_id` your claim printed:
+load-and-gate §1-§3. Then rebuild the survivors and the consumed map from
+this run's judgments (the rubric's A judgment's note), by the `root_bead_id`
+your claim printed:
 `"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" distiller judgments <the root of this run>`.
-File, stamp and apply only what they hold, never what your context or its
-summary recalls. A survivor whose pattern's `proposal_bead` or `eng_bead` names
-a bead created since the root is filed already, and an observation `$PENDING`
-no longer holds is stamped already.
+File, stamp and apply only what they and the run's decisions file hold, never
+what your context or its summary recalls. A survivor whose pattern's
+`proposal_bead` or `eng_bead` names a bead created since the root is filed
+already, and an observation `$PENDING` no longer holds is stamped already.
 
 A `gated` run reaches here with an empty consumed map and possibly retirement
 proposals; file those like any survivor.
@@ -623,9 +622,9 @@ gc bd "$OBS_STORE" update "$OBS_ID" --set-metadata "obs.distilled=$PATTERN"
 
 ## 2b. Apply each memory note's decision (none on a gated run)
 
-Once the beads the decision lines name are filed, apply the run's lines (the
-rubric's memory section) in one call:
-`"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" memory apply <the decisions file>`.
+Once the beads its lines name are filed, apply the run's decisions file (the
+rubric's Decision lines) in one call:
+`"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" memory apply <the run's decisions file>`.
 A `refused` line is a note that changed since it was read: it stays, due again.
 
 ## 3. Contested rules: file a human gate, never a flip
