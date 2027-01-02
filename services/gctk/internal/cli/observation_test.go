@@ -82,9 +82,9 @@ func TestObservationNamingFindsSelfReportsInEveryStore(t *testing.T) {
 	}
 }
 
-// A term is found in a metadata value too, such as the provenance of an
-// observation keyed on a comment's id that its title does not carry.
-func TestObservationNamingReadsMetadataValues(t *testing.T) {
+// A term is found in the provenance too, such as that of an observation keyed
+// on a comment's id that its title does not carry.
+func TestObservationNamingReadsTheProvenance(t *testing.T) {
 	stores := observationStores(t, &gfake.Roster{RigList: obsRigs})
 	stores[obsRig.Store()].Put(observed("tk-key", "obs: a title with no id", "", "pr:acme/tools#7:comment:5551", "some-slug"))
 

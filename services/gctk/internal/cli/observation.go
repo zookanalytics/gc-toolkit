@@ -19,7 +19,7 @@ import (
 const observationNamingLong = `The observations already recorded anywhere in the city that name a term: the
 HQ's store and the store of each rig gc rig list --json lists, each read once,
 live and closed. An observation names a term when its title, description,
-notes or one of its metadata values holds it, compared without case. The
+notes, obs.provenance or obs.category holds it, compared without case. The
 feedback miner asks it, before it files a post's point, with each id the post
 names and a phrase of its point, because a self-report of that point can be
 keyed on a bead, such as a sitting's conversation or a finding's rework, rather

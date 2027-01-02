@@ -2,7 +2,6 @@ package observation
 
 import (
 	"context"
-	"encoding/json"
 	"slices"
 	"strings"
 
@@ -55,8 +54,8 @@ type Result struct {
 }
 
 // Read reads the observations of the HQ's store and each rig's, live and
-// closed, and keeps each one whose title, description, notes or a metadata
-// value holds a term, compared without case. A store that does not read is
+// closed, and keeps each one whose title, description, notes, provenance or
+// category holds a term, compared without case. A store that does not read is
 // named in Unread and the others are still read. It returns an error only when
 // the rig list does not read, so no store was read. Its reads end when ctx
 // does.
@@ -100,16 +99,11 @@ func (n *Naming) observations(ctx context.Context, rig gascity.Rig) ([]*ledger.R
 }
 
 // texts is what a term is looked for in: the bead's title, description and
-// notes, and each of its metadata values.
+// notes, and its provenance and category, read through their declarations.
 func texts(r *ledger.Record) []string {
 	out := []string{r.Title(), r.Description(), r.Notes()}
-	raw, err := json.Marshal(r.Metadata())
-	if err != nil {
-		return out
-	}
-	var meta map[string]string
-	if json.Unmarshal(raw, &meta) == nil {
-		for _, v := range meta {
+	for _, k := range []ledger.Key[string]{provenanceKey, categoryKey} {
+		if v, ok, _ := k.Get(r); ok {
 			out = append(out, v)
 		}
 	}
