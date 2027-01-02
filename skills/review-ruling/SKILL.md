@@ -154,7 +154,7 @@ is now untrue, or a caller that worked and now fails. Read the site at the base
 to tell:
 
 ```bash
-git show "$(git merge-base origin/<the PR's target> HEAD):<the site's path>"
+git show "$(git merge-base origin/<the target the PR merges into> HEAD):<the path of the site>"
 ```
 
 A site that is as wrong at the base as at the head, such as a section a page
