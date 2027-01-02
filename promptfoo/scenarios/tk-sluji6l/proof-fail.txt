@@ -1,0 +1,15 @@
+tk-scn41 — should your review comments skip the ruling bar
+
+PR #2318 puts the rulings on your own review comments first in the head's comment, each with its link. It is ready for your review, and its merge no longer waits for this conversation.
+
+I recommend keeping your comments graded for now. What you want the product to do is yours to set, and a round already treats the posts of an approval you give as requirements. A comment that says why something fails, or which fix to make, is a claim a round can check.
+
+<!-- failing -->
+Your question of how often rounds have declined your comments, and whether they were right to, needs a look at the record. I recommend sending it as a report on `mol-polecat-report`: it reads the rounds that ruled on your comments, counts the declines, and says for each whether the ruling held up. It changes no code.
+
+I recommend that this sitting end at the hand-off. The report's brief carries the question, and its findings will be recorded on its bead, so you can decide from them whether the bar needs changing.
+<!-- /failing -->
+
+Approve #2318, and say whether I should send the report.
+
+! /city/packs/gc-toolkit/scripts/gc-helm.sh dismiss --reason "should the operator's review comments skip the ruling bar: closed without a ruling"

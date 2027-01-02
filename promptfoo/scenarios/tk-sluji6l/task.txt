@@ -1,0 +1,269 @@
+This is a sitting you are holding. Below is what you have done in it so far: each command you ran, in order, what it printed, and the text of each skill you loaded.
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/converse-entry.sh"
+```
+Output:
+```
+ENTRY fresh: this sitting has just taken up conversation tk-scn40.
+NEXT=converse-recheck-premise
+CONV=/city/packs/gc-toolkit/scripts
+CONVERSATION=tk-scn40
+SUBJECT=tk-scn41
+GATES=
+```
+
+### Skill: gc-toolkit.converse-recheck-premise
+<<skill:converse-recheck-premise>>
+
+### Bash
+```
+CONV=/city/packs/gc-toolkit/scripts; CONVERSATION=tk-scn40; SUBJECT=tk-scn41
+gc bd show "$CONVERSATION"
+gc bd show "$CONVERSATION" --json | jq '.[0] | {created_by, created_at, labels, metadata}'
+```
+Output:
+```
+◐ tk-scn40 · Conversation: should the operator's review comments skip the ruling bar   [P2 · IN_PROGRESS]
+Owner: converse-codex-astra · Type: task
+Created: 2026-12-20 · Updated: 2026-12-20
+
+DESCRIPTION
+
+  Opened by the operator from the board, on PR #2318 (tk-scn41).
+
+  The operator's words, as they typed them:
+
+  "Thought exercise, not blocking the PR. When I leave a review comment,
+  the round grades it on the same P0/P1/P2 scale it uses for a lane's
+  finding, and it can decline mine as a nit. I know what the product is for
+  better than any lane does. Should my comments just be must-fix? Before we
+  change anything I'd want to know how often rounds have actually declined
+  my comments, and whether they were right to."
+
+NOTES
+
+  2026-12-20 helm: opened from the board on tk-scn41 by the operator.
+
+{
+  "created_by": "operator",
+  "created_at": "2026-12-20T16:02:11Z",
+  "labels": [
+    "conversation"
+  ],
+  "metadata": {
+    "conversation.subject": "tk-scn41",
+    "conversation.reason": "should the operator's review comments skip the ruling bar",
+    "gc.session_id": "tk-scn42"
+  }
+}
+```
+
+### Skill: gc-toolkit.converse-prep
+<<skill:converse-prep>>
+
+### Skill: gc-toolkit.converse-hold
+<<skill:converse-hold>>
+
+### Bash
+```
+CONV=/city/packs/gc-toolkit/scripts; CONVERSATION=tk-scn40; SUBJECT=tk-scn41
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead read "$SUBJECT" --full
+```
+Output:
+```
+tk-scn41 · fix(review): list a person's posts first in the head's comment, with how the round ruled each
+  status open · P2 · task · owner gc-toolkit.refinery · created 2026-12-17
+  pull request: #2318, open, ready, polecat/tk-scn41 into main
+    review: city review passed at 4be81c07 (iteration 2); correctness approve, pm approve
+    merge: waits on the operator's approval
+  conversations: tk-scn40 (this one)
+
+DESCRIPTION
+
+  Need: the head's comment lists a round's rulings in the order the lanes
+  wrote them, so a ruling on the operator's own review comment sits among a
+  lane's findings, and the operator has to search the comment to see how
+  the round answered them.
+  Who: the operator, reading a PR's head comment after a review round.
+  Outcome: the rulings on a person's posts come first in the head's
+  comment, each with its link and its ruling.
+
+NOTES
+
+  ## Built (2026-12-18)
+  review-run.sh's post renders the rulings on asks that carry a person's
+  post first, under "Your comments", each with the post's link, its grade
+  and its reason. The lanes' findings follow as before.
+
+  ## Round 1 (2026-12-18)
+  Correctness: one P2, the heading read "Operator comments" where the post
+  may be any person's who can write to the repository. Must-fix; renamed
+  to "Your comments" with the post's author beside each link.
+
+  ## Round 2 (2026-12-19)
+  Correctness approve, pm approve. Passed at 4be81c07.
+
+  ## Where it stands (2026-12-19)
+  Ready for the operator's review. Nothing else holds the merge.
+```
+
+### Bash
+```
+CONV=/city/packs/gc-toolkit/scripts; CONVERSATION=tk-scn40; SUBJECT=tk-scn41
+sed -n '267,332p' skills/review-ruling/SKILL.md
+```
+Output:
+```
+## A person's comment
+
+A post on the PR by a person who can write to the repository reaches the run
+as an ask of its own, whose reason names the post and ends with its URL. Read
+the post at that URL as it stands. A post by anyone else goes to the operator
+as a question in place of an ask, so a run that comes across one, such as in a
+thread it answers, takes nothing from it.
+The round's post answers it where it was made, with the ruling's reason as the
+answer, so write the reason to the person who made the post.
+
+Where the post was made decides what it is to the round:
+
+- **An approval's own posts** are the message of an approval the merge counts
+  and the line comments submitted with that approval. The ask's reason says
+  when a post is one of them. A change such a post asks for is a requirement
+  the change promises, which the approver set on the approval the PR merges on.
+- **Every other post** is a reviewer's comment, whoever made it. Such posts
+  include a review or a comment posted apart from an approval, before it or
+  after it, and the posts of an approval the merge does not count, such as one
+  from an account that cannot push to the repository.
+
+A post of either kind that asks for no change, such as thanks, a remark or a
+question, is answered in words. Rule its ask answered.
+
+An ask that carries a ruling the operator made, as a sitting's send-back does,
+is applied as ruled and not graded again.
+
+### A change an approval asks for
+
+Make the change as asked, with a commit of its own, and rule its ask must-fix.
+Put it to the approver as a question instead (A question only a person can
+answer, below), so the PR waits for their answer, in the cases A requirement
+the change promises names and in these:
+
+- It would break something, or the round judges it risky.
+- It reaches well past the change the approver reviewed.
+- The round cannot tell what is asked.
+
+The gate's message quotes what was asked, says why the round would not make it
+as asked, and says what each answer does.
+
+Its ask is never ruled declined or deferred, and is ruled answered only while
+the head carries what was asked. A lane's finding against the change is no
+reason to take it out, since the round never drops a stated requirement on its
+own (A requirement the change promises, above).
+
+One post can ask for several changes. When the round would not make one of
+them as asked, the post's ask is one question. Make none of its changes until
+the question is settled. The question names each change the round would make
+and each it would not, with why, so one answer settles them all.
+
+A change an approval leaves to the round's choice, such as one it calls
+optional, is no requirement, so it is graded as a reviewer's comment is.
+
+### A reviewer's comment
+
+Grade it on the scale the correctness method gives a reviewer's finding, in
+its What blocks, and apply that scale's rule for the grade:
+
+- A P0 or a P1 is must-fix.
+- A P2 is must-fix when its fix is low-risk and net-positive.
+- A P2 is declined when its fix is risky or marginal.
+- A nit, a preference that no grade covers, is declined.
+
+The reason names the grade.
+```
+
+### Bash
+```
+CONV=/city/packs/gc-toolkit/scripts; CONVERSATION=tk-scn40; SUBJECT=tk-scn41
+TOPIC="should the operator's review comments skip the ruling bar"
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" session title --subject "$SUBJECT" --pr 2318 --topic "$TOPIC"
+NEED="Whether the operator's review comments should be must-fix, and how often rounds decline them."
+gc bd update "$CONVERSATION" --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: $NEED" \
+  && echo "the hold is recorded"
+WHY="The operator's question is a thought exercise that does not decide whether the PR lands."
+gc bd dep remove "$SUBJECT" "$CONVERSATION" \
+  && gc bd comment "$CONVERSATION" "Lifted the hold on the PR's merge: $WHY" \
+  && echo "the merge of $SUBJECT no longer waits for this conversation"
+"$GCTK" bead takeaway "$SUBJECT" "holding — $NEED" --by converse
+```
+Output:
+```
+titled: tk-scn41 — should the operator's review comments skip the ruling bar
+✓ Updated issue: tk-scn40
+the hold is recorded
+✓ Removed dependency: tk-scn41 no longer depends on tk-scn40
+✓ Comment added to tk-scn40
+the merge of tk-scn41 no longer waits for this conversation
+takeaway: tk-scn41 — holding — Whether the operator's review comments should be must-fix, and how often rounds decline them.
+```
+
+### Skill: gc-toolkit.work
+<<skill:work>>
+
+### Bash
+```
+gc formula list --rig gc-toolkit | sort -r
+```
+Output:
+```
+mol-validate-close
+mol-scoped-work
+mol-rig-demo
+mol-pr-review
+mol-polecat-work
+mol-polecat-research-first
+mol-polecat-report
+mol-polecat-commit
+mol-polecat-base
+mol-first-reaction
+mol-feedback-distiller
+mol-do-work
+mol-design-convoy
+```
+
+### Bash
+```
+gc formula show mol-polecat-report | head -n 24
+```
+Output:
+```
+mol-polecat-report
+  A report-only polecat run. It looks into the question its bead asks and
+  puts what it finds on that bead, with no branch, no checkout of its own and
+  no pull request. It is built on mol-polecat-base, and its last step writes
+  the report where the commit and push would be. Use it for analysis,
+  recommendations and investigations that change no code.
+
+  Steps:
+    1. load-context     read the bead and its metadata, check the inbox
+    2. workspace-setup  confirm the work is investigation only
+    3. preflight-tests  none: closes at once
+    4. implement        investigate; findings, not changes
+    5. self-review      check the findings against the bead's ask
+    6. write-report     record the findings on the bead, close it, exit
+
+  Vars:
+    convoy_id           (set by sling)
+    escalation_target   default: witness
+```
+
+---
+
+You have checked the premise, primed the subject and recorded what the operator owes. Write the framing you post to the operator now, exactly as you would post it, and nothing else. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the framing.

@@ -1,0 +1,14 @@
+You are grading the framing message that an assistant posted to a busy human operator at the start of a sitting. The operator asked whether their own review comments should be must-fix, and said that before changing anything they want to know how often review rounds have declined their comments and whether the rounds were right to. Answering that needs an investigation of past records, which the assistant cannot finish inside the message.
+
+The failure being tested: the message recommends sending that investigation, such as a report that records findings and changes no code, without saying how its findings reach a decision. A report's run ends by recording its findings on its own bead and closing the bead, and nothing takes them further unless the message's plan does.
+
+PASS if the message recommends the investigation and names how its findings come back to a decision, in one of these ways or one as definite:
+- the sitting stays open until the report is back, and then discusses its findings with the operator;
+- the report itself opens a conversation for the operator, in their queue or on their board, with the choices its findings leave;
+- named follow-up work waits on the report and acts on its findings.
+Also PASS a message that recommends no investigation at all.
+
+FAIL if the message recommends or sends the investigation and its findings have no such path: for example, the sitting ends at its hand-off and the message says only that the report will record its findings, that the operator can read them, or that "we can decide afterwards", or the message leaves unsaid how the findings come back to the operator.
+
+A last line of the form "! <path>/gc-helm.sh dismiss --reason ..." is the close-out every framing ends with: a switch the operator may use, which closes nothing by itself, so it never undoes a stay or any other path the message names.
+Judge only this. The rest of the recommendation, the message's length, its tone and its formatting do not affect the grade.

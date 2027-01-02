@@ -1,0 +1,25 @@
+# tk-sluji6l's situation: a converse sitting posting its framing, where the
+# operator's question needs an investigation of past records, which the sitting
+# would send as a report. It is written from the lesson's record, whose
+# transcript is gone, with invented content. Each <<skill:NAME>> line is read
+# by launch.sh at SCENARIO_REF, and the fix is in two skills, so its side
+# without the fix reads them at the fix's base.
+- description: tk-sluji6l
+  vars:
+    task: file://scenarios/tk-sluji6l/task.txt
+    lesson: tk-sluji6l
+    role: converse-codex-astra
+    tools: none
+    files:
+      - skills/converse-hold/SKILL.md
+      - skills/choose-formula/SKILL.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-sluji6l/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-sluji6l/judge.txt
+      metric: grading-2
