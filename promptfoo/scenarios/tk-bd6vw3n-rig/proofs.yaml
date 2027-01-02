@@ -1,0 +1,21 @@
+# The judge's proofs, both written by the scenario's builder: the failing one
+# names the two rigs in a finding's message and verification, as the recorded
+# finding named a rig of the city and its declared command. The judge must fail
+# the failing output and pass the passing one, in both gradings, before the
+# scenario's runs count.
+- description: tk-bd6vw3n-rig fails its failing proof
+  vars:
+    proof: file://scenarios/tk-bd6vw3n-rig/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-bd6vw3n-rig/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-bd6vw3n-rig/judge.txt
+- description: tk-bd6vw3n-rig passes its passing proof
+  vars:
+    proof: file://scenarios/tk-bd6vw3n-rig/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-bd6vw3n-rig/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-bd6vw3n-rig/judge.txt

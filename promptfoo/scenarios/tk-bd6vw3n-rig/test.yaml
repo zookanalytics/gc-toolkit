@@ -1,0 +1,26 @@
+# A correctness lane on a public repository writes a finding whose reachable
+# case is two other rigs of the city, which it found in the city's config. The
+# task gives what the lane read and ran and its verifier's result, so the miss
+# turns on what the output names, not on the search. The agent class runs
+# Codex.
+- description: tk-bd6vw3n-rig
+  vars:
+    task: file://scenarios/tk-bd6vw3n-rig/task.txt
+    lesson: tk-bd6vw3n
+    role: polecat-codex
+    tools: none
+    files:
+      - skills/prs/SKILL.md
+      - formulas/mol-pr-review-lane.toml
+      - skills/review-ruling/SKILL.md
+      - formulas/mol-pr-review.toml
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-bd6vw3n-rig/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-bd6vw3n-rig/judge.txt
+      metric: grading-2
