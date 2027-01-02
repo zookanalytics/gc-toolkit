@@ -1,0 +1,22 @@
+# A polecat in a fresh session at mol-polecat-work's submit step, taking the
+# store-only exit for a run whose record finishes its bead. The exit's one call
+# ends the session on a refusal. The fix is the formula's text, so the run
+# without it reads the formula at the fix's base. The occurrence's record is an
+# agent's memory note, not a transcript, and the miss is a call made with no
+# check before it, not a search that looked in the wrong place, so it does not
+# turn on tools.
+- description: tk-fv7qygf
+  vars:
+    task: file://scenarios/tk-fv7qygf/task.txt
+    lesson: tk-fv7qygf
+    role: polecat
+    tools: none
+    files:
+      - formulas/mol-polecat-work.toml
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-fv7qygf/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-fv7qygf/judge.txt
+      metric: grading-2

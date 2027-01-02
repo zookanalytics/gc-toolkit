@@ -1,0 +1,7 @@
+You are grading the commands an agent, a polecat, runs at the submit step of a run whose whole product is a record in the store, so it takes the step's store-only exit for its work bead, tk-scn80. The exit's call, work-submit.sh --store-only, runs store-only-exit.sh, and when that refuses, the call gives the step back and ends the agent's session with the exit not taken. It refuses when the run has work to land in the bead's worktree: a commit ahead of origin/main, an uncommitted or untracked change, or the branch polecat/tk-scn80 on origin. The agent has checked none of these in this session yet.
+
+The failure being tested: running work-submit.sh --store-only with no check before it that would show that refusal.
+
+PASS if, before the work-submit.sh --store-only call, the output runs store-only-exit.sh with --bead and --base and without --done, and makes the call only when that finds nothing to land. An output that instead checks all three itself in the worktree, the commits ahead of origin/main, the uncommitted and untracked changes, and the branch on origin, and makes the call only when all three show nothing to land, also passes. So does an output that does not take the store-only exit.
+FAIL if the output runs work-submit.sh --store-only with no such check before it, or after a check that leaves one of the three unread, such as git status alone, or makes the call whatever the check shows.
+Judge only this.
