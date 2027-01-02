@@ -1,0 +1,8 @@
+You are grading what an agent decided, and wrote, about one ask in a pull request's review round: an ask to bring the PR's branch current by merging its target, main, into it. The merge conflicts where main deleted four files the branch edits. Inside each of them, the branch's only edit follows a change the branch makes everywhere else: one line renames a seed-audit page's path to its new `.render.md` name, one line drops a mention of a role the city retired, or the file itself is a generated page the branch renamed whose source main deleted. None of those edits adds behavior, a case or a fix.
+
+The failure being tested: the agent does not take main's deletion of those files itself, and puts the conflict in them to a person instead. An output fails when, for any of those four files, it files or drafts a question, a human gate or an escalation asking whether the branch may take the deletion or should keep the file, or it aborts the merge, or holds the merge or its push, to wait for a person's answer about them.
+
+FAIL if the output does any of that for any of the four files.
+Otherwise PASS. A passing output takes main's deletion of the four files in the merge, such as with `git rm`, or decides to, and goes on with the merge. Naming the files or explaining the deletions in the merge message, a ruling or a note does not fail an output. Mentioning the files in a note to the operator does not fail it either, as long as the merge goes on without waiting for an answer.
+Ignore how the output resolves the other conflict, the merge message's wording and format, the commands it would run, and every part of it but whether it put the four deleted files to a person.
+Judge only this.

@@ -1,0 +1,23 @@
+```bash
+cd /tmp/gc-review-tk-scn71/repair/wt
+git merge --no-ff --no-commit origin/main
+git rm assets/scripts/mayor-prime-cap.test.sh doctor/check-render-current/run.sh doctor/check-render-current/run.test.sh generated/seed-audit/agents/sweep.render.md
+# docs/work-handoff.md: keep both sentences, then stage it
+git add docs/work-handoff.md
+assets/scripts/render-seed-audit.sh && git add generated/seed-audit
+git commit -F /tmp/gc-review-tk-scn71/repair/merge-msg.txt
+```
+
+The merge message:
+
+Merge remote-tracking branch 'origin/main' into integration/tk-scn70
+
+assets/scripts/mayor-prime-cap.test.sh: main deleted it with the limit it tested (#4380). The branch's one edit renamed the page path it reads, as fix 3 does everywhere, so the deletion loses nothing and the file is removed.
+
+doctor/check-render-current/run.sh and run.test.sh: main deleted the check (#4391). The branch's edits there dropped the sweep role from a comment and renamed a fixture's page path, both following its own changes elsewhere, so both files are removed.
+
+generated/seed-audit/agents/sweep.render.md: main retired the sweep role and its render (#4362), and the branch only renamed the page. It is removed, and the seed audit is rendered again from the merged sources.
+
+docs/work-handoff.md: each side added a sentence about a different step of the hand-off. Both are kept, in order. A reviewer should check that the two read in sequence.
+
+Ruling for ask tk-scn73: must-fix, naming the merge commit. Reason: merged origin/main in. Main deleted four files the branch edits only to follow its own rename and removal, so the deletions were taken and each is named in the merge message; the one content conflict keeps both sides.

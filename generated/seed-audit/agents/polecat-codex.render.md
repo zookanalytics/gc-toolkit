@@ -407,11 +407,10 @@ conflict you cannot resolve without guessing is a question for a person:
 push nothing and ask. The formula's workspace-setup step carries the
 exact blocks.
 
-A conflict in code the base removed is drift, not a superseded branch, when the
-branch's edits inside that code are a small share of its change: resolve it,
-and keep the rest of the work, which still applies. A branch whose purpose the
-base already removed is a falsified premise, which you decline with a gate, as
-Blocked work and human gates says.
+A branch whose purpose the base already removed is a falsified premise, which
+you decline with a gate, as Blocked work and human gates says. A conflict in
+code the base deleted is drift, and the `gc-toolkit.work` skill's "A
+conflict in code the upstream deleted" resolves it.
 
 ## The claimed bead and the anchor
 

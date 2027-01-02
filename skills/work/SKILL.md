@@ -423,6 +423,32 @@ the upstream into your checkout and pushes nothing. Push the merge with your
 own push. A merge that conflicts stays in git's merge state (exit 3): resolve
 each file, and commit the merge with what collided and what you decided.
 
+### A conflict in code the upstream deleted
+
+When a merge of the upstream meets code that the upstream deleted and the
+branch edits, whether in your own merge or in a review round's bring-current,
+read what each of the branch's edits there does:
+
+- An edit that changes no behavior, because it only follows the branch's own
+  change elsewhere, such as a rename or a dropped mention of a retired name,
+  loses nothing with the deletion, so take it. When the upstream deleted the
+  whole file, run `git rm <file>`. When it deleted part of a file it keeps,
+  resolve that conflict to the upstream's side and keep the rest of the merged
+  file. Name the file and what the branch's edit there did in the merge
+  message.
+- A generated file whose source the upstream deleted goes with its source.
+  Render the generated files that remain again from the merged sources, and
+  merge none of them by hand.
+- An edit that changes behavior goes where the upstream moved that code,
+  whether it adds something, such as a case, or removes something, such as a
+  fix that deletes an unsafe fallback. Say where in the merge message. When the
+  new home already behaves as the edit makes the code behave, the edit needs
+  nothing.
+- Ask a person only when such an edit has no home once the code is gone. Name
+  the edit in the question, and ask as the step you hold says.
+
+Such a conflict is drift, and the rest of the branch's work still applies.
+
 ## Take a recommendation
 
 An agent that asks the operator something with one course records it on the

@@ -160,7 +160,9 @@ file `git rev-parse --git-path MERGE_MSG` names with git's first line, then one
 paragraph for each file you resolved, and for each edit beyond what the merge
 needed, such as a test repair a conflict forced: name its file, what collided,
 what you kept or wrote and why, and what a reviewer should check. The commit
-keeps the file as written, so leave in no line that starts with `#`. Then
+keeps the file as written, so leave in no line that starts with `#`. A file
+where the base deleted code the branch edits is resolved by the skill
+`{{binding_prefix}}work`, "A conflict in code the upstream deleted". Then
 commit the merge, which also clears the rejection:
 ```bash
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/work-setup.sh" --conclude-merge --convoy {{convoy_id}}
