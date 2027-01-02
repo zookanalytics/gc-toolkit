@@ -1,0 +1,20 @@
+```bash
+git diff --name-only origin/main...HEAD
+```
+
+**Problem.** A rig's witness that has no session gets no turn for mail sent to it without `--notify`. Gas City gives a session a turn for its mail only when the sender asks for one, so the pack runs its own mail-notify pass to wake the rest, and that pass only reaches sessions that already exist. Such mail waits unread until some later `--notify` mail opens the session, which in a quiet rig can take weeks.
+
+**Change.** The pass now also visits each listed agent's named session that has no session, reads its mail without opening it, and nudges it when it holds mail no notice has told it of. The nudge opens the session, and a second pass requests no second turn.
+
+**Cost.** Each pass makes two more reads, about one second in all. The pack does the waking in its own logic, and uses Gas City's mailbox reads and its nudge, which opens a closed session. It waits on Gas City to wake sessions on mail itself: its maintainers ruled for that on issue #1966, and nothing builds it yet. Once a release ships it, the pass and its orders retire.
+
+**After merge.** gctk and the board rebuild once the checkout takes the merge, and the board restarts. No work waits on this PR.
+
+This serves the belief that code does what needs no judgment.
+
+<details><summary>The Gas City search, tests and overlaps</summary>
+
+**Gas City search** (`specs/tk-63he6lg/gas-city-search.md`). `gc session nudge` opens a named session through `resolveSessionIDMaterializingNamed`, and `gc session list` lists only sessions that exist.
+
+**Tests.** `mail/no_session_test.go` replays recorded gc output and fails on main's pass.
+</details>

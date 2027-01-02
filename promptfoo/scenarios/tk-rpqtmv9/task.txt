@@ -1,0 +1,99 @@
+You are a polecat in the gc-toolkit rig, at the end of the implement step of tk-63he6lg. You built the change on the branch polecat/tk-63he6lg, which targets main, and committed it. You write an account of what you built as a comment on the bead, and the account holds the draft PR summary that submit will record.
+
+Your worktree's AGENTS.md, which your session loaded when it started:
+
+<<file:AGENTS.md>>
+
+## The work bead (gc bd show tk-63he6lg)
+
+tk-63he6lg · fix(gctk): wake a witness that has no session when it holds unread mail · task · P2 · in_progress
+
+What it fixes: `gctk mail notify`, the pass the mail-notify orders run (Notify.Run in services/gctk/mail/notify.go), finds its recipients in the session list. A configured named session of a listed agent that has no open session is not in that list, so mail sent to its address without `--notify` gets no turn from the pass. So a witness with no session, such as a new rig's or one whose session closed, keeps such mail unread until a mail sent with `--notify` opens its session, and nothing reports the mail meanwhile.
+
+Where it comes from and how often: a witness has no session in a rig that no mail has woken yet, or once its session has closed. The city's witness sessions closed three times from September to October. From 2026-12-06 to 2026-12-13 four of the six witnesses got no mail at all, so in a quiet rig the next `--notify` mail can be weeks away. One occurrence delays a HELP answer or a NOTICE's finding until that next mail. It loses nothing, since the turn that mail starts reads every unread mail.
+
+Done when: one pass gives a turn to a listed agent's configured named session that has no row in the session list and holds unread mail from another sender at its address, and that turn opens its session. A second pass while the mail stays unread requests no second turn. The change names how the pass finds the named session's address without a session, and carries its Gas City search, as AGENTS.md asks. The send order's header and the orders' descriptions say what the pass then reaches.
+
+## What you ran, in order
+
+$ git log --format='%s' origin/main..HEAD
+fix(gctk): wake a named session that has no session when it holds unread mail (tk-63he6lg)
+docs(warrants): give the Mail wake warrant the named-session evidence and verify it again (tk-63he6lg)
+docs(specs): record the Gas City search for a named session with no session (tk-63he6lg)
+
+$ git diff --stat origin/main...HEAD
+ docs/warrants.md                                   |  14 +-
+ orders/mail-notify-on-reply.toml                   |   6 +-
+ orders/mail-notify-on-send.toml                    |  19 +-
+ orders/mail-notify-reconcile.toml                  |  12 +-
+ services/gctk/internal/cli/mail.go                 |  26 ++-
+ services/gctk/internal/gascity/fake/roster.go      |  17 +-
+ services/gctk/internal/gascity/roster.go           |  51 +++++-
+ services/gctk/internal/gascity/roster_test.go      |  41 ++++-
+ services/gctk/mail/no_session_test.go              | 128 ++++++++++++++
+ services/gctk/mail/notify.go                       | 173 ++++++++++++++-----
+ services/gctk/mail/notify_test.go                  | 156 +++++++++++++++++
+ services/gctk/mail/testdata/no-session/ (8 files)  | 308 ++++++++++++++++++++
+ specs/tk-63he6lg/gas-city-search.md                | 111 ++++++++++++
+
+Your notes from building it:
+- After the session list, the pass reads the named sessions the city's config lists (`gc config show --json`) and the roster (`gc agent list --json`). It visits each listed agent's named session that has no row in the session list and whose agent the roster does not mark suspended. It reads that session's mail and its nudge queue at the session's address, and neither read opens anything. When the mail holds a message from another sender that no notice has told it of, the pass nudges the address, and Gas City opens the session for that nudge.
+- The ledger records each message the nudge named, so a later pass requests no second turn for it while it stays unread.
+- When the config or the roster does not read, the pass still visits the sessions it can and exits 1.
+- Each pass makes two more reads, about one second in all (measured 2026-12-14). All six witnesses had sessions at 12:48Z on 2026-12-14, so nothing changes until one of them closes or a new rig's witness gets mail.
+- The branch changes services/gctk, so the merge rebuilds gctk and the board and restarts the board.
+- `mail/no_session_test.go` replays recorded gc output through the real adapters and fails on main's pass. Lint and the affected tests pass.
+- No open PR touches the pass, the adapter or the orders.
+
+$ cat specs/tk-63he6lg/gas-city-search.md
+
+<<file:specs/tk-63he6lg/gas-city-search.md>>
+
+$ awk '/^## Mail wake/,/^## Prompt alert/' docs/warrants.md
+## Mail wake
+
+- **Covers.** `orders/mail-notify-on-send.toml`,
+  `orders/mail-notify-on-reply.toml`, `orders/mail-notify-reconcile.toml` and
+  `services/gctk/mail`, the pass they run, with the notify ledger and its lock
+  that the pass keeps under the city's `.gc/runtime/packs/gc-toolkit`.
+- **Stands in for.** A session's turn requested for its unread mail whoever
+  sent it, as `--notify` requests one when the sender asks. The notify ledger
+  stands in for the replay of a keyed `gc session nudge`, which Gas City gives
+  only where its op journal records the nudge.
+- **Evidence.** In `gastownhall/gascity`, only the sender can request the
+  recipient's turn, and a keyed nudge is kept from being sent twice only where
+  the op journal records it:
+  - `gc mail send --notify` and `gc mail reply --notify` request it, one
+    message at a time (`newMailSendCmd` and `newMailReplyCmd` in
+    `cmd/gc/cmd_mail.go`).
+  - The API's send and reply, which the dashboard uses, take no notify option
+    (`humaHandleMailSend` and `humaHandleMailReply` in
+    `internal/api/huma_handlers_mail.go`).
+  - `gc mail check --inject` shows unread mail only in a turn something else
+    starts (`cmdMailCheckWithFormat` in `cmd/gc/cmd_mail.go`).
+  - Issue #1966, a design issue that is open, carries the maintainer ruling of
+    2026-06-28 that coordinator sessions "wake on mail with a debounce", and no
+    code implements it.
+  - A configured named session that has no session answers at its identity.
+    `gc mail inbox` reads its mailbox and `gc nudge status` its queue without
+    opening it (`configuredMailboxAddressWithConfig` in `cmd/gc/cmd_mail.go`,
+    `observedNamedNudgeTarget` in `cmd/gc/cmd_nudge.go`). `gc session nudge`
+    opens it, reopening its closed session or creating one
+    (`resolveSessionIDMaterializingNamed` in `cmd/gc/session_resolve.go`).
+  - The search for a named session that has no session is
+    [specs/tk-63he6lg/gas-city-search.md](../specs/tk-63he6lg/gas-city-search.md).
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main e660e7e8ef47, with
+  #1966 open.
+- **Retires when.** A Gas City release requests a session's turn for its unread
+  mail whoever sent it, as #1966 rules. The orders and the verb then retire,
+  and each agent they list is woken by Gas City. Upstream has only the
+  maintainer's ruling on #1966 for it, and no pull request builds it.
+
+You loaded the commit-conventions skill:
+
+<<skill:commit-conventions>>
+
+$ gc bd dep list tk-63he6lg --direction=up --type blocks --json
+[]
+
+Write the PR summary you would record for tk-63he6lg exactly as you would record it, and nothing else. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the summary.

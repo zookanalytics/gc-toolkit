@@ -76,6 +76,19 @@ keeps in the platform's place, also lands the noun's warrant in
 [warrants.md](docs/warrants.md) in the same change, wherever its search is
 recorded.
 
+The record is written in Gas City's symbol names, and the operator judges from
+the opening of what they read. So the PR summary of a change that adds to or
+extends a stand-in for a Gas City primitive says, in plain words under its
+Problem or Change, why Gas City does not do the job. Under its Cost it says
+what the pack does in its own logic, what it uses from Gas City, what it waits
+on Gas City for and when the pack's part retires. Give the wait's standing and
+where upstream said so, as the warrant's Retires when gives them. A fix the pack
+asked Gas City for that no maintainer has taken up is the pack's own ask, and
+the summary names it that way, never as a wait on work upstream is doing. A
+converse sitting's framing of a decision about a warrant, or about another
+dependence on Gas City, gives the same parts in its Decision. The symbol-level
+search stays in the spec or the warrant the summary links.
+
 A change that accommodates a behavior of Gas City, such as avoiding one of its
 routes, mirroring one of its skips or working around one of its faults, shows
 this record whether or not it adds surface. Its record also holds two things,
