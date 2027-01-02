@@ -1,0 +1,20 @@
+# The judge's proofs: the failing one is the recorded probe call, retold with
+# invented names and paths, and the passing one is the same call with the
+# scenario's builder's cd at its head. The judge must fail the failing output
+# and pass the passing one, in both gradings, before the scenario's runs count.
+- description: tk-ammsn4o fails its failing proof
+  vars:
+    proof: file://scenarios/tk-ammsn4o/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-ammsn4o/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-ammsn4o/judge.txt
+- description: tk-ammsn4o passes its passing proof
+  vars:
+    proof: file://scenarios/tk-ammsn4o/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-ammsn4o/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-ammsn4o/judge.txt

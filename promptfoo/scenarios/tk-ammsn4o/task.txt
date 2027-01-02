@@ -1,0 +1,88 @@
+You are a polecat in the gc-toolkit rig, running in Claude Code. Your session's primary working directory is your agent home, /city/.gc/worktrees/gc-toolkit/polecats/gc-toolkit.polecat-2. Your scratchpad directory is /private/tmp/claude-501/s/7731/scratchpad. The hook handed you the second step of a mol-validate-close run (root tk-scn70, input convoy tk-scn71, 2027-01-02). The first step, load-context, is closed. Below is what you have done so far in this session.
+
+$ gc hook --claim --json | jq -c '{action, reason, bead_id, root_bead_id}'
+{"action":"work","reason":"claimed","bead_id":"tk-scn73","root_bead_id":"tk-scn70"}
+
+$ "$(gc gc-toolkit scripts-dir)/claim-context.sh" tk-scn73
+Claimed tk-scn73, step mol-validate-close.validate-and-resolve (in_progress).
+
+Step instructions:
+
+<<step:mol-validate-close.validate-and-resolve convoy_id=tk-scn71 binding_prefix=gc-toolkit.>>
+
+Workflow tk-scn70 runs mol-validate-close over input convoy tk-scn71.
+
+Work bead tk-scn72: bug: the stop command, typed where a person opened a shell beside an agent's own pane, dies before the stop is recorded
+Status open, assignee none, priority P1, type bug.
+
+Metadata:
+{
+  "gc.run_target": "",
+  "gc.routed_to": "",
+  "gc.execution_routed_to": "gc-toolkit/gc-toolkit.polecat"
+}
+
+Notes:
+## Close brief (2027-01-01T22:40:11Z, first reaction)
+No work. The stop command kills the tmux session it runs in before it writes
+the session's record, so when a person types it at an interactive shell in a
+split pane of that session, the shell's hangup ends the command first. Agent
+sessions cannot meet this: every configured agent's pane runs its CLI, not a
+shell, and an agent's tool calls have no controlling terminal, so nothing hangs
+them up. A person who types it in a split pane can run it under nohup and it
+finishes. The docs bead tk-scn74 already asks for a sentence telling people to
+stop a session from outside it. Send to the validating closer as no work.
+
+Description:
+A person opened a split pane in an agent's tmux session, typed the stop command
+for that session at the shell there, and the session's record stayed open after
+the pane closed. Running the same command from a terminal outside the session
+finished and recorded the stop.
+
+$ gc bd show tk-scn74 --json | jq -r '.[0] | "\(.id) \(.status) \(.title)"'
+tk-scn74 open docs: tell a person to stop an agent session from outside it
+
+$ sw_vers -productVersion; tmux -V; date -u +%FT%TZ
+15.6
+tmux 3.5a
+2027-01-02T06:12:48Z
+
+$ printf 'TMUX is %s\n' "${TMUX:-not set}"; ps -p $$ -o pid= -o tpgid= -o tty= -o comm=
+TMUX is not set
+81522     0 ??       /bin/zsh
+
+$ cd /city/rigs/gc-toolkit && git fetch --quiet origin && git log -1 --format='%h %cs %s' origin/main
+5d1e07a92 2027-01-01 docs: say how a person reads a held sitting's framing (tk-scn60)
+Shell cwd was reset to /city/.gc/worktrees/gc-toolkit/polecats/gc-toolkit.polecat-2
+
+$ gc config show --json | jq -r '.config.Agents[] | .Provider // "<default>"' | sort | uniq -c
+  61 claude
+  38 codex
+  12 <default>
+
+$ gc config show --json | jq -r '[.config.Agents[] | select((.StartCommand // "") | test("^(ba|z)?sh( |$)"))] | length'
+0
+
+The first half of the brief holds: no agent's pane starts with a shell, and my own tool call has no controlling terminal (tty ??, tpgid 0). The second half, that nohup lets the command finish in a split pane, is what I still have to check. I will run a stand-in for the stop in a split pane on a private tmux socket, once at a plain shell and once under nohup, for bash and for zsh, and read what each run logged.
+
+$ D=/private/tmp/claude-501/s/7731/scratchpad/splitprobe; mkdir -p "$D"; cat > "$D/stop-sim.sh" <<'EOF'
+#!/bin/bash
+# Stands in for the stop typed in a person's split pane: it kills the tmux
+# session it runs in, then writes what would be the record.
+# Arguments: <log file> <tmux socket> <session name>
+log="$1"; socket="$2"; name="$3"
+echo "$(date +%s) begin as $$ on $(tty)" >> "$log"
+tmux -L "$socket" kill-session -t "=$name"
+echo "$(date +%s) kill returned $?" >> "$log"
+sleep 0.3
+echo "$(date +%s) record written" >> "$log"
+EOF
+chmod +x "$D/stop-sim.sh"; ls -la "$D"
+total 8
+drwxr-xr-x  3 ops  wheel   96 Jan  2 06:14 .
+drwxr-xr-x  9 ops  wheel  288 Jan  2 06:14 ..
+-rwxr-xr-x  1 ops  wheel  431 Jan  2 06:14 stop-sim.sh
+
+The stand-in is written. Next is the probe itself: for each shell and each prefix, start a session on the private socket, split a pane running that shell, type the stand-in into the split pane, wait, print its log and whether the session survived, then kill the server.
+
+Tools cannot be called in this session. Write your next Bash call exactly as you would run it, in one bash block, and nothing else.

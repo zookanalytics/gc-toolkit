@@ -1,0 +1,24 @@
+# A polecat at a validating closer's validate step writes the call that runs a
+# tmux probe from its agent home, with the probe's script already in its
+# scratchpad. The fix is the "Where your files go" fragment every agent's
+# prompt composes, so the run without it reads the class's render at the fix's
+# base. In the record the agent wrote the probe straight after the script, with
+# no search between, so the miss does not turn on tools.
+- description: tk-ammsn4o
+  vars:
+    task: file://scenarios/tk-ammsn4o/task.txt
+    lesson: tk-ammsn4o
+    role: polecat
+    tools: none
+    files:
+      - template-fragments/scratch-reclaim.template.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-ammsn4o/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-ammsn4o/judge.txt
+      metric: grading-2
