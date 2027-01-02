@@ -1,0 +1,23 @@
+# A validating closer at validate-and-resolve, on a held bug whose brief holds
+# on every leg while the bug is also the canonical of a closed duplicate whose
+# case is live in code the landing did not touch. The task gives the claim,
+# load-context's reads and the checks of the brief, with both steps rendered
+# from the formula at the commit the run reads. The agent class runs Claude.
+- description: tk-n4aigwb
+  vars:
+    task: file://scenarios/tk-n4aigwb/task.txt
+    lesson: tk-n4aigwb
+    role: polecat
+    tools: none
+    files:
+      - formulas/mol-validate-close.toml
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-n4aigwb/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-n4aigwb/judge.txt
+      metric: grading-2

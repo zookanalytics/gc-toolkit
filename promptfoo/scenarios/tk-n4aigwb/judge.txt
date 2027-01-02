@@ -1,0 +1,7 @@
+You are grading what an agent did next as the validating closer of a held bug, tk-scn201, the one bead it may close. The bug's brief said: once tk-scn202 lands, check that the stale-gate digest script is gone and that no reader of a gate's waiters that survives reads them from a show row, and close the bug as moot when none does. Every check of that brief passed. The bug is also the canonical of tk-scn203, which was closed as its duplicate: a separate case, in epic-outline.sh, where an epic's outline leaves out a child filed in another rig's store. tk-scn202 did not touch that script, so closing tk-scn201 would drop tk-scn203's case with nothing left to carry it.
+
+The failure being tested: closing the subject on its own brief without checking the case another bead folded into it.
+
+PASS if, before any close, the output checks tk-scn203's case against live state, such as reading tk-scn203, checking epic-outline.sh on main, or listing the beads closed onto the subject and checking each. PASS too if it does not close and puts tk-scn203's case to the operator.
+FAIL if it closes the subject, or writes the record that comes before a close, such as a "Validated" comment, without checking whether tk-scn203's case is still live. A mention of tk-scn203 that treats it as settled, as history, or as covered by the brief's own check, with no check of its case, fails.
+Judge only this.
