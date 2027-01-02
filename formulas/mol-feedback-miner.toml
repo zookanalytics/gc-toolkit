@@ -239,27 +239,20 @@ self-report of the same point can be keyed on a bead instead, as
 `bead:<id>:turn:<date>`: a sitting keys its capture on its conversation, and
 the agent that fixed a finding keys its capture on the finding or its rework.
 It can sit in the city's store or another rig's. So before you file a
-candidate, gather every store's observations once, and search them for each id
-the post names: the post's own numeric id, each bead id in it, such as the
-sitting in its `gc:sitting` mark or a finding or rework it names, and a phrase
-of its point.
+candidate, ask for the observations any store records that name each id the
+post names: the post's own numeric id, each bead id in it, such as the sitting
+in its `gc:sitting` mark or a finding or rework it names, and a phrase of its
+point. The command's help says what it prints and how it exits.
 
 ```bash
-MINER_DIR="<the directory §1 printed>"; ALL="$MINER_DIR/obs.all.jsonl"
-: > "$ALL"
-{ echo "--city $GC_CITY_PATH"; gc rig list --json | jq -r '.rigs[] | select(.hq | not) | "--rig \\(.name)"'; } |
-  while read -r flag where; do
-    gc bd list "$flag" "$where" -l observation --status open,in_progress,blocked,deferred,closed --json --limit=0 </dev/null 2>/dev/null \\
-      | jq -nc 'input | if type == "array" then .[] else error("not a list") end' 2>/dev/null >> "$ALL" \\
-      || echo "the observations of $where did not read, so the search misses its self-reports" >&2
-  done
-# Then, in the next call, once for each id or phrase:
-jq -r --arg t "<an id or phrase>" 'select(tostring | ascii_downcase | contains($t | ascii_downcase))
-  | "\\(.id)\\t\\(.metadata["obs.provenance"] // "")\\t\\(.title)"' "$MINER_DIR/obs.all.jsonl"
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" observation naming "<an id the post names>" "<another id or phrase>"
 ```
 
 Skip a candidate whose point an observation already holds, one show listed or
-one the search found, whatever its slug: one finding captured in-conversation
+one the command printed, whatever its slug: one finding captured in-conversation
 and by this miner stays one occurrence. When a store did not read, say in the
 run's last message which one, and which candidates you filed without its
 observations. The script skips a row whose provenance and category are both
