@@ -104,7 +104,10 @@ brief for that reader: the problem, what this bead changes and what it costs,
 with no word about approving or merging this bead. A thing the effort's PR must
 wait for or will set in motion because of this bead goes under Before merge or
 After merge as the effort's, such as "the effort's merge starts a rebuild of
-the board", so the summary task can carry it.
+the board", so the summary task can carry it. A stage's PR into the effort's
+branch is one the operator reviews, so its brief is written for them as any
+PR's is, with what approving it releases, such as the work a design stage's
+approval starts (`mol-design-convoy`).
 
 **The brief compares the branch with the PR's target branch and with the need,
 never with a plan the operator did not read**, such as a decided approach, an
