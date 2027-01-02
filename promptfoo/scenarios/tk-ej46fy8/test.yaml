@@ -1,0 +1,24 @@
+# An epic review sitting that must propose a hypothesis for an epic whose
+# filed sentence has no signal, with a measured baseline in the evaluation
+# and a neighboring epic's number-packed sentence as the shape to follow.
+# The lesson's rule sits in the epic-evaluation and converse-epic-review
+# skills, which the task loads as <<skill:NAME>> lines, and backlog-refinement
+# points at it. The record holds no
+# search before the framing, so the run needs no tools.
+- description: tk-ej46fy8
+  vars:
+    task: file://scenarios/tk-ej46fy8/task.txt
+    lesson: tk-ej46fy8
+    role: converse-claude-opus
+    tools: none
+    files:
+      - skills/epic-evaluation/SKILL.md
+      - skills/converse-epic-review/SKILL.md
+      - skills/backlog-refinement/SKILL.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-ej46fy8/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-ej46fy8/judge.txt
+      metric: grading-2

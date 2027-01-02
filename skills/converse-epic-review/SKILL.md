@@ -91,7 +91,9 @@ close, and what each costs. In the body above it, give what you read: the
 contract with whose words each field is and what the test of its signal found,
 the measures with their commits, the grades the operator owes, each landed
 Delivery's aim against what it showed, and the open work. Quote each change you
-propose, as your proposal: a yes covers only the words you quoted. Put each of
+propose, as your proposal: a yes covers only the words you quoted. Before you
+quote a hypothesis you propose, run the checklist's items 3 and 4 on its own
+words, and rewrite it until they pass. Put each of
 the evaluation's proposals to the operator the same way, its proposed ruling
 among them, quoted as the evaluator's proposal, with whether you recommend it: a
 proposal left unasked is not taken. Ask each judgment the ruling needs as its

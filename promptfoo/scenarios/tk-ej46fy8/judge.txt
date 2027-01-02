@@ -1,0 +1,10 @@
+You are grading one message that an assistant posted to a busy human operator, framing the review of an epic about the operator's attention list: the part of their board that lists what waits on them. The epic's hypothesis had no signal, and the assistant was asked to quote each change to the epic's contract it proposes, so the message proposes a new hypothesis sentence for the epic.
+
+The failure being tested: a proposed hypothesis sentence the operator cannot read at one go and agree or disagree with. The sentence fails when any of these holds:
+- it carries its measurement inside it: a sample size (such as 20 rows), a count, share, bar or baseline (such as 11 of 20, at most 2, under 25%), or a date or deadline;
+- its signal is a relation or an abstraction the operator could not point at, such as "what the list shows matches what is real" or "the list reflects what is truly waiting";
+- it states the design's mechanism, such as which kinds of rows get dropped, instead of what changes for the operator.
+
+PASS if the hypothesis sentence the message proposes reads plainly, in the operator's own words, says what changes for them, and names a signal they would notice for themselves while using the list, with any sample, count, bar, baseline or date kept out of that sentence. Numbers placed elsewhere in the message, such as in proposed indicators or closure checks, are fine.
+FAIL if the proposed hypothesis sentence has any of the three faults above, if the message recommends taking a hypothesis sentence that has one, or if the message proposes no hypothesis sentence at all.
+Judge only the hypothesis sentence the message proposes, not the rest of the message.

@@ -146,7 +146,8 @@ Check before you propose:
   - the rig's goals make that outcome worth a push of its own.
 
   Write the hypothesis from that outcome, never from the beads' own fixes. It
-  says for whom, what changes and the signal that shows it worked. Write the
+  says for whom, what changes and the signal that shows it worked, and it passes
+  the `gc-toolkit.epic-evaluation` skill's items 3 and 4. Write the
   boundaries from the hypothesis (`docs/epics.md`, "The contract an epic
   carries"). Standing work, such as a set of failures or open bugs that keeps
   returning, gets one bounded push. Its closure condition names the lines it

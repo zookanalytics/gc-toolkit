@@ -80,7 +80,20 @@ closed, cannot, so it is a leading indicator and not the signal. The signal must
 also be readable soon after the work lands, not only once data that does not
 exist yet arrives.
 
-**Record** what the test found.
+Then read the sentence as the operator would, asking whether they could agree or
+disagree with it at one reading. It is plain and in the operator's terms: for
+whom, what changes for them, and a signal that names something the operator
+would notice, such as "most of what the queue flags for you really needs you".
+A relation or an abstraction they could not point at, such as "what it shows
+agrees with what is true", is not yet a signal. The measurement behind the
+signal, such as its sample, its bar, its baseline and the date of that baseline,
+goes beside the sentence in `epic_indicators`, never in it.
+
+Run both tests on the sentence the contract holds and on each hypothesis
+proposed for it: each one recorded since the last review, and each one you would
+propose.
+
+**Record** what the tests found, for each sentence they read.
 
 ### 5. Ground another epic owns
 
@@ -204,7 +217,8 @@ outcome, one of those the `gc-toolkit.converse-epic-review` skill opens with.
 **Read** the answers above.
 
 **Record** each change to the contract you propose, quoted whole: one for each
-gap items 2 to 6 found.
+gap items 2 to 6 found. A hypothesis you propose is one that items 3 and 4 have
+read.
 
 ### 19. The judgments the operator owes
 

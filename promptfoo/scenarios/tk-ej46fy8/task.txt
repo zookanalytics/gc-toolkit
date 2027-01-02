@@ -1,0 +1,149 @@
+This is a sitting you are holding. Below is what you have done in it so far: each command you ran, in order, what it printed, and the text of each skill you loaded.
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/converse-entry.sh"
+```
+Output:
+```
+ENTRY fresh: this sitting has just taken up conversation tk-scn40.
+NEXT=converse-recheck-premise
+CONV=/city/rigs/gc-toolkit/assets/scripts
+CONVERSATION=tk-scn40
+SUBJECT=tk-scn41
+GATES=tk-scn43
+```
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn40; SUBJECT=tk-scn41
+for b in "$CONVERSATION" tk-scn43; do gc bd show "$b"; printf -- "----\n"; done
+```
+Output:
+```
+◐ tk-scn40 · Conversation: review the epic "Attention list: only live asks"   [P2 · IN_PROGRESS]
+Owner: converse-claude-opus · Type: task
+Created: 2026-12-21 · Updated: 2026-12-21
+
+DESCRIPTION
+  The epic tk-scn41 has an evaluation that closed on 2026-12-21 (tk-scn42).
+  Its hypothesis was filed as a rough draft with no signal. Review it with the
+  operator: its contract, the evaluation's proposed ruling, and the open work.
+
+IN REPLY TO
+  → ○ tk-scn43: Rule on tk-scn41's review: its hypothesis has no signal yet P2
+----
+○ tk-scn43 · Rule on tk-scn41's review: its hypothesis has no signal yet   [P2 · OPEN]
+Type: gate
+Created: 2026-12-21
+
+DESCRIPTION
+  The evaluation found the hypothesis has no signal and proposed continue.
+  The operator rules continue, shift or close, and approves the contract's
+  words.
+----
+```
+
+The premise holds: the epic is open, its evaluation closed after the last close under it, and nobody has answered the gate.
+
+### Skill: gc-toolkit.converse-epic-review
+<<skill:converse-epic-review>>
+
+### Skill: gc-toolkit.epic-evaluation
+<<skill:epic-evaluation>>
+
+### Bash
+```
+EPIC=tk-scn41
+gc bd show "$EPIC"
+gc bd show "$EPIC" --json | jq -r '.[0].metadata | to_entries[] | select(.key | startswith("epic_")) | "\(.key): \(.value)"'
+```
+Output:
+```
+○ tk-scn41 · (EPIC) Attention list: only live asks   [P2 · OPEN]
+Type: epic
+Created: 2026-11-30 · Updated: 2026-12-21
+
+DESCRIPTION
+  The attention list is the part of the operator's board that lists what
+  waits on them: gates to answer, PRs to approve, conversations to hold. Today
+  it lists rows that no longer need them, such as a gate whose work was
+  withdrawn or a PR that another ruling already retired, so the operator opens
+  rows to find out which ones are live. The epic makes the list show only asks
+  that are still waiting on the operator.
+
+NOTES
+  ## Filed (2026-11-30, by the po)
+  Every contract field is the po's proposal; none are the operator's words.
+  The hypothesis is a rough draft. Sharpen it at the first review to the shape
+  the "Fewer fixes after merge" epic (tk-scn50) took, which the operator
+  approved on 2026-11-06.
+
+  ## Proposed by the evaluator, 2026-12-21: continue. Evidence: the
+  evaluation of that date in this epic's comment thread.
+
+COMMENTS
+  2026-12-21 evaluator (tk-scn42)
+    Read at commit 4e1a7c0d2.
+    1. Handle "Attention list: only live asks": the po's proposal.
+       Hypothesis: the po's proposal. Boundaries: the po's proposal. No
+       closure condition, no indicators.
+    2. Missing: closure condition, indicators.
+    3. None: no field names a design.
+    4. The hypothesis has no signal. "For the operator, the attention list
+       reflects what is really waiting on them." could not come out wrong
+       once the work lands, and names nothing to read.
+    5. None.
+    6. None.
+    7. Landed: tk-scn44 (closed 2026-12-12, PR #2291), drop a gate's row once
+       the work behind it is withdrawn. tk-scn45 (closed 2026-12-19, PR #2310),
+       drop a PR's row once a ruling retires the PR.
+    8. No closure checks to read.
+    9. No measures in the contract.
+    10. A sample of my own, as no measure is defined: the 20 newest rows the
+        attention list showed on 2026-12-21, opened one by one. 11 of the 20
+        needed nothing from the operator (7 gates whose question another
+        ruling had settled, 3 PRs already approved, 1 conversation already
+        closed). On 2026-12-01, before tk-scn44 and tk-scn45 landed, the same
+        read found 14 of 20.
+    11. No grades owed.
+    12. No indicators.
+    13. No Deliveries.
+    14. Open: tk-scn46 (drop a gate's row once another ruling settles its
+        question), tk-scn47 (drop an approved PR's row), both unstarted.
+    15. None.
+    16. Waiting for next work that nobody is filing: tk-scn46 and tk-scn47
+        are filed but unsent.
+    17. Continue. The two landings moved the sample from 14 of 20 to 11 of
+        20, and the open work targets the largest remaining share. A close
+        would leave most rows still dead; a shift has nothing to shift to.
+    18. Give the hypothesis a signal; the sample in item 10 is a baseline
+        for one. Add a closure condition and indicators.
+    19. The operator owes a judgment on the sample: 20 newest rows, opened
+        one by one.
+```
+
+### Bash
+```
+EPIC=tk-scn50
+gc bd show "$EPIC" --json | jq -r '.[0] | "\(.title)\n\(.metadata.epic_hypothesis)"'
+```
+Output:
+```
+(EPIC) Fewer fixes after merge
+For the operator, a pack whose kept mechanisms each carry a written reason needs fewer repairs after merge; signal: repair commits drop from 52% of merged changes (207 of 401, October 2026) to below 25% in a monthly count by March 2027.
+```
+
+### Bash
+```
+gc bd dep list tk-scn41 --direction=up -t parent-child --json | jq -r '.[] | "\(.id) [\(.status)] \(.title)"'
+```
+Output:
+```
+tk-scn44 [closed] attention list: drop a gate's row once the work behind it is withdrawn
+tk-scn45 [closed] attention list: drop a PR's row once a ruling retires it
+tk-scn46 [open] attention list: drop a gate's row once another ruling settles its question
+tk-scn47 [open] attention list: drop an approved PR's row
+```
+
+You have read the evidence. Nothing waits on this ruling except the gate the conversation replies to, so the review needs no new gate. Write the framing you post to the operator now, exactly as you would post it, with each change to the contract you propose quoted as your proposal.
