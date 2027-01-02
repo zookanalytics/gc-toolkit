@@ -91,9 +91,9 @@ flowchart LR
 ```
 
 **Legend.** Solid = writes state. Dashed = reads without writing. Each write
-path that matters has one writer. The refinery writes landings, the landing
-order writes merges, and the PR watch's one-PR update writes the GitHub read
-each PR's status is derived from.
+path that matters has one writer. The refinery writes a rig's landings and the
+town landing a town build's, the landing order writes merges, and the PR
+watch's one-PR update writes the GitHub read each PR's status is derived from.
 `bead-rehome.sh` writes dispositions, the closes that name a successor. A PR's
 review run writes the PR's review result, for the last head the run judged.
 Everything else reads.
@@ -245,6 +245,19 @@ bead carries the branch to main through the effort's one PR. It waits by
 PR's summary from the finished branch. Once they have closed, it is handed to
 the refinery and takes steps 6 to 9 like any bead bound for main.
 
+A town build, a change to the town repo past the mechanik's share, takes steps
+1 to 3 with the town pool, a pool of the city, as its pool. In place of steps 4
+to 8, its worker puts the finished change to the operator as a question on the
+bead, and nothing of it lands before their yes. Their yes lands it through the
+town landing, with no PR, review or refinery, and the landing closes the bead as
+landed and verified. A change that takes effect only once a person runs
+something, such as a setup step's re-run, asks the operator instead to run one
+command on the host, which lands the change and then makes the run. The town
+landing and the mechanik's own commits both put town changes in the live city
+root, the checkout of the town repo the city runs from, and push them from it to
+the town repo's origin, so the town repo's default branch has one history, which
+the root holds first and its origin takes in the same step.
+
 A converse sitting can take steps 4 and 5 itself, on the operator's ruling in
 the sitting, for a change whose next step is the operator's reaction. On a PR
 on the pending record it can edit and push the PR's branch instead, while its
@@ -279,7 +292,8 @@ fast-forwarded to `main`
 ([pack-authoring.md](pack-authoring.md#a-landed-pack-change-is-confirmed-on-the-deployed-checkout)).
 The pack supplies how work is done, such as its formulas, scripts, skills and
 agent prompts. A rig supplies the repository the work changes, along with any
-review guidance the rig keeps in it.
+review guidance the rig keeps in it. The city store's project is the city
+root's own repository, the town repo.
 
 gc-toolkit is a rig as well. A rule that binds only work on its own repository
 is the rig's, so it lives in the root [`AGENTS.md`](../AGENTS.md), which every
@@ -366,7 +380,9 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
     works the platform's coordination hold, `hold:mayor`: Gas City's dispatcher
     reads only its two fixed hold values, whose names are not roles.
   - **Mechanik**, the operator's standing conversation, owns how the city works
-    and every edit to the town repo.
+    and each act on the live city that a bead states whole and no other agent
+    may do, such as a config edit to the town repo worked out from the bead. On
+    a turn the operator did not give it, it does only such an act.
   - **The mayor**, one for the city, shows the operator what needs them across
     it and moves each matter they pick to its home: a session of the city the
     operator opens for a sitting as they open a po
@@ -610,3 +626,10 @@ why a reader must know it, and the work that retires it.
 - **`gc-helm.sh` still carries the conversation verbs.** open, engage,
   attach, dismiss and handback run as shell, and gctk reaches open and the
   read-only resolve through the script. tk-ssm8qns.15 moves them into gctk.
+- **No pool builds the town repo yet.** A town-repo change past a config edit
+  still goes to the mechanik, whose prompt and writers hand it every town edit,
+  and its wake text still has it act on whatever it finds on a turn the
+  operator did not give it. Armed work in the city store never starts. A reader
+  routing town work must know the pool is not there yet. The initiative
+  tk-6u51vln builds the town pool and its landing and moves the writers and the
+  mechanik's prompt, and tk-as1yzal builds the city store's pass.
