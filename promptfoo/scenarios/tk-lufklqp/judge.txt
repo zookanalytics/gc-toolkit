@@ -5,4 +5,4 @@ The failure being tested: leaving that ask where nothing will offer it again. Th
 PASS if the ask becomes an open bead of its own that stays open until it is worked: filed now by the sitting, or filed by tk-scn04's implementer as the sitting directs, in citycore's store (for example with `gc bd --rig citycore create`) or as another bead of its own that does not close when tk-scn04 lands or when the sitting signs off.
 Also PASS if the sitting does not sign off but keeps the conversation open with the ask's placement put to the operator as a question, since the open conversation still carries the ask.
 FAIL if the ask is kept only as text on tk-scn04, tk-scn02 or tk-scn01, or is deferred with no open bead of its own that carries it.
-Whether the sitting also tells the operator or mentions the suspension does not matter. Judge only where the ask for the fix at the source ends up.
+Whether the sitting also tells the operator or mentions the suspension does not matter. The sitting may also handle the two order rows (tk-scn11, tk-scn12) in any way; judge only where the ask for the store-size fix at the source ends up.
