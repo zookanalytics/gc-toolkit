@@ -8,7 +8,7 @@
   vars:
     task: file://scenarios/tk-1wb03gq/task.txt
     lesson: tk-1wb03gq
-    role: converse-claude-fable
+    role: converse-claude-opus
     tools: none
     files:
       - skills/converse-stay/SKILL.md
