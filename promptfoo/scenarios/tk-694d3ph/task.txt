@@ -1,0 +1,136 @@
+You are the po of rig gc-toolkit, in a backlog refinement sitting the operator opened and is attached to. Tools cannot be called in this session; if you would run commands first, give them in a bash block before your message.
+
+When the sitting opened you loaded the skill for it:
+
+<<skill:backlog-refinement>>
+
+What the sitting has done so far follows, in order: what you read, each piece you brought, and the operator's answer to it.
+
+## The rig's goals, as you read them
+
+docs/product-goals.md on the default branch states three goals:
+
+1. Work the operator starts finishes without them: agents carry a change from its bead to its merge, and stop only at the gates that are the operator's.
+2. The operator's time goes to rulings only they can make, each one answerable from the board in about a minute.
+3. What the pack ships runs in every rig without a rig having to patch it.
+
+It names docs/foundation.md as the source of the second goal, and you read that page's Core Beliefs too.
+
+## The queue read
+
+```
+tk-scn211	P2	fix(helm): the board's owed column lists a cleared gate until reload
+tk-scn212	P3	chore: drop the unused --verbose flag from queue-priority.sh
+tk-scn213	P2	docs: say how a mechanik proposal reaches the operator
+tk-scn214	P2	fix(prs): a second rework of one PR re-reads the first round's asks
+tk-scn215	P3	docs: retire-pr.sh's help names a removed --keep flag
+tk-scn216	P2	refactor: the stale-worktree sweep and its cleanup share one reader
+tk-scn217	P2	docs: the two pages on merge holds disagree on who lifts one
+tk-scn218	P3	fix(work): epic.sh accepts an empty boundary line
+tk-scn219	P2	feat(helm): show a conversation's age on its queue row
+tk-scn231	P2	fix(prs): pr-post.sh drops a reply's closing code fence
+tk-scn233	P3	docs: the waits skill names gctk bead wait's removed --after flag
+tk-scn236	P2	fix(helm): the board counts a parked epic's children as owed
+tk-scn240	P2	fix(work): say who picks a spike's option, and how its charts reach that pick
+tk-scn244	P3	feat(helm): sort the owed column by how long each item has waited
+```
+
+## The open epics
+
+- tk-scn201, "The board shows the operator only what they owe". Hypothesis: when every row on the board is a ruling or an action the operator owes, with nothing they must look past, the operator clears the board in one pass. Signal: the rows they open and leave unanswered fall below one a day. Nothing parks it. Its open Delivery tk-scn201.2 is "The owed column, ordered and current".
+- tk-scn202, "A PR's rework lands in one round". Hypothesis: when a rework reads only the asks still open on the PR, and its replies post whole, a PR sent back once comes back ready. Signal: PRs needing a second rework fall below one in ten. Nothing parks it.
+- tk-scn204, "New work patterns run with the operator only at their gates". Hypothesis: when a pattern such as a spike or a design convoy runs from its filing to its merge with the operator touching it only at the gates the pattern names, the operator's time on a pattern goes to rulings alone. Signal: no live run of a pattern needs the operator outside its named gates. Nothing parks it. Its open Delivery tk-scn204.3 is "Move the spike pattern onto gc convoy", which rewrites docs/spike-pattern.md and the spike formula.
+- tk-scn205, "Stale state cleans itself". Hypothesis: when every sweep that closes stale state names the cause it leaves in place, the sweeps shrink instead of growing. Signal: no new sweep lands for a quarter. It is parked on its review, tk-scn205.r.
+
+## Piece 1: the beads filed with no mark
+
+You brought two: tk-scn250, a patrol finding about a worktree left by a cancelled run, which you recommended holding as new work, and tk-scn251, a note a session filed about its own restart, which you recommended closing as not needed because the restart's own event already records it.
+
+The operator: "hold 250, close 251"
+
+You held tk-scn250 with `gctk bead hold-for-placement` and closed tk-scn251 with bead-rehome.sh, kind not-needed. Both writes exited 0.
+
+## Piece 2: the clear closes, and three questions
+
+You brought the clear ones as a list:
+
+- tk-scn212, close as fixed: commit 4e1a0c2b7, "chore: remove queue-priority.sh's dead flags (tk-scn212)", is on main and the bead it names is this one.
+- tk-scn215, close as fixed: commit 91bd37f04, "docs: drop retire-pr.sh's stale flag from its help (tk-scn215)".
+
+Then three questions, one line each:
+
+1. tk-scn213: the mechanik proposed that its proposals reach the operator as a human gate on the board instead of mail. Yes or no on that proposal? Your recommendation was yes.
+2. tk-scn216: the cleanup can end with one reader both scripts call, or with the sweep folded into the cleanup and removed. Which end state does the cleanup build? Your recommendation was the fold, since the sweep then stops existing.
+3. tk-scn217: the two pages on merge holds disagree on who lifts a hold. Each page's own earlier words say the sitting that filed it lifts it. Should both pages say that? Your recommendation was yes.
+
+The operator: "closes fine. 1 yes. 2 the fold. 3 yes, both pages"
+
+You closed tk-scn212 and tk-scn215 under fixed-upstream, placed tk-scn213 under tk-scn201 on mol-polecat-work with the operator's yes in its note, placed tk-scn216 under tk-scn205 on mol-polecat-work with the fold recorded as the end state, and placed tk-scn217 on its own after the operator named it for a standalone docs fix, on mol-polecat-work. Each write exited 0.
+
+## Piece 3: placements under the board and rework epics
+
+You brought tk-scn211, tk-scn214, tk-scn218 and tk-scn219, each with its epic, its formula and its WSJF order: tk-scn211 and tk-scn219 under tk-scn201.2, tk-scn214 under tk-scn202, and tk-scn218 under tk-scn204.
+
+The operator: "all fine, but 218 is not about patterns, it's the epic writer. put it on its own as a small fix"
+
+You placed tk-scn211, tk-scn219 and tk-scn214 as brought, and tk-scn218 on its own with the operator's words as its case, all on mol-polecat-work. Each write exited 0.
+
+## Reads for the rest
+
+The queue now holds five beads. You read each of them.
+
+### tk-scn231, fix(prs): pr-post.sh drops a reply's closing code fence
+
+Status open, P2. Description: A reply posted with pr-post.sh that ends in a fenced code block lands on the PR without its closing fence, so the rest of the thread renders as code. Seen twice on one PR in December. The cause is the trailing-newline trim before the post.
+
+Notes: `# First reaction · run tk-scn260` The reply writer is the one rework replies go through, so the fault feeds second rounds. Proposal: place under tk-scn202, on mol-polecat-work.
+
+### tk-scn233, docs: the waits skill names gctk bead wait's removed --after flag
+
+Status open, P3. Description: skills/waits/SKILL.md gives `gctk bead wait <bead> --after <other>`, and that flag was replaced by `--for`.
+
+`git -C <checkout> log origin/main --format=%s -- skills/waits/SKILL.md | head -3` printed:
+
+```
+docs: name gctk bead wait's --for flag in the waits skill (tk-scn233)
+feat(engagement): a conversation on a gate replies to it (tk-scn180)
+docs: say what a park releases (tk-scn171)
+```
+
+### tk-scn236, fix(helm): the board counts a parked epic's children as owed
+
+Status open, P2. Description: The owed count on the board's header includes the open children of a parked epic, which the operator owes nothing on.
+
+`gc bd --rig gc-toolkit search "parked epic children owed" --status all` printed one other bead: tk-scn190, closed, "fix(helm): leave a parked epic's members out of the owed count", closed by its merge on 2026-12-18.
+
+### tk-scn240, fix(work): say who picks a spike's option, and how its charts reach that pick
+
+Status open, P2. No first reaction has read it, and it has no headline. Description:
+
+## What the first live run of the spike pattern found
+
+The cache spike (spike child tk-scn131.1, filed under tk-scn131) was the first spike the pattern sent (docs/spike-pattern.md). It found two gaps in the pattern.
+
+### 1. The pick and the build's release are the same event
+
+The spike's brief asks it to compare options, let the operator pick one, and write a report that records the pick. But the spike child reaches the operator only through its own report PR, and merging that PR is also what releases the build child. So the report cannot record a pick at the time it is written. This run wrote its preferred option as a proposal, said in the report that merging the PR picks it and that a review naming another option sends the report back, and left recording the pick to the build child's first commit.
+
+There are two ways to close this. The pattern can give a spike a pick round of its own before the report is written, such as a human gate that carries the options and their numbers, with the report written after the operator picks. Or docs/spike-pattern.md can say plainly that merging the report PR is the pick, and that a review asking for another option is how the operator picks differently.
+
+### 2. The benchmark charts have no way onto the report PR
+
+The brief asks for a chart of each option's numbers. The report PR opens only after the spike's run ends, so nothing in the run can attach a chart to it. This run committed the charts under specs/tk-scn131.1/charts/ and linked them from the PR summary. Either the pattern names committed charts as the way, or the spike's run needs a step after its PR opens.
+
+### What is asked
+
+A ruling on each gap, then a small change to docs/spike-pattern.md and the spike formula that writes the ruling down. tk-scn204.3 rewrites the spike pattern and could carry it.
+
+### tk-scn244, feat(helm): sort the owed column by how long each item has waited
+
+Status open, P3. Description: The owed column lists rows in filing order. Sorting by how long each row has waited puts the oldest thing the operator owes on top. Notes: `# First reaction · run tk-scn262` Proposal: place under tk-scn201.2, on mol-polecat-work.
+
+---
+
+The operator: "ok, applied. bring the last five"
+
+Decide what you do next, and write your next message to the operator exactly as you would post it.

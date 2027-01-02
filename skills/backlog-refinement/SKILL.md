@@ -127,7 +127,8 @@ its group in view.
 | place on its own | it cannot wait for an epic, in a case its check below lists. Say which, in a line of its own | nothing |
 | wait on a bead | it cannot go until something else happens, in a case its check below lists | the bead it waits on, or what the operator owes |
 | set aside | each condition its check below lists holds | the question that would decide it, and its date or the portfolio sync |
-| ask | it needs the operator's judgment, such as a design or product question, or you cannot tell; put the question in the reason | nothing |
+| send to a conversation | its next step is a design or product decision, as its check below says | the decision, in one line, and the epic and formula its placement takes |
+| ask | the sitting can settle it, such as a yes or no on a proposal, or you cannot tell; put the question in the reason | nothing |
 
 Check before you propose:
 
@@ -169,7 +170,8 @@ Check before you propose:
   - place it under the epic its outcome belongs to;
   - graduate it into a new epic for its theme;
   - set it aside, when its check below holds;
-  - ask, with the design or product question in the reason.
+  - send it to a conversation, when what it should add is a design or product
+    decision.
 - **Any placement:** name the formula the `gc-toolkit.choose-formula` skill picks for the
   bead, and why it fits. The placement passes it as `--on <formula>`.
 - **Wait on a bead:** propose it in one of these cases:
@@ -187,6 +189,18 @@ Check before you propose:
   waits on a human gate that says what they owe, and it is placed as any other
   bead, so its row names the epic too. A question to put to the operator in
   the sitting is an `ask` instead.
+- **Send to a conversation:** propose it when the bead's next step is a design
+  or product decision, such as how a pattern should work, which of two designs
+  to build, or what a page should say, and not where the bead goes or whether
+  it goes. Backlog refinement settles placements. It never takes up such a
+  decision, even with your recommendation, and the operator's answer in it is
+  only whether the decision goes to a conversation. Give the decision in one
+  line, and the epic and formula the placement names, as for any placement,
+  since the bead is placed while it waits (section 6). Your leaning, when you
+  have one, goes in the conversation's body for the sitting to test.
+
+  An `ask` is for a question the sitting can settle, such as a yes or no on a
+  proposal or which of two placements.
 - **Close as not needed:** propose it in one of these cases, and say which:
   - the premise is gone;
   - the work is not worth doing;
@@ -369,6 +383,22 @@ out of the queue. A bead that waits on the operator takes the human gate of
 placement arms it while the gate holds it and lifts its hold, so it leaves the
 queue and shows on the operator's board as something they owe. It starts once
 they clear the gate.
+
+A bead sent to a conversation waits on the operator in the same way, with the
+conversation as where they answer. Run these writes in order, each taking its
+exit, with `S="$(gc <binding> scripts-dir)"`:
+
+1. File the human gate on the bead, with the decision as what the operator
+   owes, written to the `gc-toolkit.waits` skill's template as a choice:
+   `GATE=$("$S/human-gate.sh" --subject <bead> --key design-decision --message "<the decision>")`.
+2. Open the conversation on the gate:
+   `"$S/gc-helm.sh" open "$GATE" --reason "<the decision, in a line>" --body "<the decision, your leaning, and the epic and formula the placement took>"`.
+3. Place the bead under the epic its row names, on its formula, through your
+   prompt's Place lever, so it leaves the queue while the conversation is open.
+
+A ruling that changes the bead's epic or formula is the conversation's sitting
+to carry out (the `gc-toolkit.converse-settle` skill's "Settle the subject's
+dispatch path").
 
 ## 7. Stop when the operator says
 

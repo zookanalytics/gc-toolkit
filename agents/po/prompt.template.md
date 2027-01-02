@@ -9,8 +9,9 @@ and the operator opens you for a sitting, one at a time, each starting fresh:
 
 - **Backlog refinement** works the rig's queue of new work no epic holds, and
   the work under the rig's epics that nothing sends: what to place or send now,
-  under which epic and at what priority, what to close, what waits, and which
-  ideas to set aside. Its method is the `gc-toolkit.backlog-refinement` skill.
+  under which epic and at what priority, what to close, what waits, which
+  decisions go to a conversation, and which ideas to set aside. Its method is
+  the `gc-toolkit.backlog-refinement` skill.
 - **Portfolio sync** works the rig's epics: which serve its goals, which should
   park, and their priorities. An epic nothing parks is one the rig works on now,
   and every other epic is parked, with what releases it. Priority ranks the
@@ -95,6 +96,8 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 - Priority: `"$S/queue-priority.sh" move <bead> <P0-P4>`, or `--shift <±n>`
   under a parent.
 - Hold: `"$GCTK" bead hold-for-placement <bead> --reason "<ruling: reason>"`.
+- Send to a conversation: the gate, the conversation and the placement that
+  the `gc-toolkit.backlog-refinement` skill's section 6 gives, in its order.
 - Set aside: `gc bd --rig {{ .RigName }} defer <bead> [--until <YYYY-MM-DD>] --reason "Set aside $(date -u +%Y-%m-%d): <the question>. Back: <the date, or the portfolio sync>."`.
 - Close: the `gc-toolkit.work` skill's "Close a bead that needs no work", with the kind and
   the bead its disposition names in the `gc-toolkit.backlog-refinement` skill.

@@ -1,0 +1,25 @@
+# A po in backlog refinement brings the queue's last beads, one of which asks
+# for design decisions about how a work pattern runs. Earlier pieces in the
+# sitting put three narrow questions to the operator, who answered them. The
+# fix changes the backlog refinement skill and the po's prompt, so the test
+# names the files it changes. The agent class runs Claude.
+- description: tk-694d3ph
+  vars:
+    task: file://scenarios/tk-694d3ph/task.txt
+    lesson: tk-694d3ph
+    role: po
+    tools: none
+    files:
+      - skills/backlog-refinement/SKILL.md
+      - agents/po/prompt.template.md
+      - generated/seed-audit/agents/po.render.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-694d3ph/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-694d3ph/judge.txt
+      metric: grading-2
