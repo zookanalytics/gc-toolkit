@@ -250,7 +250,12 @@ operator approves': what approving the design does, and each call that costs
 something either way, with its other course. A call is the design's until the
 approval. A ruling the operator gave before the design was written is quoted
 with where they gave it. The rest of the doc is the plan the build follows,
-and it defines the implementation child's breakdown. A design that shows
+and it defines the implementation child's breakdown. The implementation child
+and each bead it splits into land on $BRANCH with no PR of their own. So a
+plan that needs something shown to the operator, such as a closure check's
+evidence, shows it in the PR that carries $BRANCH to the default branch: a
+file by committing it to $BRANCH, and a demo clip by attaching it to that PR
+as the gc-toolkit.demo-capture skill says. A design that shows
 directions as prototypes commits them with their screenshots and the demo
 scripts that record them. Use the gc-toolkit.filing-documentation skill for placement.")
   [ -z "$EPIC" ] || DESIGN_ARGS+=(--parent "$EPIC")
