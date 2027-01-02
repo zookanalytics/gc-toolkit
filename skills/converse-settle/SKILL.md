@@ -201,9 +201,11 @@ work the ruling sends brings no return of its own.
 - **An epic waits on a dependency the sitting sent by a park**, in place of the
   block's wait, which refuses an epic:
   `"$GCTK" bead park "$SUBJECT" --waiting-on "$WORK"`.
-- **Another rig's pool**: run the create as `gc bd --rig <rig> create`. The
-  block's wait holds the subject on that work as it does on work in this rig,
-  and asks nobody anything. The line the wait prints says how it waits.
+- **Another rig's pool**: run the create as `gc bd --rig <rig> create`, also
+  when that rig is suspended, as the `gc-toolkit.work` skill's "File it in the
+  store of the pool that will work it" says. The block's wait holds the subject
+  on that work as it does on work in this rig, and asks nobody anything. The
+  line the wait prints says how it waits.
 - **An epic the ruling files**: create it with the `gc-toolkit.work` skill's epic create,
   then append a note that says whose words each field is:
 

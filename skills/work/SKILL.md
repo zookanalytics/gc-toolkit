@@ -80,7 +80,13 @@ skill), or leave it held for the operator to place.
 
 - **File it in the store of the pool that will work it.** A pool reads only its
   own rig's store, so a city-scoped session names the rig:
-  `gc bd --rig <rig> create`.
+  `gc bd --rig <rig> create`. Before a create in another rig's store, read
+  whether that rig is suspended, in the `suspended` field of
+  `gc rig list --json`. A suspended rig keeps its store, which takes the
+  create, and the bead waits there, open, until the rig resumes. So file the
+  bead there as for any rig. Never leave the ask only in the notes of a bead
+  that closes when its work lands, such as the work bead whose run would have
+  filed it. Once that bead closes, nothing offers the ask again.
 - **A dependency goes beside the bead it came from, never under it.** A
   dependency is work the bead it came from waits on, and it is the default. bd
   refuses a `blocks` edge from a parent to its own descendant, so a child could
