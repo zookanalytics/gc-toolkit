@@ -218,17 +218,21 @@ a hold label, a lifecycle write or a merge.
 [authority-map.md](authority-map.md) gives each power its one holder, the
 evidence its act needs and what that holder may never do. The check reads each
 write the change makes, in its code and in the prose of a skill or step that
-tells an agent to act, and finds the map's row for the power the write
-exercises.
+tells an agent to act, and each act the change asks another holder to make,
+such as the edit a human gate asks a person for or the work a routed bead asks
+an agent for. It finds the map's row for the power each write or act exercises,
+by grepping the map for the key, label, command or file it uses, such as
+`grep -n -F '<the file it edits>' docs/authority-map.md` for a gate that asks a
+person to edit a file.
 
 Each of these is a finding:
 
 - a power the change exercises that no row names;
 - a row whose holder cell leaves out a component the change makes perform the
   power, or still names one the change retires;
-- a power the change gives to a component where the row gives it to another
-  holder, such as a question the change files for a person where the row names
-  an agent that settles it;
+- an act the change sends to a holder other than the one its row names, such
+  as an edit the change asks a person for through a human gate where the row
+  gives the edit to an agent;
 - a write the change makes that a May-never cell of its row forbids, or a case
   such a cell forbids that the code can reach and does not refuse.
 
