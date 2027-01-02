@@ -501,29 +501,49 @@ about 58 seconds after the last wake reason went. A manual session keeps its
 `setReconcilerDrainAckMetadata` (`cmd/gc/session_wake.go`), read at upstream
 `1e05ae624` and the fork on 2026-10-19.
 
-### The controller's backstops govern pool sessions only
+### The controller's backstops and work ladder govern pool seats only
 
-The controller's three backstops — the pool-claim nudge, the continuation
-nudge and the execution backstop — each govern only a session whose
-`pool_managed` is `"true"`; a named or manual session gets none of them. For a
-pool session with an empty `nudge` field they split: the pool-claim backstop
-sends a default claim nudge and, once its attempts run out, drains the slot if
-it is quiet and the trigger is still unclaimed; the continuation backstop's
-last step is a no-op; and the execution backstop requests a tracked drain on
-an unstarted claim and sends a default nudge on a started one.
+The controller's three backstops are the pool-claim nudge, the continuation
+nudge and the execution backstop. They do not govern the same seats:
+
+- The continuation and execution backstops govern a session whose
+  `pool_managed` is `"true"`.
+- The pool-claim backstop governs those sessions and also a singleton pool
+  seat that a configured named session took over. The seat's agent is a pool
+  with no namepool and at most one active session. Gas City's metadata sync
+  clears the seat's `pool_managed` and stamps its `session_origin` `"named"`,
+  but the seat keeps the runtime name the pool minted for it, and that name is
+  what Gas City matches the seat by.
+- Any other named session, and every manual session, gets none of them.
+
+For a pool session with an empty `nudge` field they split: the pool-claim
+backstop sends a default claim nudge and, once its attempts run out, drains the
+slot if it is quiet and the trigger is still unclaimed; the continuation
+backstop's last step is a no-op; and the execution backstop requests a tracked
+drain on an unstarted claim and sends a default nudge on a started one.
 
 `[daemon] work_ladder` (default on), which only the v2 reconciler reads,
-replaces the three backstops with a per-seat ladder over the same open pool
-seats, and this city runs v2. The ladder governs no named or manual session
-either. With `work_ladder` off, or under the legacy reconciler, the three
-backstops run.
+replaces the three backstops with a per-seat ladder, and this city runs v2.
+The ladder's seats are the open sessions with a runtime name that are
+`pool_managed` or are a taken-over singleton pool seat. The ladder paces each
+seat except one whose agent sets `lifecycle = "one_shot"`, which runs its
+process rather than answering a prompt; on such a seat it only settles a
+release or a notice an earlier pass left. No other named session and no manual
+session is a ladder seat. With `work_ladder` off, or under the legacy
+reconciler, the three backstops run.
 
-*Evidence:* `governs()` in `cmd/gc/idle_nudge.go` and
-`cmd/gc/execution_backstop.go` and `runNudgeBackstop`
-(`cmd/gc/nudge_backstop.go`), read at upstream `1e05ae624` and the fork on
-2026-10-19; `workLadder` (`cmd/gc/reconcile_steps_nudges.go`), `ladderGoverns`
-(`cmd/gc/work_ladder_lane.go`) and `WorkLadder` (`internal/config/config.go`),
-read at upstream `9f807760c` on 2026-11-08.
+*Evidence:* the `governs` methods of `poolClaimBackstop` and
+`poolContinuationBackstop` (`cmd/gc/idle_nudge.go`) and of
+`poolExecutionBackstop` (`cmd/gc/execution_backstop.go`),
+`isCollapsedCanonicalSingletonPoolBead` (`cmd/gc/session_name_lookup.go`),
+`UsesCanonicalSingletonPoolIdentity` (`internal/config/session_capacity.go`),
+`ladderSeat`, `ladderGoverns` and `ladderOneShot`
+(`cmd/gc/work_ladder_lane.go`), `workLadder`
+(`cmd/gc/reconcile_steps_nudges.go`) and `WorkLadder` and `WorkLadderEnabled`
+(`internal/config/config.go`), read at upstream `cf4b41f9bd` and the fork on
+2027-01-02; the split for an empty `nudge`, in the three backstops in those
+two files and `runNudgeBackstop` (`cmd/gc/nudge_backstop.go`), read at upstream
+`1e05ae624` and the fork on 2026-10-19.
 
 ### No release frees a claim routed to `human`
 

@@ -1430,9 +1430,9 @@ back to its hold rather than doing either. A wake nudge that names
 `gc hook --claim` alone, rather than sending the session through the entry,
 skips that reading, so every `converse-<model>` template holds its `nudge`
 empty. Emptiness is not what protects a held sitting: a
-sitting runs as a manual session, never pool_managed, and neither the work
-ladder nor a claim backstop governs a session that is not pool_managed
-([gascity/human-engagement.md](gascity/human-engagement.md#the-controllers-backstops-govern-pool-sessions-only)).
+sitting runs as a manual session, which neither the work ladder nor a backstop
+governs
+([gascity/human-engagement.md](gascity/human-engagement.md#the-controllers-backstops-and-work-ladder-govern-pool-seats-only)).
 What the empty field reaches is the launch delivery, where the prompt is
 prepended to it and still arrives.
 
