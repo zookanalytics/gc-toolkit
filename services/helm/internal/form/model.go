@@ -215,7 +215,7 @@ func New(ctx context.Context, helm Helm, opt Options) *Model {
 	if len(opt.Models) == 0 {
 		// No variant was named, as when engage could not list them: a model the
 		// command line named stands unconfirmed, as engage's own check lets it.
-		opt.Models = []string{"claude-opus"}
+		opt.Models = []string{"claude-fable"}
 		if opt.Model != "" {
 			opt.Models = []string{opt.Model}
 		}

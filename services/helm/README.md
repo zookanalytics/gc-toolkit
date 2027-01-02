@@ -90,7 +90,7 @@ artifact that can go stale on its own. Full rationale in
 ### The conversation form (`helm-svc form`)
 
 ```
-helm-svc form --helm <gc-helm.sh> --models claude-opus,claude-fable,codex-astra,codex-sol [--subject <ref> [--from <bead>] | --new-subject [--rig <name>] [--question <text>]] [--model <variant>] [--no-attach]
+helm-svc form --helm <gc-helm.sh> --models claude-fable,claude-opus,codex-astra,codex-sol [--subject <ref> [--from <bead>] | --new-subject [--rig <name>] [--question <text>]] [--model <variant>] [--no-attach]
 helm-svc form --helm <gc-helm.sh> --return     # the conversations to return to
 ```
 

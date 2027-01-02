@@ -166,7 +166,7 @@ func TestEachPagesKeyGoesStraightToIt(t *testing.T) {
 				t.Fatalf("from field %d, step %d: page %d does not show each tab's key:\n%s", from, i, m.scr, v)
 			}
 		}
-		if m.ref() != "tk-a" || m.question.Value() != "one\ntwo" || m.modelName() != "claude-opus" || !m.attach {
+		if m.ref() != "tk-a" || m.question.Value() != "one\ntwo" || m.modelName() != "claude-fable" || !m.attach {
 			t.Fatalf("from field %d: the start page came back with subject %q, question %q, model %q, attach %v", from, m.ref(), m.question.Value(), m.modelName(), m.attach)
 		}
 	}

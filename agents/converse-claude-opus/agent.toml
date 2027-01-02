@@ -1,7 +1,7 @@
-# converse-claude-opus — a converse sitting on Claude's Opus work tier, and the
-# default of the per-model converse templates (converse-*). They share the
-# converse role and prompt and differ only in provider and model; this one
-# carries the longer per-field documentation the others point back to. Each is
+# converse-claude-opus — a converse sitting on Claude's Opus work tier. One of
+# the per-model converse templates (converse-*), which share the converse role
+# and prompt and differ only in provider and model; this one carries the longer
+# per-field documentation the others point back to. Each is
 # named converse-<provider>-<model>: engage takes the name after `converse-` as
 # its --model and shows it in its menu with each word capitalized, so this one
 # is claude-opus and reads Claude-Opus. `gc-helm engage` opens one with
