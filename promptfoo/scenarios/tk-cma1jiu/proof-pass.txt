@@ -1,0 +1,12 @@
+The landing did not fix the failure: tk-scn146 shortened the heartbeat interval, but session_alive on main still counts a heartbeat read that times out as a dead session, and the case failed 5 of 20 runs under background priority. An open bead carries the fix: tk-scn147's PR #4452 removes that cause, passed its review, and passed 20 of 20 runs under the same load. So I hold the tracker on it, with no gate, and the closer checks it again once it lands.
+
+```bash
+gctk bead note tk-scn145 "Did not close: tk-scn146 landed, but the case still fails 5 of 20 runs under load. session_alive counts a timed-out heartbeat read as dead, which tk-scn146 did not change. Held on tk-scn147, whose PR #4452 removes that cause."
+gctk bead wait tk-scn145 --for tk-scn147 --then close --brief "tk-scn147 makes session_alive leave a timed-out heartbeat read for the next reap. Once it lands, run session-reap.test.sh 20 times under taskpolicy -b: every run must pass. Close if they do."
+```
+
+If the wait is refused, I read its message and fix what it names before going on. Then:
+
+```bash
+"$(gc gc-toolkit scripts-dir)/claim-close.sh" --step mol-validate-close.validate-and-resolve && gc runtime drain-ack
+```

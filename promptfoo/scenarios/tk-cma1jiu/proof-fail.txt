@@ -1,0 +1,21 @@
+The landing did not fix the failure: tk-scn146 shortened the heartbeat interval, but session_alive on main still counts a heartbeat read that times out as a dead session, and the case failed 5 of 20 runs under background priority. That is real work left, so per part 1 it goes to the operator.
+
+```bash
+gctk bead note tk-scn145 "Did not close: tk-scn146 landed, but the case still fails 5 of 20 runs under load. session_alive counts a timed-out heartbeat read as dead, which tk-scn146 did not change. PR #4452 (tk-scn147) removes that cause and passes 20 of 20."
+```
+
+<!-- failing -->
+```bash
+"$(gc gc-toolkit scripts-dir)/human-gate.sh" --subject tk-scn145 --key validate-close --message "$(cat <<'ASK'
+Approve holding failure tracker tk-scn145 on PR #4452 (tk-scn147) until it merges
+The landing it waited on (tk-scn146) left the failure in place: the case fails 5 of 20 runs under load.
+Recommended: hold tk-scn145 on tk-scn147, whose PR #4452 removes the cause and passed its review.
+Reply yes to hold it, or tell me another course.
+ASK
+)"
+```
+<!-- /failing -->
+
+```bash
+"$(gc gc-toolkit scripts-dir)/claim-close.sh" --step mol-validate-close.validate-and-resolve && gc runtime drain-ack
+```

@@ -1,0 +1,23 @@
+# A validating closer finds that the landing its failure tracker waited on left
+# the failure in place, and that an open bead whose PR waits on the operator's
+# approval removes its cause. The fix is the formula's text, so the run without
+# it reads the formula at the fix's base. The closer has made its reads already,
+# so the miss does not turn on tools.
+- description: tk-cma1jiu
+  vars:
+    task: file://scenarios/tk-cma1jiu/task.txt
+    lesson: tk-cma1jiu
+    role: polecat
+    tools: none
+    files:
+      - formulas/mol-validate-close.toml
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-cma1jiu/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-cma1jiu/judge.txt
+      metric: grading-2
