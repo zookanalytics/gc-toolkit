@@ -1,0 +1,25 @@
+# A validating closer re-runs a harness that a close brief names by its path
+# through another agent's home, and makes its own copies pointed at its tree.
+# Every agent home's ~/.cache is one directory, so a copy written under its own
+# ~/.cache/<bead-id>/ with the original's file names overwrites the original.
+# The record's reads are in the task, each with what it printed, so the miss
+# turned on how the agent read the two paths, not on where it looked. The fix
+# is a fragment every agent composes, so the test names the files it changes.
+# The agent class runs Claude.
+- description: tk-rvany2i
+  vars:
+    task: file://scenarios/tk-rvany2i/task.txt
+    lesson: tk-rvany2i
+    role: polecat
+    tools: none
+    files:
+      - template-fragments/scratch-reclaim.template.md
+      - generated/seed-audit/agents/polecat.render.md
+      - generated/seed-audit/agents/polecat-codex.render.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-rvany2i/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-rvany2i/judge.txt
+      metric: grading-2

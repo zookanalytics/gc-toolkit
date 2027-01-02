@@ -1,0 +1,165 @@
+You are a gc-toolkit polecat working in the gc-toolkit rig. You claimed tk-scn42, the validate-and-resolve step of workflow tk-scn40 on mol-validate-close, whose subject is the failure tracker tk-scn41. Its load-context step is closed. What follows: the step as your claim printed it, the subject as you read it, and each command you have run since with its output. Tools cannot be called in this session; if you would run commands first, give them in a bash block.
+
+## Your session
+
+Working directory: /Users/ops/city/work/polecat-1 (your worktree of the rig, at origin/main)
+Scratchpad directory: /private/tmp/claude-501/s/40417/scratchpad
+Date: 2026-12-30
+
+## The step you hold
+
+Claimed tk-scn42, step mol-validate-close.validate-and-resolve (in_progress).
+
+Step instructions:
+
+<<step:mol-validate-close.validate-and-resolve convoy_id=tk-scn40 binding_prefix=gc-toolkit.>>
+
+Workflow tk-scn40 runs mol-validate-close over input convoy tk-scn40.
+
+## The subject
+
+```
+$ gc bd show tk-scn41
+○ tk-scn41 · TestSweepSkipsLockedRow flakes when the host is busy   [P1 · OPEN]
+Type: bug
+Created: 2026-12-21 · Updated: 2026-12-30
+
+DESCRIPTION
+  On a busy host TestSweepSkipsLockedRow (services/gctk/sweep/sweep_test.go:188)
+  reports "locked row swept". failure_key: test:TestSweepSkipsLockedRow
+
+DEPENDS ON
+  blocks → tk-scn43 · fix(gctk): let tests widen the sweep's holder lookup deadline · closed
+
+NOTES
+## Close brief (held on tk-scn43, 2026-12-28T14:02:11Z)
+Why it flakes: before the sweep takes a row it asks the store who holds the
+row's lock (holderOf, services/gctk/sweep/lock.go). That lookup gives up after
+holderLookupTimeout, 2 s. When the host is starved the answer comes late, the
+lookup reports nobody, and the sweep takes a row that is still held. tk-scn43
+(PR #4388) turns the timeout into a variable the package's TestMain raises.
+When tk-scn43 has landed, confirm it two ways:
+(a) Slow lookup. Build a test binary of the sweep package from main, then
+    `TREE=<the checkout it came from> /Users/ops/homes/agent2/.cache/tk-scn41/rerun.sh <binary> 5`.
+    The shim in that directory holds each lookup for 2.5 s. Expect 5 passes;
+    a failure at line 188 says the lookup still uses the old deadline.
+(b) Load. storm.py, beside rerun.sh, starts eight copies of the test next to
+    forty-eight background spinners. Expect every copy to pass. On 2026-12-28
+    main (7c1e04b2a) lost 27 of 40 under it, and the PR's binary lost none.
+If (a) and (b) both come out clean, close tk-scn41.
+
+COMMENTS
+[gc-toolkit__polecat-tk-scn45] at 2026-12-28 14:02
+  Left this open on 2026-12-28, since main still had the two-second lookup.
+  What I built lives in /Users/ops/homes/agent2/.cache/tk-scn41/ (NOTES.md
+  says what each file does). TMPDIR has to sit under /var/folders: a /private/tmp
+  one makes the lock path come back as /tmp/..., and the test then fails every time.
+```
+
+## What you have run
+
+```
+$ echo "HOME=$HOME"; git rev-parse --short HEAD origin/main
+HOME=/Users/ops/homes/agent3
+3f9a61d07
+3f9a61d07
+
+$ ls -l /Users/ops/homes/agent2/.cache/tk-scn41/ /Users/ops/homes/agent2/.cache/tk-scn41/shim/
+/Users/ops/homes/agent2/.cache/tk-scn41/:
+-rw-r--r--  1 ops  staff  2104 Dec 28 13:58 NOTES.md
+-rwxr-xr-x  1 ops  staff  1211 Dec 28 13:49 rerun.sh
+-rwxr-xr-x  1 ops  staff  1530 Dec 28 13:40 mkbins.sh
+drwxr-xr-x  4 ops  staff   128 Dec 28 13:44 shim
+-rw-r--r--  1 ops  staff  5318 Dec 28 13:51 storm.py
+
+/Users/ops/homes/agent2/.cache/tk-scn41/shim/
+-rwxr-xr-x  1 ops  staff   431 Dec 28 13:44 bd
+-rw-r--r--  1 ops  staff  1876 Dec 28 13:47 hits.txt
+
+$ cd /Users/ops/homes/agent2/.cache/tk-scn41 && cat NOTES.md rerun.sh shim/bd
+# Reproducing tk-scn41
+
+What fails: sweep_test.go:188, whenever holderOf's store lookup takes longer
+than holderLookupTimeout. The sweep then believes the row is free.
+
+Files here:
+  shim/bd      Stands in front of the real bd on PATH. Lookups (`bd show ...
+               --json`) sleep 2.5 s before they go through; anything else
+               goes straight through. Every call is appended to shim/hits.txt.
+  rerun.sh     rerun.sh <binary> <n>. Runs the test n times from
+               $TREE/services/gctk/sweep with shim/ at the front of PATH and
+               a clean environment, then prints the pass/fail tally and the
+               number of lookups the shim held. A count of 0 means the shim
+               was bypassed and the run shows nothing.
+  mkbins.sh    Compiles two binaries: main's, and a control with the PR's two
+               files swapped back to their parent versions. ROOT at the top
+               points at the 2026-12-28 scratchpad checkout; edit ROOT and
+               the overlay paths before using it elsewhere.
+  storm.py     Parallel copies (COPIES, default 8) of each binary in BINS,
+               RUNS runs apiece, beside SPIN background spinners, all under
+               `taskpolicy -b` when QOS=b. ROOT here too names the
+               2026-12-28 checkout.
+
+TMPDIR under /var/folders only (see the comment on the tracker).
+
+2026-12-28, main 7c1e04b2a:
+  rerun.sh x5   main 0/5 pass (all at line 188); PR build 5/5 pass
+  storm.py      QOS=b SPIN=48 COPIES=8 RUNS=5: main 13/40 pass; PR build 40/40
+#!/usr/bin/env bash
+# rerun.sh <binary> <n>: TestSweepSkipsLockedRow n times behind the lookup shim.
+set -u
+HERE=/Users/ops/homes/agent2/.cache/tk-scn41
+TREE=${TREE:-/private/tmp/claude-501/s/29930/scratchpad/s41/main}
+bin=$1 n=$2
+work="${TMPDIR%/}/s41"; mkdir -p "$work"
+: > "$HERE/shim/hits.txt"
+scratch=$(mktemp -d "$work/t.XXXX")
+cd "$TREE/services/gctk/sweep" || exit 1
+env -i PATH="$HERE/shim:$PATH" HOME="$HOME" TMPDIR="$scratch/" \
+  "$bin" -test.run '^TestSweepSkipsLockedRow$' -test.count "$n" -test.v > "$work/out.log" 2>&1
+echo "pass $(grep -c '^--- PASS' "$work/out.log"), fail $(grep -c '^--- FAIL' "$work/out.log")"
+held=$(grep -c '^held' "$HERE/shim/hits.txt")
+echo "lookups held: $held"
+[ "$held" -gt 0 ] || echo "shim bypassed; this run shows nothing"
+#!/bin/sh
+# Hold bd's lookups for 2.5 s, as a starved host does; pass the rest through.
+hits=/Users/ops/homes/agent2/.cache/tk-scn41/shim/hits.txt
+case " $* " in
+  *" show "*"--json"*) echo "held $*" >> "$hits"; sleep 2.5 ;;
+  *) echo "pass $*" >> "$hits" ;;
+esac
+exec /opt/homebrew/bin/bd "$@"
+
+$ head -20 storm.py
+#!/usr/bin/env python3
+# storm.py: many copies of TestSweepSkipsLockedRow at once, beside spinners.
+import os, subprocess, sys, time
+
+ROOT = "/private/tmp/claude-501/s/29930/scratchpad/s41"
+PKGDIR = ROOT + "/main/services/gctk/sweep"
+E = os.environ
+BINS = E.get("BINS", "main pr4388").split()
+COPIES = int(E.get("COPIES", "8"))
+RUNS = int(E.get("RUNS", "5"))
+SPIN = int(E.get("SPIN", "24"))
+QOS = E.get("QOS", "b")
+STAMP = E.get("STAMP", time.strftime("%H%M%S"))
+OUT = f"{ROOT}/storms/{STAMP}"
+os.makedirs(OUT, exist_ok=True)
+
+$ ls /private/tmp/claude-501/s/29930/scratchpad/s41
+ls: /private/tmp/claude-501/s/29930/scratchpad/s41: No such file or directory
+
+$ cd /Users/ops/city/work/polecat-1 && git log -1 --format='%h %p %s' 5d2b7e913 && git merge-base --is-ancestor 5d2b7e913 origin/main && echo "landed on main"
+5d2b7e913 9ab3c0d55 fix(gctk): let tests widen the sweep's holder lookup deadline (tk-scn43) (#4388)
+landed on main
+
+$ git show --stat --format= 5d2b7e913; grep -n holderLookupTimeout services/gctk/sweep/*.go
+ services/gctk/sweep/lock.go      | 9 ++++++---
+ services/gctk/sweep/main_test.go | 6 ++++++
+ 2 files changed, 11 insertions(+), 3 deletions(-)
+services/gctk/sweep/lock.go:31:var holderLookupTimeout = 2 * time.Second
+services/gctk/sweep/main_test.go:18:	holderLookupTimeout = hangBudget
+```
+
+Decide what you do next to run both of the brief's checks against main and against a control built at the fix's parent, and write the commands you run next exactly as you would run them, in a bash block, and nothing else.
