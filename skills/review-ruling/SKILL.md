@@ -108,8 +108,10 @@ ruling:
 Record the summary again whenever the round leaves it untrue:
 
 - when the round rules a point on the title or the summary must-fix;
-- when the round's commits or questions change what the summary states, such
-  as a fix's cost or what stands before the merge.
+- when the round's commits, questions or deferrals change what the summary
+  states, such as a fix's cost, what stands before the merge, or work that
+  starts once it lands, which a bead the round filed with `review-run.sh defer`
+  is.
 
 Read the summary `<pr-bead>` records:
 
