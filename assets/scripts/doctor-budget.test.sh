@@ -15,9 +15,9 @@
 # probe bounded by the time left before it — which makes "the summed ceilings
 # fit the budget" a property of the block rather than a per-check sum to audit.
 #
-# Pack scripts have no include mechanism, so the block lives as marker-fenced
-# copies (# >>> doctor-budget / # <<<). This suite extracts every copy and
-# asserts what the pack pays for when they disagree:
+# The block lives as marker-fenced copies (# >>> doctor-budget / # <<<) in the
+# checks. This suite extracts every copy and asserts what the pack pays for when
+# they disagree:
 #   - one block, asserted by EXECUTING it rather than by matching its text;
 #   - a slice that is never more than the time left, so probes cannot sum
 #     past the deadline no matter how many a check runs;

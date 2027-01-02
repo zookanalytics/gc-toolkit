@@ -7,10 +7,10 @@
 # read lands in a file under the check's scratch tree, its stderr lands beside
 # it so the warning for a failed read can say why, and the
 # per-store jobs start through a cap, so the load a check adds does not grow
-# with the rig count. Pack scripts have no include mechanism, so the block
-# lives as marker-fenced copies (# >>> doctor-parallel-reads / # <<<). Hand
-# copies drift apart, and a copy that drops stderr leaves its warnings with an
-# rc and no reason. This suite extracts every copy and asserts:
+# with the rig count. The block lives as marker-fenced copies
+# (# >>> doctor-parallel-reads / # <<<). Hand copies drift apart, and a copy
+# that drops stderr leaves its warnings with an rc and no reason. This suite
+# extracts every copy and asserts:
 #   - one block, asserted by EXECUTING it rather than by matching its text;
 #   - a read keeps its stdout scrubbed, its stderr beside it, and its own rc;
 #   - the scratch tree is made under TMPDIR and removed on exit;

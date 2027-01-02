@@ -19,8 +19,7 @@
 # — either contaminant otherwise aborts jq on the whole payload. `scrub` is a name
 # resolved at call time, so the fenced copy below defines it for these helpers; a
 # sourcing script keeps its own `# >>> control-char-scrub` block for its own direct
-# scrubs, and the copies stay byte-identical (formula bodies carry no include
-# mechanism, so an identical copy is the pack's sharing idiom for that block).
+# scrubs, and the copies stay byte-identical.
 
 # >>> control-char-scrub
 # A raw C0 byte inside a JSON string aborts jq on the whole payload, so every

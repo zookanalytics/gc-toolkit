@@ -7,8 +7,7 @@
 # sets at once, two of them deleting TAB and one sparing it, so the same bead
 # text parsed differently depending on which script read it. The helper lives
 # as a marker-fenced copy (# >>> control-char-scrub) in every script that
-# needs it — formula bodies are plain string substitution and there is no
-# include mechanism, so identical copies are the pack's sharing idiom.
+# needs it.
 #
 # Consolidating onto one helper also retires the names it replaced, and a call
 # to a retired name is invisible to the tools that would normally catch it: an
@@ -139,7 +138,7 @@ for f in "$@"; do
 
     if [ "$defines_scrub" -eq 0 ]; then
         for lineno in ${calls+"${calls[@]}"}; do
-            echo "$f:$lineno: \`scrub\` is called here but the file defines it nowhere — the pack has no include mechanism, so every caller carries its own \`# >>> $FENCE\` block; $FIX_CALL"
+            echo "$f:$lineno: \`scrub\` is called here but the file defines it nowhere; $FIX_CALL"
             found=1
         done
     fi
