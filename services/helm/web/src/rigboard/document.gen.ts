@@ -118,8 +118,9 @@ export interface Row {
   /**
    * Signal is the row's state in words, from the table in table.go, and Note
    * is what the table gives beside it: the gate's title for a row a gate
-   * holds, the assignee of work in flight, how a closed bead closed. A
-   * signal names the bead it waits on when it waits on one.
+   * holds, the assignee of work in flight, how a closed bead closed, the
+   * bead that carries a ruling. A signal names the bead it waits on when it
+   * waits on one.
    */
   signal: string;
   note?: string;
@@ -137,7 +138,9 @@ export interface Row {
   /**
    * Line2 is an epic's hypothesis, a Delivery's aim, or the message of a
    * gate, a decision or a conversation, less its first line when that line
-   * is the title. A piece of work has none.
+   * is the title. A piece of work has none. An epic or a Delivery that waits
+   * for a ruling shows its epic's proposed ruling instead, once an
+   * evaluation since the epic's last close records one.
    */
   line2?: string;
   /**
@@ -226,8 +229,8 @@ export interface Ref {
 }
 /**
  * Handback is a hand-back a converse sitting recorded on its conversation
- * (gc-helm.sh handback): the conversation, when the hand-back was recorded, and
- * its text, whole, as the sitting posted it.
+ * (gctk conversation handback): the conversation, when the hand-back was
+ * recorded, and its text, whole, as the sitting posted it.
  */
 export interface Handback {
   conversation: string;
@@ -341,7 +344,10 @@ export interface Need {
  * or is about is parked, is a need that does not count, or carries hold:mayor,
  * the Unprioritized page's work. A need that is about nothing else counts, and
  * so does a pull request or other work that is itself a need, unless it is
- * parked itself.
+ * parked itself. A ruling does not count while the city runs its epic's
+ * evaluation, or while a conversation on its epic or on one of the epic's
+ * Deliveries is open, a review that carries the decision, and a need about
+ * such a ruling counts as though the ruling did.
  * Count is the needs that count, and it reaches zero only when nothing that
  * counts needs you. Kinds is how many of them are of each kind: Pull request,
  * Question, Conversation waits for you, In conversation and Ruling, each one

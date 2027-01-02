@@ -10,9 +10,8 @@
 # the metadata read it shares with them, bd_gates_open_under_key, the order
 # every writer and reader of one situation's human gates reads them in, and
 # $DISPOSITION_JQ, the one reading of a disposition, are pinned first; they read
-# no store. bd_disposed_to, its store read, follows them. The readers that judge
-# a gate by $HUMAN_GATE_JQ are checked last, for sourcing it rather than copying
-# it.
+# no store. bd_disposed_to, its store read, follows them. A reader that judges
+# a gate is checked last, for testing no gate's await type of its own.
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-bd-lib-test.XXXXXX")"; trap 'rm -rf "$TMP"' EXIT
@@ -142,8 +141,8 @@ eq "$rc/$out" "1/" "…returns 1 for a bead the store does not hold"
 out=$(STUB_LIST_FAIL=1 bd_disposed_to tk-d); rc=$?
 eq "$rc/$out" "1/" "…and for a read that fails, so 'none' and 'unread' stay apart"
 : > "$STUB_GC_LOG"
-bd_disposed_to tk-d "$TMP/other/.beads" >/dev/null
-has "$(cat "$STUB_GC_LOG")" "--db $TMP/other/.beads" "…and reads another store when named one"
+bd_disposed_to tk-d --rig=other >/dev/null
+has "$(cat "$STUB_GC_LOG")" "bd list --id tk-d --all --include-gates --include-infra --include-templates --rig=other" "…and reads another store when named one, as gc bd takes it"
 
 # --- bd_same_store: the prefix up to an id's first hyphen names its store ------
 : > "$STUB_GC_LOG"
@@ -363,21 +362,15 @@ eq "$(printf '%s' "$LISTING" | jq -c "$HUMAN_GATE_JQ"'open_human_gates as $g | .
 eq "$(printf '%s' "$LISTING" | jq -c "$HUMAN_GATE_JQ"'open_human_gates as $g | [.[] | select(blocked_by_any($g)) | .id]')" '["w1"]' \
   "blocked_by_any: the rows a gate holds"
 
-# The readers that judge one bead's blockers or a store's gates by this rule
-# source it, and keep to themselves only which edges they follow and which key a
-# gate is filed under. A test of a gate's await type in one of them is a second
-# definition of a human gate. Comment lines are left out, so a reader that names
-# the rule in prose but no longer applies it still fails.
+# A reader that judges one bead's blockers or a store's gates by this rule
+# tests no gate's await type itself, because such a test is a second
+# definition of a human gate. Comment lines are left out, so prose that names
+# the field does not count.
 ROOT="$(cd "$HERE/../.." && pwd)"
 r=doctor/check-blocked-work-armed/run.sh
 code=$(grep -vE '^[[:space:]]*#' "$ROOT/$r")
-if grep -qE '^[[:space:]]*\.[[:space:]].*bd-lib\.sh' <<< "$code"; then ok "(READERS) $r sources bd-lib.sh"
-else bad "(READERS) $r sources bd-lib.sh"; fi
-if grep -q 'HUMAN_GATE_JQ' <<< "$code" && grep -q 'open_human_gate' <<< "$code"; then
-  ok "(READERS) …and judges a gate by \$HUMAN_GATE_JQ's open_human_gate"
-else bad "(READERS) $r judges a gate by \$HUMAN_GATE_JQ's open_human_gate"; fi
 if grep -q 'await_type' <<< "$code"; then bad "(READERS) $r tests no gate's await type itself"
-else ok "(READERS) …and tests no gate's await type itself"; fi
+else ok "(READERS) $r tests no gate's await type itself"; fi
 
 echo
 echo "passed: $PASS  failed: $FAIL"

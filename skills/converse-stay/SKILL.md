@@ -53,17 +53,17 @@ Write what was agreed as a list of items the return can check. Each item is a
 thing the result either covers or does not. Put the list where the work
 carries it:
 
-- For a send-back, in the order its ruling sends (`converse-settle`, Send the
+- For a send-back, in the order its ruling sends (`gc-toolkit.converse-settle`, Send the
   work).
 - For any other work, in the work's brief.
 
 The stay's `--stay` takes one line that sums those items up, which the entry
 prints as `AGREED`.
 
-First run the end up to its sign-off (`converse-settle`): record the outcome,
-send the work, reply to the gates the ruling settles and name what each answer
-releases, and settle the subject's dispatch path. The stay then takes one of
-these forms:
+First run the end up to its sign-off (`gc-toolkit.converse-settle`): record the outcome,
+settle the subject's dispatch path, send the work with the subject's wait on
+it, and reply to the gates the ruling settles and name what each answer
+releases. The stay then takes one of these forms:
 
 - **The stay's own call sends the work.** A ruling that sends the PR under
   discussion back goes out through the call's `--rework`. A ruling that takes
@@ -71,7 +71,7 @@ these forms:
   has landed, the call promises the work itself: the PR's bead, or the
   subject.
 - **You send the work.** New work, the subject you sling, and another PR you
-  send back through the `prs` skill are sent before the sign-off. Once the send
+  send back through the `gc-toolkit.prs` skill are sent before the sign-off. Once the send
   is made, promise the work, and then stay.
 
 The promise is the gate the stay waits on, whose type names the condition that
@@ -95,7 +95,7 @@ write that did not land: run it again. Exit 2 writes nothing and says why:
   nothing. End at the hand-off.
 - **The work cannot move until something the conversation holds has landed.**
   Tell the operator, and carry out the way on they choose:
-  - They settle what the conversation holds. Lift its hold (`converse-hold`),
+  - They settle what the conversation holds. Lift its hold (`gc-toolkit.converse-hold`),
     then promise the work again.
   - The sitting ends at the hand-off.
 - **The conversation is not held under this sitting's alias.** Run it from the
@@ -107,12 +107,10 @@ call exits non-zero, it stopped short, and you have not stayed:
 ```bash
 if "$CONV/converse-signoff.sh" --conversation "$CONVERSATION" \
      --outcome "staying — <what this conversation waits for, at most 140 characters>" \
-     --ruled yes --ruling "<the ruling, one line>" --waiting-on <the work> \
-     --close-brief "<what that work's landing settles here, and what to check once it has>" \
+     --ruled yes --ruling "<the ruling, one line>" \
      --stay "<what the operator agreed, which the return checks the work against, one line>"
-     # no --close-brief for a subject the sign-off arms no closer for, such as an epic or a PR's anchor
-     # --rework --no-wait in place of --waiting-on and --close-brief when the work is the PR's rework, and the other flags as converse-settle's sign-off takes them
-     # --no-wait --accept in place of --waiting-on and --close-brief when the ruling takes the subject's recommendation
+     # --rework when the work is the PR's rework, and the other flags as gc-toolkit.converse-settle's sign-off takes them
+     # --accept when the ruling takes the subject's recommendation
 then
   "$CONV/converse-entry.sh"  # staying: waiting while the work is out, returned once it is back
 else
@@ -121,15 +119,8 @@ else
 fi
 ```
 
-`--waiting-on` is the subject's wait, as in a sign-off that ends: the work the
-subject waits on, with its close brief where the sign-off arms the subject's
-validating closer (`converse-settle`). Give `--close-brief` only there: leave
-it out for a subject the sign-off arms no closer for, such as an epic or the
-anchor of a PR, where it refuses the brief and names the case. A ruling that
-sends the subject itself signs off with `--no-wait`. An epic's own member
-takes no `--waiting-on` either, because bd refuses the epic's edge onto its
-own member: sign off with `--no-wait`, or a `--waiting-on` for only the
-dependencies you also sent, and promise the member. The conversation waits on
+The call names no wait of the subject's. The subject waits on work you sent
+from its send (`gc-toolkit.converse-settle`, Send the work), and the conversation waits on
 its gate alone.
 
 The stay's call refuses these stays, each before any write:
@@ -164,8 +155,19 @@ Act on what the entry prints:
 - **`waiting`**: record and post the hand-back. It opens with where the subject
   stands, and says when the sitting comes back, in the table's terms, to
   discuss the result against what was agreed. Below the hand-back, offer the
-  close-out line a framing offers (`converse-hold`), because a sitting that
-  stays ends the same way.
+  close-out line a framing offers (`gc-toolkit.converse-hold`), because a sitting that
+  stays ends the same way. Record it with `--stay`, which marks it as the
+  hand-back the stay began with. A hand-back recorded after it without
+  `--stay` shows the conversation on the board as waiting for the operator:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+GCTK_SCRIPTS_DIR="$CONV" "$GCTK" conversation handback "$CONVERSATION" --file - --stay <<'HANDBACK'
+<the hand-back as you post it>
+HANDBACK
+```
 
 A stay closes nothing, so it drains nothing: end the turn without
 `gc runtime drain-ack`. While the work is out, the merge of an open PR this
@@ -173,14 +175,14 @@ conversation holds waits for the return. The city also holds the merge of the
 PR the stay is for, from when it has finished with that PR, so an approval
 merges nothing until the operator has settled the work with the sitting. When
 the operator wants a held PR to land without the return, lift that hold
-(`converse-hold`).
+(`gc-toolkit.converse-hold`).
 
 ## While the work is out
 
 The entry says `waiting` when the sitting wakes while the work is still out.
 Nothing needs registering again. Take the case that fits:
 
-- **The operator speaks.** Answer their turns as `converse-continue` says,
+- **The operator speaks.** Answer their turns as `gc-toolkit.converse-continue` says,
   through the sign-off's `--answer`. Do not hold: a hold keeps its
   conversation claimed, and this conversation stays open while its work is
   out.
@@ -191,17 +193,19 @@ Nothing needs registering again. Take the case that fits:
   that piece, and its gate is open already, so the stay goes on, and comes back
   once the city has finished with the PR again. For the PR under discussion,
   run the stay's call again in its rework form, which files the ask and keeps
-  the gate. Then tell the operator that the point waits for the return. For
-  another PR, such as new work's, file the ask on its anchor as the `prs`
-  skill's send-back gives, and run nothing else. Work that has no PR yet takes
-  no ask: tell the operator the point waits for the return.
-- **The operator rules other work.** Send it as `converse-settle` gives (Send
+  the gate. Then act on what the entry prints, as a stay does: its `waiting`
+  hand-back, recorded with `--stay`, tells the operator that the point waits
+  for the return, and the stay begins again from it. For another PR, such as
+  new work's, file the ask on its anchor as the `gc-toolkit.prs` skill's send-back gives,
+  and run nothing else. Work that has no PR yet takes no ask: tell the operator
+  the point waits for the return.
+- **The operator rules other work.** Send it as `gc-toolkit.converse-settle` gives (Send
   the work), and promise nothing, because the stay waits for one piece at a
   time and the promise refuses a second. Tell the operator that this work
   brings no return of its own. For work on a PR this conversation holds, tell
   them too that it stays held until the sitting is back.
 - **The operator ends the stay.** Sign off without `--stay`
-  (`converse-settle`).
+  (`gc-toolkit.converse-settle`).
 
 ## A stay that stopped short
 
@@ -225,16 +229,12 @@ when you can give the whole call. Take the case that fits:
     `--rework`, and a recommendation it took, which makes its `--accept`.
   - `WORK` names the work the stay comes back for. When the call sent neither
     a rework nor a recommendation, it is work you sent and promised.
-  - The subject's latest close brief is its `--close-brief` when the brief's
-    heading holds it on work that `WORK` names, and that work is then its
-    `--waiting-on`. When no brief is held on that work, the stay gave none,
-    because the sign-off armed the subject no closer.
 - **The record does not give the whole call**, as when either of these is
   empty:
   - `WORK`
   - `AGREED`
 
-  Hold instead (`converse-hold`, after the claim-back below), and tell the
+  Hold instead (`gc-toolkit.converse-hold`, after the claim-back below), and tell the
   operator that the stay stopped short and what it had done.
 
 A re-run with the same ruling never files a second rework. What it does
@@ -273,7 +273,7 @@ the stay came back for, and `AGREED`.
 The return discusses the result with the operator. It works on nothing, takes
 no check's send-back, and passes and fails nothing, because the return is not
 one of the work's checks. The subject closes as it would after a hand-off, such
-as through the validating closer the stay armed.
+as through the validating closer its wait armed.
 
 Start where the return stands:
 
@@ -284,24 +284,24 @@ Start where the return stands:
   compared and posted, and what remains. Finish the comparison and report it.
 - **Otherwise**, start at step 1.
 
-1. **Record what the operator owes, first**, as `converse-hold` gives (Record
+1. **Record what the operator owes, first**, as `gc-toolkit.converse-hold` gives (Record
    the hold).
 2. **Read the result.** Read the work's PR at the head the entry's `returned`
    line names and at the head it has now, with the review's account of each
    round since the head you last read
    (`"$CONV/converse-pr-conversation.sh" <work-bead-id>`), and with the
-   PR's status, read as `converse-hold` reads an open PR's (Post the framing),
-   the work's bead as its anchor. When the two heads differ, read what changed
-   between them. Report on the head the PR has now only once its status shows
-   that the city has finished with the PR at that head (When a stay comes
-   back, above). When the work has closed, `gc bd show <work-bead-id>` gives
-   how it closed and its PR.
+   PR's status, read as `gc-toolkit.converse-hold` reads an open PR's (Post the framing),
+   with the work's bead in place of `$SUBJECT`. When the two heads differ, read
+   what changed between them. Report on the head the PR has now only once its
+   status shows that the city has finished with the PR at that head (When a
+   stay comes back, above). When the work has closed,
+   `gc bd show <work-bead-id>` gives how it closed and its PR.
 3. **Check it against what was agreed, item by item.** The items are the ones
    written in the work's brief or in the send-back's order, with your thread
    and `AGREED` beside them. The subject's notes and the resolve reasons of the
    gates the conversation answered hold the rest.
 4. **Post a short summary with your recommendation**, on the work's PR through
-   `pr-post.sh`, as the `prs` skill gives the call, and in a hand-back. Work
+   `pr-post.sh`, as the `gc-toolkit.prs` skill gives the call, and in a hand-back. Work
    with no PR takes the hand-back alone. The summary names what was discussed,
    lists each agreed item with whether the result covers it and how you
    checked, and closes with one of these lines, so the operator can tell at a
@@ -315,7 +315,7 @@ Start where the return stands:
    The summary is advice in your own voice. It claims no more than you checked,
    and it is not one of the PR's checks. Record it in the subject's comment
    thread too (`gc bd comment "$SUBJECT" --file <its file>`). Below the
-   hand-back, offer the close-out line a framing offers (`converse-hold`).
+   hand-back, offer the close-out line a framing offers (`gc-toolkit.converse-hold`).
 5. **Wait for the operator**, whichever line the summary closed with. The PR's
    merge stays held until they settle.
 
@@ -329,8 +329,8 @@ When the entry's `returned` line says the work closed:
 Then carry out what the operator rules:
 
 - **They settle it. The sitting ends.** Sign off with the stay's call less
-  `--stay` and less any `--rework`, whose ask has closed, and with `--no-wait`
-  in place of its waits and brief. When the work has a PR, add `--no-rework`.
+  `--stay` and less any `--rework`, whose ask has closed. When the work has a
+  PR, add `--no-rework`.
   Leave out the `--pr-anchor` that named the PR the rework went to: the
   sign-off takes one only beside `--rework` or `--retire`, and `--no-rework`
   leaves every PR the ruling reaches standing. Leave out each `--check` and
@@ -339,16 +339,16 @@ Then carry out what the operator rules:
   now, such as a PR that waits for the operator's approval, in place of the
   stay's `staying —` headline, which would otherwise stay on the subject.
 - **They settle it. The sitting stays for another piece.** Lift the hold
-  on the PR they settled (`converse-hold`), then promise the next piece and
+  on the PR they settled (`gc-toolkit.converse-hold`), then promise the next piece and
   stay (Stay, above).
 - **They send the work back.** That is a new stay, and the ask comes before
   the promise. For the PR under discussion, run the stay's call in its rework
   form, which files the ask and then promises the PR. For another PR, such as
-  new work's, file the ask on its anchor as the `prs` skill's send-back gives,
+  new work's, file the ask on its anchor as the `gc-toolkit.prs` skill's send-back gives,
   then promise the PR, then run the stay's call. The hold from this return
   stays on the PR, so an approval given earlier merges nothing.
 - **They want something else changed.** That is new work or a send-back
-  (`converse-settle`, Send the work). When they want a stay for it, that is a
+  (`gc-toolkit.converse-settle`, Send the work). When they want a stay for it, that is a
   stay of its own.
 
 ### When your context runs low during the return
@@ -398,7 +398,7 @@ gc session reset "$GC_SESSION_ID"
 When the reset exits non-zero, nothing was restarted: say so in the thread,
 and carry the return on in this session, which compacts as it fills. Otherwise,
 the session that takes the conversation up next reads the return's hold as
-standing, and `converse-continue` sends it back here to start from the
+standing, and `gc-toolkit.converse-continue` sends it back here to start from the
 hand-over. When no session has taken the conversation up again, the operator
 brings one back by engaging the conversation, and the hand-back has told them
 that the comparison is still owed.

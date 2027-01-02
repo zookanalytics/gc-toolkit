@@ -2,12 +2,11 @@
 # suspended-store-backup.sh — back up the suspended rigs' stores that still take
 # writes.
 #
-# Gas City's mol-dog-backup order backs up every bead scope except a suspended
-# rig's, because a bd call restarts the scope's retired proxy and Dolt, and
-# nothing writes to the scope while it is suspended. A rig whose
-# .beads/config.yaml sets gc.endpoint_origin: inherited_city meets neither. It has
-# no Dolt of its own, the city's server keeps running, and sessions elsewhere keep
-# filing and updating beads in its store.
+# Gas City's mol-dog-backup order leaves a suspended rig's store cold
+# (docs/warrants.md, "Suspended store backup"). A rig whose .beads/config.yaml
+# sets gc.endpoint_origin: inherited_city still takes writes while it is
+# suspended. It has no Dolt of its own, the city's server keeps running, and
+# sessions elsewhere keep filing and updating beads in its store.
 #
 # A pass covers every rig `gc rig list --json` reports as suspended whose store
 # inherits the city's endpoint and has a registered backup destination

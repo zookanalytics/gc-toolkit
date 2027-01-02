@@ -183,7 +183,7 @@ func (p *Parks) waitOn(req Request, sv survey, out Parked) (Parked, error) {
 		return out, refuse("%s is under %s, and bd refuses an edge that makes a bead wait on its own part. Nothing was written", w, req.Bead)
 	}
 	if err := p.Ledger.AddBlocker(req.Bead, w); err != nil {
-		return out, fmt.Errorf("%s is NOT blocked by %s: the edge did not land (%v), so nothing holds %s or anything under it. Wire it by hand: gc bd dep add %s %s -t blocks%s", req.Bead, w, err, req.Bead, req.Bead, w, p.dbFlag())
+		return out, fmt.Errorf("%s is NOT blocked by %s: the edge did not land (%v), so nothing holds %s or anything under it. Wire it by hand: gc bd dep add %s %s -t blocks%s", req.Bead, w, err, req.Bead, req.Bead, w, p.Ledger.ScopeSuffix())
 	}
 	out.Blocker, out.Title = w, wait.Title()
 	return out, nil
@@ -203,7 +203,7 @@ func (p *Parks) gate(req Request, bead *ledger.Record, out Parked) (Parked, erro
 			w := p.Ledger.Write(open.ID)
 			w.Description(req.Body)
 			if err := p.Ledger.Commit(w); err != nil {
-				return out, fmt.Errorf("%s already waits on the open gate %s under this text, so the park holds, but the gate's description is not the --body this call names: the write did not land (%v). Apply it by hand: gc bd update %s --description \"<the --body text>\"%s", req.Bead, open.ID, err, open.ID, p.dbFlag())
+				return out, fmt.Errorf("%s already waits on the open gate %s under this text, so the park holds, but the gate's description is not the --body this call names: the write did not land (%v). Apply it by hand: gc bd update %s --description \"<the --body text>\"%s", req.Bead, open.ID, err, open.ID, p.Ledger.ScopeSuffix())
 			}
 			out.Described = true
 		}
@@ -392,14 +392,6 @@ func (p *Parks) inStore() string {
 		return ""
 	}
 	return " (" + p.DB + ")"
-}
-
-// dbFlag is the --db a remedy names, empty when gc routed the bead.
-func (p *Parks) dbFlag() string {
-	if p.DB == "" {
-		return ""
-	}
-	return " --db " + p.DB
 }
 
 // prefixOf is the store prefix a bead's id begins with.

@@ -12,12 +12,9 @@ SCRIPT="$HERE/rig-checks.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-rig-checks-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
-no()  { case "$1" in *"$2"*) bad "$3 (found '$2' in: $1)" ;; *) ok "$3" ;; esac; }
 
 command -v jq >/dev/null 2>&1 || { echo "jq is required for this test" >&2; exit 1; }
 unset "${!GC_@}" "${!BEADS_@}" 2>/dev/null || true
@@ -89,7 +86,7 @@ RC_typecheck=1 RC_lint=4 run preflight "${THREE[@]}"
 eq "$RC" 4 "could-not-say outranks a fail"
 RC_typecheck=4 RC_lint=1 run preflight "${THREE[@]}"
 eq "$RC" 4 "whichever comes first"
-no "$(cat "$LOG")" "--publish-bead" "preflight publishes nothing"
+hasnt "$(cat "$LOG")" "--publish-bead" "preflight publishes nothing"
 
 echo "# setup"
 run setup --setup 'pnpm i'
@@ -105,7 +102,7 @@ eq "$RC" 0 "all pass: exits 0"
 has "$(cat "$LOG")" "<typecheck><--command><t><--publish-bead><tk-w>" "typecheck publishes to the work bead"
 has "$(cat "$LOG")" "<lint><--command><l><--publish-bead><tk-w>" "lint publishes to the work bead"
 has "$(cat "$LOG")" "<test><--scope><affected><--command><a><--publish-bead><tk-w>" "the affected subset runs when the rig declares one"
-no "$(cat "$LOG")" "<--scope><full>" "and the full suite does not"
+hasnt "$(cat "$LOG")" "<--scope><full>" "and the full suite does not"
 has "$(cat "$LOG")" "<setup><--command><s>" "setup runs"
 has "$(cat "$LOG")" "<build><--command><b>" "build runs"
 NOTE=$(sed -n 's/^GC bd update tk-w --set-metadata self_review_setup_build=//p' "$LOG")
@@ -132,7 +129,7 @@ eq "$RC" 4 "a test run that could not say exits 4"
 
 echo wip > "$T/wip.txt"
 run self-review --bead tk-w "${ALL[@]}"
-no "$(cat "$LOG")" "self_review_setup_build" "a dirty tree notes no outcome at HEAD"
+hasnt "$(cat "$LOG")" "self_review_setup_build" "a dirty tree notes no outcome at HEAD"
 rm -f "$T/wip.txt"
 GC_UPDATE_RC=1 run self-review --bead tk-w "${ALL[@]}"
 eq "$RC" 1 "a note that does not land exits 1"

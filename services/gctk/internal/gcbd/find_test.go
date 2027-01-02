@@ -15,7 +15,8 @@ import (
 )
 
 // findStub puts a `gc` on PATH that answers each `bd list` with $STUB_LIST and
-// exit $STUB_LIST_RC, and logs each call's argv to the file it returns.
+// exit $STUB_LIST_RC, and each `bd where` with one store, and logs each call's
+// argv to the file it returns.
 func findStub(t *testing.T, list string) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -24,6 +25,7 @@ func findStub(t *testing.T, list string) string {
 printf '%s\n' "$*" >> "$STUB_LOG"
 case "$1 $2" in
 "bd list") printf '%s\n' "$STUB_LIST"; exit "${STUB_LIST_RC:-0}" ;;
+"bd where") printf '{"path":"/city/.beads","prefix":"hq"}\n'; exit 0 ;;
 esac
 echo "stub gc: no answer for $*" >&2
 exit 2
@@ -49,6 +51,13 @@ func findCalls(t *testing.T, log string) []string {
 		t.Fatal(err)
 	}
 	return strings.Split(strings.TrimRight(string(raw), "\n"), "\n")
+}
+
+// listCalls is the calls in log that are listings, less the store lookups a
+// read of several ids makes ahead of them.
+func listCalls(t *testing.T, log string) []string {
+	t.Helper()
+	return slices.DeleteFunc(findCalls(t, log), func(call string) bool { return strings.HasPrefix(call, "bd where ") })
 }
 
 // Each query is one `gc bd list` with no row limit that reads every type a
@@ -83,7 +92,7 @@ func TestFindAsksTheListing(t *testing.T) {
 			if _, err := (&Client{bin: "gc"}).Find(tc.q); err != nil {
 				t.Fatal(err)
 			}
-			if got := findCalls(t, log); !slices.Equal(got, []string{tc.want}) {
+			if got := listCalls(t, log); !slices.Equal(got, []string{tc.want}) {
 				t.Errorf("calls = %q, want %q", got, tc.want)
 			}
 		})
@@ -102,7 +111,7 @@ func TestFindReadsManyIDsInBatches(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := findCalls(t, log)
+	got := listCalls(t, log)
 	if len(got) != 2 || len(rows) != 2 {
 		t.Fatalf("%d reads returned %d rows; want 2 reads, one row each", len(got), len(rows))
 	}

@@ -137,12 +137,9 @@ SRC="$HERE/tmux-pick-session.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-tmux-pick-session-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()   { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad()  { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()   { [ "$1" = "$2" ] && ok "$3" || bad "$3 (got '$1' want '$2')"; }
-has()  { [[ "$1" == *"$2"* ]] && ok "$3" || bad "$3 (missing '$2')"; }
-hasnt() { [[ "$1" == *"$2"* ]] && bad "$3 (found '$2')" || ok "$3"; }
 
 [ -f "$SRC" ] && ok "tmux-pick-session.sh present" || { bad "missing at $SRC"; exit 1; }
 [ -x "$SRC" ] && ok "tmux-pick-session.sh executable" || bad "tmux-pick-session.sh not executable"

@@ -104,27 +104,28 @@ func TestStartHoldsAHandOffWhileTheBeadWaits(t *testing.T) {
 }
 
 // Once nothing holds it, a bead armed for the refinery is assigned to it in one
-// write that clears the arm, and the refinery is nudged.
+// write that clears the arm. The pass sends the refinery no reminder, since Gas
+// City's nudge-on-route order reminds it of the assignee.
 func TestStartHandsTheRefineryABeadByItsAssignee(t *testing.T) {
 	w := newWorld(t)
-	w.put(fake.Bead{ID: "b", Metadata: handOffBead(refinery, nil)})
-	w.store.MakeReady("b")
+	w.put(fake.Bead{ID: "rg-b", Metadata: handOffBead(refinery, nil)})
+	w.store.MakeReady("rg-b")
 	lines, _ := w.run(false)
-	act(t, lines, "b", arm.ActStart, "", "handed to "+refinery+" by its assignee")
+	act(t, lines, "rg-b", arm.ActStart, "", "handed to "+refinery+" by its assignee")
 	if len(w.store.Writes()) != 1 || len(w.rt.Slings()) != 0 {
 		t.Errorf("writes %+v, slings %+v; want one write and no sling", w.store.Writes(), w.rt.Slings())
 	}
-	if row, _ := w.store.Row("b"); row.Assignee != refinery || w.armed("b") {
-		t.Errorf("assignee %q, armed %v; want the refinery's, and the arm gone", row.Assignee, w.armed("b"))
+	if row, _ := w.store.Row("rg-b"); row.Assignee != refinery || w.armed("rg-b") {
+		t.Errorf("assignee %q, armed %v; want the refinery's, and the arm gone", row.Assignee, w.armed("rg-b"))
 	}
-	want := []rtfake.Nudge{{Session: refinery, Message: "b is assigned to you and ready"}}
-	if got := w.rt.Nudges(); !reflect.DeepEqual(got, want) {
-		t.Errorf("nudges = %+v, want %+v", got, want)
+	if got := w.rt.Nudges(); len(got) != 0 {
+		t.Errorf("nudges = %+v, want none", got)
 	}
 }
 
 // Once nothing holds it, a bead armed for the mechanik takes Gas City's route,
-// a sling that pours nothing, then the arm clears and the mechanik is nudged.
+// a sling that pours nothing, then the arm clears. The pass sends the mechanik
+// no reminder, since Gas City's nudge-on-route order reminds it of the route.
 // A second pass finds no arm.
 func TestStartRoutesTheMechanikABead(t *testing.T) {
 	w := newWorld(t)
@@ -139,8 +140,8 @@ func TestStartRoutesTheMechanikABead(t *testing.T) {
 	if w.armed("b") {
 		t.Error("the arm survived the route")
 	}
-	if got := w.rt.Nudges(); len(got) != 1 || got[0].Session != mechanik || got[0].Message != "b is routed to you and ready" {
-		t.Errorf("nudges = %+v", got)
+	if got := w.rt.Nudges(); len(got) != 0 {
+		t.Errorf("nudges = %+v, want none", got)
 	}
 	if lines, _ = w.run(false); len(lines) != 0 || len(w.rt.Slings()) != 1 {
 		t.Errorf("a second pass read %d arms and slung %d times; want none and one", len(lines), len(w.rt.Slings()))
@@ -148,21 +149,20 @@ func TestStartRoutesTheMechanikABead(t *testing.T) {
 }
 
 // A route an earlier pass made before its arm cleared is not made again: the
-// pass clears the arm and tells the agent.
+// pass clears the arm.
 func TestStartClearsAHandOffAnEarlierPassRouted(t *testing.T) {
 	w := newWorld(t)
 	w.put(fake.Bead{ID: "b", Metadata: handOffBead(mechanik, map[string]string{"gc.routed_to": mechanik})})
 	w.store.MakeReady("b")
 	lines, _ := w.run(false)
 	act(t, lines, "b", arm.ActStart, "", "handed to "+mechanik)
-	if len(w.rt.Slings()) != 0 || w.armed("b") || len(w.rt.Nudges()) != 1 {
-		t.Errorf("slings %+v, armed %v, nudges %+v; want no sling, the arm gone and one nudge", w.rt.Slings(), w.armed("b"), w.rt.Nudges())
+	if len(w.rt.Slings()) != 0 || w.armed("b") || len(w.rt.Nudges()) != 0 {
+		t.Errorf("slings %+v, armed %v, nudges %+v; want no sling, the arm gone and no nudge", w.rt.Slings(), w.armed("b"), w.rt.Nudges())
 	}
 }
 
 // A dry run says to whom and how a pass would hand the bead, and writes, slings
-// and nudges nothing. A failed route keeps the arm, and a nudge that does not
-// land leaves the hand-off made and says so.
+// and nudges nothing. A failed route keeps the arm.
 func TestStartHandOffDryRunAndFailures(t *testing.T) {
 	w := newWorld(t)
 	w.put(fake.Bead{ID: "b", Metadata: handOffBead(mechanik, nil)})
@@ -180,24 +180,16 @@ func TestStartHandOffDryRunAndFailures(t *testing.T) {
 	if !w.armed("b") || len(w.rt.Nudges()) != 0 {
 		t.Errorf("a failed route: armed %v, nudges %+v; want the arm kept and no nudge", w.armed("b"), w.rt.Nudges())
 	}
-	w.put(fake.Bead{ID: "r", Metadata: handOffBead(refinery, nil)})
-	w.store.MakeReady("r")
-	w.rt.OnNudge = func(rtfake.Nudge) gascity.Result { return gascity.Result{Code: 1, Output: "no session"} }
-	lines, _ = w.run(false)
-	act(t, lines, "r", arm.ActStart, "", "did not reach it")
-	if row, _ := w.store.Row("r"); row.Assignee != refinery || w.armed("r") {
-		t.Errorf("a nudge that did not land undid the hand-off: assignee %q, armed %v", row.Assignee, w.armed("r"))
-	}
 }
 
 // A bead nothing holds is handed over at once and carries no arm: the mechanik
-// takes Gas City's route, the refinery its assignee in one write, and each is
-// nudged.
+// takes Gas City's route, the refinery its assignee in one write, and neither
+// is sent a reminder.
 func TestHandOverABeadNothingHolds(t *testing.T) {
 	w := newWorld(t)
 	w.put(fake.Bead{ID: "m"})
-	w.put(fake.Bead{ID: "r"})
-	w.store.MakeReady("m", "r")
+	w.put(fake.Bead{ID: "rg-r"})
+	w.store.MakeReady("m", "rg-r")
 	said, err := w.arms.HandOver(arm.Request{ID: "m", Target: mechanik, Reason: "its edit is ready"})
 	if err != nil || said != "m was handed to "+mechanik+" by its route at once, since nothing holds it." {
 		t.Fatalf("a ready bead to the mechanik: %q, %v", said, err)
@@ -209,16 +201,15 @@ func TestHandOverABeadNothingHolds(t *testing.T) {
 	if w.armed("m") || len(w.store.Writes()) != 0 {
 		t.Errorf("the route armed %v and wrote %+v; want no arm and no write beside the sling", w.armed("m"), w.store.Writes())
 	}
-	said, err = w.arms.HandOver(arm.Request{ID: "r", Target: refinery, Reason: "its request is ready"})
-	if err != nil || said != "r was handed to "+refinery+" by its assignee at once, since nothing holds it." {
+	said, err = w.arms.HandOver(arm.Request{ID: "rg-r", Target: refinery, Reason: "its request is ready"})
+	if err != nil || said != "rg-r was handed to "+refinery+" by its assignee at once, since nothing holds it." {
 		t.Fatalf("a ready bead to the refinery: %q, %v", said, err)
 	}
-	if row, _ := w.store.Row("r"); row.Assignee != refinery || w.armed("r") || len(w.store.Writes()) != 1 {
-		t.Errorf("assignee %q, armed %v, writes %+v; want the refinery's in one write, and no arm", row.Assignee, w.armed("r"), w.store.Writes())
+	if row, _ := w.store.Row("rg-r"); row.Assignee != refinery || w.armed("rg-r") || len(w.store.Writes()) != 1 {
+		t.Errorf("assignee %q, armed %v, writes %+v; want the refinery's in one write, and no arm", row.Assignee, w.armed("rg-r"), w.store.Writes())
 	}
-	want := []rtfake.Nudge{{Session: mechanik, Message: "m is routed to you and ready"}, {Session: refinery, Message: "r is assigned to you and ready"}}
-	if got := w.rt.Nudges(); !reflect.DeepEqual(got, want) {
-		t.Errorf("nudges = %+v, want %+v", got, want)
+	if got := w.rt.Nudges(); len(got) != 0 {
+		t.Errorf("nudges = %+v, want none", got)
 	}
 }
 
@@ -270,38 +261,139 @@ func TestHandOverThatDoesNotLandArmsNothing(t *testing.T) {
 	}
 }
 
-// No deferred-dispatch pass reads the city's own store, so no hand-off is armed
-// there: a bead something holds is refused with nothing written, an armed
-// hand-off is refused, and a bead nothing holds is handed over at once. A rig's
-// bead is armed as ever, and an unread rig list arms nothing.
+// The city's own store has a deferred-dispatch pass of its own
+// (orders/deferred-dispatch-city-store.toml), so a hand-off on a bead there is
+// armed as on a rig's: a bead something holds is armed, by a hand-over and by
+// an arm, and a bead nothing holds is handed over at once.
 func TestHandOverInTheCitysOwnStore(t *testing.T) {
 	w := newWorld(t)
-	w.rt.RigList = []gascity.Rig{{Name: "city", Prefix: "hq", Path: "/city", HQ: true}, {Name: "rig", Prefix: "rg", Path: "/rig"}}
 	w.put(fake.Bead{ID: "hq-blk", Title: "the base"})
-	w.put(fake.Bead{ID: "rg-blk", Title: "the base"})
-	w.put(fake.Bead{ID: "hq-held", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "hq-blk", Status: "open", Title: "the base"}}})
-	w.put(fake.Bead{ID: "rg-held", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "rg-blk", Status: "open", Title: "the base"}}})
+	for _, id := range []string{"hq-held", "hq-armed"} {
+		w.put(fake.Bead{ID: id, Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "hq-blk", Status: "open", Title: "the base"}}})
+	}
 	w.put(fake.Bead{ID: "hq-ready"})
 	w.store.MakeReady("hq-ready")
-	_, err := w.arms.HandOver(arm.Request{ID: "hq-held", Target: mechanik, Reason: "r"})
-	if !arm.Refused(err) || !strings.Contains(err.Error(), "hq-held is in the city's own store, which no deferred-dispatch pass reads") || !strings.Contains(err.Error(), "gc bd --rig <rig> create") {
-		t.Fatalf("a held bead in the city's store: %v; want a refusal that names a rig's store", err)
+	if said, err := w.arms.HandOver(arm.Request{ID: "hq-held", Target: mechanik, Reason: "r"}); err != nil || !strings.HasPrefix(said, "armed hq-held to be handed to "+mechanik) {
+		t.Errorf("a held bead in the city's store: %q, %v; want its hand-off armed", said, err)
 	}
-	if _, err := w.arms.Arm(arm.Request{ID: "hq-ready", Target: mechanik, HandOff: true, Reason: "r"}); !arm.Refused(err) {
-		t.Errorf("a hand-off armed on a bead in the city's store: %v; want a refusal", err)
+	if said, err := w.arms.Arm(arm.Request{ID: "hq-armed", Target: mechanik, HandOff: true, Reason: "r"}); err != nil || !w.armed("hq-armed") {
+		t.Errorf("a hand-off armed on a bead in the city's store: %q, %v; want it armed", said, err)
 	}
-	if len(w.store.Writes()) != 0 || len(w.rt.Slings()) != 0 {
-		t.Fatalf("the refusals wrote %+v and slung %+v", w.store.Writes(), w.rt.Slings())
+	if len(w.rt.Slings()) != 0 {
+		t.Fatalf("the arms slung %+v, want nothing sent while the base is open", w.rt.Slings())
 	}
 	if said, err := w.arms.HandOver(arm.Request{ID: "hq-ready", Target: mechanik, Reason: "r"}); err != nil || !strings.HasPrefix(said, "hq-ready was handed to "+mechanik+" by its route at once") {
 		t.Errorf("a ready bead in the city's store: %q, %v; want it handed over at once", said, err)
 	}
-	if said, err := w.arms.HandOver(arm.Request{ID: "rg-held", Target: mechanik, Reason: "r"}); err != nil || !w.armed("rg-held") {
-		t.Errorf("a held bead in a rig's store: %q, %v; want it armed", said, err)
+}
+
+// A hand-off names its agent as gc agent list prints it, an agent whose hook
+// reads the bead's store. Any other name is refused, whether the hand-off is
+// armed, asked about, or made through HandOver on a bead something holds or
+// nothing does, and the refusal names the agent of that role whose hook reads
+// the store. Each refusal writes, slings and nudges nothing.
+func TestAHandOffRefusesANameTheRosterDoesNotGiveIt(t *testing.T) {
+	for name, c := range map[string]struct{ bead, target, why, names string }{
+		"the rig-qualified mechanik": {"rg-b", "gc-toolkit/gc-toolkit.mechanik", "no agent in this city is registered as gc-toolkit/gc-toolkit.mechanik",
+			"the mechanik whose hook reads rg-b's store is " + mechanik + ": name that one"},
+		"a bare mechanik": {"rg-b", "mechanik", "no agent in this city is registered as mechanik",
+			"the mechanik whose hook reads rg-b's store is " + mechanik},
+		"an unqualified refinery": {"rg-b", "rig.refinery", "no agent in this city is registered as rig.refinery",
+			"the refinery whose hook reads rg-b's store is " + refinery},
+		"another rig's refinery": {"rg-b", "other/rig.refinery", "other/rig.refinery's hook reads rig other's store alone, and rg-b lives in another store",
+			"the refinery whose hook reads rg-b's store is " + refinery},
+		"a refinery on the city's own store": {"hq-b", refinery, refinery + "'s hook reads rig rig's store alone, and hq-b lives in another store",
+			"No refinery the roster names has a hook that reads hq-b's store"},
+	} {
+		for verb, call := range map[string]func(*world, arm.Request) (string, error){
+			"Arm":   func(w *world, req arm.Request) (string, error) { req.HandOff = true; return w.arms.Arm(req) },
+			"Admit": func(w *world, req arm.Request) (string, error) { req.HandOff = true; return w.arms.Admit(req) },
+			"HandOver a ready bead": func(w *world, req arm.Request) (string, error) {
+				w.store.MakeReady(req.ID)
+				return w.arms.HandOver(req)
+			},
+			"HandOver a held bead": func(w *world, req arm.Request) (string, error) {
+				w.put(fake.Bead{ID: req.ID, Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "rg-blk", Status: "open"}}})
+				return w.arms.HandOver(req)
+			},
+		} {
+			w := newWorld(t)
+			w.put(fake.Bead{ID: "rg-blk"})
+			w.put(fake.Bead{ID: c.bead})
+			said, err := call(w, arm.Request{ID: c.bead, Target: c.target, Reason: "r"})
+			if !arm.Refused(err) || !strings.Contains(err.Error(), c.why) || !strings.Contains(err.Error(), c.names) {
+				t.Errorf("%s, %s: %q, %v; want a refusal that says %q and names %q", name, verb, said, err, c.why, c.names)
+			}
+			if w.armed(c.bead) || len(w.store.Writes()) != 0 || len(w.rt.Slings()) != 0 || len(w.rt.Nudges()) != 0 {
+				t.Errorf("%s, %s: armed %v, writes %+v, slings %+v, nudges %+v; want none", name, verb, w.armed(c.bead), w.store.Writes(), w.rt.Slings(), w.rt.Nudges())
+			}
+		}
 	}
-	w.rt.RigsErr = errors.New("gc did not answer")
-	w.put(fake.Bead{ID: "rg-held2", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "rg-blk", Status: "open", Title: "the base"}}})
-	if _, err := w.arms.HandOver(arm.Request{ID: "rg-held2", Target: mechanik, Reason: "r"}); err == nil || !strings.Contains(err.Error(), "nothing was written") || w.armed("rg-held2") {
-		t.Errorf("an unread rig list: %v, armed %v; want an error and no arm", err, w.armed("rg-held2"))
+}
+
+// A roster or a rig list that does not read leaves unknown whether a hand-off
+// would reach its agent, so the hand-off is neither armed nor made, with
+// nothing written, and the error is no refusal, since a run again once the read
+// answers goes through.
+func TestAHandOffWhoseAgentCannotBeCheckedWritesNothing(t *testing.T) {
+	for name, edit := range map[string]func(*rtfake.Runtime){
+		"the roster": func(rt *rtfake.Runtime) { rt.RosterErr = errors.New("gc did not answer") },
+		"the rigs":   func(rt *rtfake.Runtime) { rt.RigsErr = errors.New("gc did not answer") },
+	} {
+		w := newWorld(t)
+		edit(w.rt)
+		w.put(fake.Bead{ID: "rg-blk"})
+		w.put(fake.Bead{ID: "rg-held", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "rg-blk", Status: "open"}}})
+		w.put(fake.Bead{ID: "rg-ready"})
+		w.store.MakeReady("rg-ready")
+		for _, id := range []string{"rg-held", "rg-ready"} {
+			_, err := w.arms.HandOver(arm.Request{ID: id, Target: mechanik, Reason: "r"})
+			if err == nil || arm.Refused(err) || !strings.Contains(err.Error(), "did not read") || !strings.Contains(err.Error(), "nothing was written") {
+				t.Errorf("%s does not read, %s: %v; want an error, no refusal, that says nothing was written", name, id, err)
+			}
+		}
+		if w.armed("rg-held") || len(w.store.Writes()) != 0 || len(w.rt.Slings()) != 0 {
+			t.Errorf("%s does not read: armed %v, writes %+v, slings %+v; want none", name, w.armed("rg-held"), w.store.Writes(), w.rt.Slings())
+		}
+	}
+}
+
+// A pass hands an armed bead to its agent only once the roster shows the agent
+// would take it, as the arm checked when it was made, since the agent can leave
+// the roster while the arm waits, and an arm made before the check could name
+// one that was never there. A target it would not reach fails the act with
+// case target, in a dry run too: the arm stays, nothing is slung, assigned or
+// nudged, and the why names the agent and the commands that fix the arm. A
+// roster that does not read fails the act as a read, and the arm stays.
+func TestStartFailsAHandOffItsAgentWouldNotTake(t *testing.T) {
+	w := newWorld(t)
+	w.put(fake.Bead{ID: "rg-m", Metadata: handOffBead("gc-toolkit/gc-toolkit.mechanik", nil)})
+	w.put(fake.Bead{ID: "rg-r", Metadata: handOffBead("other/rig.refinery", nil)})
+	w.put(fake.Bead{ID: "hq-r", Metadata: handOffBead(refinery, nil)})
+	w.store.MakeReady("rg-m", "rg-r", "hq-r")
+	for _, dry := range []bool{true, false} {
+		lines, sum := w.run(dry)
+		act(t, lines, "rg-m", arm.ActFail, "target", "the mechanik whose hook reads rg-m's store is "+mechanik+": name that one")
+		act(t, lines, "rg-m", arm.ActFail, "target", `gctk bead disarm rg-m --reason "<why>"`)
+		act(t, lines, "rg-m", arm.ActFail, "target", `gctk bead send rg-m --to <agent> --reason "<why>"`)
+		act(t, lines, "rg-r", arm.ActFail, "target", "the refinery whose hook reads rg-r's store is "+refinery)
+		act(t, lines, "hq-r", arm.ActFail, "target", "No refinery the roster names has a hook that reads hq-r's store")
+		if sum.Failed() != 3 {
+			t.Errorf("dry run %v: %d acts failed, want 3", dry, sum.Failed())
+		}
+	}
+	if len(w.rt.Slings()) != 0 || len(w.rt.Nudges()) != 0 || len(w.store.Writes()) != 0 {
+		t.Errorf("slings %+v, nudges %+v, writes %+v; want none", w.rt.Slings(), w.rt.Nudges(), w.store.Writes())
+	}
+	for _, id := range []string{"rg-m", "rg-r", "hq-r"} {
+		if row, _ := w.store.Row(id); !w.armed(id) || row.Assignee != "" {
+			t.Errorf("%s: armed %v, assignee %q; want the arm kept and no assignee", id, w.armed(id), row.Assignee)
+		}
+	}
+	w.rt.RosterErr = errors.New("gc did not answer")
+	lines, _ := w.run(false)
+	act(t, lines, "rg-m", arm.ActFail, "read", "could not be read, so nothing is sent and it stays armed")
+	if !w.armed("rg-m") || len(w.rt.Slings()) != 0 {
+		t.Errorf("an unread roster: armed %v, slings %+v; want the arm kept and no sling", w.armed("rg-m"), w.rt.Slings())
 	}
 }

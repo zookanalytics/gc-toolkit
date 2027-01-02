@@ -3,7 +3,8 @@
 #
 # Runs on the compiled fake gc of test-harness.sh, over a store per rig: alpha,
 # beta and, for the end-to-end case, gamma each keep a store in their .beads
-# directory, which bead-rehome.sh reaches through `gc bd --db`. No dependency on
+# directory, which bead-rehome.sh names on each `gc bd` call by the rig's name,
+# or by the city's folder for the city's own row. No dependency on
 # the live city, Dolt, or the network.
 #
 # The invariants under test:
@@ -167,8 +168,9 @@ printf '#!/bin/sh\nexec %s "$@"\n' "$REAL_GIT" > "$BIN/git"
 chmod +x "$BIN/git"
 
 # --- the stores ---------------------------------------------------------------
-# Each rig keeps its store in its .beads directory, the one `gc bd --db` names,
-# and a bead's id prefix names its rig.
+# Each rig keeps its store in its .beads directory, which a gc bd call names by
+# the rig's name, beta's by its folder as the city's own row, and a bead's id
+# prefix names its rig.
 mkdir -p "$TMP/rigs/alpha" "$TMP/rigs/beta"
 harness_store "$TMP/rigs/alpha/.beads"; harness_store "$TMP/rigs/beta/.beads"
 export STUB_RIGS="$TMP/rigs.json"
@@ -219,7 +221,7 @@ edge() { bedge "$2" "$3"; }
 # notes_with <id> <text> — how many of the bead's notes carry the text.
 notes_with() {
   local n=0 l
-  while IFS= read -r l; do case "$l" in *"$2"*) n=$((n + 1)) ;; esac; done < <(notes "$1")
+  while IFS= read -r l; do if contains "$l" "$2"; then n=$((n + 1)); fi; done < <(notes "$1")
   echo "$n"
 }
 # nometa <id> — the bead carries no metadata key.
@@ -307,7 +309,13 @@ cat > "$RACE" <<'SH'
 set -u
 args=("$@"); i=0
 [ "${args[0]:-}" = bd ] && i=1
-while [ "${args[$i]:-}" = --db ] || [ "${args[$i]:-}" = --actor ]; do i=$((i + 2)); done
+while :; do
+  case "${args[$i]:-}" in
+    --rig=*|--city=*) i=$((i + 1)) ;;
+    --actor) i=$((i + 2)) ;;
+    *) break ;;
+  esac
+done
 verb="${args[$i]:-}"; rest=("${args[@]:$((i + 1))}")
 once() { # <point> <bead> <script>
   [ -n "$3" ] && [ ! -e "$RACE_DIR/raced.$1.$2" ] || return 0
@@ -1465,7 +1473,8 @@ rc=0; run --origin al-zx --successor bt-zx-s --kind re-homed || rc=$?
 eq "$rc" 7 "(az) a re-home into another store refuses while a bead waits on it (exit 7)"
 eq "$(snap alpha al-zx)|$(snap alpha al-zx-w)" "$BO|$BW" "…and writes nothing"
 has "$(cat "$TMP/err")" "holds nothing" "…because an edge across stores holds nothing"
-has "$(cat "$TMP/err")" "human-gate.sh --subject <bead> --key waits-on.bt-zx-s" "…it names the gate that holds a waiter that needs the work"
+has "$(cat "$TMP/err")" "gctk bead wait <bead> --for bt-zx-s" "…it names the wait that holds a waiter that needs the work"
+hasnt "$(cat "$TMP/err")" "human-gate.sh" "…and names no human gate for it"
 has "$(cat "$TMP/err")" "dep remove <bead> al-zx, then re-run this close" "…and the wait to end before a re-run"
 rc=0; run --origin al-zx --successor bt-zx-s --kind re-homed --check || rc=$?
 eq "$rc" 1 "…--check refuses it too"
@@ -1512,7 +1521,7 @@ mkbead alpha open al-retry3-1
 mkbead alpha open al-retry3-2
 hgate al-g3 pr-dispose-failed.9
 dep al-retry3 al-g3 blocks
-printf '%q ' gc bd --db "$TMP/rigs/alpha/.beads" dep add al-retry3 al-retry3-2 --type supersedes > "$TMP/racer.g3.sh"
+printf '%q ' gc bd --rig=alpha dep add al-retry3 al-retry3-2 --type supersedes > "$TMP/racer.g3.sh"
 rc=0; raced al-retry3 RACE_BEFORE_EDGE="$TMP/racer.g3.sh" -- --origin al-retry3 --successor al-retry3-1 --kind not-needed --except-key pr-dispose-failed.9 || rc=$?
 eq "$rc" 6 "(as) another caller's edge beside the retry's stops it"
 eq "$(field alpha status al-g3)" open "…before its own gate is resolved"

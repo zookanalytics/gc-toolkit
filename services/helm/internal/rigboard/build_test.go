@@ -7,6 +7,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/epic"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/handback"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/listing"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
@@ -77,19 +79,21 @@ func graph() *testRead {
 // gives as that bead's blockers. noFacts holds each bead whose pull request a
 // reader could not answer for, and answers the evaluator's answer for each pull
 // request on the pending record. prs, when a test gives one, is a prstatus
-// store over the same beads, which answers prstatus's reads instead, and runs
-// are the live runs.
+// store over the same beads, which answers prstatus's reads instead, runs are
+// the live runs, and evaluations is where each ruling row's epic stands with
+// its evaluation (epic.Over), by the row.
 type testRead struct {
-	rig        string
-	open       []bead
-	closed     []bead
-	holds      map[string]waits.Holds
-	holding    map[string]prstatus.Holds
-	noFacts    map[string]bool
-	answers    map[string]pr.Answer
-	prs        prstatus.Store
-	runs       []waits.Run
-	handedBack []bead
+	rig         string
+	open        []bead
+	closed      []bead
+	holds       map[string]waits.Holds
+	holding     map[string]prstatus.Holds
+	noFacts     map[string]bool
+	answers     map[string]pr.Answer
+	prs         prstatus.Store
+	runs        []waits.Run
+	handedBack  []bead
+	evaluations map[string]epic.Reading
 }
 
 // storeOf is standing's read of a test's beads, as the listing gives it from
@@ -237,7 +241,7 @@ func parentsOf(b bead) []string { return parents(b) }
 // it.
 func boardOf(t *testing.T, r *testRead) Document {
 	t.Helper()
-	g := &gathered{rig: r.rig, open: r.open, closed: r.closed, handedBack: r.handedBack}
+	g := &gathered{rig: r.rig, open: r.open, closed: r.closed, handedBack: r.handedBack, evaluations: r.evaluations}
 	reading, err := standing.Read(rowIDs(g), storeOf{r})
 	if err != nil {
 		t.Fatal(err)
@@ -805,6 +809,51 @@ func TestAConversationThatStaysAndOneThatHolds(t *testing.T) {
 	}
 }
 
+// TestAStayItsSittingHasHandedBackSince holds the board to the stay's mark. A
+// conversation its sitting stays in over its stay's gate waits for the work
+// while the stay's own hand-back is its latest. Once its sitting records a
+// later one, the conversation waits for you, and Needs you counts it.
+func TestAStayItsSittingHasHandedBackSince(t *testing.T) {
+	mark := handback.Stay{Gate: "tk-sg", At: "2026-01-11T10:00:00Z"}
+	for _, c := range []struct {
+		name, at string
+		need     bool
+		group    Group
+		signal   string
+	}{
+		{name: "the stay's own hand-back the latest", at: mark.At, group: GroupQueued, signal: "Waits on tk-sg"},
+		{name: "a hand-back since", at: "2026-01-11T10:05:00Z", need: true, group: GroupWaitingOnYou,
+			signal: "Conversation waits for you"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			g := graph()
+			sg := waits.Wait{ID: "tk-sg", Type: "blocks", Title: "back when tk-b.1 needs your review", Status: "open",
+				IssueType: "gate", AwaitType: "gctk:needs-review"}
+			g.open = append(g.open,
+				bead{ID: sg.ID, Title: sg.Title, Status: "open", Priority: 2, IssueType: "gate", AwaitType: sg.AwaitType,
+					CreatedAt: "2026-01-11"},
+				bead{ID: "tk-c", Title: "talk it through", Status: "open", Priority: 1, IssueType: "task",
+					Assignee: "gc-toolkit/gc-toolkit.tk-c", CreatedAt: "2026-01-11",
+					Edges:    []listing.Edge{{ID: "tk-b.1", Type: "tracks"}, {ID: sg.ID, Type: "blocks"}},
+					Handback: handback.Handback{Text: "the work is back", At: c.at, Stay: mark}},
+			)
+			g.holds[sg.ID] = waits.Holds{ID: sg.ID, Status: waits.Clear}
+			g.holds["tk-c"] = waits.Holds{ID: "tk-c", Status: waits.Blocked, Waits: []waits.Wait{sg}}
+			doc := boardOf(t, g)
+			counted := slices.ContainsFunc(doc.NeedsYou.Counted, func(n Need) bool {
+				return n.ID == "tk-c" && n.Kind == NeedKindWaitsForYou
+			})
+			if counted != c.need || slices.ContainsFunc(doc.NeedsYou.NotCounted, func(n Need) bool { return n.ID == "tk-c" }) {
+				t.Errorf("Needs you counts tk-c as a conversation that waits for you: %v, want %v; needs %+v",
+					counted, c.need, doc.NeedsYou)
+			}
+			if r := doc.Rows["tk-c"]; r.Group != c.group || r.Signal != c.signal {
+				t.Errorf("tk-c reads %q in %q, want %q in %q", r.Signal, r.Group, c.signal, c.group)
+			}
+		})
+	}
+}
+
 // TestAPullRequestThatWaitsOnAStay holds a pull request whose merge its
 // conversation holds to the stay that conversation keeps: the conversation
 // waits on the rework it sent, so neither it nor its pull request is the
@@ -877,6 +926,82 @@ func TestAPullRequestThatWaitsOnAStay(t *testing.T) {
 			}
 			if r := doc.Rows["tk-pr"]; r.Ask != "" || len(r.Reasons) != 0 {
 				t.Errorf("tk-pr asks %q for %+v, want no ask of its own", r.Ask, r.Reasons)
+			}
+			if h := doc.Rows["tk-c"].Holds; !slices.Equal(h, c.cHolds) && (len(h) > 0 || len(c.cHolds) > 0) {
+				t.Errorf("tk-c lists %v beneath it, want %v", h, c.cHolds)
+			}
+		})
+	}
+}
+
+// TestAPullRequestBehindAStayItsSittingHandedBackSince reads the stay's mark
+// as the store records it. A pull request whose conversation's sitting stays
+// over its stay's gate is no one's move while the stay's own hand-back is the
+// conversation's latest. Once the sitting records a later one, the
+// conversation waits for you, and the pull request beneath it reads the same.
+func TestAPullRequestBehindAStayItsSittingHandedBackSince(t *testing.T) {
+	sitting := "gc-toolkit/gc-toolkit.tk-c"
+	stayAt := "2026-01-11T10:00:00Z"
+	for _, c := range []struct {
+		name, at          string
+		counted, cHolds   []string
+		prGroup, cGroup   Group
+		prSignal, cSignal string
+	}{
+		{name: "the stay's own hand-back the latest", at: stayAt,
+			prGroup: GroupQueued, prSignal: "Pull request #7", cGroup: GroupQueued, cSignal: "Waits on tk-sg"},
+		{name: "a hand-back since", at: "2026-01-11T10:05:00Z", counted: []string{"tk-c"}, cHolds: []string{"tk-pr"},
+			prGroup: GroupWaitingOnYou, prSignal: "Conversation waits for you",
+			cGroup: GroupWaitingOnYou, cSignal: "Conversation waits for you"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			handedBack := map[string]string{"gc.handback": "the rework is back", "gc.handback_at": c.at,
+				"gc.stay_handback": `{"gate":"tk-sg","at":"` + stayAt + `"}`}
+			store := fixture.NewStore([]fixture.Bead{
+				{ID: "tk-pr", Title: "the change", Status: "open", IssueType: "task", WaitsOn: []string{"tk-c"},
+					Metadata: map[string]string{"merge_result": "pull_request_pending"}},
+				{ID: "tk-c", Title: "should this land as built?", Status: "open", IssueType: "task", Assignee: sitting,
+					Tracks: []string{"tk-pr"}, WaitsOn: []string{"tk-sg"}, Metadata: handedBack},
+				{ID: "tk-sg", Title: "back when tk-rw lands", Status: "open", IssueType: "gate", AwaitType: "gctk:needs-review"},
+				{ID: "tk-rw", Title: "rework the change", Status: "in_progress", IssueType: "task",
+					Metadata: map[string]string{"task_kind": "rework", "anchor_bead": "tk-pr", "source_ruling_bead": "tk-c"}},
+			})
+			conv := waits.Wait{ID: "tk-c", Type: "blocks", Title: "should this land as built?", Status: "open", IssueType: "task"}
+			sg := waits.Wait{ID: "tk-sg", Type: "blocks", Title: "back when tk-rw lands", Status: "open", IssueType: "gate",
+				AwaitType: "gctk:needs-review"}
+			g := &testRead{rig: "gc-toolkit", open: []bead{
+				{ID: "tk-pr", Title: "the change", Status: "open", Priority: 2, IssueType: "task", MergeResult: "pull_request_pending",
+					PRNumber: "7", Assignee: "gc-toolkit/refinery", CreatedAt: "2026-01-01", Edges: []listing.Edge{{ID: "tk-c", Type: "blocks"}}},
+				{ID: "tk-c", Title: "should this land as built?", Status: "open", Priority: 2, IssueType: "task", Assignee: sitting,
+					CreatedAt: "2026-01-02", Edges: []listing.Edge{{ID: "tk-pr", Type: "tracks"}, {ID: "tk-sg", Type: "blocks"}},
+					Handback: handback.Handback{Text: "the rework is back", At: c.at, Stay: handback.Stay{Gate: "tk-sg", At: stayAt}}},
+				{ID: "tk-sg", Title: "back when tk-rw lands", Status: "open", Priority: 2, IssueType: "gate", AwaitType: sg.AwaitType,
+					CreatedAt: "2026-01-02"},
+				{ID: "tk-rw", Title: "rework the change", Status: "in_progress", Priority: 2, IssueType: "task",
+					Assignee: "gc-toolkit/gc-toolkit.polecat-1", Anchor: "tk-pr", CreatedAt: "2026-01-03"},
+			},
+				holds: map[string]waits.Holds{
+					"tk-pr": {ID: "tk-pr", Status: waits.Blocked, Waits: []waits.Wait{conv}, InFlight: "carries merge_result"},
+					"tk-c":  {ID: "tk-c", Status: waits.Blocked, Waits: []waits.Wait{sg}},
+					"tk-sg": {ID: "tk-sg", Status: waits.Clear},
+					"tk-rw": {ID: "tk-rw", Status: waits.Clear, InFlight: "claimed"},
+				},
+				noFacts: map[string]bool{},
+				answers: map[string]pr.Answer{"tk-pr": {Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindWait, ID: "tk-c"}}}},
+				prs:     store}
+			doc := boardOf(t, g)
+			var counted []string
+			for _, n := range doc.NeedsYou.Counted {
+				counted = append(counted, n.ID)
+			}
+			if !slices.Equal(counted, c.counted) {
+				t.Errorf("Needs you counts %v, want %v", counted, c.counted)
+			}
+			if r := doc.Rows["tk-pr"]; r.Group != c.prGroup || r.Signal != c.prSignal {
+				t.Errorf("tk-pr reads %q in %q, want %q in %q", r.Signal, r.Group, c.prSignal, c.prGroup)
+			}
+			if r := doc.Rows["tk-c"]; r.Group != c.cGroup || r.Signal != c.cSignal {
+				t.Errorf("tk-c reads %q in %q, want %q in %q", r.Signal, r.Group, c.cSignal, c.cGroup)
 			}
 			if h := doc.Rows["tk-c"].Holds; !slices.Equal(h, c.cHolds) && (len(h) > 0 || len(c.cHolds) > 0) {
 				t.Errorf("tk-c lists %v beneath it, want %v", h, c.cHolds)
@@ -1260,7 +1385,7 @@ func TestADecisionsLastHandBack(t *testing.T) {
 	}
 	conv := func(id, status, at, text string, edges []listing.Edge) bead {
 		return bead{ID: id, Title: "talk " + id, Status: status, IssueType: "task", Assignee: "gc-toolkit/gc-toolkit." + id,
-			Edges: edges, Handback: text, HandbackAt: at, CreatedAt: "2026-01-11"}
+			Edges: edges, Handback: handback.Handback{Text: text, At: at}, CreatedAt: "2026-01-11"}
 	}
 	g := graph()
 	live := conv("tk-c2", "in_progress", "2026-01-04T00:00:00Z", "tk-d — still open", tracks("tk-d"))
@@ -1278,7 +1403,7 @@ func TestADecisionsLastHandBack(t *testing.T) {
 		conv("tk-c0", "closed", "2026-01-06T00:00:00Z", "about the queue", tracks("tk-q")),
 		conv("tk-c9", "closed", "2026-01-07T00:00:00Z", "two subjects", tracks("tk-d", "tk-d2")),
 		conv("tk-c8", "closed", "2026-01-08T00:00:00Z", "  ", tracks("tk-d")),
-		{ID: "tk-x", Title: "no conversation", Status: "closed", IssueType: "task", Edges: tracks("tk-d"), Handback: "stray", HandbackAt: "2026-01-09T00:00:00Z"},
+		{ID: "tk-x", Title: "no conversation", Status: "closed", IssueType: "task", Edges: tracks("tk-d"), Handback: handback.Handback{Text: "stray", At: "2026-01-09T00:00:00Z"}},
 		conv("tk-c3", "closed", "2026-01-05T00:00:00Z", "first of two", tracks("tk-d3")),
 		conv("tk-c4", "closed", "2026-01-05T00:00:00Z", "second of two", tracks("tk-d3")),
 	}
@@ -1608,5 +1733,171 @@ func TestAPullRequestAnotherHoldsReadsWaitingOnIt(t *testing.T) {
 				t.Errorf("tk-b is a %q need holding %v, want a %q need holding %v", bNeed, bHolds, c.bNeed, c.bHolds)
 			}
 		})
+	}
+}
+
+// rulingRig is a rig whose epic tk-e waits on its landed Delivery tk-e.1 for
+// a ruling: the Delivery's one story has closed, and the epic's own story tk-e.2
+// is open. ev is where the epic stands with its evaluation, as the sweep reads
+// it (epic.Over), and none when it is zero. extra is what else the rig holds.
+func rulingRig(ev epic.Reading, extra ...bead) *testRead {
+	parent := func(p string) []listing.Edge { return []listing.Edge{{ID: p, Type: "parent-child"}} }
+	r := &testRead{rig: "gc-toolkit", holds: map[string]waits.Holds{}, holding: map[string]prstatus.Holds{}, noFacts: map[string]bool{},
+		evaluations: map[string]epic.Reading{},
+		closed: []bead{{ID: "tk-e.1.1", Title: "landed story", Status: "closed", Priority: 2, IssueType: "task",
+			Edges: parent("tk-e.1"), CreatedAt: "2026-01-03", WorkOutcome: "shipped"}}}
+	for _, b := range append([]bead{
+		{ID: "tk-e", Title: "Epic", Status: "open", Priority: 1, IssueType: "epic", Epic: listing.Epic{Hypothesis: "it works"}, CreatedAt: "2026-01-01"},
+		{ID: "tk-e.1", Title: "Delivery: one", Status: "open", Priority: 1, IssueType: "epic", Description: "Aim: land one\nDone when: it lands",
+			Edges: parent("tk-e"), CreatedAt: "2026-01-02"},
+		{ID: "tk-e.2", Title: "open story", Status: "open", Priority: 2, IssueType: "task", Edges: parent("tk-e"), CreatedAt: "2026-01-04"},
+	}, extra...) {
+		r.open = append(r.open, b)
+		r.holds[b.ID] = waits.Holds{ID: b.ID, Status: waits.Clear}
+	}
+	if ev.State != "" {
+		ev.Epic, ev.Rows = "tk-e", []string{"tk-e.1"}
+		r.evaluations["tk-e.1"] = ev
+	}
+	return r
+}
+
+// review is an open conversation on subject, as the helm files one on a bead:
+// a task assigned to human, or to the sitting that holds it, with its tracks
+// edge onto the bead.
+func review(assignee, subject string) bead {
+	return bead{ID: "tk-c", Title: "review the epic", Status: "open", Priority: 2, IssueType: "task", Assignee: assignee,
+		CreatedAt: "2026-01-05", Edges: []listing.Edge{{ID: subject, Type: "tracks"}}}
+}
+
+// TestARulingByItsEvaluation holds a ruling row to where its epic stands with
+// its evaluation and to the reviews open on it. The row shows the proposed
+// ruling once an evaluation since the epic's last close records one. While the
+// city runs the evaluation, the ruling is the city's move and leaves the
+// count, and an evaluation that stalled, or none, leaves it to count as
+// before. While a review of the epic is open, on the epic or on one of its
+// Deliveries, the ruling counts on the review's row, once, and a conversation
+// on other work under the epic carries nothing.
+func TestARulingByItsEvaluation(t *testing.T) {
+	const proposal = "proposed ruling close, since the hypothesis held on every landed story"
+	evaluation := bead{ID: "tk-ev", Title: "Evaluate epic tk-e: Epic", Status: "open", Priority: 2, IssueType: "task",
+		RoutedTo: "gc-toolkit/gc-toolkit.polecat", CreatedAt: "2026-01-05", Edges: []listing.Edge{{ID: "tk-e", Type: "tracks"}}}
+	on := func(ns []Need, id string) bool {
+		return slices.ContainsFunc(ns, func(n Need) bool { return n.ID == id })
+	}
+	// check holds the ruling row to its words and note, and Needs you to the
+	// needs it counts, the ruling's epic counting each once.
+	check := func(t *testing.T, doc Document, signal, note string, counted ...string) {
+		t.Helper()
+		r := doc.Rows["tk-e.1"]
+		if r.Ask != AskRuling || r.Group != GroupWaitingOnYou || r.Signal != signal || r.Note != note {
+			t.Errorf("tk-e.1 asks %q in %q and reads %q, %q; want a ruling waiting on you that reads %q, %q",
+				r.Ask, r.Group, r.Signal, r.Note, signal, note)
+		}
+		n := doc.NeedsYou
+		var got []string
+		for _, x := range n.Counted {
+			got = append(got, x.ID)
+		}
+		slices.Sort(got)
+		if n.Count != len(counted) || !slices.Equal(got, counted) {
+			t.Errorf("Needs you counts %d: %v; want %v", n.Count, got, counted)
+		}
+		if ruling := slices.Contains(counted, "tk-e.1"); on(n.NotCounted, "tk-e.1") == ruling {
+			t.Errorf("Needs you lists tk-e.1 uncounted: %v; want %v", on(n.NotCounted, "tk-e.1"), !ruling)
+		}
+		if c := doc.Rows["tk-e"].Counts; c == nil || c.Needs != len(counted) {
+			t.Errorf("tk-e counts %+v; want its %d needs, each once", c, len(counted))
+		}
+	}
+
+	t.Run("its proposal is its second line once an evaluation since its last close records one", func(t *testing.T) {
+		aim := boardOf(t, rulingRig(epic.Reading{})).Rows["tk-e.1"].Line2
+		doc := boardOf(t, rulingRig(epic.Reading{State: epic.StateEvaluated, Evaluation: "tk-ev0", Proposal: proposal}))
+		if got := doc.Rows["tk-e.1"].Line2; got != proposal || aim == proposal || aim == "" {
+			t.Errorf("tk-e.1's line 2 reads %q, and %q with no evaluation; want the proposal, and the Delivery's aim", got, aim)
+		}
+		check(t, doc, signalLandedDelivery, "", "tk-e.1")
+	})
+
+	t.Run("while the city runs its evaluation it is the city's move", func(t *testing.T) {
+		doc := boardOf(t, rulingRig(epic.Reading{State: epic.StateRunning, Evaluation: "tk-ev"}, evaluation))
+		check(t, doc, signalEvaluationRunning, "tk-ev")
+	})
+
+	for _, state := range []epic.State{"", epic.StateDue, epic.StateUnsent, epic.StateStalled, epic.StateUnread} {
+		t.Run("one whose epic reads "+cmp.Or(string(state), "nothing")+" counts as with no evaluation", func(t *testing.T) {
+			ev := epic.Reading{State: state}
+			if state == epic.StateUnsent || state == epic.StateStalled {
+				ev.Evaluation = "tk-ev"
+			}
+			doc := boardOf(t, rulingRig(ev, evaluation))
+			check(t, doc, signalLandedDelivery, "", "tk-e.1")
+		})
+	}
+
+	for _, c := range []struct{ name, assignee, subject, signal string }{
+		{"a review waiting for you on the Delivery", "human", "tk-e.1", string(NeedKindWaitsForYou)},
+		{"a review a sitting holds on the Delivery", "gc-toolkit/gc-toolkit.tk-c", "tk-e.1", string(NeedKindInConversation)},
+		{"a review on the epic", "human", "tk-e", string(NeedKindWaitsForYou)},
+	} {
+		t.Run(c.name+" counts the ruling once, on its own row", func(t *testing.T) {
+			doc := boardOf(t, rulingRig(epic.Reading{State: epic.StateConversation}, review(c.assignee, c.subject)))
+			check(t, doc, c.signal, "tk-c", "tk-c")
+		})
+	}
+
+	t.Run("a review carries the ruling while its evaluation runs too", func(t *testing.T) {
+		doc := boardOf(t, rulingRig(epic.Reading{State: epic.StateRunning, Evaluation: "tk-ev"}, evaluation, review("human", "tk-e.1")))
+		check(t, doc, string(NeedKindWaitsForYou), "tk-c", "tk-c")
+	})
+
+	t.Run("a conversation on other work under the epic carries nothing", func(t *testing.T) {
+		doc := boardOf(t, rulingRig(epic.Reading{State: epic.StateConversation}, review("human", "tk-e.2")))
+		check(t, doc, signalLandedDelivery, "", "tk-c", "tk-e.1")
+	})
+
+	t.Run("a park on the epic takes its review out of the count with its ruling", func(t *testing.T) {
+		park := bead{ID: "tk-park", Title: "parked", Status: "open", Priority: 2, IssueType: "gate", CreatedAt: "2026-01-02"}
+		r := rulingRig(epic.Reading{State: epic.StateParked}, park, review("human", "tk-e.1"))
+		r.holds["tk-e"] = waits.Holds{ID: "tk-e", Status: waits.Blocked,
+			Waits: []waits.Wait{{ID: "tk-park", Type: "blocks", Title: "parked", Status: "open", IssueType: "gate"}}}
+		r.holding["tk-e"] = prstatus.Holds{}
+		doc := boardOf(t, r)
+		if n := doc.NeedsYou; n.Count != 0 || !on(n.NotCounted, "tk-e.1") || !on(n.NotCounted, "tk-c") {
+			t.Errorf("Needs you counts %d, %+v, and leaves out %+v; want tk-e.1 and tk-c both left out", n.Count, n.Counted, n.NotCounted)
+		}
+	})
+}
+
+// A bead that waits on a bead in another rig's store by bd's cross-repository
+// dependency waits as a bead does on one in its own store: not moving while
+// nothing sends it, queued once it is armed, each naming the dependency, and
+// neither counted under Needs you.
+func TestACrossRigWaitIsNotMovingOrQueued(t *testing.T) {
+	const ref = "external:other:ot-far"
+	far := listing.Edge{ID: ref, Type: "blocks"}
+	wait := waits.Wait{ID: ref, Type: "blocks", Title: "ot-far", Status: "open"}
+	g := &testRead{rig: "gc-toolkit",
+		open: []bead{
+			{ID: "tk-x", Title: "waits elsewhere", Status: "open", Priority: 2, IssueType: "task", Edges: []listing.Edge{far}, CreatedAt: "2026-01-01"},
+			{ID: "tk-y", Title: "armed, waits elsewhere", Status: "open", Priority: 2, IssueType: "task", Edges: []listing.Edge{far}, CreatedAt: "2026-01-02"},
+		},
+		holds: map[string]waits.Holds{
+			"tk-x": {ID: "tk-x", Status: waits.Blocked, Waits: []waits.Wait{wait}, Pending: []waits.Wait{wait}},
+			"tk-y": {ID: "tk-y", Status: waits.Blocked, Waits: []waits.Wait{wait}, Pending: []waits.Wait{wait},
+				Arm: &waits.Arm{Target: "gc-toolkit/gc-toolkit.polecat"}},
+		},
+		noFacts: map[string]bool{},
+	}
+	doc := boardOf(t, g)
+	if r := doc.Rows["tk-x"]; r.Group != GroupNotMoving || r.Signal != "Waits on "+ref {
+		t.Errorf("tk-x reads %q, %q; want %q, %q", r.Group, r.Signal, GroupNotMoving, "Waits on "+ref)
+	}
+	if r := doc.Rows["tk-y"]; r.Group != GroupQueued || r.Signal != "Waits on "+ref {
+		t.Errorf("tk-y reads %q, %q; want %q, %q", r.Group, r.Signal, GroupQueued, "Waits on "+ref)
+	}
+	if len(doc.NeedsYou.Counted) != 0 {
+		t.Errorf("Needs you = %+v, want none", doc.NeedsYou.Counted)
 	}
 }

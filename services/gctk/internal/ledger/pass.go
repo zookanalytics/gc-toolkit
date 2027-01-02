@@ -18,8 +18,8 @@ import (
 // it answers a selection it has read from the store before from
 // those rows too, so every question asked through it in one pass answers from
 // one read, two domains that ask one selection among them. It reads the
-// store's blocked set once. It takes no write, because a write would leave its
-// rows stale.
+// store's blocked set once, and the dependents of the same many beads once. It
+// takes no write, because a write would leave its rows stale.
 //
 // What the rows it holds cannot answer it reads first: a bead named that it
 // has not read, a selection it has not read before, unless it holds every live
@@ -27,7 +27,8 @@ import (
 // under a parent, which only the store answers. Reads run without holding the
 // pass, so two at once can read one bead, and the row kept first answers both.
 func (l *Ledger) Pass() *Ledger {
-	return &Ledger{store: &pass{store: l.store, rows: map[string]*gcbd.Bead{}, absent: map[string]bool{}}}
+	return &Ledger{store: &pass{store: l.store, rows: map[string]*gcbd.Bead{}, absent: map[string]bool{},
+		dependents: map[string][]gcbd.Bead{}}}
 }
 
 // pass is the store a Pass reads through.
@@ -48,6 +49,9 @@ type pass struct {
 	// from the store, whose rows it keeps.
 	read    []gcbd.Query
 	blocked *gcbd.BlockedSet
+	// dependents is each dependents read of many beads the pass has made, by
+	// its type and ids.
+	dependents map[string][]gcbd.Bead
 }
 
 var _ gcbd.Store = (*pass)(nil)
@@ -66,6 +70,10 @@ func (p *pass) Comment(id, text string) (string, error) { return "", errPassWrit
 func (p *pass) AddEdge(id, target, typ string) (string, error) { return "", errPassWrite }
 
 func (p *pass) Unrelate(id, other string) (string, error) { return "", errPassWrite }
+
+func (p *pass) SetConfig(key, value string) (string, error) { return "", errPassWrite }
+
+func (p *pass) Ship(capability string) (string, error) { return "", errPassWrite }
 
 func (p *pass) ResolveGate(id, reason string) (string, error) { return "", errPassWrite }
 
@@ -89,6 +97,30 @@ func (p *pass) ReadyIDs() ([]string, error) { return p.store.ReadyIDs() }
 // Dependents reads the store afresh each time it is asked: its rows carry no
 // edges, so the pass keeps none of them in place of a listing's row.
 func (p *pass) Dependents(id, typ string) ([]gcbd.Bead, error) { return p.store.Dependents(id, typ) }
+
+// DependentsOfEach reads the store the first time it is asked of the same ids
+// and type, and answers with that read every time after. It keeps the rows
+// apart from the rows it answers Find with, since they carry no edges.
+func (p *pass) DependentsOfEach(ids []string, typ string) ([]gcbd.Bead, error) {
+	key := strings.Join(append([]string{typ}, ids...), "\x00")
+	p.mu.Lock()
+	rows, ok := p.dependents[key]
+	p.mu.Unlock()
+	if ok {
+		return slices.Clone(rows), nil
+	}
+	rows, err := p.store.DependentsOfEach(ids, typ)
+	if err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if kept, ok := p.dependents[key]; ok {
+		return slices.Clone(kept), nil
+	}
+	p.dependents[key] = rows
+	return slices.Clone(rows), nil
+}
 
 func (p *pass) ReadComments(id string) ([]string, error) { return p.store.ReadComments(id) }
 
@@ -142,6 +174,9 @@ func (p *pass) Blocked() (*gcbd.BlockedSet, error) {
 
 // Prefix asks the store, since no row the pass keeps answers it.
 func (p *pass) Prefix() (string, error) { return p.store.Prefix() }
+
+// Config asks the store, since no row the pass keeps answers it.
+func (p *pass) Config(key string) (string, error) { return p.store.Config(key) }
 
 // Find answers q from the rows the pass holds, once it has read what those
 // rows cannot answer.

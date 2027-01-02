@@ -50,7 +50,7 @@ func TestFailureKeyPrintsTheKey(t *testing.T) {
 	for want, args := range map[string][]string{
 		"TestReconcile\n": {"key", "--test", "--- FAIL: TestReconcile/beads_case (0.01s)"},
 		"assets/x.sh\n":   {"key", "--target", "./assets/x.sh:12"},
-		"shellcheck\n":    {"key", "--lint", "ShellCheck", "assets/x.sh"},
+		"shellcheck\n":    {"key", "--lint", "shellcheck"},
 	} {
 		if code, out, errs := runFailure(args...); code != 0 || out != want {
 			t.Errorf("%q: exit %d, %q, %q", args, code, out, errs)
@@ -58,7 +58,7 @@ func TestFailureKeyPrintsTheKey(t *testing.T) {
 	}
 	for _, args := range [][]string{
 		{"key"}, {"key", "--test", "TestA", "--target", "x"}, {"key", "--target", "x", "y"},
-		{"key", "--test", "flaky"}, {"key", "--lint", "shellcheck", "<path>"},
+		{"key", "--test", "flaky"}, {"key", "--lint", "shellcheck", "assets/x.sh"},
 	} {
 		if code, out, _ := runFailure(args...); code != 2 || out != "" {
 			t.Errorf("%q: exit %d, %q", args, code, out)

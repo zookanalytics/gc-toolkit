@@ -108,6 +108,11 @@ type Store struct {
 	// Prefix read answers: fk when unset.
 	IDPrefix string
 
+	// Scope is the gc flag that names the store, such as --rig=<name>, which
+	// its ScopeFlag answers for a gc bd command a domain prints. With none
+	// set, the store names no flag, as a client pinned to no store names none.
+	Scope string
+
 	// CloseTime, when set, is the close time an update that closes a bead
 	// stamps on a row that names none, as bd stamps a close. With none set, an
 	// update stamps nothing, and a test names a close time itself.
@@ -133,6 +138,19 @@ type Store struct {
 	reopens   []Close
 	comments  []comment
 
+	// config is the store's config, which SetConfig writes and Config reads.
+	// ConfigErr fails every config read, SetConfigErr every config write and
+	// ShipErr every ship.
+	config                           map[string]string
+	ConfigErr, SetConfigErr, ShipErr error
+	// Met answers whether a cross-repository dependency is met in the store
+	// at path, which the store's config names for its project, as bd's
+	// resolver reads that store. While it is set, the blocked listing names
+	// each such dependency on a bead that is neither closed nor pinned, beside
+	// what List set, unless the config names its project and Met answers it
+	// met there, as bd's listing does (gcbd.External).
+	Met func(x gcbd.External, path string) bool
+
 	// WorkRecordGate, when set, refuses an update that closes a plain task bead
 	// as Gas City's work-record gate refuses it under GC_WORK_RECORD_ENFORCE,
 	// which gc bd runs before it hands bd the update, so it is the door's rule
@@ -150,6 +168,10 @@ type Store struct {
 }
 
 var _ gcbd.Store = (*Store)(nil)
+
+// ScopeFlag is the gc flag that names the store, its Scope
+// (gcbd.Client.ScopeFlag).
+func (s *Store) ScopeFlag() string { return s.Scope }
 
 // New returns an empty store.
 func New() *Store {
@@ -364,8 +386,9 @@ func (s *Store) Find(q gcbd.Query) ([]gcbd.Bead, error) {
 
 // Dependents returns, in id order, the row of each bead with an edge of type
 // typ onto id, closed ones among them, as a dependents read gives it: the
-// bead's own fields with the edge's type, and none of its edges. An id the
-// store does not hold fails the read, as bd fails to resolve it.
+// bead's own fields, its close time among them, with the edge's type, and none
+// of its edges. An id the store does not hold fails the read, as bd fails to
+// resolve it.
 func (s *Store) Dependents(id, typ string) ([]gcbd.Bead, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -383,7 +406,38 @@ func (s *Store) Dependents(id, typ string) ([]gcbd.Bead, error) {
 		}
 		row := bead(b, nil)
 		row.DependencyType = typ
+		if at := s.closedAt(b); at != "" {
+			row.ClosedAt = at
+		}
 		out = append(out, row)
+	}
+	return out, nil
+}
+
+// DependentsOfEach returns, for each id in the order named, the rows
+// Dependents returns for it, as one read, which DependentsErr fails too. An id
+// the store does not hold reads no rows when it is one of many, as bd skips
+// it, and fails the read when it is named alone.
+func (s *Store) DependentsOfEach(ids []string, typ string) ([]gcbd.Bead, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	if len(ids) == 1 {
+		return s.Dependents(ids[0], typ)
+	}
+	var out []gcbd.Bead
+	for _, id := range ids {
+		s.mu.Lock()
+		_, held := s.rows[id]
+		s.mu.Unlock()
+		if !held && s.DependentsErr == nil {
+			continue
+		}
+		rows, err := s.Dependents(id, typ)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, rows...)
 	}
 	return out, nil
 }
@@ -402,7 +456,37 @@ func (s *Store) Blocked() (*gcbd.BlockedSet, error) {
 	if s.BlockedErr != nil {
 		return nil, s.BlockedErr
 	}
-	return gcbd.NewBlockedSet(s.listed, s.marked), nil
+	return gcbd.NewBlockedSet(s.externalListing(), s.marked), nil
+}
+
+// externalListing is the blocked listing List set, with each cross-repository
+// dependency Met answers unmet added to its bead's blockers.
+func (s *Store) externalListing() map[string][]string {
+	if s.Met == nil {
+		return s.listed
+	}
+	out := make(map[string][]string, len(s.listed))
+	for id, by := range s.listed {
+		out[id] = slices.Clone(by)
+	}
+	for _, id := range slices.Sorted(maps.Keys(s.rows)) {
+		b := s.rows[id]
+		if strings.EqualFold(b.Status, "closed") || strings.EqualFold(b.Status, "pinned") {
+			continue
+		}
+		for _, e := range b.Edges {
+			blocking := e.Type == gcbd.EdgeBlocks || e.Type == gcbd.EdgeConditionalBlocks || e.Type == gcbd.EdgeWaitsFor
+			if !blocking || !gcbd.IsExternal(e.ID) || slices.Contains(out[id], e.ID) {
+				continue
+			}
+			x, ok := gcbd.ParseExternal(e.ID)
+			path := s.config[strings.ToLower("external_projects."+x.Project)]
+			if !ok || path == "" || !s.Met(x, path) {
+				out[id] = append(out[id], e.ID)
+			}
+		}
+	}
+	return out
 }
 
 // Update applies one update's --set-metadata, --unset-metadata, --status,

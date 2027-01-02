@@ -11,10 +11,22 @@ wake_mode = "fresh"
 work_dir = ".gc/worktrees/{{.Rig}}/refinery/{{.AgentBase}}"
 nudge = "Take the one item waiting for you: the steps of mol-refinery-patrol, from validate-identity to end-session."
 pre_start = ["{{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} {{.WorkDir}} {{.AgentBase}} --sync"]
-# The search a session's gc hook --claim takes its item through, which leaves
-# nothing Gas City counts as the refinery's demand that it would not take
-# (gctk refinery next --help).
+# The search a session's gc hook --claim takes its item through. It lists only
+# the beads assigned to the refinery (gctk refinery next --help), and Gas City
+# wakes the refinery for an assigned bead on its own. Gas City also counts the
+# beads routed to the refinery as its demand, so a route wakes sessions that
+# each end with nothing taken. The one remedy Gas City offers, a scale_check,
+# makes a cap-1 agent a pool, which gc lint refuses beside the named session
+# pack.toml declares, so doctor/accepted.toml accepts the doctor's warning about
+# this work_query.
 work_query = "\"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}\" refinery next"
+# The refinery takes no slung work. The city's [agent_defaults] gives every
+# agent a default formula, so this explicit empty one sends a plain gc sling to
+# sling_query, which refuses it at the caller. A graph.v2 pour by --on never
+# runs sling_query, so its steps are routed to the refinery, where they wake
+# sessions that take none of them.
+default_sling_formula = ""
+sling_query = 'echo "the refinery takes no slung work, only work assigned to it: the submit step of mol-polecat-work hands it a finished branch, and gctk branch bring-current {} hands it a branch to bring current. Send {} to a work pool with gctk bead send {} --to <rig>/<pool> --reason \"<why it goes there>\" instead." >&2; exit 1'
 # A session ends itself once its item's last write is made, so this stops only
 # a session that stopped answering.
 idle_timeout = "2h"
@@ -29,5 +41,5 @@ max_active_sessions = 1
 # documents, with the name in place of the pane's title.
 session_live = [
   '"${GC_BIN:-gc}" session rename "{{.Agent}}" "Refinery - {{.Rig}}"',
-  'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "#{?#{GC_DRAIN_ACK},done · ,}Refinery - {{.Rig}}"',
+  'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "Refinery - {{.Rig}}"',
 ]

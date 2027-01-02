@@ -14,7 +14,10 @@
 // it. services/gctk/recommendation says what Accept does now with the
 // recommendation a question's bead records, which the listing asks over the
 // same rows (listing.Offers), and the board offers Accept on a question's row
-// from that answer alone (accept.go). The board keeps its words for those
+// from that answer alone (accept.go). services/gctk/epic says where each epic
+// that waits for a ruling stands with its evaluation, over the same listing
+// and standing's reading of it (epic.Over), the answer `gctk epic evaluate`
+// acts on. The board keeps its words for those
 // answers (table.go), its pages, its counts and its views, and holds no rule of
 // its own about what holds a bead, whose move it is, whether work is moving or
 // what Accept takes.
@@ -32,6 +35,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/epic"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/listing"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing"
@@ -43,11 +47,13 @@ type GC interface {
 	JSON(ctx context.Context, out any, args ...string) error
 }
 
-// Rig is one rig as the city lists it: its name and its store, a .beads
-// directory.
+// Rig is one rig as the city lists it: its name, its store, a .beads
+// directory, and the gc flag that names the store on a gc bd call
+// (listing.RigScope).
 type Rig struct {
 	Name  string
 	Store string
+	Scope string
 }
 
 // ReadRigs lists the city's rigs, as `gc rig list` names them.
@@ -56,6 +62,7 @@ func ReadRigs(ctx context.Context, gc GC) ([]Rig, error) {
 		Rigs []struct {
 			Name string `json:"name"`
 			Path string `json:"path"`
+			HQ   bool   `json:"hq"`
 		} `json:"rigs"`
 	}
 	if err := gc.JSON(ctx, &payload, "rig", "list", "--json"); err != nil {
@@ -66,7 +73,7 @@ func ReadRigs(ctx context.Context, gc GC) ([]Rig, error) {
 		if r.Name == "" || r.Path == "" {
 			continue
 		}
-		out = append(out, Rig{Name: r.Name, Store: filepath.Join(r.Path, ".beads")})
+		out = append(out, Rig{Name: r.Name, Store: filepath.Join(r.Path, ".beads"), Scope: listing.RigScope(r.Name, r.Path, r.HQ)})
 	}
 	return out, nil
 }
@@ -116,6 +123,10 @@ type gathered struct {
 	// offers is what Accept does now with each live bead's recommendation, by
 	// the bead (listing.Offers).
 	offers map[string]recommendation.Offer
+	// evaluations is where the epic each ruling row stands for stands with its
+	// evaluation (epic.Over), by each of the epic's rows that waits for the
+	// ruling.
+	evaluations map[string]epic.Reading
 }
 
 // Read reads one rig's store once, through a gctk listing, and builds its
@@ -124,7 +135,7 @@ type gathered struct {
 // read makes ends when ctx does, the processes it started killed with it, so a
 // read that runs out has stopped them all when it returns.
 func Read(ctx context.Context, rig Rig) (Document, error) {
-	ls, err := listing.Read(ctx, rig.Store)
+	ls, err := listing.ReadScope(ctx, rig.Store, rig.Scope)
 	if err != nil {
 		return Document{}, fmt.Errorf("list the beads of %s: %w", rig.Name, err)
 	}
@@ -153,7 +164,23 @@ func gather(ls *listing.Listing, rig string) (*gathered, error) {
 	if g.offers, err = ls.Offers(); err != nil {
 		return nil, fmt.Errorf("read the recommendations of %s: %w", rig, err)
 	}
+	readings, err := epic.Over(ls, g.reading)
+	if err != nil {
+		return nil, fmt.Errorf("read the evaluations of %s's epics: %w", rig, err)
+	}
+	g.evaluations = byRow(readings)
 	return g, nil
+}
+
+// byRow is each epic's reading by each of its rows that waits for the ruling.
+func byRow(readings []epic.Reading) map[string]epic.Reading {
+	out := map[string]epic.Reading{}
+	for _, r := range readings {
+		for _, row := range r.Rows {
+			out[row] = r
+		}
+	}
+	return out
 }
 
 // rowIDs is every row the board draws, live and closed, by id.

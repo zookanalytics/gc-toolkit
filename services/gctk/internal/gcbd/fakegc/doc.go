@@ -34,24 +34,41 @@
 // as a rig's store sits in <path>/.beads, and keeps the same files there as
 // beads.json, deps.txt, kv.txt and comments.json. A rig in the rig list
 // STUB_RIGS names keeps its store in its path's .beads. A call acts in the
-// store gc and bd would take it to (route): the store a --db pin names,
-// wherever in the call it stands, as bd reads that flag; else the rig gc's
-// --rig names; else the rig whose prefix the call's subject carries, the first
-// bead id a by-id verb names, by the longest prefix; else the rig GC_RIG names;
-// else the default store. A pin or a rig whose directory holds no beads.json
-// has no store here and is passed over, so a suite that keeps one store keeps
+// store gc and bd would take it to (route): the city's own store an explicit
+// --city names, its folder's .beads; else the rig an explicit --rig names,
+// each read wherever it stands before --, as gc reads them; else the rig whose
+// prefix the call's subject carries, the first bead id a by-id verb names, by
+// the longest prefix; else the rig GC_RIG names; else the default store. A
+// call made as bd is raw bd's, so the store its --db pin names, wherever it
+// stands, comes first. A pin or a rig whose directory holds no beads.json has
+// no store here and is passed over, so a suite that keeps one store keeps
 // every rig's beads in it. A sling routes by its --rig and its bead, and the
 // harness's readers and writers by the bead's id, else GC_RIG. bd where names
 // the store gc routes the call to (where): a rig's store is its path's .beads
 // whether or not the fake keeps one there, and a --rig that names no rig, or
 // an id whose prefix no listed rig's begins, fails it at exit 1, as gc fails
-// it.
+// it. The default store is the city's own, which where names at the .beads of
+// the folder GC_CITY_PATH names, as gc does, and at the default store's own
+// folder when that is unset.
+//
+// A gc bd call that names a store by path is refused as gc refuses it
+// (storeFlagRefusal): --db, -C or --directory, --database, --scope, --global
+// and -R or --remote, in any spelling before --, and any argument there that
+// opens with one dash and holds a C or an R, a flag's separate value included.
+// It prints gc's words on stderr, exits 1 and writes nothing. A command that
+// declares a flag of that name itself, such as dolt push's --remote, keeps it.
 //
 // Every call appends its arguments to STUB_GC_LOG, one line each, and a
 // session call appends "gc session <args>" to STUB_SESSION_LOG. A call led by
 // --harness-read is the harness's own read of what a bead carries
 // (harnessRead), and one led by --harness-write its fixture write
 // (harnessWrite). Neither logs anything.
+//
+// A call the fake does not answer is refused at exit 2, with a line on stderr
+// that names it as unsupported. When RUN_TESTS_UNSUPPORTED names a file, the
+// refusal first adds the call to it as "gc <args>", one line each
+// (Call.unsupported). tools/run-tests.sh names that file for each run, and its
+// header says what the runner does with it.
 //
 // # The verbs
 //
@@ -64,6 +81,14 @@
 //     file STUB_RIGS names, and a list of no rig when the setting names none.
 //     config show prints the file STUB_CONFIG names, and a config that names
 //     no agent when the setting names none or that file cannot be read.
+//     config explain --provider <name> --json prints the file <name>.json in
+//     the directory STUB_PROVIDERS names, and fails at exit 1, as gc does for
+//     a provider its config does not hold, when there is no such file.
+//     formula show <name> --json prints the file <ref>/<name>.json in the
+//     directory STUB_FORMULAS names, <ref> being the commit GC_FORMULA_REF
+//     names, or working-tree where gc reads the working tree
+//     (Call.formulaShow). It renders no variable, and it refuses a formula
+//     with no such file as gc refuses one it finds in no search path.
 //   - convoy status <id> --json answers the convoy's members from the store,
 //     as gc reads them: the beads that name it as their parent, then the
 //     beads its tracks edges point at, sorted by created_at and then id, with
@@ -84,14 +109,16 @@
 //     gc.execution_routed_to and records poured_priority. With --no-formula it
 //     routes instead, writing gc.routed_to.
 //   - gc-toolkit scripts-dir prints STUB_PACK's assets/scripts.
+//   - service list answers as gc answers where it finds no city: it exits 1
+//     with gc's words on stderr, and under --json prints gc's object for a
+//     failed command, so the listing names no city.
 //   - bd where, show, list, children, update, create, close, dep (list, add,
 //     add --file, remove, --blocks), kv (get, set, clear, list), gate (list,
 //     resolve), comment, comments, set-state, blocked, ready, statuses, the
 //     built-in statuses bd prints for a store with no custom status, and sql,
 //     which answers the one query gctk reads beside blocked: the ids bd's
-//     blocked rule marks. A --db pin and a --rig ahead of the verb pick the
-//     store (route), and an --actor ahead of it is the actor the call writes
-//     as.
+//     blocked rule marks. A --city or a --rig picks the store (route), and an
+//     --actor ahead of the verb is the actor the call writes as.
 //
 // Each keeps bd's rule where the contract test pins one: a listing carries
 // each bead's edges, selects a parent's children by --parent and hides a
@@ -107,9 +134,12 @@
 // follow bd's blocked rule over blocks,
 // conditional-blocks, waits-for and parent-child edges, and ready leaves out
 // the types bd's ready work leaves out; an update's --if-assignee or
-// --if-status that no longer holds writes nothing and exits 13; an update
-// writes the title it names, and one whose title is blank writes nothing and
-// exits 1; a close records closed_at and its reason; a blocks edge between a
+// --if-status that no longer holds writes nothing and exits 13; an update of
+// several ids writes each it can, and exits 13 when every id it could not
+// write had a guard that no longer held, and 1 otherwise; an update writes the
+// title it names, and one whose title is blank writes nothing and exits 1; a
+// close records closed_at and its reason, Closed when it names none, and a
+// close of a bead already closed changes nothing; a blocks edge between a
 // bead and its own ancestor is refused either way; a create --dry-run answers
 // the row it would file and writes nothing, its created_by the actor bd
 // resolves (--actor, BEADS_ACTOR, BD_ACTOR, git's user.name, USER, then
@@ -155,8 +185,10 @@
 //   - STUB_ENFORCE_BLOCKS keeps bd's checked close, by close or by an update
 //     that sets the status closed: it refuses one while a bead that blocks the
 //     bead is neither closed nor pinned, or a child of it is not closed, once
-//     an --if-* guard has held. STUB_ENFORCE_CLOSE_OWNER refuses a close of a
-//     bead assigned to anyone but BEADS_ACTOR, unless the close passes --force.
+//     an --if-* guard has held. STUB_ENFORCE_CLOSE_OWNER keeps bd's close
+//     fence: it refuses a close of a bead another actor has claimed, one
+//     in_progress or hooked and assigned to anyone but BEADS_ACTOR, unless the
+//     close passes --force.
 //   - STUB_SHOW_NOTICE leads a show's answer with the notice a read from
 //     another rig's store carries. STUB_SHOW_RAW_CONTROL prints each control
 //     character in a show's answer as its raw byte, where bd escapes it.
@@ -192,4 +224,11 @@
 // and the default store, which has no prefix, refuses an edge onto any bead it
 // does not hold. gc routes a by-id call by its subjects' prefix only while
 // every subject names one store, and the fake reads the first subject alone.
+// A close closes only the first id it names, where bd closes each, so a suite
+// that reads the other beads finds them open. bd compares the holder an
+// assignee guard or the close fence names with a bead's assignee
+// separator-insensitively, so agent-a, agent_a and agent.a are one holder.
+// The fake compares them exactly, so a suite that spells one holder two ways
+// meets a refusal bd would not make. Each shows on the first run of a suite
+// that meets it.
 package main

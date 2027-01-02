@@ -1,0 +1,98 @@
+name: store-acceptance
+
+# Runs gctk's store acceptance cases and the fake gc's contract test off-host,
+# on pull requests to main and on pushes to main. These are the Go tests that
+# GCTK_STORE_ACCEPTANCE=1 asks for: each runs real bd against a scratch store
+# on a dolt sql-server of its own (services/gctk/internal/gcbd/gcbdtest), so
+# make test, whose test floor refuses every bd call, skips them. The run filter
+# selects every such case by its name wherever it lives under services/gctk, so
+# a package that gains one needs no edit here. The city's acceptance cases
+# (GCTK_CITY_ACCEPTANCE) need the city's own gc build and do not run here.
+# bd and dolt are installed from their release tarballs, each checked against
+# the SHA-256 pinned below, at the versions the city runs. When the city moves
+# to another bd or dolt, the change that moves it moves the pin here, which is
+# the run docs/testing.md asks for when the city's bd changes. Nothing notices
+# a pin left behind: the cases keep passing against the old release.
+# Beyond bd, dolt and Go, the cases start only /bin/sh scripts and ps, so the
+# job runs on Linux, whose runner is the quicker one (tests.yml).
+# Main's ruleset does not require this check, so a failure holds no merge. A
+# pull request shows it in its list of checks. A push to main that fails it is
+# filed and sent to be fixed by the actions-track order
+# (orders/actions-track.toml), as any workflow failing on main is. Requiring it
+# is a ruleset edit. The job already has the one if: a required check may
+# have, the draft gate, and sets no name: or matrix, for the reasons tests.yml
+# gives for its jobs.
+
+on:
+  pull_request:
+    branches: [main]
+    # Specifying types replaces GitHub's default set, so opened/synchronize/
+    # reopened are kept explicitly; ready_for_review runs the cases when a
+    # draft is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  store-acceptance:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    # A concurrency group of the job's own, for the reason tests.yml's test job
+    # gives.
+    concurrency:
+      group: ${{ github.workflow }}-store-acceptance-${{ github.ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Install dolt
+        env:
+          DOLT_VERSION: "2.9.1"
+          DOLT_SHA256: "1fec77161092096c88d5e8cc3be777316041c1c45bd9f12df974829cdd64fe73"
+        run: |
+          dir="$RUNNER_TEMP/dolt-$DOLT_VERSION"
+          mkdir -p "$dir/bin"
+          curl -fsSL --retry 3 -o "$dir/dolt.tar.gz" "https://github.com/dolthub/dolt/releases/download/v$DOLT_VERSION/dolt-linux-amd64.tar.gz"
+          echo "$DOLT_SHA256  $dir/dolt.tar.gz" | sha256sum -c - \
+            || { echo "::error::the dolt $DOLT_VERSION download does not match its pinned SHA-256"; exit 1; }
+          tar -xzf "$dir/dolt.tar.gz" -C "$dir"
+          install -m 0755 "$dir/dolt-linux-amd64/bin/dolt" "$dir/bin/dolt"
+          echo "$dir/bin" >> "$GITHUB_PATH"
+
+      - name: Install bd
+        env:
+          BD_VERSION: "1.4.2"
+          BD_SHA256: "14b7d8edd3c45a1799f45bdfdfcf1a57dd85a83ec05432d9bcc8f4eb434d676b"
+        run: |
+          dir="$RUNNER_TEMP/bd-$BD_VERSION"
+          mkdir -p "$dir/bin"
+          curl -fsSL --retry 3 -o "$dir/bd.tar.gz" "https://github.com/gastownhall/beads/releases/download/v$BD_VERSION/beads_${BD_VERSION}_linux_amd64.tar.gz"
+          echo "$BD_SHA256  $dir/bd.tar.gz" | sha256sum -c - \
+            || { echo "::error::the bd $BD_VERSION download does not match its pinned SHA-256"; exit 1; }
+          tar -xzf "$dir/bd.tar.gz" -C "$dir" bd
+          install -m 0755 "$dir/bd" "$dir/bin/bd"
+          echo "$dir/bin" >> "$GITHUB_PATH"
+
+      # A PATH change reaches only the steps after the one that makes it, so
+      # the bd and dolt the cases resolve are shown in a step of their own.
+      - name: Show the bd and dolt the cases run
+        run: |
+          command -v bd dolt
+          bd version
+          dolt version
+
+      - name: Run the store acceptance cases and the contract test
+        working-directory: services/gctk
+        env:
+          GCTK_STORE_ACCEPTANCE: "1"
+        run: go test -count=1 -run '^(TestStoreAcceptance.*|TestContract)$' ./...

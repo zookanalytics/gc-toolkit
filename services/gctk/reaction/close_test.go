@@ -19,7 +19,7 @@ import (
 // subject's closer.
 func TestCloseHandsTheSubjectToItsCloser(t *testing.T) {
 	w := newWorld(t)
-	code, out, err := w.dispose("tk-sub", "--disposition", "close", "--reason", "already fixed, nothing to merge", "--takeaway", "close: fixed in #123", "--run", root)
+	code, out, err := w.dispose("tk-sub", "--disposition", "close", "--reason", "already fixed, nothing to merge", "--takeaway", "close: fixed in #123")
 	wantCode(t, code, 0, err, "(CLOSE) the close exit")
 	w.has("SLING gc-toolkit/gc-toolkit.polecat tk-sub --on mol-validate-close --rig gc-toolkit", "(CLOSE) it slings the closer to the rig's polecat pool, rig-pinned")
 	w.has("TAKEAWAY tk-sub close: fixed in #123 --by proactive", "(CLOSE) it sets the headline")
@@ -36,7 +36,7 @@ func TestCloseHandsTheSubjectToItsCloser(t *testing.T) {
 
 	w = newWorld(t)
 	w.r.Rig = ""
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--route", "gc-toolkit/gc-toolkit.polecat")
 	wantCode(t, code, 0, err, "(CLOSE) with no rig, an explicit --route")
 	if s := w.lines("SLING "); len(s) != 1 || s[0] != "SLING gc-toolkit/gc-toolkit.polecat tk-sub --on mol-validate-close" {
 		t.Errorf("(CLOSE) the sling was %q, with no rig pin", s)
@@ -44,7 +44,7 @@ func TestCloseHandsTheSubjectToItsCloser(t *testing.T) {
 
 	w = newWorld(t)
 	w.rt.Roster[0].Suspended = true
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t")
 	wantCode(t, code, 0, err, "(CLOSE) a closer pool that does not run")
 	w.has("SLING gc-toolkit/gc-toolkit.polecat tk-sub --on mol-validate-close --rig gc-toolkit", "(CLOSE) the closer is slung to it all the same")
 	if n := countOf(w.rt.Reads(), "roster"); n != 1 {
@@ -52,14 +52,14 @@ func TestCloseHandsTheSubjectToItsCloser(t *testing.T) {
 	}
 
 	w = newWorld(t)
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--route", "gc-toolkit/gc-toolkit.nosuch", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--route", "gc-toolkit/gc-toolkit.nosuch")
 	wantCode(t, code, 4, err, "(CLOSEBADROUTE) a closer route gc sling refuses")
 	w.before("Close brief", "SLING gc-toolkit/gc-toolkit.nosuch", "(CLOSEBADROUTE) the brief lands before the closer's sling")
 	w.before("TAKEAWAY", "SLING gc-toolkit/gc-toolkit.nosuch", "(CLOSEBADROUTE) and the headline")
 	errHas(t, err, `gc sling: agent "gc-toolkit/gc-toolkit.nosuch" not found in city.toml`, "(CLOSEBADROUTE) giving gc sling's reason")
 	errHas(t, err, "The close brief and the headline stand", "(CLOSEBADROUTE) saying what landed")
 	errHas(t, err, "run this exit again with --route naming a pool the city configures", "(CLOSEBADROUTE) and what to do")
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t")
 	wantCode(t, code, 0, err, "(CLOSEBADROUTE) the exit run again with a pool the city configures")
 	w.has("SLING gc-toolkit/gc-toolkit.polecat tk-sub --on mol-validate-close --rig gc-toolkit", "(CLOSEBADROUTE) slings the closer there")
 
@@ -70,27 +70,27 @@ func TestCloseHandsTheSubjectToItsCloser(t *testing.T) {
 		}
 		return nil
 	}
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t")
 	wantCode(t, code, 4, err, "(CLOSEBRIEF) a brief that does not land")
 	w.hasnt("SLING", "(CLOSEBRIEF) no closer without its brief")
 	w.hasnt("TAKEAWAY", "(CLOSEBRIEF) and no headline")
 
 	w = newWorld(t)
 	w.takeawayFails = true
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t")
 	wantCode(t, code, 4, err, "(CLOSEHEAD) a headline that does not land")
 	errHas(t, err, "its headline did not land", "(CLOSEHEAD) saying so")
 	w.hasnt("SLING", "(CLOSEHEAD) no closer under no headline")
 
 	w = newWorld(t)
 	w.slingFails = true
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t")
 	wantCode(t, code, 4, err, "(CLOSE) a failed sling")
 	errHas(t, err, "gc sling --on mol-validate-close: exit 1: gc sling: fake refusal", "(CLOSE) naming gc sling's reason")
 
 	w = newWorld(t)
 	w.slingCode = 3
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t")
 	wantCode(t, code, 0, err, "(CLOSELIVE) a close whose closer gc sling finds already live")
 	w.saidHas("a validating closer already drives tk-sub, so no second is slung", "(CLOSELIVE) naming it")
 	w.saidHas("tk-closer-root", "(CLOSELIVE) with the run gc sling named")
@@ -111,7 +111,7 @@ func TestCloseWaitsOnTheBeadsThatEndItsJob(t *testing.T) {
 	w := newWorld(t)
 	retiring(w, "tk-retire")
 	code, out, err := w.dispose("tk-sub", "--disposition", "close", "--reason", "the file it reports on is retired whole by tk-retire",
-		"--takeaway", "checked once tk-retire retires its code", "--waiting-on", "tk-retire", "--run", root)
+		"--takeaway", "checked once tk-retire retires its code", "--waiting-on", "tk-retire")
 	wantCode(t, code, 0, err, "(CLOSEWAIT) a close that waits")
 	w.has("DEP-ADD tk-sub tk-retire --type blocks", "(CLOSEWAIT) the subject is held on the bead")
 	w.has("--append-notes ## Close brief (first reaction, held on tk-retire, ", "(CLOSEWAIT) the brief names the bead it is held on")
@@ -128,7 +128,7 @@ func TestCloseWaitsOnTheBeadsThatEndItsJob(t *testing.T) {
 
 	w = newWorld(t)
 	retiring(w, "tk-a", "tk-b")
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-a", "--waiting-on", "tk-b", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-a", "--waiting-on", "tk-b")
 	wantCode(t, code, 0, err, "(CLOSEWAIT) a close that waits on two beads")
 	w.has("DEP-ADD tk-sub tk-a --type blocks", "(CLOSEWAIT) held on the first")
 	w.has("DEP-ADD tk-sub tk-b --type blocks", "(CLOSEWAIT) and on the second")
@@ -140,7 +140,7 @@ func TestCloseWaitsOnTheBeadsThatEndItsJob(t *testing.T) {
 	w = newWorld(t)
 	retiring(w, "tk-retire")
 	w.store.EdgeErr = errors.New("dependency already exists with type \"related\"")
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-retire", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-retire")
 	wantCode(t, code, 4, err, "(CLOSEWAIT) a hold that did not land")
 	errHas(t, err, "gc bd dep remove tk-sub tk-retire", "(CLOSEWAIT) naming the edge that would refuse it")
 	w.hasnt("ARM ", "(CLOSEWAIT) and the ungated closer is not armed")
@@ -148,7 +148,7 @@ func TestCloseWaitsOnTheBeadsThatEndItsJob(t *testing.T) {
 	w = newWorld(t)
 	retiring(w, "tk-retire")
 	w.armErr = errors.New("tk-sub has a wait edge onto ra-elsewhere, a bead its store does not hold")
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-retire", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-retire")
 	wantCode(t, code, 4, err, "(CLOSEWAIT) a failed arm")
 	errHas(t, err, "the validating closer was not armed", "(CLOSEWAIT) saying so")
 	errHas(t, err, "a bead its store does not hold", "(CLOSEWAIT) carrying the arm's reason")
@@ -162,7 +162,7 @@ func TestCloseWaitsOnTheBeadsThatEndItsJob(t *testing.T) {
 	} {
 		w := newWorld(t)
 		retiring(w, "tk-a")
-		args := []string{"tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--run", root}
+		args := []string{"tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t"}
 		for _, id := range waits {
 			args = append(args, "--waiting-on", id)
 		}
@@ -177,7 +177,7 @@ func TestCloseWaitsOnTheBeadsThatEndItsJob(t *testing.T) {
 	w = newWorld(t)
 	retiring(w, "tk-retire")
 	w.store.Mark("tk-retire")
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-retire", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-retire")
 	wantCode(t, code, 4, err, "(CLOSEWAIT) a wait the read could not answer for")
 	errHas(t, err, "could not read whether tk-sub's store holds tk-retire", "(CLOSEWAIT) saying so")
 	if got := w.writes(); len(got) != 0 {
@@ -187,7 +187,7 @@ func TestCloseWaitsOnTheBeadsThatEndItsJob(t *testing.T) {
 	w = newWorld(t)
 	retiring(w, "tk-retire")
 	w.subject(func(b *fake.Bead) { b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "ra-elsewhere"}) })
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-retire", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-retire")
 	wantCode(t, code, 4, err, "(CLOSEWAIT) a subject with a wait edge into another store")
 	errHas(t, err, "carries a wait edge into another store (ra-elsewhere (blocks)), which holds nothing", "(CLOSEWAIT) naming the edge")
 	errHas(t, err, "gc bd dep remove tk-sub ra-elsewhere", "(CLOSEWAIT) and its removal")
@@ -196,7 +196,7 @@ func TestCloseWaitsOnTheBeadsThatEndItsJob(t *testing.T) {
 	}
 
 	w = newWorld(t)
-	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-sub", "--run", root)
+	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-sub")
 	wantCode(t, code, 2, err, "(CLOSEWAIT) a bead waiting on itself")
 }
 
@@ -211,7 +211,7 @@ func TestNoExitClosesItsSubject(t *testing.T) {
 		{"--disposition", "recommend", "--recommended-formula", "mol-x", "--question", question, "--sentence", "s"},
 	} {
 		w := newWorld(t)
-		code, _, err := w.dispose(append([]string{"tk-sub", "--reason", "r", "--takeaway", "t", "--run", root}, exit...)...)
+		code, _, err := w.dispose(append([]string{"tk-sub", "--reason", "r", "--takeaway", "t"}, exit...)...)
 		wantCode(t, code, 0, err, "(NEVERCLOSE) "+exit[1])
 		w.hasnt("--status", "(NEVERCLOSE) "+exit[1]+" writes no status")
 		if s, _ := w.store.Row("tk-sub"); s.Status != "open" {

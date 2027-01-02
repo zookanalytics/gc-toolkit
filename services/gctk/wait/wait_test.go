@@ -35,10 +35,12 @@ const (
 
 // world is a wait's surroundings: the rig's store, holding the blocker
 // tk-blocker, the epic tk-epic with its member tk-member, and the unparented
-// bead tk-new; another rig's store, holding ot-far; a city whose roster runs
-// the rig's polecat pool, whose default formula is mol-polecat-work; the arm
-// over the rig's store, whose admission and writes the wait asks; and one log
-// of every write, script and arm, in order.
+// bead tk-new; another rig's store at /other, holding ot-far, whose closed bead
+// carrying provides:<id> meets the rig's store's cross-repository dependency
+// on <id> as bd's resolver meets it; a city whose roster runs the rig's polecat
+// pool, whose default formula is mol-polecat-work; the arm over the rig's
+// store, whose admission and writes the wait asks; and one log of every write,
+// the other store's marked OTHER, script and arm, in order.
 type world struct {
 	t     *testing.T
 	store *fake.Store
@@ -52,7 +54,6 @@ type world struct {
 	arms []arm.Request
 
 	armErr error
-	gate   string
 	// lockErr is the lock's answer, and onLock what changes in the store
 	// before the lock is held, as a start holding it would change it.
 	lockErr error
@@ -61,7 +62,7 @@ type world struct {
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
-	x := &world{t: t, store: fake.New(), other: fake.New(), gate: "tk-gate1"}
+	x := &world{t: t, store: scoped(), other: fake.New()}
 	x.store.Put(fake.Bead{ID: "tk-blocker", Title: "the blocker", Status: "open", IssueType: "task"})
 	x.store.Put(fake.Bead{ID: "tk-epic", Title: "the epic", Status: "open", IssueType: "epic"})
 	x.store.Put(fake.Bead{ID: "tk-member", Title: "a member", Status: "open", IssueType: "task",
@@ -71,8 +72,18 @@ func newWorld(t *testing.T) *world {
 	x.store.OnWrite = func(kind, id string, args []string) {
 		x.add(strings.ToUpper(kind) + " " + id + " " + strings.Join(args, " "))
 	}
+	x.other.OnWrite = func(kind, id string, args []string) {
+		x.add("OTHER " + strings.ToUpper(kind) + " " + id + " " + strings.Join(args, " "))
+	}
+	x.store.Met = func(e gcbd.External, path string) bool {
+		if e.Project != "other" || path != "/other" {
+			return false
+		}
+		b, ok := x.other.Row(e.Capability)
+		return ok && b.Status == "closed" && slices.Contains(b.Labels, e.ProvidesLabel())
+	}
 	x.rt = &rtfake.Runtime{
-		Roster: []gascity.Agent{{QualifiedName: pool, Name: "polecat", Dir: "gc-toolkit", Scope: "rig"}},
+		Roster: []gascity.Agent{{QualifiedName: pool, Name: "polecat", Dir: "gc-toolkit", Scope: "rig"}, {QualifiedName: "gc-toolkit.mechanik", Name: "mechanik", Scope: "city"}},
 		RigList: []gascity.Rig{
 			{Name: "gc-toolkit", Prefix: "tk", Path: "/rig"},
 			{Name: "other", Prefix: "ot", Path: "/other"},
@@ -81,7 +92,7 @@ func newWorld(t *testing.T) *world {
 	}
 	x.rt.OnScript = func(c rtfake.Call) gascity.Result {
 		x.add("SCRIPT " + c.Name + " " + strings.Join(c.Args, " "))
-		return gascity.Result{Output: "filed\n" + x.gate}
+		return gascity.Result{}
 	}
 	now := func() time.Time { return time.Date(2026, 11, 29, 22, 0, 0, 0, time.UTC) }
 	x.a = &arm.Arms{Ledger: ledger.New(x.store), Runtime: x.rt, Locks: t.TempDir(), Now: now, Actor: "the-test"}
@@ -93,15 +104,11 @@ func newWorld(t *testing.T) *world {
 		Rig:     "gc-toolkit",
 		DB:      "/rig/.beads",
 		Now:     now,
-		Elsewhere: func(rig, id string) (*ledger.Record, error) {
-			if rig != "other" {
-				t.Errorf("Elsewhere read rig %s, want other", rig)
+		Elsewhere: func(r gascity.Rig) *ledger.Ledger {
+			if r.Name != "other" || r.Store() != "/other/.beads" {
+				t.Errorf("Elsewhere opened rig %s at %s, want other at /other/.beads", r.Name, r.Store())
 			}
-			rows, err := ledger.New(x.other).Find(ledger.ByID(id).WithClosed())
-			if err != nil || len(rows) == 0 {
-				return nil, err
-			}
-			return rows[0], nil
+			return ledger.New(x.other)
 		},
 	}
 	x.w.Arm = func(req arm.Request) (string, error) {
@@ -1083,37 +1090,218 @@ func TestARunAgainFinishesAStopAtTheArm(t *testing.T) {
 	}
 }
 
-// A bead in another store is waited on through a human gate in the bead's own
-// store, and the outcome applies against the gate.
-func TestABlockerInAnotherStoreWaitsThroughAHumanGate(t *testing.T) {
+// A bead in another rig's store is waited on by bd's cross-repository
+// dependency: the bead's store names the rig's store at its path, the bead
+// waited on takes the export label and then the provides label bd ship gives
+// it, and the bead takes the dependency, each before the outcome's arm. bd
+// holds the bead while that bead is open and lets it go once it closes, with
+// nothing written in between.
+func TestABlockerInAnotherStoreWaitsByBdsCrossRepositoryDependency(t *testing.T) {
 	x := newWorld(t)
-	out, err := x.wait(Request{Bead: "tk-member", For: "ot-far", Then: Start})
+	x.bdBlocks()
+	req := Request{Bead: "tk-member", For: "ot-far", Then: Start}
+	out, err := x.wait(req)
 	if err != nil {
 		t.Fatalf("Wait: %v", err)
 	}
-	gate, armAt := x.index("SCRIPT human-gate.sh --subject tk-member --key waits-for-ot-far --message Clear once ot-far closes in other, so tk-member can start"), x.index("ARM tk-member")
-	if gate < 0 || armAt < gate {
-		t.Errorf("order %v, want the gate, then the arm", x.lines())
+	order := []string{
+		"CONFIG-SET external_projects.other /other",
+		"OTHER UPDATE ot-far --add-label export:ot-far",
+		"OTHER SHIP ot-far ot-far",
+		"DEP-ADD tk-member external:other:ot-far --type blocks",
+		"ARM tk-member",
 	}
-	if !strings.Contains(x.lines()[gate], `"far work", which rig other's store holds`) {
-		t.Errorf("the gate %q does not name the far bead's title and rig", x.lines()[gate])
+	last := -1
+	for _, w := range order {
+		at := x.index(w)
+		if at <= last {
+			t.Fatalf("writes %v, want %q after the write before it", x.lines(), w)
+		}
+		last = at
 	}
-	if len(x.store.EdgeWrites()) != 0 {
-		t.Errorf("edge writes %v, want none into another store", x.store.EdgeWrites())
+	if x.index("SCRIPT") >= 0 {
+		t.Errorf("writes %v, want no script, since no human gate stands in for the bead", x.lines())
 	}
-	if out.Gate != "tk-gate1" || !strings.Contains(out.Line(Request{Bead: "tk-member", For: "ot-far"}), "tk-gate1, the human gate that stands in for ot-far") {
-		t.Errorf("out %+v", out)
+	if far, _ := x.other.Row("ot-far"); !slices.Contains(far.Labels, "provides:ot-far") {
+		t.Errorf("ot-far = %+v, want it to carry provides:ot-far", far)
+	}
+	line := out.Line(req)
+	for _, want := range []string{
+		"wait: tk-member waits on ot-far in rig other's store, by bd's cross-repository dependency external:other:ot-far: it is set to start by itself",
+		"gctk bead holds reads it blocked by external:other:ot-far (blocks, open)",
+	} {
+		if !strings.Contains(line, want) {
+			t.Errorf("line %q does not say %q", line, want)
+		}
+	}
+	x.other.Put(fake.Bead{ID: "ot-far", Title: "far work", Status: "closed", IssueType: "task", Labels: []string{"export:ot-far", "provides:ot-far"}})
+	snap, err := waits.Read(ledger.New(x.store), "tk-member")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := snap.Holds("tk-member")
+	if err != nil || h.Status != waits.Clear || len(h.Pending) != 0 || len(h.Foreign) != 0 {
+		t.Errorf("once ot-far closed, holds = %+v, %v; want clear, with no wait and nothing foreign", h, err)
 	}
 }
 
-func TestCloseOnABlockerInAnotherStoreBriefsTheGate(t *testing.T) {
+// A member held through its blocked epic waits on a bead in another rig's store
+// as any bead does. bd's listing names the epic, then the dependency, which is
+// the member's own wait, so the start's arm lands and gctk bead holds reads the
+// member blocked by the dependency.
+func TestAMemberHeldThroughItsEpicWaitsOnAnotherStoreAndArms(t *testing.T) {
+	x := newWorld(t)
+	x.put("tk-epic", func(b *fake.Bead) { b.Edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-blocker"}} })
+	x.store.List("tk-epic", "tk-blocker")
+	x.store.List("tk-member", "tk-epic")
+	x.store.Mark("tk-epic", "tk-member")
+	req := Request{Bead: "tk-member", For: "ot-far", Then: Start}
+	out, err := x.wait(req)
+	if err != nil {
+		t.Fatalf("Wait: %v; writes %v", err, x.lines())
+	}
+	if got := x.row("tk-member").Metadata["gc.dispatch_when_ready"]; got != pool {
+		t.Errorf("tk-member is armed for %q, want %s; writes %v", got, pool, x.lines())
+	}
+	if line := out.Line(req); !strings.Contains(line, "gctk bead holds reads it blocked by external:other:ot-far (blocks, open)") {
+		t.Errorf("line %q, want gctk bead holds to read the member blocked by the dependency", line)
+	}
+}
+
+// A close waiting on a bead in another rig's store holds its brief on that
+// bead, which the validating closer reads.
+func TestCloseOnABlockerInAnotherStoreHoldsTheBriefOnThatBead(t *testing.T) {
 	x := newWorld(t)
 	if _, err := x.wait(Request{Bead: "tk-new", For: "ot-far", Then: Close, Brief: "the far fix lands"}); err != nil {
 		t.Fatalf("Wait: %v", err)
 	}
-	brief := x.index("UPDATE tk-new --append-notes ## Close brief (held on tk-gate1, 2026-11-29T22:00:00Z)")
-	if brief < 0 || !strings.Contains(x.lines()[brief], "tk-gate1 asks a person to clear it once ot-far closes in other's store.") {
-		t.Errorf("writes %v, want a brief held on the gate that names the far bead", x.lines())
+	if notes := x.row("tk-new").Notes; !strings.Contains(notes, "## Close brief (held on ot-far, 2026-11-29T22:00:00Z)\nthe far fix lands") {
+		t.Errorf("notes %q, want the brief held on ot-far", notes)
+	}
+	if x.index("DEP-ADD tk-new external:other:ot-far --type blocks") < 0 {
+		t.Errorf("writes %v, want the dependency", x.lines())
+	}
+}
+
+// configure sets key in the rig's store's config as it stood before the wait,
+// with the write left out of the log.
+func (x *world) configure(key, value string) {
+	if _, err := x.store.SetConfig(key, value); err != nil {
+		x.t.Fatal(err)
+	}
+	x.mu.Lock()
+	x.log = nil
+	x.mu.Unlock()
+}
+
+// What is in place already is not written again: an entry for the rig that
+// names its path, relative to the store as bd reads it, the provides label on
+// the bead waited on, and the dependency on the bead.
+func TestTheDependencysWritesInPlaceAlreadyAreNotMadeAgain(t *testing.T) {
+	x := newWorld(t)
+	x.configure("external_projects.other", "../other")
+	x.other.Put(fake.Bead{ID: "ot-far", Title: "far work", Status: "open", IssueType: "task", Labels: []string{"export:ot-far", "provides:ot-far"}})
+	x.put("tk-member", func(b *fake.Bead) {
+		b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "external:other:ot-far"})
+	})
+	x.store.MakeReady()
+	if _, err := x.wait(Request{Bead: "tk-member", For: "ot-far", Then: Start}); err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	for _, w := range []string{"CONFIG-SET", "OTHER", "DEP-ADD"} {
+		if x.index(w) >= 0 {
+			t.Errorf("writes %v, want no %s write", x.lines(), w)
+		}
+	}
+	if len(x.arms) != 1 {
+		t.Errorf("arms %+v, want the start's arm", x.arms)
+	}
+}
+
+// A store named relative to the working directory, as --db takes one, reads a
+// relative entry from the directory that holds it, as bd does, so an entry that
+// names the rig's path is in place, and the dependency is written beside it.
+func TestARelativeStoreTakesARelativeEntryThatNamesTheRigsPath(t *testing.T) {
+	x := newWorld(t)
+	t.Chdir("/")
+	x.w.DB = "rig/.beads"
+	x.configure("external_projects.other", "../other")
+	if _, err := x.wait(Request{Bead: "tk-member", For: "ot-far", Then: Start}); err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if x.index("CONFIG-SET") >= 0 || x.index("DEP-ADD tk-member external:other:ot-far") < 0 {
+		t.Errorf("writes %v, want the dependency and no config write", x.lines())
+	}
+}
+
+// samePath reads an entry as bd reads it, from the directory that holds the
+// store, whether the store is named absolute or relative to the working
+// directory.
+func TestAnEntryIsReadFromTheDirectoryThatHoldsTheStore(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(root, "rig"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(filepath.Join(root, "rig"))
+	other := filepath.Join(root, "other")
+	for _, c := range []struct {
+		store, entry string
+		want         bool
+	}{
+		{filepath.Join(root, "rig", ".beads"), "../other", true},
+		{filepath.Join(root, "rig", ".beads"), other, true},
+		{filepath.Join(root, "rig", ".beads"), "../elsewhere", false},
+		{".beads", "../other", true},
+		{"../rig/.beads", "../other", true},
+		{".beads", other, true},
+		{".beads", "other", false},
+	} {
+		if got, err := samePath(c.entry, other, c.store); err != nil || got != c.want {
+			t.Errorf("samePath(%q, %q, %q) = %v, %v; want %v", c.entry, other, c.store, got, err, c.want)
+		}
+	}
+}
+
+// A run again after a stop at the arm writes none of the dependency's writes a
+// second time, and tries the arm again.
+func TestARunAgainAfterAStopMakesTheDependencyOnce(t *testing.T) {
+	x := newWorld(t)
+	x.bdBlocks()
+	req := Request{Bead: "tk-member", For: "ot-far", Then: Start}
+	x.armErr = errors.New("the arm did not land")
+	if _, err := x.wait(req); err == nil {
+		t.Fatal("the first run's arm landed, want its failure")
+	}
+	x.armErr = nil
+	if _, err := x.wait(req); err != nil {
+		t.Fatalf("Wait again: %v", err)
+	}
+	all := strings.Join(x.lines(), "\n")
+	for _, w := range []string{"CONFIG-SET external_projects.other", "OTHER UPDATE ot-far --add-label export:ot-far", "OTHER SHIP ot-far", "DEP-ADD tk-member external:other:ot-far"} {
+		if n := strings.Count(all, w); n != 1 {
+			t.Errorf("%q written %d times, want once: %v", w, n, x.lines())
+		}
+	}
+	if len(x.arms) != 2 {
+		t.Errorf("arms %+v, want the arm tried by each run", x.arms)
+	}
+}
+
+// A write of the dependency's that does not land stops the wait there, and the
+// error says what did not land and gives the command to run again.
+func TestADependencyWriteThatDoesNotLandStopsTheWait(t *testing.T) {
+	x := newWorld(t)
+	x.other.ShipErr = errors.New("bd ship refused")
+	_, err := x.wait(Request{Bead: "tk-member", For: "ot-far", Then: Start})
+	if err == nil || Refused(err) || !strings.Contains(err.Error(), "bd ship did not give ot-far the label provides:ot-far in rig other's store (ledger: the ship of ot-far did not land: bd ship refused)") ||
+		!strings.Contains(err.Error(), "gctk bead wait tk-member --for ot-far --then start") {
+		t.Fatalf("Wait = %v, want the ship's failure with the run again", err)
+	}
+	if x.index("DEP-ADD") >= 0 || len(x.arms) != 0 {
+		t.Errorf("writes %v, arms %+v: want nothing after the ship", x.lines(), x.arms)
 	}
 }
 
@@ -1231,19 +1419,20 @@ func TestCloseOnABeadSentAlreadyWritesTheWaitAlone(t *testing.T) {
 	}
 }
 
-// Work that has begun and waits on a bead in another store waits through the
-// human gate, and the line names the gate as what it waits for.
-func TestWorkThatHasBegunWaitsOnAnotherStoreThroughAHumanGate(t *testing.T) {
+// Work that has begun and waits on a bead in another rig's store takes the
+// dependency alone, and the line names the bead it waits on.
+func TestWorkThatHasBegunWaitsOnAnotherStoreByTheDependencyAlone(t *testing.T) {
 	x := newWorld(t)
 	x.put("tk-new", func(b *fake.Bead) { b.Status = "in_progress" })
-	out, err := x.wait(Request{Bead: "tk-new", For: "ot-far", Then: Close, Brief: "x"})
+	req := Request{Bead: "tk-new", For: "ot-far", Then: Close, Brief: "x"}
+	out, err := x.wait(req)
 	if err != nil {
 		t.Fatalf("Wait: %v", err)
 	}
-	if x.index("SCRIPT human-gate.sh --subject tk-new --key waits-for-ot-far") < 0 || len(x.arms) != 0 || x.row("tk-new").Notes != "" {
-		t.Errorf("writes %v, arms %+v: want the gate alone", x.lines(), x.arms)
+	if x.index("DEP-ADD tk-new external:other:ot-far --type blocks") < 0 || len(x.arms) != 0 || x.row("tk-new").Notes != "" {
+		t.Errorf("writes %v, arms %+v: want the dependency alone", x.lines(), x.arms)
 	}
-	if line := out.Line(Request{Bead: "tk-new", For: "ot-far"}); out.Gate != "tk-gate1" || !strings.Contains(line, "tk-new waits on tk-gate1, the human gate that stands in for ot-far") || !strings.Contains(out.How, "dispatched already (status in_progress") {
+	if line := out.Line(req); !strings.Contains(line, "tk-new waits on ot-far in rig other's store, by bd's cross-repository dependency external:other:ot-far") || !strings.Contains(out.How, "dispatched already (status in_progress") {
 		t.Errorf("out %+v, line %q", out, line)
 	}
 }
@@ -1270,11 +1459,19 @@ func TestRefusals(t *testing.T) {
 		{"begun, then placement", func(x *world) { x.put("tk-new", func(b *fake.Bead) { b.Status = "in_progress" }) },
 			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "no placement is left for the operator on tk-new, since the arm their placement sets is refused: tk-new is dispatched already (status in_progress"},
 		{"no such blocker", nil, Request{Bead: "tk-new", For: "tk-nothing", Then: Placement}, "holds no bead tk-nothing"},
+		{"no such blocker in the other store", nil, Request{Bead: "tk-new", For: "ot-nothing", Then: Placement}, "rig other's store holds no bead ot-nothing"},
+		{"a pinned blocker in the other store", func(x *world) {
+			x.other.Put(fake.Bead{ID: "ot-far", Title: "far work", Status: "pinned", IssueType: "task"})
+		}, Request{Bead: "tk-new", For: "ot-far", Then: Placement}, "ot-far is pinned"},
+		{"an entry for the other rig at another path", func(x *world) { x.configure("external_projects.other", "/elsewhere") },
+			Request{Bead: "tk-new", For: "ot-far", Then: Placement}, "tk-new's store names rig other's store at /elsewhere (external_projects.other), and the city keeps rig other at /other"},
+		{"a rig name the dependency cannot carry", func(x *world) { x.rt.RigList[1].Name = "Other" },
+			Request{Bead: "tk-new", For: "ot-far", Then: Placement}, "rig Other's name holds a character"},
 		{"its parent", nil, Request{Bead: "tk-member", For: "tk-epic", Then: Start}, "is tk-member's parent"},
 		{"its member", nil, Request{Bead: "tk-epic", For: "tk-member", Then: Placement}, "is a member of tk-epic"},
 		{"another edge", func(x *world) {
 			x.put("tk-new", func(b *fake.Bead) { b.Edges = []gcbd.Edge{{Type: "tracks", ID: "tk-blocker"}} })
-		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "gc bd dep remove tk-new tk-blocker --db /rig/.beads"},
+		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "gc bd dep remove tk-new tk-blocker --rig=gc-toolkit"},
 		{"armed for the closer, then placement", func(x *world) { x.put("tk-new", armed("tk-new", pool, "mol-validate-close")) },
 			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "no placement is left for the operator on tk-new, since the arm their placement sets is refused: tk-new is already armed for " + pool + " on mol-validate-close"},
 		{"sent, then placement", func(x *world) {
@@ -1345,6 +1542,23 @@ func TestAWaitEdgeIntoAnotherStoreIsRefusedFirst(t *testing.T) {
 	x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start}, "gc bd dep remove tk-member ot-far")
 }
 
+// A cross-repository dependency the bead carries is a wait of its own, which
+// holds the bead, so a wait on another bead is made beside it.
+func TestACrossRepositoryDependencyIsNoForeignEdge(t *testing.T) {
+	x := newWorld(t)
+	x.configure("external_projects.other", "/other")
+	x.put("tk-new", func(b *fake.Bead) {
+		b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "external:other:ot-far"})
+	})
+	out, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: Placement})
+	if err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if !waitsOn(x.row("tk-new"), "tk-blocker") || !strings.Contains(out.Report, "external:other:ot-far (blocks, open)") {
+		t.Errorf("tk-new = %+v, report %q: want the wait beside the dependency, which holds it", x.row("tk-new"), out.Report)
+	}
+}
+
 // A relates-to link between the two goes before the wait, since bd keeps one
 // edge per pair of beads.
 func TestARelatesToLinkMakesWayForTheWait(t *testing.T) {
@@ -1372,69 +1586,32 @@ func TestABlockerClosedAlreadyIsSaid(t *testing.T) {
 	}
 }
 
-// A bead in another store that has landed already holds nothing to wait on, so
-// no gate asks a person to clear one, and the outcome applies at once.
-func TestABlockerInAnotherStoreClosedAlreadyTakesNoGate(t *testing.T) {
+// A bead in another rig's store that has landed already holds nothing to wait
+// on, so the wait writes nothing of the dependency, and the outcome applies at
+// once.
+func TestABlockerInAnotherStoreClosedAlreadyTakesNoWait(t *testing.T) {
 	x := newWorld(t)
 	x.other.Put(fake.Bead{ID: "ot-far", Title: "far work", Status: "closed", IssueType: "task"})
-	out, err := x.wait(Request{Bead: "tk-member", For: "ot-far", Then: Start})
+	req := Request{Bead: "tk-member", For: "ot-far", Then: Start}
+	out, err := x.wait(req)
 	if err != nil {
 		t.Fatalf("Wait: %v", err)
 	}
-	if x.index("SCRIPT human-gate.sh") >= 0 || len(x.store.EdgeWrites()) != 0 {
-		t.Errorf("writes %v, want no gate and no edge", x.lines())
-	}
-	if len(x.arms) != 1 || out.Gate != "" || out.Landed != "ot-far has closed in rig other, so tk-member takes no wait on it" {
-		t.Errorf("arms %+v, out %+v", x.arms, out)
-	}
-}
-
-// fileGates has the runtime's human-gate.sh write what its create writes, `gc bd
-// gate create --type=human --blocks <subject> --await-id <key>`: an open human
-// gate under the key, and the subject's blocks edge onto it.
-func (x *world) fileGates() {
-	x.rt.OnScript = func(c rtfake.Call) gascity.Result {
-		x.add("SCRIPT " + c.Name + " " + strings.Join(c.Args, " "))
-		x.store.Put(fake.Bead{ID: x.gate, Title: "Clear once ot-far closes", Status: "open", IssueType: "gate", AwaitType: "human", AwaitID: "waits-for-ot-far"})
-		if err := x.w.Ledger.AddBlocker(c.Args[1], x.gate); err != nil {
-			x.t.Fatalf("the gate's blocks edge: %v", err)
+	for _, w := range []string{"CONFIG-SET", "OTHER", "DEP-ADD"} {
+		if x.index(w) >= 0 {
+			t.Errorf("writes %v, want no %s write", x.lines(), w)
 		}
-		return gascity.Result{Output: "filed\n" + x.gate}
+	}
+	if line := out.Line(req); len(x.arms) != 1 || !strings.Contains(line, "wait: tk-member waits on ot-far (ot-far has closed in rig other, so tk-member takes no wait on it)") {
+		t.Errorf("arms %+v, line %q", x.arms, line)
 	}
 }
 
-// A run again after the bead in another store closed finds the gate an earlier
-// run filed, which still holds the bead, and names it, so its line does not say
-// nothing holds the bead.
-func TestARunAgainAfterTheOtherStoresBeadClosedNamesTheGateFiledBefore(t *testing.T) {
-	x := newWorld(t)
-	x.bdBlocks()
-	x.fileGates()
-	req := Request{Bead: "tk-member", For: "ot-far", Then: Start}
-	x.armErr = errors.New("the arm did not land")
-	if _, err := x.wait(req); err == nil {
-		t.Fatal("the first run's arm landed, want its failure")
-	}
-	x.other.Put(fake.Bead{ID: "ot-far", Title: "far work", Status: "closed", IssueType: "task"})
-	x.armErr = nil
-	out, err := x.wait(req)
-	if err != nil {
-		t.Fatalf("Wait again: %v", err)
-	}
-	if out.Gate != x.gate || out.Landed != "ot-far has closed in rig other, so a person can clear tk-gate1 now" || !strings.Contains(out.Report, "blocked by tk-gate1 (blocks, open)") {
-		t.Errorf("out %+v, want the gate the first run filed, which a person can clear now", out)
-	}
-	if n := strings.Count(strings.Join(x.lines(), "\n"), "SCRIPT human-gate.sh"); n != 1 || len(x.arms) != 2 {
-		t.Errorf("gate filings %d, arms %+v, want one filing and an arm tried by each run", n, x.arms)
-	}
-}
-
-// A close run again after the bead in another store closed keeps the brief the
-// first run held on the gate, and writes no second one.
+// A close run again after the bead in another rig's store closed keeps the
+// brief the first run held on that bead, and writes no second one.
 func TestACloseRunAgainAfterTheOtherStoresBeadClosedKeepsItsBrief(t *testing.T) {
 	x := newWorld(t)
 	x.bdBlocks()
-	x.fileGates()
 	req := Request{Bead: "tk-new", For: "ot-far", Then: Close, Brief: "the far fix lands"}
 	x.armErr = errors.New("the arm did not land")
 	if _, err := x.wait(req); err == nil {
@@ -1446,11 +1623,11 @@ func TestACloseRunAgainAfterTheOtherStoresBeadClosedKeepsItsBrief(t *testing.T) 
 	if err != nil {
 		t.Fatalf("Wait again: %v", err)
 	}
-	if n := strings.Count(x.row("tk-new").Notes, "## Close brief (held on tk-gate1, "); n != 1 || strings.Contains(x.row("tk-new").Notes, "held on ot-far") {
-		t.Errorf("notes %q, want the one brief held on the gate", x.row("tk-new").Notes)
+	if n := strings.Count(x.row("tk-new").Notes, "## Close brief (held on ot-far, "); n != 1 {
+		t.Errorf("notes %q, want the one brief held on ot-far", x.row("tk-new").Notes)
 	}
-	if out.Gate != x.gate || len(x.arms) != 2 || x.arms[1].Formula != reaction.Closer {
-		t.Errorf("out %+v, arms %+v, want the gate and the closer's arm tried by each run", out, x.arms)
+	if len(x.arms) != 2 || x.arms[1].Formula != reaction.Closer || !strings.Contains(out.Landed, "ot-far has closed in rig other") {
+		t.Errorf("out %+v, arms %+v, want the closer's arm tried by each run", out, x.arms)
 	}
 }
 
@@ -1760,8 +1937,7 @@ func TestTheLiveRunRefusalsWaysOnRunAsPrinted(t *testing.T) {
 
 // Each command the wait prints runs as printed in a fresh shell, as a caller
 // runs it, with no GCTK_SCRIPTS_DIR of its own. Each gctk call it makes gets
-// the scripts directory the wait was handed, from which human-gate.sh files
-// the gate that stands in for a bead in another store and run-cancel.sh ends a
+// the scripts directory the wait was handed, from which run-cancel.sh ends a
 // released run, and gets the arguments the wait means. A stand-in gctk on PATH
 // records each call and refuses one with no scripts directory, as gctk's
 // runtime refuses to run a script without one.
@@ -1787,9 +1963,8 @@ func TestEachPrintedCommandRunsInAFreshShell(t *testing.T) {
 		{"the park", nil, Request{Bead: "tk-epic", For: "tk-blocker", Then: Start},
 			"until tk-blocker lands: ", ". Nothing was written", [][]string{
 				{"bead", "park", "tk-epic", "--waiting-on", "tk-blocker", "--db", "/rig/.beads"}}},
-		{"a run again", func(x *world) {
-			x.rt.OnScript = func(rtfake.Call) gascity.Result { return gascity.Result{Code: 1, Output: "the store did not answer"} }
-		}, Request{Bead: "tk-member", For: "ot-far", Then: Start},
+		{"a run again", func(x *world) { x.store.SetConfigErr = errors.New("the store did not answer") },
+			Request{Bead: "tk-member", For: "ot-far", Then: Start},
 			"Run again once the cause is fixed: ", "", [][]string{
 				{"bead", "wait", "tk-member", "--for", "ot-far", "--then", "start", "--db", "/rig/.beads"}}},
 	} {
@@ -1938,26 +2113,60 @@ func TestHandOffArmsTheAgentsHandOffOnceItsWaitLands(t *testing.T) {
 	}
 }
 
-// A hand-off names its agent, which must take a bead handed to it, and the
-// other outcomes take no --to.
+// A hand-off names its agent, which must take a bead handed to it, by the name
+// gc agent list prints, and the other outcomes take no --to.
 func TestHandOffRefusals(t *testing.T) {
 	x := newWorld(t)
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff}, "--then hand-off needs --to <agent>")
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: Start, To: "gc-toolkit.mechanik"}, "--to names the agent a hand-off goes to, and --then start hands nothing over")
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: pool}, pool+" takes no bead handed to it")
+	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: "gc-toolkit/gc-toolkit.mechanik"},
+		"no agent in this city is registered as gc-toolkit/gc-toolkit.mechanik, so a bead handed to it would reach nobody. A hand-off names its agent as gc agent list prints it, and the mechanik whose hook reads tk-new's store is gc-toolkit.mechanik: name that one. Nothing was written")
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: "gc-toolkit.mechanik", Formula: "mol-x"}, "--route and --on say where a start goes")
 }
 
-// A hand-off it would set on a bead in the city's own store is refused with
-// nothing written, since no deferred-dispatch pass reads that store.
-func TestHandOffRefusesTheCitysOwnStore(t *testing.T) {
+// The city's own store has a deferred-dispatch pass of its own
+// (orders/deferred-dispatch-city-store.toml), so a hand-off set on a bead there
+// is armed once its wait is written, as on a rig's.
+func TestHandOffInTheCitysOwnStore(t *testing.T) {
 	x := newWorld(t)
 	x.rt.RigList = append(x.rt.RigList, gascity.Rig{Name: "city", Prefix: "hq", Path: "/city", HQ: true})
 	x.store.Put(fake.Bead{ID: "hq-blocker", Title: "the blocker", Status: "open", IssueType: "task"})
 	x.store.Put(fake.Bead{ID: "hq-new", Title: "new work", Status: "open", IssueType: "task"})
 	x.w.Rig, x.w.DB = "city", "/city/.beads"
-	x.refused(Request{Bead: "hq-new", For: "hq-blocker", Then: HandOff, To: "gc-toolkit.mechanik"}, "hq-new is in the city's own store, which no deferred-dispatch pass reads")
+	if _, err := x.wait(Request{Bead: "hq-new", For: "hq-blocker", Then: HandOff, To: "gc-toolkit.mechanik"}); err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if !waitsOn(x.row("hq-new"), "hq-blocker") || len(x.arms) != 1 || !x.arms[0].HandOff {
+		t.Errorf("hq-new = %+v, arms %+v; want its wait onto hq-blocker and one hand-off armed", x.row("hq-new"), x.arms)
+	}
+	if got := x.row("hq-new").Metadata["gc.dispatch_when_ready"]; got != "gc-toolkit.mechanik" {
+		t.Errorf("hq-new's arm names %q, want the mechanik", got)
+	}
+}
+
+// A hand-off goes only to an agent whose hook reads the bead's store, so on a
+// bead in the city's own store a hand-off to a rig's refinery, whose hook reads
+// its rig's store alone, is refused with nothing written and nothing armed.
+func TestAHandOffInTheCitysOwnStoreRefusesARigsRefinery(t *testing.T) {
+	x := newWorld(t)
+	refinery := "gc-toolkit/gc-toolkit.refinery"
+	x.rt.Roster = append(x.rt.Roster, gascity.Agent{QualifiedName: refinery, Name: "refinery", Dir: "gc-toolkit", Scope: "rig"})
+	x.rt.RigList = append(x.rt.RigList, gascity.Rig{Name: "city", Prefix: "hq", Path: "/city", HQ: true})
+	x.store.Put(fake.Bead{ID: "hq-blocker", Title: "the blocker", Status: "open", IssueType: "task"})
+	x.store.Put(fake.Bead{ID: "hq-new", Title: "new work", Status: "open", IssueType: "task"})
+	x.w.Rig, x.w.DB = "city", "/city/.beads"
+	x.refused(Request{Bead: "hq-new", For: "hq-blocker", Then: HandOff, To: refinery},
+		refinery+"'s hook reads rig gc-toolkit's store alone, and hq-new lives in another store, so a bead handed to it would never be offered to it. No refinery the roster names has a hook that reads hq-new's store")
 	if len(x.arms) != 0 {
 		t.Errorf("arms %+v, want none", x.arms)
 	}
+}
+
+// scoped is an empty store a gc bd command names by the flag the city's store
+// for /rig/.beads takes, the rig's name.
+func scoped() *fake.Store {
+	s := fake.New()
+	s.Scope = "--rig=gc-toolkit"
+	return s
 }

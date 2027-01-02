@@ -47,8 +47,14 @@ no warrant.
   one of this pack's pages in `docs/gascity/`, and never a fork.
 - **Verified.** The date of the last verification and the upstream commits it
   read.
-- **Retires when.** The trigger. When it fires, moving the pack onto the
-  primitive is scheduled work.
+- **Retires when.** The trigger, and the upstream item it waits on: an issue, a
+  pull request, or a page or symbol at a named commit. The line says whether
+  upstream ships the item, is building it in an open pull request or has only
+  proposed it, and whose word stands behind it, such as a maintainer's ruling,
+  a maintainer's pull request or a proposal no maintainer has answered. When
+  upstream has no such item, the line says so. A part of the trigger that only
+  the pack's own work fires names that work instead. When the trigger fires,
+  moving the pack onto the primitive is scheduled work.
 
 ## Keeping it true
 
@@ -163,23 +169,36 @@ no warrant.
   `workspace-setup`, `self-review` and `submit-and-exit`, cuts its tree at
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, and at the handoff detaches the tree and deletes its branch.
-- **Verified.** 2026-12-27, at `gastownhall/gascity` main 8b95cd96fbcf, with
-  #5188, #6442 and #9483 open, and `gastownhall/gascity-packs` main
-  d2eca32560b1.
-- **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
-  parked and held work and ends a run by cancelling it. `workspace-setup` retires
-  in two parts:
-  - Its cut of the tree retires once the work formulas Gas City ships, core's
-    `mol-polecat-commit` and `mol-scoped-work`, make and remove their trees
-    through `gc worktree`. The formula then does the same.
-  - Its sibling wait retires once both of these hold:
-    - Gas City binds a piece of work to one worktree (gastownhall/gascity#5188,
-      and the per-bead worktrees #6442 proposes).
-    - Gas City settles which run owns the work's branch
-      (gastownhall/gascity#5188).
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4, with
+  #5188, #6344, #6442, #9483, #9630 and #9778 open, and
+  `gastownhall/gascity-packs` main d2eca32560b1.
+- **Retires when.** A step at a time.
+  - `load-context` retires once core's gate refuses finished, parked and held
+    work and ends a run by cancelling it. Upstream is building parts of the
+    refusal and nothing of the cancel. gastownhall/gascity#6344, a
+    contributor's open pull request that no maintainer has reviewed, has core's
+    `load-context` refuse finished work. #9778 and #9630, which upstream's
+    factory opened and which each wait on a maintainer's approval, keep a
+    formula launch from pouring onto held work.
+  - `workspace-setup` retires in two parts:
+    - Its cut of the tree retires once the work formulas Gas City ships, core's
+      `mol-polecat-commit` and `mol-scoped-work`, make and remove their trees
+      through `gc worktree`. The formula then does the same.
+      gastownhall/gascity#9483, a maintainer's open pull request that no one
+      has reviewed, says it ships with that migration, and no pull request
+      upstream makes the migration.
+    - Its sibling wait retires once both of these hold:
+      - Gas City binds a piece of work to one worktree
+        (gastownhall/gascity#5188, and the per-bead worktrees #6442 proposes).
+      - Gas City settles which run owns the work's branch
+        (gastownhall/gascity#5188).
 
-  `preflight-tests` and `self-review`: Gas City ships a record of a check per
-  commit. `submit-and-exit`: the merge and work nouns it holds retire.
+      Issues #5188 and #6442 are contributors' proposals that no maintainer has
+      answered.
+  - `preflight-tests` and `self-review` retire once Gas City ships a record of a
+    check per commit. Upstream has no item for it.
+  - `submit-and-exit` retires once the merge and work nouns it holds retire,
+    which is the pack's own work.
 
 ## Dolt reclaim
 
@@ -199,9 +218,15 @@ no warrant.
     against the live server, which skips a store any session is connected to,
     or with the offline `dolt gc` procedure, which stops the city first
     (`docs/troubleshooting/dolt-bloat-recovery.md`).
-- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4.
 - **Retires when.** The supervisor wires `DOLT_GC`, and the maintenance doc
-  drops its observe-only note.
+  drops its observe-only note. Upstream has proposed it only on that page,
+  which says "Production wiring of the snapshot and GC factories will land in a
+  follow-up" (`engdocs/contributors/dolt-maintenance.md`). A maintainer
+  reported that the docs said the supervisor runs `CALL DOLT_GC`, which
+  production does not wire (gastownhall/gascity#7995), and the report closed
+  with a fix to the docs (#8440). No issue or pull request wires the
+  factories.
 
 ## Suspended store backup
 
@@ -212,12 +237,19 @@ no warrant.
   rig filter read the endpoint origin as well as the suspension.
 - **Evidence.** In `gastownhall/gascity`:
   - `mol-dog-backup.sh` in the dolt pack it bundles
-    (`examples/bd/dolt/assets/scripts/`) keeps only the rigs whose `suspended` is
-    false. Its comment gives two reasons: a bd call restarts a suspended scope's
-    retired proxy and Dolt, and nothing writes to the scope. An `inherited_city`
-    rig has no rig-local Dolt (`docs/runbooks/managed-city-endpoints.md`), and the
-    design page says a rig sharing the city's proxy root is not stopped on its
-    own and that deliberate touches still reach a suspended rig
+    (`examples/bd/dolt/assets/scripts/`) backs up a suspended rig once, when the
+    rig's last sync predates its suspension and its store is not a proxied
+    server (`suspended_backup_needs_sync`), and leaves it cold after that. It
+    reads no endpoint origin, so a write that reaches a suspended rig after that
+    sync is never backed up. Gas City 1.6.0 states the rule: "gc's background
+    work no longer starts reads or writes against the bead store of a suspended
+    rig, or of any scope of a suspended city, apart from one catch-up backup of
+    a non-proxied rig suspended after its last backup" (`CHANGELOG.md`). The
+    script's comment gives its reason, that a bd call would restart the rig's
+    retired proxy. An `inherited_city` rig has no rig-local Dolt
+    (`docs/runbooks/managed-city-endpoints.md`), and the design page says a rig
+    sharing the city's proxy root is not stopped on its own and that deliberate
+    touches still reach a suspended rig
     (`engdocs/design/beads-proxied-local-default.md`, "Suspension is quiescence").
   - Nothing changes that filter from outside the script. `GC_BACKUP_DATABASES`
     narrows among the scopes the order already chose. An `OrderOverride` sets an
@@ -231,10 +263,11 @@ no warrant.
     backup (the dolt pack's `commands/sync/run.sh`). The supervisor's store
     maintenance snapshots only the city's store, and its backup runner is not
     wired (`engdocs/contributors/dolt-maintenance.md`).
-  - A search of its issues and pull requests finds no report of a suspended rig's
-    store going without a backup. No pack in `gastownhall/gascity-packs` runs a
-    backup of its own: its one mention of `mol-dog-backup` is Gas Town's patrol
-    reporting that the order may have failed.
+  - gastownhall/gascity#8642 added that one catch-up for the writes a rig takes
+    before its suspension, and no issue or pull request covers the writes after
+    it. No pack in `gastownhall/gascity-packs` runs a backup of its own: its one
+    mention of `mol-dog-backup` is Gas Town's patrol reporting that the order
+    may have failed.
   - No command gives a read of a rig's endpoint origin. `gc rig list --json` and
     `gc rig status --json` leave it out (`RigListItem` in `cmd/gc/cmd_rig.go`,
     `RigStatusRig` in `cmd/gc/cmd_status.go`). A writer's dry run prints it only
@@ -260,11 +293,13 @@ no warrant.
   `bd config get` reads a `gc.*` key from the store and not from the file
   (`IsYamlOnlyKey` in `internal/config/yaml_config.go`), so it cannot report the
   origin either.
-- **Verified.** 2026-10-31, at `gastownhall/gascity` main 6f5e14c2f,
-  `gastownhall/gascity-packs` main 0b0d96250 and `gastownhall/beads` main
-  6ebaacba8.
-- **Retires when.** `mol-dog-backup` backs up a suspended rig whose store inherits
-  the city's endpoint.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4,
+  `gastownhall/gascity-packs` main d2eca32560b1 and `gastownhall/beads` main
+  1be6f10b5bcd.
+- **Retires when.** `mol-dog-backup` keeps backing up a suspended rig whose
+  store inherits the city's endpoint while the store takes writes. Upstream has
+  no item for it, and the rule Gas City 1.6.0 states leaves a suspended rig
+  cold after its one catch-up.
 
 ## Priority following
 
@@ -293,15 +328,18 @@ no warrant.
   epic's priority (bd's `cmd/bd/swarm.go`). Nothing updates the copy when the
   source's priority changes. Neither one's documentation describes a priority
   that follows another bead's.
-- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4
   (`readySortPriority` in `internal/beads/query.go`, `BeadPriorityOverride` in
   `internal/sling/sling.go`, `Attach` and `InstantiateFragment` in
   `internal/molecule/molecule.go`, `newFormulaCookCmd` in
-  `cmd/gc/cmd_formula.go`), and at `gastownhall/beads` main 0c9c8e697843 and
-  bd 1.3.4 (`BuildReadyWorkOrder` in `internal/storage/sqlbuild/ready.go`
-  orders the priority policy by the bead's own priority).
+  `cmd/gc/cmd_formula.go`, and `gc ready`'s `--sort` in `cmd/gc/cmd_ready.go`,
+  which takes oldest or newest), and at bd 1.4.2 and `gastownhall/beads` main
+  1be6f10b5bcd (`BuildReadyWorkOrder` in `internal/storage/sqlbuild/ready.go`
+  orders the priority policy by the bead's own priority, and `ready`'s `--sort`
+  takes priority, hybrid or oldest).
 - **Retires when.** Gas City or bd ships an inherited or derived claim priority,
-  or a work query can order by a parent's priority.
+  or a work query can order by a parent's priority. Upstream has no item for
+  it.
 
 ## gh write containment
 
@@ -325,8 +363,8 @@ no warrant.
     `push-branch` and `create-pr` commands write as a GitHub App installation,
     so GitHub holds those writes to the installation's repositories. It scopes
     no agent's own `gh`.
-- **Verified.** 2026-12-19, at `gastownhall/gascity` main 12c515e49aa5 and
-  `gastownhall/gascity-packs` main 003b0da0707a. The config reference's
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4 and
+  `gastownhall/gascity-packs` main d2eca32560b1. The config reference's
   `[github]` table declares pull-request monitors, whose `authors` allow-list
   scopes the pull requests a monitor acts on, and scopes no agent's writes.
   GitHub's *Managing your personal access tokens* page was read on 2026-11-20.
@@ -337,7 +375,8 @@ no warrant.
   repositories, or one where its account is an outside collaborator, yet a
   rig's origin can sit under another owner's account and a city-scope agent
   owns every rig's origin. A token the rigs share also leaves each rig's agents
-  free to write to the others' repositories, which the guard refuses.
+  free to write to the others' repositories, which the guard refuses. Upstream
+  has no item for it.
 
 ## Accept's lock
 
@@ -370,35 +409,20 @@ no warrant.
   in `internal/sourceworkflow/sourceworkflow.go`, is taken inside one command,
   such as one launch, and released when it returns, so a placement's writes
   from its read to its hold's lift, and an exit's from its read to its last
-  write, run outside it.
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306.
+  write, run outside it. Gas City keys a pour to an earlier one that has closed
+  only inside a workflow. `molecule.Attach` returns the sub-DAG already poured
+  under a caller's idempotency key on the same workflow root, closed or not,
+  unless it failed (`findExistingAttach` in `internal/molecule/molecule.go`),
+  and the control dispatcher keys its retries this way
+  (`internal/dispatch/control.go`). A launch from a bead does not reach it.
+  `gc formula cook --attach` pours a graph.v2 formula through
+  `molecule.Instantiate` under the per-bead lock and reuses only a live
+  workflow (`newFormulaCookCmd` in `cmd/gc/cmd_formula.go`), and the pack's
+  formulas are all graph.v2.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4.
 - **Retires when.** A Gas City launch can refuse a second root under a caller's
   key whatever the first root's status, and a caller can hold a bead's lock
-  across several writes.
-
-## Main lands only through a PR
-
-- **Covers.** The rule in `assets/scripts/refinery-land.sh`, the refinery's
-  merge-push step, that resolves a bead which would land `direct` on the
-  default branch to `mr`.
-- **Stands in for.** A merge strategy set per target branch. With one, the
-  default branch would take work only through a PR, whether or not its GitHub
-  ruleset is on, while an integration branch takes its work `direct`.
-- **Evidence.** In `gastownhall/gascity`, a rig carries one merge strategy,
-  `default_merge_strategy`, which `gc sling` stamps on a bead routed into the
-  rig when the caller passes no `--merge` (the `Rig` section of
-  `docs/reference/config.md`). Sling takes the explicit `--merge`, then the
-  bead's rig's default, then the agent's rig's, and reads no target branch
-  (`SlingMergeStrategy` in `internal/sling/sling.go` 1161-1176). Neither the
-  reference nor the code chooses a strategy by the branch a bead lands on. In
-  `gastownhall/gascity-packs`, the gastown refinery's merge-push step takes the
-  bead's `merge_strategy`, `direct` when it has none, and moves a `direct` bead
-  to `mr` only when it names an `existing_pr`, whatever its target
-  (`gastown/formulas/mol-refinery-patrol.toml` 674-704).
-- **Verified.** 2026-11-20, at `gastownhall/gascity` main b31d0b119475 and
-  `gastownhall/gascity-packs` main aa55b477d4c2.
-- **Retires when.** Gas City can set a merge strategy for a target branch, so the
-  rule becomes a line of the rig's config.
+  across several writes. Upstream has no item for either.
 
 ## The land lock
 
@@ -420,12 +444,13 @@ no warrant.
   inline and holds nothing for the bead
   (`gastown/formulas/mol-refinery-patrol.toml`, step `merge-push`). The search
   is [specs/tk-a8bm08l/gas-city-search.md](../specs/tk-a8bm08l/gas-city-search.md).
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306 and
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4 and
   `gastownhall/gascity-packs` 66897e7132c9, the version that commit's `go.mod`
   pins.
 - **Retires when.** A gc command can run a caller's command under a bead's
   lock and refuse a second holder at once, or no land outlives the tool call
-  that starts it, so no session judges whether its land still runs.
+  that starts it, so no session judges whether its land still runs. Upstream
+  has no item for the first, and the second is the pack's own work.
 
 ## A merged PR's refused close
 
@@ -455,11 +480,13 @@ no warrant.
     in Gas City handles a refusal inside the closes Gas City makes itself, such
     as the autoclose sweep's retry of a convoy, wisp or molecule autoclose
     (`cmd/gc/autoclose_sweep.go` 21-22).
-- **Verified.** 2026-12-12, at `gastownhall/gascity-packs` main 003b0da0707a,
-  `gastownhall/beads` main 3a6b78c257c0 and `gastownhall/gascity` main
-  16499ebb1b26.
+- **Verified.** 2026-12-31, at `gastownhall/gascity-packs` main d2eca32560b1,
+  `gastownhall/beads` main 1be6f10b5bcd and `gastownhall/gascity` main
+  fcd6c055e8f4.
 - **Retires when.** Gas Town's `pr-merge-reconcile` escalates a close it cannot
-  make. The exception then moves onto what Gas Town records.
+  make. The exception then moves onto what Gas Town records. Upstream has no
+  item for it, and none of the open pull requests on that reconcile changes its
+  failed close.
 
 ## Saved GitHub read
 
@@ -553,15 +580,16 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main 7a0748883a13,
+- **Verified.** 2027-01-01, at `gastownhall/gascity` main 920375bbb5a2,
   `gastownhall/gascity-packs` main d2eca32560b1, and `gastownhall/beads` main
-  2a5d6897542d.
+  1be6f10b5bcd.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR
   monitor reads them and writes them on the bead that owns the PR, once Gas
   Town's pending record carries them, or once a webhook receiver keeps them
-  from GitHub's events. The saved read then moves onto that record.
+  from GitHub's events. The saved read then moves onto that record. Upstream
+  has no item for any of these.
 
 ## Approval withdrawal
 
@@ -618,12 +646,12 @@ no warrant.
     reviews.
   - The search is the draft cycle and the withdrawal in
     [specs/tk-1tfzr71.108/gas-city-search.md](../specs/tk-1tfzr71.108/gas-city-search.md).
-- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0, with
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4, with
   the `gastown` pack it bundles at 66897e7132c9, and `gastownhall/gascity-packs`
-  main 003b0da0707a.
+  main d2eca32560b1.
 - **Retires when.** Gas City dismisses a pull request's approvals given before
   a head, or keeps a write to GitHub that a later pass carries out. The
-  withdrawal then moves onto that operation.
+  withdrawal then moves onto that operation. Upstream has no item for either.
 
 ## Asks
 
@@ -672,14 +700,14 @@ no warrant.
     and never the role key `task_kind` that a rework child carries. The search
     is asks in
     [specs/tk-1tfzr71.108/gas-city-search.md](../specs/tk-1tfzr71.108/gas-city-search.md).
-- **Verified.** 2026-12-26, at `gastownhall/gascity` main ed1c7c63551d, with
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4, with
   the `gastown` pack it bundles at 66897e7132c9, `gastownhall/gascity-packs`
-  main d2eca32560b1, and `gastownhall/beads` v1.4.0 (98652e20e06d), the bd
+  main d2eca32560b1, and `gastownhall/beads` v1.4.2 (581c4b783230), the bd
   the city runs.
 - **Retires when.** Gas City files a request for a pull request's branch that
   the run already attached to the PR's bead works, with no pool to claim it,
   such as a PR monitor that hands its repair to that run. The ask then moves
-  onto that request.
+  onto that request. Upstream has no item for it.
 
 ## Requests to bring a branch current
 
@@ -714,12 +742,13 @@ no warrant.
     request is filed armed to be handed to the refinery once that lands, which
     the deferred dispatch residual below stands in for. The search is
     [specs/tk-1tfzr71.243/gas-city-search.md](../specs/tk-1tfzr71.243/gas-city-search.md).
-- **Verified.** 2026-12-19, at `gastownhall/gascity` main 77fde84e822c and
-  `gastownhall/gascity-packs` main 003b0da0707a.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4 and
+  `gastownhall/gascity-packs` main d2eca32560b1.
 - **Retires when.** Gas City ships a way to ask the worker of a branch to bring
   it current with its target, which work can wait on and which closes once the
   branch holds the target, such as a refinery step that merges the target into
-  an integration branch on request. The request then moves onto it.
+  an integration branch on request. The request then moves onto it. Upstream
+  has no item for it.
 
 ## Agent home provisioning
 
@@ -743,6 +772,14 @@ no warrant.
     remove trees. No formula in the core pack calls `gc worktree`:
     `mol-polecat-commit` and `mol-scoped-work` cut their per-bead trees with
     `git worktree add`.
+  - A maintainer ruled that two implicit pool agents sharing one working tree
+    is a core bug, and that the runtime gives each agent its own worktree
+    (gastownhall/gascity#1181, 2026-06-28). #8188, open, builds it for the
+    provider agents a city does not declare. With `implicit_agent_isolation`
+    in `[workspace]` set to `worktree`, each such agent gets a `work_dir` and a
+    `pre_start` that runs a core `worktree-setup.sh`, whose `--sync` fetches
+    and rebases an existing tree. A declared agent keeps the `work_dir` and
+    `pre_start` its own config gives it.
   - In `gastownhall/gascity-packs`, Gas Town's own polecat and refinery provision
     their homes the same way: `pre_start` runs
     `gastown/assets/scripts/worktree-setup.sh`, from which this script descends.
@@ -794,29 +831,36 @@ no warrant.
     rewrite; and
     [specs/tk-rdimhd9/gas-city-search.md](../specs/tk-rdimhd9/gas-city-search.md)
     for which of gc's writes its excludes name.
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main 7a0748883a13 and
-  `gastownhall/gascity-packs` main d2eca32560b1.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4, with
+  #1181, #6736 and #8188 open, and `gastownhall/gascity-packs` main
+  d2eca32560b1.
 - **Retires when.** Gas City provisions a tree bound to an agent, with a sync to
   the default branch, or Gas Town's agents stop running a script of their own at
-  `pre_start`.
+  `pre_start`. Upstream is building the first only for the agents a city does
+  not declare, and the pack's agents are declared. A maintainer ruled for it
+  (gastownhall/gascity#1181), and #8188, which upstream's factory opened and no
+  maintainer has reviewed, builds it. Upstream has no item for the second.
 
 ## Deferred dispatch residual
 
-- **Covers.** `orders/deferred-dispatch.toml`, `services/gctk/arm`, whose
+- **Covers.** `orders/deferred-dispatch.toml`,
+  `orders/deferred-dispatch-city-store.toml`, `services/gctk/arm`, whose
   verbs `gctk bead arm`, `gctk bead disarm` and `gctk bead start-armed` every
   caller of the arm runs, which holds the dispatch lock those verbs take on each
   armed bead and the title token `arm:<bead>@<armed at>` its start pours under,
   `services/gctk/wait`, whose `gctk bead wait` arms the bead whose wait it
   writes for a start, a validating closer or a hand-off, and makes its whole
-  wait under that bead's dispatch lock, the `gc.dispatch_when_ready` keys, and
-  [deferred-dispatch.md](deferred-dispatch.md).
+  wait under that bead's dispatch lock, `services/gctk/send`, whose
+  `gctk bead send` arms a bead it sends while a wait holds it, and makes its
+  whole send under that bead's dispatch lock, the `gc.dispatch_when_ready`
+  keys, and [deferred-dispatch.md](deferred-dispatch.md).
 - **Stands in for.** A dispatch that waits for its bead's blockers, pouring the
   bead's formula once nothing holds it, exactly once. It also stands in for a
   dispatch that outlives a sling that fails, made again on a later pass until
   a cap asks a person: `gctk failure file` arms each failure tracker it files in
   the create, so its send is never a separate act that can fail unseen.
   And it stands in for a hand-off that waits for its bead's blockers: a bead
-  armed with `gctk bead arm --hand-off`, or by `gctk bead wait --then
+  armed by `gctk bead send` to a named agent, or by `gctk bead wait --then
   hand-off`, is routed or assigned to the named agent it names once nothing
   holds it, so no agent is handed a bead it cannot act on yet.
 - **Evidence.** In `gastownhall/gascity`, nothing pours a formula on a bead once
@@ -836,10 +880,16 @@ no warrant.
     `internal/sling/sling_core.go`, and its exit 3 in `cmd/gc/cmd_sling.go`), and
     nothing reports a run that has finished, so the start titles each pour with
     its token and searches it after an earlier attempt.
-  - Upstream tracks the gap as open P1 bugs: #7163, a formula slung onto a
-    blocked bead runs before its blockers close, whose fix is the open PR
-    #9406, and #8832, native execution admission loses current input
-    readiness, whose fix is the open PR #9666.
+  - Upstream tracks the gap as open P1 bugs, which contributors filed
+    and no maintainer has answered. In #7163, a formula slung onto a blocked
+    bead runs before its blockers close, and the open PR #9406 fixes it. In
+    #8832, native execution admission loses current input readiness, and the
+    open PR #9666 fixes it. In #9535, a graph.v2 `--on` workflow's entry step
+    is ready while its input's gate is open, and the open PR #9618 fixes it.
+    Upstream's factory opened those PRs, and each waits on a maintainer's
+    approval. A maintainer's review of #5679 says that a default formula's new
+    workflow "starts even if the bead is blocked", and that #9406 "would make
+    it wait" (2026-12-23).
   - Nothing makes a sling that failed again. `gc sling` reports the failure
     through its exit and leaves what is left to do to its caller
     (`SlingResult.PartialFailure` in `internal/sling/sling_child_outcome.go`),
@@ -851,20 +901,25 @@ no warrant.
     `nudge-on-route` and `cascade-nudge-on-blocker-close` nudge an agent of a
     bead handed to it already, and hand nothing over. The search is
     [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306, with
-  #7163, #8832, PR #9406 and PR #9666 open and unmerged.
+- **Verified.** 2027-01-01, at `gastownhall/gascity` main 920375bbb5a2, with
+  #7163, #8832, #9535, PR #9406, PR #9618 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
-  bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
-  which PR #9406 fixes). The arm then becomes a plain
+  bead is ready (gastownhall/gascity#7163, #8832 and #9535). Upstream is
+  building it in PRs #9406, #9666 and #9618, which its factory opened and which
+  wait on a maintainer's approval, and a maintainer's review names #9406 as the
+  change that makes such a workflow wait. The arm then becomes a plain
   `gc sling <pool> <bead> --on <formula>` at arm time, and the order, the
-  dispatch lock, the title token and the cap retire. `gctk bead wait` then
+  dispatch lock, the title token and the cap retire. `gctk bead send` then
+  slings a bead for a pool whatever holds it, as it does now while nothing
+  holds the bead, and its refusal of `--merge` and `--var` on a bead that
+  waits goes with the arm. `gctk bead wait` then
   slings in place of its arm, takes the wait alone on a bead any live run
   sends, since the wait then holds that run, and its outcomes stay as its
   callers name them. A failure tracker's arm stays until Gas City also makes a
   failed dispatch again by itself, since a plain sling at filing leaves a sling
   that fails unseen. A hand-off's arm stays until Gas City makes a route or an
   assignment wait until its bead is ready, and then becomes that write at arm
-  time.
+  time. Upstream has no item for either of these arms.
 
 ## Patrol findings
 
@@ -875,8 +930,8 @@ no warrant.
   or an order observes, which a report of the same situation finds again by
   its key and counts as a recurrence, and which stays until the problem is
   resolved.
-- **Evidence.** In `gastownhall/gascity`, nothing keeps current state per
-  problem key:
+- **Evidence.** In `gastownhall/gascity`, nothing keeps current state for a
+  problem key its caller names:
   - `gc mail send --dedup` suppresses a send while an unarchived message with
     the same key is in the same mailbox, and once that message is archived the
     next send alerts again (`newMailSendCmd`'s `--dedup` in
@@ -888,13 +943,22 @@ no warrant.
     (`internal/bootstrap/packs/core/assets/scripts/escalate.sh`).
   - `gc event emit` appends one event to the city's log and keeps no state per
     key (`cmd/gc/cmd_event_emit.go`).
+  - Gas City's episode records each cover one problem of its own.
+    `internal/beadstall` persists one episode per continuous stall of an
+    `in_progress` bead, on a tracking bead keyed to the stalled one. It sends
+    no alert and publishes no event, and nothing outside its tests calls its
+    detection. #10049, a maintainer's open pull request, would file one routed
+    episode bead for a scheduled GitHub workflow that stays red. Neither keeps
+    a record for a situation its caller names.
   - A doctor result needs no such record, because the doctor order records
     each run as one event, whose newest is what doctor found last
     ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#the-doctor-order-gctk-doctor-run-and-its-event)).
     So this entry covers the patrol finding alone.
-- **Verified.** 2026-12-15, at `gastownhall/gascity` main bed0f70e2bc1.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4, with
+  #10049 open.
 - **Retires when.** Gas City ships a keyed problem record: one record per key,
   which a recurrence finds and updates and which stays until it is resolved.
+  Upstream has no item for it.
 
 ## Memory note waits
 
@@ -918,7 +982,10 @@ no warrant.
     bd id or an `external:<project>:<capability>` reference (`cmd/bd/dep.go`).
     A note is a file, which neither can hold. bd's own memory plane,
     `bd remember` (`rememberCmd` in `cmd/bd/memory.go`), keeps a key and a
-    value that `bd prime` injects into every session, with no wait.
+    value that `bd prime` injects into every session, with no wait. #8984, a
+    beads maintainer's open pull request, records each `bd remember` and
+    `bd forget` in bd's events journal with the value before and after, and
+    gives a memory no wait and no link to work.
   - In `gastownhall/beads`, the Memory Beads proposal (issue #5877, open, at
     its Revision 4 of 2026-09-22) would keep agent memory as beads. It is a
     proposal with no implementation in bd: no memory type is in
@@ -934,7 +1001,12 @@ no warrant.
     replace the judging: a link never blocks readiness (R17), and bd leaves
     judging whether a memory is true, current or useful to tools outside it
     (R30), so the distiller would still judge each memory and decide when the
-    work it waits on is done.
+    work it waits on is done. A beads maintainer reviewed the proposal in its
+    thread as "the right shape" and asked for amendments. Its first phase,
+    issue #6537, builds the memory type on bd's graph store. The commit that
+    removed the graph plan's documents, which a beads maintainer wrote, records
+    that graph mode is "not coming upstream (maintainer ruling, 2026-11-07)"
+    (6f544dd72d7a).
   - Claude Code keeps memory files out of its retention sweep: "`MEMORY.md`
     and topic files stay until you or Claude edits or deletes them"
     ([memory](https://code.claude.com/docs/en/memory), "Storage location"). It
@@ -942,15 +1014,17 @@ no warrant.
     user ("Enable or disable auto memory").
   - The search is
     [specs/tk-zlot608.8/gas-city-search.md](../specs/tk-zlot608.8/gas-city-search.md).
-- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e and
-  `gastownhall/beads` main 0c9c8e697843, with the Memory Beads proposal at its
-  Revision 4. Claude Code's memory page as read on 2026-11-27.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4 and
+  `gastownhall/beads` main 1be6f10b5bcd, with the Memory Beads proposal at its
+  Revision 4 and #8984 open. Claude Code's memory page as read on 2026-11-27.
 - **Retires when.** bd ships memory as a kind of bead with links to work (the
   Memory Beads proposal, `gastownhall/beads` issue #5877). The move is then
   the city's Claude agents keeping their memory there in place of Claude
   Code's directory, with the judge's decisions on those beads and their links,
   and the list, the kept text and the read of Claude Code's directories
-  retire.
+  retire. Upstream has only proposed it, in a contributor's proposal that a
+  beads maintainer reviewed as the right shape. Its first phase is planned on
+  the graph store a maintainer's ruling keeps out of bd.
 
 ## Mail wake
 
@@ -997,12 +1071,16 @@ no warrant.
     [specs/tk-qpnzxnj/gas-city-search.md](../specs/tk-qpnzxnj/gas-city-search.md)
     and, for a named session that has no session,
     [specs/tk-63he6lg/gas-city-search.md](../specs/tk-63he6lg/gas-city-search.md).
-- **Verified.** 2026-12-14, at `gastownhall/gascity` main e660e7e8ef47.
+- **Verified.** 2027-01-01, at `gastownhall/gascity` main 920375bbb5a2, with
+  #1966 open.
 - **Retires when.** A Gas City release requests a session's turn for its unread
   mail whoever sent it, as #1966 rules. The orders and the verb then retire,
-  and each agent they list is woken by Gas City. Before that, once the city
-  keeps its sessions in a store the op journal records, the notify ledger's
-  move onto a keyed nudge is due.
+  and each agent they list is woken by Gas City. Upstream has only the
+  maintainer's ruling on #1966 for it, and no pull request builds it. Before
+  that, once the city keeps its sessions in a store the op journal records, the
+  notify ledger's move onto a keyed nudge is due. Gas City ships that store, the
+  SQLite one `gc storage split` moves a city's sessions onto
+  (`docs/runbooks/split-storage-classes.md`).
 
 ## Prompt alert
 
@@ -1038,19 +1116,29 @@ no warrant.
     Gas City prunes (`pruneRetiredSystemPacks` in
     `cmd/gc/embed_builtin_packs.go`), and an exec order's env names only its
     own pack's directory (`orderExecEnvWithError` in `cmd/gc/order_store.go`).
-  - The published packs, at `gastownhall/gascity-packs` main 44b9db7168f6,
+  - Core mails a person for another stall. Its `notify-on-claims-stalled` and
+    `notify-on-claims-resumed` orders mail `$GC_ESCALATION_RECIPIENT`, `human`
+    when unset, through core's own `escalate.sh` when an agent's seats stop
+    claiming their work, and send a note once they claim again. A stall's
+    incident is keyed to its episode, so while the stall lasts `escalate.sh`
+    mails it again only as a reminder of an unchanged incident
+    (`internal/bootstrap/packs/core/assets/scripts/notify-claims-stall.sh`).
+    `[session] escalation_to` names an address for the stalled `in_progress`
+    bead alarm (`docs/reference/config.md`), and nothing outside the tests reads
+    it (`EscalationRecipient` in `internal/config/config.go`).
+  - The published packs, at `gastownhall/gascity-packs` main d2eca32560b1,
     mention none of the three events.
   - The search is
     [specs/tk-npkp7mk.7/gas-city-search.md](../specs/tk-npkp7mk.7/gas-city-search.md).
-- **Verified.** 2026-11-29, at `gastownhall/gascity` main 3c50c8bcfa and
-  `gastownhall/gascity-packs` main 44b9db7168f6.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4 and
+  `gastownhall/gascity-packs` main d2eca32560b1.
 - **Retires when.** Gas City mails its escalation recipient when its work
   ladder escalates a seat at a prompt, and when that prompt clears. The orders
   and the verb then retire. Before that, once a pack's exec order can run
   core's escalation hook, the escalation recipient's mail is due to move onto
   it, as its entry in the re-implementation register of
   [gctk-architecture.md](gctk-architecture.md#the-re-implementation-register)
-  says.
+  says. Upstream has no item for either.
 
 ## Handled mark
 
@@ -1077,23 +1165,31 @@ no warrant.
   - Tested against this city at 2026-11-30T08:18Z: the gc-toolkit store held
     9,349 closed workflow roots, 9,329 of them closed more than 8 hours
     earlier, the oldest on 2026-04-30 (`gc bd list --status closed
-    --metadata-field gc.kind=workflow`). The collector keeps them here, against
-    the configuration, and tk-b97lj65 investigates why. The mark relies on
-    neither behavior, because it is a key on the bead itself.
+    --metadata-field gc.kind=workflow`). The collector keeps them here past
+    that age. It sweeps one store a pass, `Graph` (`tickWispGC` in
+    `cmd/gc/city_runtime.go`), which is the city's own work store on a city
+    that has not split its storage, as this one has not, and there a rig's
+    runs stay in the rig's own store (`Graph` and `GraphFor` in
+    `internal/storeref/stores.go`). The reaper's purge reaches only closed
+    no-history rows (`internal/bootstrap/packs/core/assets/scripts/reaper.sh`),
+    and under the default bd compatibility, which this city keeps, Gas City
+    writes a run history-backed (`defaultBeadStorage` in
+    `cmd/gc/bead_policy_store.go`). The mark relies on neither the purge nor
+    this keeping, because it is a key on the bead itself.
   - Gas City's own reads of whether a bead needs a person derive it at each
     read and store no mark that it was handled: the dashboard's Needs you
     selector (`internal/api/dashboardspa/web/frontend/src/attention/beadsNeedingAttention.ts`),
     and `gc beads state`, the classifier that #3304 proposes (`Classify` in
     `internal/beads/state/classify.go` at the PR's head 736dce61f521), which
     is open.
-- **Verified.** 2026-12-16, at `gastownhall/gascity` main 70e9d041ee2b, where
-  `cmd/gc/wisp_gc.go` changes since 7f092064ee5a only in its cap on purging read
-  mail, with #3304 at its head 736dce61f521.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4, with
+  #3304 at its head 736dce61f521.
 - **Retires when.** Gas City keeps a lasting record of the runs a bead has had,
   such as a closed root its collector keeps or a run history on the bead, or
   the first reaction no longer needs a mark that a bead was handled. The sweep
   then reads that record, or nothing, and the key retires onto the notes with
-  the rest of the headline.
+  the rest of the headline. Upstream has no item for the first, and the second
+  is the pack's own work.
 
 ## The stay's gate
 
@@ -1137,12 +1233,69 @@ no warrant.
     whose await id names the work and whose blocked bead is the conversation,
     which Gas City reads as ready work once the gate closes. The search is
     [specs/tk-ai367om/gas-city-search.md](../specs/tk-ai367om/gas-city-search.md).
-- **Verified.** 2026-12-20, at `gastownhall/gascity` main ceb401fc4e48 and
-  `gastownhall/beads` v1.4.0 (98652e20e06d), the bd the city runs.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4 and
+  `gastownhall/beads` v1.4.2 (581c4b783230), the bd the city runs.
 - **Retires when.** Gas City's session wait keeps its promise through an
   attach and a fresh restart, and wakes a session that slept at the end of its
   idle window; or bd or Gas City ships a gate that resolves when a PR is left
-  with only a person's part. The stay then moves onto that primitive.
+  with only a person's part. The stay then moves onto that primitive. Upstream
+  has no item for either.
+
+## The stay's hand-back
+
+- **Covers.** `services/gctk/handback`, with the `gc.handback`,
+  `gc.handback_at` and `gc.stay_handback` keys it declares, and the verb that
+  records and prints them, `gctk conversation handback`
+  (`services/gctk/internal/cli/conversation.go`).
+- **Stands in for.** Two records Gas City does not keep: which text of a
+  converse sitting's transcript is the hand-back it posted to the operator, and
+  which hand-back a stay began with, so that one recorded after it says the
+  staying sitting has spoken to the operator since.
+- **Evidence.**
+  - Gas City reads a session's transcript after the session ends: `gc session
+    logs` resolves a closed session (`resolveSessionLogContext` in
+    `cmd/gc/session_logs_resolve.go`), and so does the API's transcript
+    (`humaHandleSessionTranscript` in `internal/api`). Nothing on an entry says
+    which text is a hand-back. The structured format marks only the provider's
+    own asks (`SessionStructuredInteraction` in
+    `internal/api/session_structured_types.go`), and a hand-back is prose at the
+    end of a turn. The search is
+    [specs/tk-6sn8yea/gas-city-search.md](../specs/tk-6sn8yea/gas-city-search.md).
+  - Nothing in Gas City or bd records which message a stay began with, or whom
+    a session's last message waits on. The dashboard's needs-you for an agent
+    is a pending interaction, a prompt the provider raises
+    (`AgentNeedsYouReason` in
+    `internal/api/dashboardspa/web/shared/src/agents/needsYou.ts`), which a
+    hand-back does not raise. Its waiting-on-human row for a bead
+    (`waitingHumanRow` and `waitingHoldText` in
+    `internal/api/dashboardspa/web/frontend/src/attention/beadsNeedingAttention.ts`)
+    reads keys that no non-test Go in Gas City writes, and says that a bead
+    waits on a person now, not which message began a stay. bd's `human` label
+    (`HumanLabel` in `internal/beadmeta/hold_labels.go`) marks a bead waiting on
+    a person's decision, and `bd human respond` and `bd human dismiss` close the
+    bead they act on (their help in bd 1.4.2), which on a conversation would
+    close it outside its sitting's sign-off. External messaging's
+    `LastMessageID` (`internal/extmsg/types.go`) is the last message on a
+    binding to an external provider's conversation, and no sitting has one. The
+    search is
+    [specs/tk-tnvts1x/gas-city-search.md](../specs/tk-tnvts1x/gas-city-search.md).
+  - The one record Gas City reads of an agent's ask to a person is
+    `gc.awaiting_human`, which the asking agent writes on a claimed work bead.
+    It "names the session (its ID) whose claim asked a person and is waiting on
+    their decision: an approval asked by mail", and while it names the seat
+    that holds the claim, the work ladder neither recycles nor releases that
+    seat (`AwaitingHumanMetadataKey` in `internal/beadmeta/keys.go`). It says
+    that a seat waits on a person, and records no message, so it cannot tell
+    the message a stay began with from a later one.
+  - The rest is native: bd's update of the conversation's metadata, which bd
+    names its extension point for an orchestrator's data, and the stay's gate,
+    which [The stay's gate](#the-stays-gate) covers.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4 and
+  `gastownhall/beads` v1.4.2 (581c4b783230), the bd the city runs.
+- **Retires when.** Gas City or bd records a session's message to a person as
+  such, with whom it waits on, so that the message a stay began with and a
+  later one can be told apart from that record. The hand-back's record then
+  moves onto it, and the domain goes. Upstream has no item for it.
 
 ## The beacon after a compaction
 
@@ -1172,10 +1325,11 @@ no warrant.
     (`primeHookLiveManagedSession`).
   - The search is
     [specs/tk-j43p5ye/gas-city-search.md](../specs/tk-j43p5ye/gas-city-search.md).
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306, with
-  Claude Code's hooks reference and guide read the same day.
-- **Retires when.** Gas City's Claude hooks print the beacon after a compaction
-  (upstream finding tk-6kcn7au). The verb and the overlays' hook then retire.
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main fcd6c055e8f4, with
+  Claude Code's hooks reference and guide as read on 2026-12-28.
+- **Retires when.** Gas City's Claude hooks print the beacon after a
+  compaction. The verb and the overlays' hook then retire. Upstream has no item
+  for it.
 
 ## The detach once a sitting has ended
 
@@ -1201,7 +1355,47 @@ no warrant.
     `cmd/gc/reconcile_session_fence.go`, pinned as GUAR-006).
   - The search is
     [specs/tk-v37wefz/gas-city-search.md](../specs/tk-v37wefz/gas-city-search.md).
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306.
+- **Verified.** 2027-01-02, at `gastownhall/gascity` main cf4b41f9bd54.
 - **Retires when.** Gas City's attach leaves a session once the session has
   acknowledged its stop, or `gc session` detaches one client. Engage then runs
-  that form, and the watch, its verb and the tmux adapter retire.
+  that form, and the watch, its verb and the tmux adapter's client listing and
+  detach retire. Upstream has no item for either.
+
+## Who a sitting waits on
+
+- **Covers.** `services/gctk/session/waiting.go`,
+  `services/gctk/internal/cli/session_waiting.go`, `services/gctk/internal/tmux`,
+  the `@waiting_on` name, and the Stop hook the Claude converse sittings'
+  overlay registers, which carries the `session waiting-on` name.
+- **Stands in for.** Gas City publishing who a session waits on, where a reader
+  on the terminal's side, such as a tab's status tool, reads it.
+- **Evidence.** In `gastownhall/gascity`:
+  - Program status carries a program's own report, whose root states are idle,
+    working, done, blocked and error, with block kinds permission, question and
+    auth (`ProgramState` and `ProgramBlockKind` in
+    `internal/runtime/program_status.go`). It has no state for a session that
+    waits on work, and the pack cannot add one, since the state is the
+    program's claim. The city switch, `[session] program_status`, is off by
+    default (`docs/reference/config.md`), and this city leaves it off.
+  - Session metadata reaches the session's tmux environment through
+    `Provider.SetMeta` (`internal/runtime/tmux/adapter.go`), and the commands
+    that write it are `gc runtime`'s, which write only lifecycle keys
+    (`docs/reference/cli.md`, "gc runtime"). No command writes a key a pack
+    names.
+  - A registered wait, from `gc session wait --on-beads` or listed by
+    `gc wait list`, is kept in the store and published to nothing in tmux
+    (`docs/reference/cli.md`).
+  - What the mark publishes is the pack's own reading of the pack's
+    conversation, its hand-backs, the mark of the one its stay began with and
+    the stay's gate, which the board reads by the same rule
+    ([The stay's hand-back](#the-stays-hand-back)) and no Gas City noun
+    carries, so the hook that writes it copies no Gas City field and is no
+    converter.
+  - The search is
+    [specs/tk-tpjra28/gas-city-search.md](../specs/tk-tpjra28/gas-city-search.md).
+- **Verified.** 2027-01-02, at `gastownhall/gascity` main cf4b41f9bd54.
+- **Retires when.** Gas City's program status, or a session key a pack may
+  write, carries who a session waits on. The verb, the overlay's Stop hook and
+  the tmux adapter's calls on a pane's own session then retire, and a tab's
+  status tool reads Gas City's value. Upstream has no item
+  for either.

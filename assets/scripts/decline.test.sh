@@ -12,12 +12,9 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-decline-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
-no()  { case "$1" in *"$2"*) bad "$3 (found '$2' in: $1)" ;; *) ok "$3" ;; esac; }
 
 unset "${!GC_@}" "${!BEADS_@}" 2>/dev/null || true
 PACK="$TMP/pack"; mkdir -p "$PACK" "$TMP/bin"
@@ -75,7 +72,7 @@ eq "$RC" 1 "a cancel that does not land exits 1"
 eq "$TRACE" "GATE AWAIT CANCEL " "and the session does not drain"
 has "$OUT" "NOT draining" "and it says so"
 GATE_RC=1 run "${GATED[@]}"
-no "$OUT" "run-cancel" "a stop at the gate never names the cancel as tried"
+hasnt "$OUT" "run-cancel" "a stop at the gate never names the cancel as tried"
 
 for bad_args in "" "--step mol.x" "--reason why" "--step mol.x --reason why --subject tk-w" \
   "--step mol.x --reason why --key k" "--step mol.x --reason why --formula f" "--nope" "--step"; do

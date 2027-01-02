@@ -21,12 +21,14 @@ DETECTOR="$REPO/tools/lint-learned.d/pr-post-bypass.sh"
 [ -x "$SUT" ] || { echo "not found or not executable: $SUT" >&2; exit 2; }
 command -v jq >/dev/null 2>&1 || { echo "jq is required for this test" >&2; exit 2; }
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
 ok()    { PASS=$((PASS + 1)); printf 'ok   - %s\n' "$1"; }
 bad()   { FAIL=$((FAIL + 1)); printf 'FAIL - %s\n     %s\n' "$1" "$2"; }
 eq()    { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3" "got '$1' want '$2'"; fi; }
-has()   { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3" "missing '$2' in: $1" ;; esac; }
-hasnt() { case "$1" in *"$2"*) bad "$3" "found '$2' in: $1" ;; *) ok "$3" ;; esac; }
+has()   { if contains "$1" "$2"; then ok "$3"; else bad "$3" "missing '$2' in: $1"; fi; }
+hasnt() { if contains "$1" "$2"; then bad "$3" "found '$2' in: $1"; else ok "$3"; fi; }
 
 TMPD="$(mktemp -d "${TMPDIR:-/tmp}/gctk-pr-post-test.XXXXXX")"
 trap 'rm -rf "$TMPD"' EXIT

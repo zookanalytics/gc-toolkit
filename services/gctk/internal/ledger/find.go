@@ -176,6 +176,19 @@ func (l *Ledger) Dependents(id, typ string) ([]*Record, error) {
 	return records(rows), nil
 }
 
+// DependentsOfEach reads, in one read, the beads that have an edge of type typ
+// onto any of ids, each record as Dependents gives it. A record does not say
+// which of ids its edge is onto. An id the store does not hold reads no
+// records when it is one of many. A read that fails returns its *ReadError,
+// and so does a lone id the store does not hold.
+func (l *Ledger) DependentsOfEach(ids []string, typ string) ([]*Record, error) {
+	rows, err := l.store.DependentsOfEach(ids, typ)
+	if err != nil {
+		return nil, err
+	}
+	return records(rows), nil
+}
+
 // LiveDependents reads the live beads that have an edge of type typ onto id:
 // Dependents's beads, less the closed ones. Through a pass that holds every
 // live bead's row it answers from those rows, whose edges name every edge a

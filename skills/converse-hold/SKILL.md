@@ -38,24 +38,17 @@ ended it meanwhile.
 The gates the conversation replies to stay open and owed until the sign-off
 answers them. Nothing is written to them now.
 
-**On an open PR, the merge waits for this conversation.** The subject may be an
-open PR's anchor (`merge_result` `pull_request_pending` or
-`pull_request_head_changed`, and not closed), or a bead whose `anchor_bead`
-names one, such as its review or rework. Then the anchor depends on this
-conversation through a `blocks` edge, which bd lets go once the
-conversation closes by any route. `gc-helm.sh open` and engage add that edge,
-so only a PR that opened after the conversation was opened or engaged lacks
-it. Add the edge each time you hold, unless this sitting lifted the hold; bd
-takes an edge it already holds as a no-op. The edge holds only the anchor, so
-reviews and reworks go on:
-
-```bash
-ANCHOR="<the open PR's anchor: the subject, or the bead its anchor_bead names>"
-gc bd dep add "$ANCHOR" "$CONVERSATION" --type blocks \
-  && echo "the merge of $ANCHOR waits for this conversation"
-```
-
-No closing line means the merge is NOT held: do NOT post the framing.
+**On an open PR, the merge waits for this conversation.** When the subject is
+an open PR's anchor, it depends on this conversation through a `blocks` edge,
+which bd lets go once the conversation closes by any route. `gc-helm.sh open`
+adds the edge when it files the conversation, and engage adds it before it
+starts a sitting, so the hold needs no write of yours. Engage starts no
+sitting whose edge the store refused. The edge holds only the subject, so
+reviews and reworks go on. When the subject's PR opens while the conversation
+is open, a stay for that PR holds its merge (`gc-toolkit.converse-stay`). Without one,
+the subject has no edge until engage starts another sitting on the
+conversation, and until then the PR merges only once it is approved, as every
+PR does.
 
 **A sitting that is helping the PR land lifts the hold**, and so does a sitting
 whose conversation has nothing to do with whether the PR should land, because
@@ -64,20 +57,19 @@ one plain sentence that names no other rig, because the PR's visit comment
 lists it. Say in the framing that the merge no longer waits:
 
 ```bash
-ANCHOR="<the open PR's anchor: the subject, or the bead its anchor_bead names>"
 WHY="<why the PR's merge need not wait for this conversation, one plain sentence>"
-gc bd dep remove "$ANCHOR" "$CONVERSATION" \
+gc bd dep remove "$SUBJECT" "$CONVERSATION" \
   && gc bd comment "$CONVERSATION" "Lifted the hold on the PR's merge: $WHY" \
-  && echo "the merge of $ANCHOR no longer waits for this conversation"
+  && echo "the merge of $SUBJECT no longer waits for this conversation"
 ```
 
 The lift lasts for this sitting, and engage adds the edge again for the next
 sitting. A hold the operator wants to outlast the conversation is a gate of its
-own on the anchor (the `prs` skill, holding its merge).
+own on the anchor (the `gc-toolkit.prs` skill, holding its merge).
 
 **A PR a return holds waits for the operator's settlement.** When a stay's
 work is back, the city has already held its PR's merge for the return
-(`converse-stay`). Lift that hold only on the operator's ruling that settles the
+(`gc-toolkit.converse-stay`). Lift that hold only on the operator's ruling that settles the
 returned work, never because the return found nothing left to ask. A sign-off
 that ends the conversation releases it with the close.
 
@@ -103,28 +95,20 @@ not land: do NOT post the framing.
 
 ## 3. Write the headline
 
-The subject's headline says what the operator owes, and `--waiting-on` names
-what holds the subject: a gate the conversation replies to, the gate step 2
-filed, and, on an open PR's anchor, this conversation while its hold stands.
-The writer records each wait as a `blocks` edge and leaves the subject's route
-and lifecycle state as they are:
+The subject's headline says what the operator owes. The writer leaves the
+subject's waits, route and lifecycle state as they are:
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead takeaway "$SUBJECT" "holding — $NEED" --by converse --waiting-on <what holds the subject>
+"$GCTK" bead takeaway "$SUBJECT" "holding — $NEED" --by converse
 ```
 
-When nothing holds the subject, pass `--no-wait` in place of `--waiting-on`.
-Nothing holds a bead whose `anchor_bead` names an open PR's anchor when no gate
-of its own holds it, because this conversation holds the anchor, not that
-subject.
-Nothing holds an anchor whose hold this sitting lifted, either. When the writer
-refuses, the board cannot show the hold: do NOT post the framing, fix what the
-writer names, and run it again. Never park a live conversation: the writer's
-`--release` belongs only to a ruling that stops the work and keeps the bead
-(the `work` skill).
+When the writer refuses, the board cannot show the hold: do NOT post the
+framing, fix what the writer names, and run it again. Never park a live
+conversation: the writer's `--release` belongs only to a ruling that stops the
+work and keeps the bead (the `gc-toolkit.work` skill).
 
 ## 4. Post the framing
 
@@ -132,7 +116,7 @@ A sitting records no recommendation, on its own gate or any other: the
 operator answers in this conversation, and the sign-off carries out the
 ruling. A recommendation another agent recorded on the subject is one the
 operator can take here, and the sign-off's `--accept` takes it when they rule
-to, as `converse-settle` says.
+to, as `gc-toolkit.converse-settle` says.
 
 When you judge that a recommendation the subject carries is no longer the
 right course, say so in the framing. The operator's ruling answers the
@@ -146,17 +130,18 @@ recommend a ruling on an open PR, list each point its reviews raised that is
 still open: a review comment of the operator's that the branch has not
 answered, and a finding of the city's review that its round put to a person or
 deferred to a later fix. The PR's conversation holds both, with the city's
-review comment saying how its round ruled each finding. Read it from the anchor
-with `"$CONV/converse-pr-conversation.sh" <the anchor>`, unless you read it
-while you prepared. The PR's status names what still holds it, such as a
-question a person owes or a review thread that waits on the city's answer:
+review comment saying how its round ruled each finding. Read it with
+`"$CONV/converse-pr-conversation.sh" "$SUBJECT"`, unless you read it while you
+prepared. The Pull request section of the subject's full read, which you ran
+while you prepared, names each thing that still holds the PR on a line of its
+own, such as a question a person owes or a review thread that waits on the
+city's answer. Run it again, because the PR may have moved since:
 
 ```bash
-ANCHOR="<the open PR's anchor: the subject, or the bead its anchor_bead names>"
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" pr status "$ANCHOR" --json
+"$GCTK" bead read "$SUBJECT" --full
 ```
 
 The recommendation says where each point lands. A point lands on the PR's
@@ -168,14 +153,15 @@ separable.
 
 Post the framing as a hand-back whose decision leads with your recommendation,
 and record it on the conversation first (the prompt's hand-back). When the
-recommendation sends work, the decision names the formula the work goes on,
-chosen as the `work` skill says. The decision also says whether you recommend
+recommendation sends work, the decision says what the work does, with the
+formula it goes on as a reference beside those words, chosen as the `gc-toolkit.work`
+skill says. The decision also says whether you recommend
 that the sitting end at its hand-off or stay for the work's return, and why
 (the prompt's End or stay). It names the one piece of work a stay would be
 for, and says when the stay would come back, in the operator's terms, that it
 comes back to discuss the result whatever it finds, and that other work the
 ruling sends brings no return of its own. The city has finished with a PR
-when only the operator's part is left on it, as `converse-stay`'s When a stay
+when only the operator's part is left on it, as `gc-toolkit.converse-stay`'s When a stay
 comes back defines.
 
 | The stay is for | It comes back |
@@ -202,6 +188,6 @@ conversation replies to stays open and owed, and an open PR's merge the
 conversation held is free once the close lands.
 
 Then wait for the operator. When they reply, carry out what they rule: a turn
-that leaves the conversation open (`converse-continue`), or the end
-(`converse-settle`), whose sign-off becomes a stay when they agreed to one
-(`converse-stay`).
+that leaves the conversation open (`gc-toolkit.converse-continue`), or the end
+(`gc-toolkit.converse-settle`), whose sign-off becomes a stay when they agreed to one
+(`gc-toolkit.converse-stay`).

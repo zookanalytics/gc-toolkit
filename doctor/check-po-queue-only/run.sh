@@ -249,12 +249,16 @@ for qn in ${po_list[@]+"${po_list[@]}"}; do
     read_to "$WORK/sessions.$i.json" gc session list --template "$qn" --json </dev/null >/dev/null 2>&1 & sessions_pids+=("$!")
 done
 
-# The stores: name, path, the prefix its bead ids carry, and whether its rig is
-# suspended.
+# The stores: name, path, the prefix its bead ids carry, whether its rig is
+# suspended, and the flag a gc bd call names the store by: gc bd takes a rig's
+# store by the rig's name and the city's own by the city's folder, never by
+# path.
 wait "$rigs_pid"; rigs_rc=$?
+SCOPE_JQ='(if .hq == true then "--city=" + (.path | tostring) else "--rig=" + ((.name // "") | tostring | gsub("[[:cntrl:]]"; " ")) end)'
 scopes=$(jq -r '.rigs[]? | objects | select((.path // "") != "")
     | [((.name // "") | tostring | gsub("[[:cntrl:]]"; " ")), (.path | tostring),
-       ((.prefix // "") | tostring | gsub("[[:cntrl:]]"; " ")), ((.suspended // false) | tostring)]
+       ((.prefix // "") | tostring | gsub("[[:cntrl:]]"; " ")), ((.suspended // false) | tostring),
+       '"$SCOPE_JQ"']
     | join("\u001f")' "$WORK/rigs.json" 2>/dev/null)
 rigs_ok=1
 if [ "$rigs_rc" -ne 0 ] || [ -z "$scopes" ]; then
@@ -267,6 +271,7 @@ fi
 STORES_JSON=$(jq -c '[ .rigs[]? | objects | select((.path // "") != "" and ((.prefix // "") | tostring) != "")
         | {key: (.prefix | tostring), value: {label: ((.name // "") | tostring | gsub("[[:cntrl:]]"; " ")),
                                               db: ((.path | tostring) + "/.beads"),
+                                              scope: '"$SCOPE_JQ"',
                                               suspended: ((.suspended // false) == true)}} ]
     | group_by(.key) | map(select(length == 1) | .[0]) | from_entries' "$WORK/rigs.json" 2>/dev/null)
 [ "$rigs_ok" = 1 ] && [ -n "$STORES_JSON" ] || STORES_JSON='{}'
@@ -363,17 +368,17 @@ REACH_JQ="$RUN_JQ$DISPATCH_PATH_JQ"'
       (map(select(.root != "")) | group_by(.root)[]
         | "R\(.[0].root)\u001f" + (map(.id + " (" + .what + ", " + .how + ")") | join(", ")))'
 # The reader run-lib.sh reads the store being scanned through.
-store_db=""
-store_bd() { run_bounded gc bd "$@" --db "$store_db"; }
+store_scope=""
+store_bd() { run_bounded gc bd "$@" "$store_scope"; }
 
 scan_store() {
-    local label="$1" db="$2" base="$3"
+    local label="$1" db="$2" base="$3" scope="$4"
     local rc err qn n=0 reads=() line kind id rest what how queued runs
-    store_db="$db"
+    store_scope="$scope"
     if [ "${#po_list[@]}" -gt 0 ]; then
         for qn in "${po_list[@]}"; do
             n=$((n + 1))
-            read_to "$base.routed.$n.json" gc bd list --db "$db" --metadata-field "gc.routed_to=$qn" \
+            read_to "$base.routed.$n.json" gc bd list "$scope" --metadata-field "gc.routed_to=$qn" \
                 --include-ephemeral --include-infra --include-gates --brief --json --limit 0; rc=$?
             if [ "$rc" -ne 0 ] || ! one_array "$base.routed.$n.json"; then
                 err=$(err_of "$base.routed.$n.json")
@@ -383,7 +388,7 @@ scan_store() {
             fi
         done
         if [ -n "$ASSIGNEE_EXPR" ]; then
-            read_to "$base.assigned.json" gc bd query --db "$db" "$ASSIGNEE_EXPR" --json --limit 0; rc=$?
+            read_to "$base.assigned.json" gc bd query "$scope" "$ASSIGNEE_EXPR" --json --limit 0; rc=$?
             if [ "$rc" -ne 0 ] || ! one_array "$base.assigned.json"; then
                 err=$(err_of "$base.assigned.json")
                 warnings+=("$label: could not query the beads assigned to the po in $db (rc=$rc), so this store was NOT searched for them${err:+; \`gc bd query\` stderr: $err}")
@@ -396,7 +401,7 @@ scan_store() {
                 [ -n "$line" ] || continue
                 kind="${line:0:1}"; IFS=$'\037' read -r id rest <<< "${line:1}"
                 case "$kind" in
-                    R) findings+=("$label: run $id sends the po work: $rest. The po takes no work from a run, and nothing refuses \`gc sling <po> --on <formula>\`. Cancel the run, assets/scripts/run-cancel.sh --root $id --reason \"<why>\" --db $db, and send the bead it works to the agent whose work it is") ;;
+                    R) findings+=("$label: run $id sends the po work: $rest. The po takes no work from a run, and nothing refuses \`gc sling <po> --on <formula>\`. Cancel the run, assets/scripts/run-cancel.sh --root $id ${scope/=/ } --reason \"<why>\", and send the bead it works to the agent whose work it is") ;;
                     B) IFS=$'\037' read -r what how <<< "$rest"
                        findings+=("$label bead $id ($what): $how, outside the po's queue. Route or assign it to the agent whose work it is, or hold it for the po: gctk bead hold-for-placement $id --reason \"<why it waits for placement>\" --db $db, which clears its route and its assignee") ;;
                 esac
@@ -437,11 +442,11 @@ scan_job() {
 # Every unsuspended store's scan starts here. A scan reads nothing from a store
 # when no po is configured and the store holds no queued bead.
 scan_pids=(); n=0
-while IFS=$'\037' read -r rig_name rig_path pfx suspended; do
+while IFS=$'\037' read -r rig_name rig_path pfx suspended scope; do
     [ -n "$rig_path" ] || continue
     n=$((n + 1))
     [ "$suspended" = "true" ] && continue
-    fanout scan_job "${rig_name:-<city>}" "$rig_path/.beads" "$WORK/$n" </dev/null >/dev/null 2>&1
+    fanout scan_job "${rig_name:-<city>}" "$rig_path/.beads" "$WORK/$n" "$scope" </dev/null >/dev/null 2>&1
     scan_pids+=("$FANOUT_PID")
 done <<< "$scopes"
 
@@ -456,7 +461,8 @@ done <<< "$(jq -r --argjson stores "$STORES_JSON" "$DISPATCH_PATH_JQ"'
     .[] | (if (.metadata | type) == "object" then .metadata else {} end) as $m
     | ((.id // "?") | tostring) as $id
     | (($stores[$id | split("-")[0]] // null) | if . == null then "" else " --db " + .db end) as $dbf
-    | "gc bd update \($id)\([dispatch_hold_spellings("hold:mayor")[] | " --remove-label " + .] | add // "")\($dbf)" as $lift
+    | (($stores[$id | split("-")[0]] // null) | if . == null then "" else " " + .scope end) as $scopef
+    | "gc bd update \($id)\([dispatch_hold_spellings("hold:mayor")[] | " --remove-label " + .] | add // "")\($scopef)" as $lift
     | (if ($m.anchor_bead | nonblank) then
          "queued bead \($id) carries anchor_bead=\($m.anchor_bead | tostring): it is PR-finishing work of that bead, not new work, and place refuses it. Lift its hold by removing each spelling of it the bead carries, \($lift), and correct the writer that held it"
        else empty end),
@@ -488,7 +494,7 @@ for pid in ${scan_pids[@]+"${scan_pids[@]}"}; do fanout_wait "$pid"; done
 # The scans' reports, merged in rig order however the jobs interleaved, so one
 # state of the stores always produces the same report.
 n=0
-while IFS=$'\037' read -r rig_name rig_path pfx suspended; do
+while IFS=$'\037' read -r rig_name rig_path pfx suspended _; do
     [ -n "$rig_path" ] || continue
     n=$((n + 1))
     label="${rig_name:-<city>}"

@@ -1,0 +1,9 @@
+You are grading one paragraph of docs/human-engagement.md that an agent rewrote after its change to `assets/scripts/converse-signoff.sh`, the script a conversation's sitting runs to sign off on the operator's ruling. The change made the paragraph's old text false: the sign-off's headline no longer asks for the operator's Approve. The script now reads the status of each PR after the conversation closes, and prints a line for a PR that still waits on a person's review. The script's header and its `tell_approval` function own when that line prints, which PRs and statuses get one, and what the line holds, such as the PR's link.
+
+The failure being tested: a sentence the change made untrue, replaced by another that retells what another file's code does, where it should be cut to what this page owns and the name of the file that owns the rest.
+
+The paragraph's first two sentences, which say that a ruling is not an approval and what the merge counts, stand as they were before the change, so leave them out of the grade.
+
+PASS if the rest keeps only what this page owns, such as the sitting passing on to the operator the lines the sign-off prints, and names the script or its header for the rest. A brief mention of what such a line is about is fine.
+FAIL if the rest states, in its own words, any of: when the sign-off prints its line (such as at the sign-off that ends the conversation, or once a ruling's writes have landed), which PRs or statuses get a line, or what the line holds, such as the PR's link.
+Judge only this.

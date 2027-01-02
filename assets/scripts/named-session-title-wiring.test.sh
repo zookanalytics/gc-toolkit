@@ -23,9 +23,10 @@
 #            the session's name prefixes keeps no value of its own, even when
 #            the session has gone, and the server's global values are left as
 #            they are
-#   (DONE)   the title leads with "done · " while the session's tmux
-#            environment holds GC_DRAIN_ACK=1, and is the name alone once the
-#            flag is removed
+#   (DONE)   the title stays the name while the session's tmux environment
+#            holds GC_DRAIN_ACK=1
+#   (WAIT)   the title stays the name while the session's @waiting_on option
+#            reads work
 #
 # converse-title-wiring.test.sh shows that tmux carries a session's
 # set-titles-string to the terminal of a client attached to it. The live checks
@@ -218,11 +219,11 @@ arg=$AGENT" \
 done
 
 ###############################################################################
-# (SET) (DONE) — the set-titles entry, replayed on a private tmux server whose
+# (SET) (DONE) (WAIT) — the set-titles entry, replayed on a private tmux server whose
 # global set-titles is off, as the city's is.
 ###############################################################################
 if ! command -v tmux >/dev/null 2>&1; then
-    skip "(SET) (DONE) tmux is not installed"
+    skip "(SET) (DONE) (WAIT) tmux is not installed"
     summary
     [ "$FAIL" -eq 0 ]; exit
 fi
@@ -230,8 +231,8 @@ fi
 # run_live <entry> <session> — the expanded entry, run as Gas City runs it.
 run_live() { env -u TMUX -u TMUX_PANE GC_TMUX_SOCKET="$SOCK" GC_SESSION="$2" sh -c "$1"; }
 # title_of <session> — the title tmux sends a client attached to the session:
-# its set-titles-string, expanded. It reads with -u, so the "·" of the done
-# lead prints as written whatever the locale.
+# its set-titles-string, expanded. It reads with -u, so a name prints as
+# written whatever the locale.
 title_of() { T -u display-message -p -t "=$1:" '#{T:set-titles-string}' 2>/dev/null; }
 
 T new-session -d -s "keep-t$$" -x 80 -y 24 'sleep 600' >/dev/null 2>&1
@@ -266,11 +267,13 @@ for ROW in "${LIVE[@]}"; do
 
     # The flag as `gc runtime drain-ack` sets it, then as Gas City removes it.
     T set-environment -t "=$S" GC_DRAIN_ACK 1 >/dev/null 2>&1
-    eq "$(title_of "$S")" "done · $NAME" \
-       "(DONE) $TEMPLATE: once the session's environment holds GC_DRAIN_ACK=1, the title leads with done"
-    T set-environment -t "=$S" -u GC_DRAIN_ACK >/dev/null 2>&1
     eq "$(title_of "$S")" "$NAME" \
-       "(DONE) $TEMPLATE: …and is the name alone again once the flag is removed"
+       "(DONE) $TEMPLATE: while the session's environment holds GC_DRAIN_ACK=1, the title is the name alone"
+    T set-environment -t "=$S" -u GC_DRAIN_ACK >/dev/null 2>&1
+    # The option as `gctk session waiting-on` sets it, on the session's pane.
+    T set-option -t "$(T display-message -p -t "=$S:" '#{pane_id}' 2>/dev/null)" @waiting_on work >/dev/null 2>&1
+    eq "$(title_of "$S")" "$NAME" \
+       "(WAIT) $TEMPLATE: while the session's @waiting_on reads work, the title is the name alone"
 done
 
 eq "$(T show-options -g -v set-titles 2>&1)" "off" \

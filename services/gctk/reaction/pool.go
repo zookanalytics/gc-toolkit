@@ -46,10 +46,11 @@ func rigPool(rt gascity.Runtime, rig, template string) (string, error) {
 // agent by that exact name, when the agent is suspended, when the city's
 // config lists no named session for it, which makes it a pool whose sessions
 // each match their own identity and never the pool's name, and, when bead is
-// named, when the agent is scoped to a rig whose hook reads neither bead's
-// store nor the city's. No is a positive finding only: a roster that does not
-// read answers yes, and a config or rig list that does not read skips its
-// check. why says what the answer rests on.
+// named, when the agent's hook does not read the store that holds bead
+// (gascity.Agent.Reads), which for an agent scoped to a rig is that rig's store
+// alone. No is a positive finding only: a roster that does not read answers
+// yes, and a config or rig list that does not read skips its check. why says
+// what the answer rests on.
 func (r *Reactions) Assignable(who, bead string) (ok bool, why string) {
 	agents, err := r.Runtime.Agents()
 	if err != nil {
@@ -80,19 +81,9 @@ func (r *Reactions) Assignable(who, bead string) (ok bool, why string) {
 			return false, fmt.Sprintf("%s is a pool, not a named session: its sessions each match their own identity and never the pool's name, so a bead handed to it is offered to nobody (route a pool instead)", who)
 		}
 	}
-	if bead != "" && a.Scope != "city" {
-		if rigs, err := r.Runtime.Rigs(); err == nil {
-			own, hq, beadPrefix := rigPrefix(rigs, a.Dir), "", prefixOf(bead)
-			for _, g := range rigs {
-				if g.HQ {
-					hq = g.Prefix
-					break
-				}
-			}
-			if own != "" && beadPrefix != own && beadPrefix != hq {
-				return false, fmt.Sprintf("%s is scoped to the rig %s, so its hook reads the %s- store and the city's, but %s lives in the %s- store and is never offered to it",
-					who, a.Dir, own, bead, beadPrefix)
-			}
+	if bead != "" {
+		if rigs, err := r.Runtime.Rigs(); err == nil && !a.Reads(rigs, bead) {
+			return false, fmt.Sprintf("%s's hook reads %s alone, but %s lives in another store and is never offered to it", who, a.ReadsWhere(), bead)
 		}
 	}
 	what := "a registered named session that is not suspended"
@@ -100,15 +91,4 @@ func (r *Reactions) Assignable(who, bead string) (ok bool, why string) {
 		what += ", whose hook reads the store " + bead + " lives in"
 	}
 	return true, who + " is " + what
-}
-
-// rigPrefix is the bead prefix of the rig named name, empty when the list names
-// no such rig.
-func rigPrefix(rigs []gascity.Rig, name string) string {
-	for _, g := range rigs {
-		if g.Name == name {
-			return g.Prefix
-		}
-	}
-	return ""
 }

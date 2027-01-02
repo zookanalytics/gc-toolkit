@@ -103,6 +103,10 @@ that is plainly work and carries neither a route nor `gc.dispatch_when_ready`
 is silent manual-follow-up debt — the exact miss
 `doctor/check-blocked-work-armed` reports.
 
+A caller that sends a bead without knowing what holds it uses `gctk bead send`,
+which arms through this arm while a wait holds the bead (the work skill's "Send
+a bead to a pool or a named agent").
+
 An arm is a dispatch path, as a route is. Both are defined once for the
 scripts, in `assets/scripts/dispatch-path.sh`, and each script that asks whether
 a bead's dispatch is already decided sources that file. The first reaction asks
@@ -110,11 +114,11 @@ the same of the arm's record in gctk, so an arm keeps a first reaction off its
 bead, and no reaction races the dispatch the arm decided (`rowRefusal` in
 `services/gctk/reaction/refusal.go`).
 
-To see what is owed in a rig's store, and to take an arm back:
+To see what is owed in a rig's store or the city's own, and to take an arm back:
 
 ```bash
-"$GCTK" bead start-armed --dry-run --db <rig root>/.beads  # each armed bead and what the next pass would do with it
-"$GCTK" bead holds <bead>                                  # one bead's arm, and what holds it
+"$GCTK" bead start-armed --dry-run --db <rig or city root>/.beads  # each armed bead and what the next pass would do with it
+"$GCTK" bead holds <bead>                                          # one bead's arm, and what holds it
 "$GCTK" bead disarm <bead> --reason "superseded by <x>"
 ```
 
@@ -172,39 +176,52 @@ agent's command.
 
 A bead is handed to an agent only once the agent can act on it, through one
 command whatever holds the bead:
-`gctk bead arm <bead> --target <agent> --hand-off`, or
+`gctk bead send <bead> --to <agent>`, or
 `gctk bead wait <bead> --for <bead> --then hand-off --to <agent>`, which makes
 the bead wait on another as well. A bead nothing holds is handed over at once
 (`arm.Arms.HandOver`). Any other bead's hand-off is armed, and pours nothing:
 once nothing holds the bead, the start routes it or assigns it in the agent's
-form (`arm.HandOffForm`), and nudges the agent, naming the bead. A bead waiting
+form (`arm.HandOffForm`). Either way the agent is named as `gc agent list`
+prints it, the name a route is stored under and an assignee is listed by, and
+its hook reads the bead's store: an agent scoped to the city reads every store,
+and one scoped to a rig reads its rig's store alone (`gascity.Agent.Reads`). The
+hand-off checks both against the roster when it is made and again before a pass
+makes it, and refuses any other name (`arm.Arms.checkHandOff`). A bead waiting
 behind its hand-off has no route or assignee, so the blocker's close nudges no
-agent before the start hands it over. No pass reads the city's own store (What
-performs it, below), so a hand-off that would wait there is refused with
-nothing written (`arm.InCityStore`).
+agent before the start hands it over.
 
-A route or an assignee alone gives a running agent no turn. So a writer whose
-bead is ready nudges the agent at the write, naming the bead:
-`gc session nudge <agent> "<bead> is routed to you and ready"`, or "is assigned
-to you" for the assignee form. A nudge to an agent that is not running queues,
-and asks the controller to wake the agent, which delivers it.
+A route or an assignee alone gives a running agent no turn
+([gascity/agent-types.md](gascity/agent-types.md#an-assignment-gives-a-named-session-no-turn)).
+Gas City's `nudge-on-route` order gives it one, by reminding a session of each
+bead handed to it, whoever made the hand-off, so the hand-off sends none of its
+own. The order's reminder on an assignment is a change this city's Gas City
+fork carries, since upstream's order reminds a route alone. A fork sync that
+drops that change leaves a bead assigned to a refinery or the keeper with no
+reminder. The keeper's wake sweep would not find such a bead either, since it
+lists only the beads that carry a handback.
 
-What no path covers: a running, idle agent is not told about work handed to it
-that becomes ready another way, such as a lifted park or a removed hold label,
-and hears at its next turn. Nothing nudges on a raw `bd update --assignee`
-either, so a person hands work to a named agent through the work skill's send.
+An armed hand-off can draw a second reminder, from Gas City's
+`cascade-nudge-on-blocker-close` order. That order records nothing for a
+dependent with no route or assignee when its blocker closes, so a run of it
+within its `LOOKBACK` of the close reminds the owner the start has since given
+the bead. The repeat costs the agent at most one turn and loses nothing.
+
+What no path covers: a running, idle agent is not told when work handed to it
+becomes ready another way, such as a lifted park or a removed hold label, and
+hears at its next turn.
 
 `gctk reaction dispose --assign` hands a bead to the mechanik as a route and to
-the refinery as the assignee, and nudges the agent once `bd` reports it ready.
-The blocked exit's `--then-assign` arms the hand-off for when the wait lifts.
-Each refuses the witness, the keeper and any agent this section does not name
-before it writes anything.
+the refinery as the assignee. The blocked exit's `--then-assign` arms the
+hand-off for when the wait lifts. Each refuses the witness, the keeper and any
+agent this section does not name before it writes anything.
 
 ## What performs it
 
-`orders/deferred-dispatch.toml` is a `cooldown` exec order at `scope = "rig"`,
-so each importing rig's pass reads its own store on its own clock. Each pass
-runs `gctk bead start-armed` on the rig's store (`services/gctk/arm`), which:
+`orders/deferred-dispatch.toml` runs the pass once for each rig that imports
+the pack, each over that rig's store, and
+`orders/deferred-dispatch-city-store.toml` runs it once over the city's own
+store, which no rig's pass reads. Each pass runs `gctk bead start-armed` on its
+store (`services/gctk/arm`), which:
 
 - **retires**, whatever holds the bead, each arm whose dispatch is no longer
   owed (`retireCase` in `services/gctk/arm/start.go`).
@@ -295,11 +312,25 @@ would hold its unstarted parts too. The arm stays. Disarming it ends the retry,
 and disarming and arming it again starts its attempts over. An ask that does
 not reach a person keeps the arm, and the next pass asks again.
 
+An arm that pours a formula fails this way on every pass when its target
+cannot read the bead's store. Gas City refuses to sling a bead to a rig's agent
+when the bead is not in that rig's store, such as a rig's pool for a bead in
+the city's own store (`crossRigRefusal` in its `internal/sling/sling_core.go`).
+Such an arm can still be written: its writer meets Gas City's refusal only when
+it reads the target's default formula from a dry run of the sling, which an arm
+that names its formula with `--on` never does. So it is noticed once its
+attempts reach the cap, when the start asks a person as above.
+
 A record the start cannot read, such as arguments that name no formula alone,
 is reported as malformed, and nothing is slung on it. Such a record, and an
 arm that names no formula for a target the city's config gives no default,
 count no attempt, so the cap never asks a person about either. Each fails the
 pass instead (below).
+
+A hand-off pours nothing and mints no convoy, so it counts no attempt either,
+and the cap never asks a person about one that keeps failing. When a pass
+cannot make a hand-off, the hand-off stays armed and the pass fails
+(`arm.Arms.handOff`), which `order-outcome-healthy` reports (below).
 
 A listing that cannot be read exits non-zero and says so. It never prints an
 empty pass, because for a dispatcher "I could not see the queue" and "nothing
@@ -307,12 +338,11 @@ was owed" reading alike is the same disappearing hold this machinery exists to
 remove. A read of what holds the arms, or of bd's ready set, that fails sends
 nothing and fails the pass, while the retires still run.
 
-A test in `services/gctk/arm` keeps the halves together: it asserts that the
-order ships, is a rig-scoped cooldown that does not opt out of the single-flight
-gate, runs `gctk bead start-armed` on its rig's store, and gives the start's
-deadline room below its timeout. Gas City's `order-firing-current` reports the
-order once it stops firing within its cadence, and a pass that fails an act,
-such as a malformed record or an arm whose formula the start cannot resolve,
+A test in `services/gctk/arm` keeps the halves together
+(`TestTheDeadlineSitsBelowTheOrdersTimeout`). Gas City's
+`order-firing-current` reports an order once it stops firing within its
+cadence, and a pass that fails an act, such as a malformed record or an arm
+whose formula the start cannot resolve,
 exits non-zero, which Gas City's `order-outcome-healthy` reports once three
 passes in a row fail. Nothing reports an order that never registers: ship the
 arm without the cadence and `arm` still succeeds and writes a well-formed
@@ -372,9 +402,7 @@ The edge keeps the bead out of `bd ready` while the blocker is open, and the
 pass slings the closer once nothing holds the bead. The closer checks the
 close brief in the bead's notes against what landed, then closes the bead or
 puts it to a person. The waits skill teaches the command. A first reaction
-makes the same wait with its close exit's `--waiting-on <blocker>`, and a
-converse sign-off with `--waiting-on <work> --close-brief "<brief>"` (the
-converse-settle step).
+makes the same wait with its close exit's `--waiting-on <blocker>`.
 
 A pull request's anchor, which carries a `merge_result`, takes no validating
 closer: the arm refuses one, and the waits skill says what the anchor takes in

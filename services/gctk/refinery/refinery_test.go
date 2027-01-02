@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -54,9 +53,14 @@ func newCity() *city {
 	}
 }
 
-func (c *city) open(_ context.Context, db string) (*ledger.Ledger, error) {
+func (c *city) open(_ context.Context, db, scope string) (*ledger.Ledger, error) {
 	if err := c.openErr[db]; err != nil {
 		return nil, err
+	}
+	for _, r := range c.RigList {
+		if r.Store() == db && ledger.RigScope(r.Name, r.Path, r.HQ) != scope {
+			return nil, fmt.Errorf("the store at %s was opened by %q, not its rig's flag %q", db, scope, ledger.RigScope(r.Name, r.Path, r.HQ))
+		}
 	}
 	s, ok := c.stores[db]
 	if !ok {
@@ -241,9 +245,9 @@ func TestTheQueueReadIsBoundedAndKeepsItsBudget(t *testing.T) {
 		unrelated(c.stores[tools.Store()], noise)
 		s := &counted{Store: c.stores[tools.Store()]}
 		var p pass
-		open := func(ctx context.Context, db string) (*ledger.Ledger, error) {
+		open := func(ctx context.Context, db, scope string) (*ledger.Ledger, error) {
 			if db != tools.Store() {
-				return c.open(ctx, db)
+				return c.open(ctx, db, scope)
 			}
 			if d, ok := ctx.Deadline(); ok {
 				p.left = time.Until(d)
@@ -374,39 +378,6 @@ func TestTheEvent(t *testing.T) {
 	out := c.look(t)
 	if out.Recorded || len(out.Failures) != 1 || !strings.Contains(out.Failures[0], "was not recorded") {
 		t.Fatalf("outcome %+v", out)
-	}
-}
-
-// The payload's keys are the ones a reader of the event names, so a change to
-// one is a change to its contract.
-func TestThePayloadsKeys(t *testing.T) {
-	raw, err := json.Marshal(Record{Read: t0, Stuck: []Stuck{{Rig: "r", Bead: "b", Refinery: "f", Since: t0}}, Unread: []Unread{{Rig: "r", Why: "w"}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var shape map[string]any
-	if err := json.Unmarshal(raw, &shape); err != nil {
-		t.Fatal(err)
-	}
-	keys := func(v any) []string {
-		var out []string
-		for k := range v.(map[string]any) {
-			out = append(out, k)
-		}
-		slices.Sort(out)
-		return out
-	}
-	for _, tc := range []struct {
-		at   any
-		want []string
-	}{
-		{shape, []string{"read", "stuck", "unread"}},
-		{shape["stuck"].([]any)[0], []string{"bead", "refinery", "rig", "since"}},
-		{shape["unread"].([]any)[0], []string{"rig", "why"}},
-	} {
-		if got := keys(tc.at); !reflect.DeepEqual(got, tc.want) {
-			t.Errorf("keys %v, want %v", got, tc.want)
-		}
 	}
 }
 

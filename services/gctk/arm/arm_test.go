@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	rtfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
@@ -35,10 +36,29 @@ func newWorld(t *testing.T) *world {
 	t.Helper()
 	t.Setenv("GC_MAX_DISPATCH_SLING_FAILURES", "")
 	w := &world{t: t, store: fake.New(), now: time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC)}
-	w.rt = &rtfake.Runtime{Formulas: map[string]string{pool: "mol-polecat-work"}}
+	w.rt = &rtfake.Runtime{Formulas: map[string]string{pool: "mol-polecat-work"}, Roster: roster(), RigList: rigs()}
 	w.arms = &arm.Arms{Ledger: ledger.New(w.store), Runtime: w.rt, Locks: t.TempDir(),
 		Now: func() time.Time { return w.now }, Actor: "the-test", Wait: 300 * time.Millisecond}
 	return w
+}
+
+// roster is the city's roster in the shape gc agent list prints it: the
+// mechanik scoped to the city, and a pool, a refinery and the witness in the
+// rig, with another rig's refinery.
+func roster() []gascity.Agent {
+	return []gascity.Agent{
+		{QualifiedName: mechanik, Name: "mechanik", Scope: "city"},
+		{QualifiedName: pool, Name: "polecat", Dir: "rig", Scope: "rig"},
+		{QualifiedName: refinery, Name: "refinery", Dir: "rig", Scope: "rig"},
+		{QualifiedName: "rig/rig.witness", Name: "witness", Dir: "rig", Scope: "rig"},
+		{QualifiedName: "other/rig.refinery", Name: "refinery", Dir: "other", Scope: "rig"},
+	}
+}
+
+// rigs is the city's rig list, its HQ among them, whose prefixes name the
+// stores a bead's id begins with.
+func rigs() []gascity.Rig {
+	return []gascity.Rig{{Name: "city", Prefix: "hq", Path: "/city", HQ: true}, {Name: "rig", Prefix: "rg", Path: "/rig"}, {Name: "other", Prefix: "ot", Path: "/other"}}
 }
 
 // put adds an open bead with meta and edges.
@@ -89,8 +109,8 @@ func (w *world) armed(id string) bool {
 }
 
 // The arm is one write: every key, no attempts, and a note that keeps the
-// prefix the validating closer and the sign-off read. With no --on it records
-// the target's default formula.
+// prefix the validating closer reads. With no --on it records the target's
+// default formula.
 func TestArmWritesTheArmInOneWrite(t *testing.T) {
 	w := newWorld(t)
 	w.put(fake.Bead{ID: "b"})

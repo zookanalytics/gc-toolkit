@@ -17,7 +17,8 @@ import (
 // bd's answer and computes none itself. The supervisor serves no blocked set, so
 // the adapter reads it through `gc bd blocked`, whose listing names, for each bead
 // the store marks blocked, the bead's own live waits or, when it has none, one of
-// its parents.
+// its parents. After those it names each unmet cross-repository dependency the
+// bead has ([External]), which bd marks nothing for.
 //
 // Two compensations stand in for answers bd's listing cannot give, and both go
 // once the bd the city runs judges a waits-for edge by its gate and fails its
@@ -200,7 +201,10 @@ func NewBlockedSet(listed map[string][]string, marked []string) *BlockedSet {
 // marks read, which leaves out a closed or pinned bead, while bd's parent rule
 // reads a parent's mark whatever the parent's status. bd recomputes a bead's
 // mark when it closes or is pinned, and clears it, so the two differ only on a
-// stale mark. Every other bead gets the listing's answer.
+// stale mark. When the listing names the bead's own cross-repository
+// dependencies after that parent, they are its own live waits, so its answer is
+// those dependencies once the parent is checked. Every other bead gets the
+// listing's answer.
 func (s *BlockedSet) Answer(b *Bead) (Blocking, error) {
 	edges, err := b.Edges()
 	if err != nil {
@@ -237,15 +241,21 @@ func (s *BlockedSet) Answer(b *Bead) (Blocking, error) {
 	if len(by) > 0 && !slices.ContainsFunc(by, func(id string) bool { return !own[id] }) {
 		return Blocking{Blocked: true, On: slices.Clone(by)}, nil
 	}
-	if len(by) == 1 && slices.Contains(parents, by[0]) {
-		if s.marked[by[0]] {
-			return Blocking{Blocked: true, Through: by[0]}, nil
+	ownExternal := func(id string) bool { return own[id] && IsExternal(id) }
+	if rest := slices.DeleteFunc(slices.Clone(by), ownExternal); len(rest) == 1 && slices.Contains(parents, rest[0]) {
+		through := rest[0]
+		if !s.marked[through] {
+			slices.Sort(parents)
+			i := slices.IndexFunc(parents, func(id string) bool { return s.marked[id] })
+			if i < 0 {
+				return Blocking{}, &ReadError{ID: b.ID, Reason: fmt.Sprintf("its blocked listing holds it through its parent %s, and the store marks none of its parents blocked", rest[0])}
+			}
+			through = parents[i]
 		}
-		slices.Sort(parents)
-		if i := slices.IndexFunc(parents, func(id string) bool { return s.marked[id] }); i >= 0 {
-			return Blocking{Blocked: true, Through: parents[i]}, nil
+		if on := slices.DeleteFunc(slices.Clone(by), func(id string) bool { return !ownExternal(id) }); len(on) > 0 {
+			return Blocking{Blocked: true, On: on}, nil
 		}
-		return Blocking{}, &ReadError{ID: b.ID, Reason: fmt.Sprintf("its blocked listing holds it through its parent %s, and the store marks none of its parents blocked", by[0])}
+		return Blocking{Blocked: true, Through: through}, nil
 	}
 	return Blocking{}, &ReadError{ID: b.ID, Reason: fmt.Sprintf("its blocked listing names %s, which is neither a wait of its own nor one of its parents", strings.Join(by, ", "))}
 }
@@ -293,6 +303,34 @@ func (c *Client) Dependents(id, typ string) ([]Bead, error) {
 	if err != nil {
 		return nil, err
 	}
+	return dependentRows(raw, id)
+}
+
+// DependentsOfEach reads, in one `gc bd dep list <id>... --direction=up --type
+// <typ> --json`, the beads that have an edge of type typ onto any of ids, each
+// row shaped as Dependents shapes it, under Blocked's strict contract. A row
+// does not say which of ids its edge is onto. Among many ids, bd skips one it
+// cannot resolve with a warning on stderr and answers the rest, so such an id
+// reads no rows, except under a proxied server, which refuses the read
+// (cmd/bd/dep.go's depListCmd and dep_proxied_server.go at beads v1.4.2).
+// Named alone, bd refuses it as Dependents's read does. A refused read is a
+// *ReadError.
+func (c *Client) DependentsOfEach(ids []string, typ string) ([]Bead, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	args := append(append([]string{"bd", "dep", "list"}, ids...), "--direction=up", "--type", typ, "--json")
+	raw, err := c.strictArray(args...)
+	if err != nil {
+		return nil, err
+	}
+	return dependentRows(raw, "")
+}
+
+// dependentRows decodes a `gc bd dep list` reply into its rows, refusing a reply
+// that does not decode and a row with no id. A refusal names id, the one bead a
+// single read was of, and names none for a read of many.
+func dependentRows(raw json.RawMessage, id string) ([]Bead, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	var rows []Bead
@@ -365,6 +403,10 @@ func (c *Client) strictArray(args ...string) (json.RawMessage, error) {
 		var ee *exec.ExitError
 		if errors.As(err, &ee) {
 			return nil, &ReadError{Reason: fmt.Sprintf("%s exited %d: %s", what, ee.ExitCode(), failure(out, stderr.String()))}
+		}
+		var unnamed *ReadError
+		if errors.As(err, &unnamed) {
+			return nil, unnamed
 		}
 		return nil, &ReadError{Reason: fmt.Sprintf("%s did not run: %v", what, err)}
 	}

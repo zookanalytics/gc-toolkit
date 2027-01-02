@@ -25,12 +25,11 @@ trap 'rm -rf "$TMP"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 
+# shellcheck source=../assets/scripts/test-harness.sh
+. "$HERE/../assets/scripts/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { [ "$1" = "$2" ] && ok "$3" || bad "$3 (got '$1' want '$2')"; }
 has() { grep -qxF -- "$1" "$TMP/out" && ok "$2" || bad "$2 (no line '$1' in: $(cat "$TMP/out" "$TMP/err"))"; }
-hasnt() { if grep -qF -- "$1" "$TMP/out"; then bad "$2 ('$1' in: $(cat "$TMP/out"))"; else ok "$2"; fi; }
+hasnt() { if contains "$(cat "$TMP/out")" "$1"; then bad "$2 ('$1' in: $(cat "$TMP/out"))"; else ok "$2"; fi; }
 
 [ -x "$SUT" ] && ok "warrants-touched.sh is executable" || bad "warrants-touched.sh is not executable"
 bash -n "$SUT" && ok "warrants-touched.sh is syntactically valid bash" || bad "warrants-touched.sh failed bash -n"

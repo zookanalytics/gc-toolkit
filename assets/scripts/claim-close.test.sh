@@ -15,11 +15,9 @@ SCRIPT="$HERE/claim-close.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-claim-close-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions and tomllib_python
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
 
 command -v jq >/dev/null 2>&1 || { echo "jq is required for this test" >&2; exit 1; }
 
@@ -219,8 +217,6 @@ if grep -q 'bd update' "$GC_LOG"; then bad "a usage error writes nothing"; else 
 # template step bonded inside a loop closes by that loop's name, the loop of the
 # formula whose on_complete bonds it.
 ROOT="$(cd "$HERE/../.." && pwd)"
-# shellcheck source=test-harness.sh
-. "$HERE/test-harness.sh"   # tomllib_python only; the assertions above are this suite's own
 if TOML_PY="$(tomllib_python)"; then
   CHECKED=0
   for f in "$ROOT"/formulas/*.toml; do

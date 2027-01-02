@@ -17,8 +17,12 @@
 ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
 bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1${2:+ ($2)}"; }
 eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
-hasnt() { case "$1" in *"$2"*) bad "$3 (found '$2' in: $1)" ;; *) ok "$3" ;; esac; }
+# contains <text> <needle>: whether the text holds the needle whole, its line
+# breaks included, which grep -F does not test (docs/testing.md). A suite's own
+# text helper calls it rather than matching by itself.
+contains() { case "$1" in *"$2"*) return 0 ;; esac; return 1; }
+has() { if contains "$1" "$2"; then ok "$3"; else bad "$3 (missing '$2' in: $1)"; fi; }
+hasnt() { if contains "$1" "$2"; then bad "$3 (found '$2' in: $1)"; else ok "$3"; fi; }
 
 # Build gctk from THIS checkout, for a suite whose scripts reach lifecycle.sh or
 # epic.sh. Each execs its gctk subcommand and has no other implementation, so
@@ -116,11 +120,12 @@ harness_init() {
   # it names (the fake's doc.go). Unset, the rig list names no rig and no hook
   # runs.
   export STUB_RIGS="" STUB_HOOK_AT="" STUB_HOOK=""
-  # The config `gc config show` prints, the program the fake runs after each
-  # write that lands, and the text of the call after which every list fails
-  # (the fake's doc.go). Unset, the config names no agent, no program runs and
-  # no list fails.
-  export STUB_CONFIG="" STUB_AFTER_WRITE="" STUB_LIST_FAIL_AFTER=""
+  # The config `gc config show` prints, the folder of the providers
+  # `gc config explain` prints, the program the fake runs after each write that
+  # lands, and the text of the call after which every list fails (the fake's
+  # doc.go). Unset, the config names no agent, no provider resolves, no program
+  # runs and no list fails.
+  export STUB_CONFIG="" STUB_PROVIDERS="" STUB_AFTER_WRITE="" STUB_LIST_FAIL_AFTER=""
   { echo '[]' > "$STUB_STORE" && echo '[]' > "$STUB_COMMENTS" && : > "$STUB_DEPS" && : > "$STUB_KV" && : > "$STUB_GC_LOG" && : > "$STUB_GH_LOG" \
       && : > "$STUB_SESSION_LOG"; } || {
     echo "harness_init: the store files under $TMP could not be written; not running" >&2; exit 2; }
@@ -149,12 +154,12 @@ harness_init() {
   # The priority writer a script under test reaches through
   # GC_QUEUE_PRIORITY_TOOL: this tree's queue-priority.sh over the stub store.
   # The writer finds a bead's store in the rig list, which the fake does not
-  # serve, so the wrapper names a store directory of the harness's own, where
-  # the writer keeps its lock.
+  # serve, so the wrapper names a folder of the harness's own by --city, where
+  # the writer keeps its lock and the fake serves its one store.
   local here
   here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
   mkdir -p "$TMP/qp-rig/.beads"
-  { _stub_shebang; printf 'exec %q "$@" --db %q\n' "$here/queue-priority.sh" "$TMP/qp-rig/.beads"; } > "$BIN/queue-priority"
+  { _stub_shebang; printf 'exec %q "$@" --city %q\n' "$here/queue-priority.sh" "$TMP/qp-rig"; } > "$BIN/queue-priority"
   chmod +x "$BIN/queue-priority"
   export GC_QUEUE_PRIORITY_TOOL="$BIN/queue-priority"
   # run-lib.sh's verbs, answered from this store. A script under test sources

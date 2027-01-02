@@ -50,14 +50,18 @@
 #                             open_stay_gate       on such a row: one not closed
 #                             stay_named           on a conversation's row: the
 #                                                  ids its `staying:` lines name
-#                             back_unstayed($conv) on such a row, with $conv the
-#                                                  conversation's row: a gate
-#                                                  that closed after the last
-#                                                  hand-back recorded on the
-#                                                  conversation and that no
-#                                                  `staying:` line names, so
-#                                                  the work the sitting sent
-#                                                  came back before it stayed
+#                             back_unstayed($conv; $at)
+#                                                  on such a row, with $conv the
+#                                                  conversation's row and $at
+#                                                  when its last hand-back was
+#                                                  recorded, as `gctk
+#                                                  conversation handback`
+#                                                  prints it: a gate that
+#                                                  closed after that hand-back
+#                                                  and that no `staying:` line
+#                                                  names, so the work the
+#                                                  sitting sent came back
+#                                                  before it stayed
 # shellcheck disable=SC2034  # read by the scripts that source this file
 CONVERSATION_JQ='
   def conversation_alias:
@@ -79,10 +83,10 @@ STAY_GATE_JQ='
   def stay_named:
     [ (.notes // "") | tostring | split("\n")[] | select(startswith("staying:"))
       | capture(" \\(waits on (?<w>[^()]*)\\)$") | .w | split(", ")[] | select(. != "") ];
-  def back_unstayed($conv):
+  def back_unstayed($conv; $at):
     stay_gate and (open_stay_gate | not)
     and (((.id // "") | tostring) as $g | ($conv | stay_named) | index($g) == null)
-    and (((.closed_at // "") | tostring) > ((($conv.metadata // {})["gc.handback_at"] // "") | tostring));
+    and (((.closed_at // "") | tostring) > ($at // "" | tostring));
 '
 
 # conversation_assignee <assignee> <bead-id> — 0 when <assignee> is one a

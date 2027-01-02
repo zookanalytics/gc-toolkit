@@ -45,6 +45,13 @@ With `--notify`, expect the note to reach:
 Never pass `--notes` to a bd write: it replaces the whole field and erases every
 note other writers left there.
 
+`gc bd` can refuse text that opens with a dash and holds a capital C or R when
+the text is an argument of its own, as in `--append-notes "- Check it"`,
+because it reads the text as a store flag: the call exits 1 naming
+`-C/--directory` or `-R/--remote` and writes nothing, so join such text to its
+flag with `=`, as in `--append-notes="- Check it"`, and open text you give gctk
+with something other than a dash.
+
 When the notes have grown past a quick read, append a current-state block that
 says where things stand, each decision in force and each open question. The
 newest current-state block is the one in force:
@@ -72,10 +79,10 @@ gc bd comment <bead> --file <a file holding the account>
 as the operator's ruling, also goes in the notes as a decision.
 
 Put a durable document, such as a spec, an analysis or a decision record, in a
-file in a repo through the filing-documentation skill, not on the bead. A
+file in a repo through the `gc-toolkit.filing-documentation` skill, not on the bead. A
 sitting, a converse session with the operator, writes a document only as a
 change the operator rules it make with them, and otherwise files a bead for
-the document (the work skill).
+the document (the `gc-toolkit.work` skill).
 
 ## Set a bead's headline
 
@@ -95,25 +102,24 @@ When it waits, pass `--waiting-on <bead>` in its place, once for each bead it
 waits on. Each named wait is also written as a `blocks` edge, after the
 headline. A wait in another store than the bead is refused before anything is
 written, because an edge there would hold nothing, and an edge the store
-refuses leaves the headline written and makes the call exit 4 (the waits
+refuses leaves the headline written and makes the call exit 4 (the `gc-toolkit.waits`
 skill). A headline with neither flag writes no edge. When a live `blocks` edge
 already holds the bead, that edge is its wait. When no such edge holds it, the
 bead waits on the headline's text alone and sits until someone notices.
 
 In a sitting, leave the headlines to the hold and the sign-off (the
-converse-hold and converse-settle steps). The one other headline a sitting
-writes is the one that comes with stopping work already sent (the work skill).
+gc-toolkit.converse-hold and gc-toolkit.converse-settle steps). The one other headline a sitting
+writes is the one that comes with stopping work already sent (the `gc-toolkit.work` skill).
 
 ## Record feedback as an observation
 
 When someone corrects how agents behave as a standing matter, such as the
 operator correcting you, a PR review or comment, or a rework whose cause was a
 habit rather than a one-off, fix the instance in front of you first. Then file
-one observation before the turn ends, by
-`references/file-feedback-observations.template.md` in this skill's directory:
-it says which turns carry feedback, gives the one `gc bd create` call that
-files the observation with every field, and says how to set its provenance,
-category and directive.
+one observation before the turn ends, by `references/file-an-observation.md` in
+this skill's directory: it gives the one `gc bd create` call that files the
+observation with every field, and says how to set its provenance, category and
+directive.
 
 A change to how agents work that you would suggest but should not make on your
 own is an observation too, filed the same way and kept out of your memory.

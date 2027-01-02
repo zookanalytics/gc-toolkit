@@ -250,7 +250,7 @@ command does.
 
 `mol-rig-demo` runs that call as a pool workflow against any rig. It turns the
 scenario into a script (a ready one, or one written from a bead with
-`gc-demo-script`), captures, delivers the clip to a PR or records its path, and
+`gc-toolkit.gc-demo-script`), captures, delivers the clip to a PR or records its path, and
 closes the bead it was poured on. `gc formula show mol-rig-demo` prints the
 pour line and every input. A pour names at most one app target (`serve_dir`,
 `serve_cmd`, or `base_url`), and a page script whose pour names none takes the
@@ -358,7 +358,7 @@ reads. After `demo_engine_find`, that README is `$DEMO_ENGINE_DIR/README.md`
 when the city has the engine's source as a rig, and the one the published
 package ships otherwise. The engine's `demos/sample.md` is a worked example.
 
-The `gc-demo-script` skill drafts a script from a Gas City bead, against the
+The `gc-toolkit.gc-demo-script` skill drafts a script from a Gas City bead, against the
 rig's guide when the rig keeps one and in the generic `demo:capture` dialect
 otherwise. The README's format section says how the engine reads that dialect
 and how such a script is sharpened.

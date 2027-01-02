@@ -280,18 +280,14 @@
   {
     "name": "gc.handback",
     "type": "string",
-    "readers": [
-      "listing"
-    ],
-    "doc": "On a conversation, the latest hand-back its converse sitting posted, whole, which gc-helm.sh handback writes, each record replacing the one before (lifecycle/lifecycle.toml, [metadata.human_surface])."
+    "owner": "handback",
+    "doc": "On a conversation, the latest hand-back its converse sitting posted, whole. gctk conversation handback writes it, each record replacing the one before, and prints it for the scripts that show it."
   },
   {
     "name": "gc.handback_at",
     "type": "string",
-    "readers": [
-      "listing"
-    ],
-    "doc": "When a conversation's latest hand-back was recorded, RFC 3339 UTC, written with it."
+    "owner": "handback",
+    "doc": "When a conversation's latest hand-back was recorded, RFC 3339 UTC to the second, written with it."
   },
   {
     "name": "gc.input_convoy_id",
@@ -376,7 +372,7 @@
       "review",
       "waits"
     ],
-    "doc": "The workflow root a step was poured under. Accept's search for the root its token titled passes over a step, whose title can repeat its root's. A review run's outputs are on the beads that name its root. The unmarked list passes over a bead that names a root, which is a step."
+    "doc": "The workflow root a step was poured under. A caller is part of the run its session's current claim names. Accept's search for the root its token titled passes over a step, whose title can repeat its root's. A review run's outputs are on the beads that name its root. The unmarked list passes over a bead that names a root, which is a step."
   },
   {
     "name": "gc.routed_to",
@@ -401,6 +397,13 @@
       "session"
     ],
     "doc": "The session that claimed a bead, written by Gas City's claim and left by its release (lifecycle/lifecycle.toml, [metadata.runtime_owned]). The session domain reads it as the session a bead names its owner by, and the seat-progress look as the seat a claim belongs to."
+  },
+  {
+    "name": "gc.stay_handback",
+    "type": "json",
+    "owner": "handback",
+    "warrant": "the-stays-hand-back",
+    "doc": "On a conversation, the mark of the hand-back its sitting's stay began with: the stay's gate, and when that hand-back was recorded. gctk conversation handback --stay writes it with that hand-back. A conversation that holds none, or one on a gate it no longer waits on, has recorded no hand-back since its stay's own."
   },
   {
     "name": "gc.step_id",
@@ -791,13 +794,14 @@
     "type": "string",
     "readers": [
       "beadread",
+      "epic",
       "memory",
       "reaction",
       "refinery",
       "review",
       "scenario"
     ],
-    "doc": "A memory note that waits on a bead whose task_kind is feedback-pattern waits on the pattern's follow-ups. A lesson is a bead whose task_kind is feedback-pattern: gctk scenario run reads whether each scenario's lesson closed proved, and gctk scenario list counts the lessons closed unproved. A bead's role (lifecycle/lifecycle.toml). An ask carries none, so a bead that names a PR's branch and carries one, such as a rework child, is work of its own on the branch. The refinery's search takes a rework child, task_kind rework, before its anchor. A bead's role (lifecycle/lifecycle.toml), which gctk bead read shows in the bead's core. A feedback pattern takes no first reaction, and the unmarked list passes over it."
+    "doc": "A memory note that waits on a bead whose task_kind is feedback-pattern waits on the pattern's follow-ups. A lesson is a bead whose task_kind is feedback-pattern: gctk scenario run reads whether each scenario's lesson closed proved, and gctk scenario list counts the lessons closed unproved. A bead's role (lifecycle/lifecycle.toml). An ask carries none, so a bead that names a PR's branch and carries one, such as a rework child, is work of its own on the branch. The refinery's search takes a rework child, task_kind rework, before its anchor. A bead's role (lifecycle/lifecycle.toml), which gctk bead read shows in the bead's core. An epic's evaluation is a task whose task_kind is epic-evaluation, with a tracks edge onto its epic: gctk epic evaluate writes both in the create that files it, and reads every evaluation of the rig's epics by the key. A feedback pattern takes no first reaction, and the unmarked list passes over it."
   },
   {
     "name": "validating_closer",

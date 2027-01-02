@@ -39,9 +39,9 @@ trap 'rm -rf "$TMP"' EXIT
 export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=commit.gpgsign GIT_CONFIG_VALUE_0=false \
   GIT_CONFIG_KEY_1=tag.gpgsign GIT_CONFIG_VALUE_1=false
 
+# shellcheck source=../../../../assets/scripts/test-harness.sh
+. "$HERE/../../../../assets/scripts/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
 
 [ -f "$SCRIPT" ] || { echo "missing $SCRIPT" >&2; exit 1; }
 
@@ -244,19 +244,19 @@ run_case() {
 
 # Assertions over the writes the last run_case attempted.
 assert_call() {
-  if grep -qF -- "$2" "$CALLS" 2>/dev/null; then ok "$1"; else
+  if contains "$(cat "$CALLS" 2>/dev/null)" "$2"; then ok "$1"; else
     bad "$1"; sed 's/^/       /' "$CALLS" 2>/dev/null
   fi
 }
 refute_call() {
-  if grep -qF -- "$2" "$CALLS" 2>/dev/null; then
+  if contains "$(cat "$CALLS" 2>/dev/null)" "$2"; then
     bad "$1"; sed 's/^/       /' "$CALLS"
   else ok "$1"; fi
 }
 
 # Assertions over what the last run_case said on stderr.
 assert_out() {
-  if grep -qF -- "$2" "$TMP/out" 2>/dev/null; then ok "$1"; else
+  if contains "$(cat "$TMP/out" 2>/dev/null)" "$2"; then ok "$1"; else
     bad "$1"; sed 's/^/       /' "$TMP/out" 2>/dev/null
   fi
 }

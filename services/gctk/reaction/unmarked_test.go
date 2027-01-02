@@ -25,11 +25,12 @@ func (w *world) unmarkedIDs() []string {
 
 // The unmarked list takes the open beads nothing claims and no filer marked for
 // a first reaction: raw input of any type the list allows, with or without a
-// description or a headline, since a headline claims nothing. It leaves out a
-// marked bead, one with a route, an arm or a dispatch hold, a member of a
-// parent, a bead a live run works, and machinery by its keys and kinds. Each
-// bead it leaves out is one the sweep reacts to or one something already
-// claims, and the list writes nothing and slings nothing.
+// description or a headline, since a headline claims nothing, and a member of
+// an epic, which its parent-child edge sends nowhere. It leaves out a marked
+// bead, one with a route, an arm or a dispatch hold, a bead a live run works,
+// and machinery by its keys and kinds. Each bead it leaves out is one the sweep
+// reacts to or one something already claims, and the list writes nothing and
+// slings nothing.
 func TestTheUnmarkedListTakesWhatNothingClaims(t *testing.T) {
 	keep := []fake.Bead{
 		input("tk-raw", nil),
@@ -41,6 +42,7 @@ func TestTheUnmarkedListTakesWhatNothingClaims(t *testing.T) {
 		input("tk-read", meta("gc.takeaway_at", "2026-11-20T06:00:00Z")),
 		input("tk-blank", meta("gc.routed_to", " ", "gc.dispatch_when_ready", " ", "finding.scope", " ")),
 		input("tk-exec-only", meta("gc.execution_routed_to", "gc-toolkit/gc-toolkit.polecat")),
+		input("tk-member", func(b *fake.Bead) { b.Edges = []gcbd.Edge{{Type: gcbd.EdgeParentChild, ID: "tk-epic"}} }),
 	}
 	drop := []fake.Bead{
 		arrival("tk-held", nil),
@@ -49,7 +51,6 @@ func TestTheUnmarkedListTakesWhatNothingClaims(t *testing.T) {
 		input("tk-finding", meta("finding.key", "doctor-x", "finding.scope", "deacon-findings")),
 		input("tk-routed", meta("gc.routed_to", "gc-toolkit/gc-toolkit.polecat")),
 		input("tk-armed", meta("gc.dispatch_when_ready", "gc-toolkit/gc-toolkit.polecat")),
-		input("tk-member", func(b *fake.Bead) { b.Edges = []gcbd.Edge{{Type: gcbd.EdgeParentChild, ID: "tk-epic"}} }),
 		input("tk-decision", func(b *fake.Bead) { b.IssueType = "decision" }),
 		input("tk-spec", func(b *fake.Bead) { b.IssueType = "spec" }),
 		input("tk-convoy", func(b *fake.Bead) { b.IssueType = "convoy" }),
@@ -95,8 +96,9 @@ func TestTheUnmarkedListReadsAsTheSweepDoes(t *testing.T) {
 	w.ready(input("tk-low", func(b *fake.Bead) { b.Priority = 3 }), input("tk-high", func(b *fake.Bead) { b.Priority = 0 }),
 		input("tk-building", func(b *fake.Bead) { b.Priority = 1 }))
 	w.run("tk-root-building", "mol-polecat-work", "tk-building", "in_progress")
-	if got := w.unmarkedIDs(); !slices.Equal(got, []string{"tk-high", "tk-low"}) {
-		t.Errorf("(ORDER) the list is %v; want tk-high, tk-low", got)
+	// tk-sub is the world's subject, a ready member of tk-epic at P0.
+	if got := w.unmarkedIDs(); !slices.Equal(got, []string{"tk-high", "tk-sub", "tk-low"}) {
+		t.Errorf("(ORDER) the list is %v; want tk-high, tk-sub, tk-low", got)
 	}
 	w.failFind(func(q gcbd.Query) bool { return q.HasKey == "gc.input_convoy_id" })
 	if got := w.unmarkedIDs(); !slices.Contains(got, "tk-building") {

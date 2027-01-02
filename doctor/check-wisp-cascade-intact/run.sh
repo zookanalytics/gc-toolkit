@@ -152,8 +152,12 @@ while : ; do
     budget_spent && break
     sleep 1
 done
+# Each row ends with the flag a gc bd call names its store by: gc bd takes a
+# rig's store by the rig's name and the city's own by the city's folder, never
+# by path.
 scopes=$(printf '%s' "$rigs_raw" | jq -r '.rigs[]? | select((.path // "") != "")
-    | [((.name // "") | gsub("[[:cntrl:]]"; " ")), .path, ((.suspended // false) | tostring)]
+    | [((.name // "") | gsub("[[:cntrl:]]"; " ")), .path, ((.suspended // false) | tostring),
+       (if .hq == true then "--city=" + .path else "--rig=" + ((.name // "") | gsub("[[:cntrl:]]"; " ")) end)]
     | join("")' 2>/dev/null)
 if [ "$rigs_rc" -ne 0 ] || [ -z "$scopes" ]; then
     echo "cannot determine wisp cascade integrity"
@@ -163,14 +167,14 @@ if [ "$rigs_rc" -ne 0 ] || [ -z "$scopes" ]; then
 fi
 
 declare -A GOT
-while IFS=$'\037' read -r rig_name rig_path suspended; do
+while IFS=$'\037' read -r rig_name rig_path suspended scope; do
     [ -n "$rig_path" ] || continue
     label="${rig_name:-<city>}"
     if [ "$suspended" = "true" ]; then
         notes+=("$label: skipped (suspended — querying its store would auto-start an orphan Dolt server)")
         continue
     fi
-    raw=$(run_bounded gc bd sql --db "$rig_path/.beads" --json "$FK_QUERY" 2>/dev/null); rc=$?
+    raw=$(run_bounded gc bd sql "$scope" --json "$FK_QUERY" 2>/dev/null); rc=$?
     if [ "$rc" -ne 0 ] || [ -z "$raw" ]; then
         warnings+=("$label: could not read INFORMATION_SCHEMA from $rig_path/.beads (rc=$rc) — this store was NOT checked")
         continue
@@ -215,7 +219,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
     # answers the same way. A present-but-wrong constraint proves the plane
     # exists, so only the all-absent case pays for the second query.
     if [ "$absent" -eq "${#EXPECTED[@]}" ]; then
-        plane=$(run_bounded gc bd sql --db "$rig_path/.beads" --json "$PLANE_QUERY" 2>/dev/null)
+        plane=$(run_bounded gc bd sql "$scope" --json "$PLANE_QUERY" 2>/dev/null)
         if [ "$(printf '%s' "$plane" | jq -r '.[0].n // 0' 2>/dev/null)" = "0" ]; then
             notes+=("$label: no wisps table — this store carries no wisp plane, so the cascade does not apply")
             continue

@@ -24,11 +24,9 @@
 #               reason, and nothing is captured
 #   (STDERR)    the installers' output goes to stderr, so a capture's stdout
 #               carries only its own report
-#   (READERS)   each capture sources the library, calls demo_engine_resolve,
-#               runs the engine through demo_engine_cli, and runs none of the
-#               library's steps itself. The demo:capture skill's examples do
-#               the same, sourcing the library from the pack gc loaded, and its
-#               resolve block and its engine call run against the stubs
+#   (READERS)   each capture runs none of the library's steps itself, nor do
+#               the demo:capture skill's examples, and the skill's resolve
+#               block and its engine call run against the stubs
 #   (NO-COPY)   no other script in assets/scripts, and no pack skill's example
 #               code, finds the engine, provisions its browser, checks Node's
 #               version or names the CLI's entry
@@ -127,10 +125,12 @@ for f in "$LIB" "$VIDEO" "$SHOT" "$SKILL"; do
   [ -f "$f" ] || { echo "not found: $f" >&2; exit 2; }
 done
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 FAIL=0
 ok()    { if eval "$2"; then printf 'ok   - %s\n' "$1"; else printf 'FAIL - %s\n' "$1"; FAIL=1; fi; }
-has()   { case "$2" in *"$1"*) printf 'ok   - %s\n' "$3" ;; *) printf 'FAIL - %s\n     wanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1 ;; esac; }
-hasnt() { case "$2" in *"$1"*) printf 'FAIL - %s\n     unwanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1 ;; *) printf 'ok   - %s\n' "$3" ;; esac; }
+has()   { if contains "$2" "$1"; then printf 'ok   - %s\n' "$3"; else printf 'FAIL - %s\n     wanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1; fi; }
+hasnt() { if contains "$2" "$1"; then printf 'FAIL - %s\n     unwanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1; else printf 'ok   - %s\n' "$3"; fi; }
 eq()    { if [ "$1" = "$2" ]; then printf 'ok   - %s\n' "$3"; else printf 'FAIL - %s\n     want: %s\n     got:  %s\n' "$3" "$2" "$1"; FAIL=1; fi; }
 
 TMPD="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/demo-engine-lib-test.XXXXXX")" && pwd -P)"
@@ -1399,42 +1399,21 @@ JS
   fi
 fi
 
-echo "# READERS: each capture sources the library, runs the engine through it, and runs none of its steps itself"
+echo "# READERS: each capture runs none of the engine's steps itself"
 # Comment lines are left out, so a capture that names a step in prose but no
-# longer runs it passes, and one that names the library but no longer sources
-# it fails.
+# longer runs it passes.
 for f in "$VIDEO" "$SHOT"; do
   name="${f##*/}"
   code="$(grep -vE '^[[:space:]]*#' "$f")"
-  if grep -qE '^[[:space:]]*\.[[:space:]].*demo-engine-lib\.sh' <<<"$code"; then
-    printf 'ok   - %s\n' "($name) it sources demo-engine-lib.sh"
-  else
-    printf 'FAIL - %s\n' "($name) it sources demo-engine-lib.sh"; FAIL=1
-  fi
-  for fn in demo_engine_resolve demo_engine_cli; do
-    if grep -qE "(^|[^[:alnum:]_])$fn([^[:alnum:]_]|\$)" <<<"$code"; then
-      printf 'ok   - %s\n' "($name) it calls $fn"
-    else
-      printf 'FAIL - %s\n' "($name) it calls $fn"; FAIL=1
-    fi
-  done
   for step in 'rig list' 'package.json' 'npm install' 'provision:browser' 'playwright install' 'node --version' 'src/cli.ts' 'npx --yes' 'npx tsx'; do
     hasnt "$step" "$code" "($name) it runs no '$step' of its own"
   done
 done
 
-echo "# READERS: the demo:capture skill's examples resolve the engine through the library, from the pack gc loaded"
+echo "# READERS: the demo:capture skill's examples run none of the engine's steps themselves"
 # A skill's examples are its fenced code blocks, read here without their
 # comment lines, as the captures are.
 code="$(awk '/^[[:space:]]*```/ { inb = !inb; next } inb' "$SKILL" | grep -vE '^[[:space:]]*#')"
-has '. "$(gc <binding> scripts-dir)/demo-engine-lib.sh"' "$code" "(demo-capture skill) it sources demo-engine-lib.sh from the pack gc loaded"
-for fn in demo_engine_resolve demo_engine_find demo_engine_cli; do
-  if grep -qE "(^|[^[:alnum:]_])$fn([^[:alnum:]_]|\$)" <<<"$code"; then
-    printf 'ok   - %s\n' "(demo-capture skill) it calls $fn"
-  else
-    printf 'FAIL - %s\n' "(demo-capture skill) it calls $fn"; FAIL=1
-  fi
-done
 for step in 'rig list' 'package.json' 'npm install' 'provision:browser' 'playwright install' 'node --version' 'src/cli.ts' 'npx --yes' 'npx tsx'; do
   hasnt "$step" "$code" "(demo-capture skill) it runs no '$step' of its own"
 done

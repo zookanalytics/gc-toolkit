@@ -11,31 +11,25 @@ import (
 )
 
 func (c *Call) bd(s, d string, args []string) (err error) {
-	db, args := takeDB(args)
-	rigName := ""
-	for {
-		switch {
-		case first(args) == "--actor" && len(args) >= 2:
-			c.Env = withEnv(c.Env, "BEADS_ACTOR="+args[1])
-			args = args[2:]
-			continue
-		case first(args) == "--rig" && len(args) >= 2:
-			rigName = args[1]
-			args = args[2:]
-			continue
-		case strings.HasPrefix(first(args), "--rig="):
-			rigName = strings.TrimPrefix(first(args), "--rig=")
-			args = args[1:]
-			continue
+	var db, city, rigName string
+	if c.Name == "bd" {
+		db, args = takeDB(args)
+	} else {
+		city, rigName, args = takeScope(args)
+		if msg, refused := storeFlagRefusal(args); refused {
+			return c.fail(1, msg)
 		}
-		break
+	}
+	for first(args) == "--actor" && len(args) >= 2 {
+		c.Env = withEnv(c.Env, "BEADS_ACTOR="+args[1])
+		args = args[2:]
 	}
 	verb, args := shift(args)
 	if verb == "where" {
-		return c.where(c.defaultStore(s, d), db, rigName, firstID(args))
+		return c.where(c.defaultStore(s, d), db, city, rigName, firstID(args))
 	}
 	unrouted := c.Env
-	st := c.route(c.defaultStore(s, d), db, rigName, subject(verb, args))
+	st := c.route(c.defaultStore(s, d), db, city, rigName, subject(verb, args))
 	c.use(st)
 	s, d = st.beads, st.deps
 	defer func() {
@@ -81,7 +75,7 @@ func (c *Call) bd(s, d string, args []string) (err error) {
 	case "set-state":
 		return c.setState(s, d, args)
 	}
-	return c.fail(2, "gc bd stub: unsupported '"+verb+"'")
+	return c.unsupported("gc bd stub: unsupported '" + verb + "'")
 }
 
 // builtInStatuses is `bd statuses --json` for a store with no custom status:
@@ -639,31 +633,44 @@ func priority(p string) (Value, error) {
 	return toNumber(p)
 }
 
+// update writes the update to each id it names, in turn, as bd's update does:
+// an id it cannot write leaves the others written, and the call then exits 13
+// when every id it could not write had a guard that no longer held, and 1
+// otherwise (reportUpdateFailures in bd's cmd/bd/update.go).
 func (c *Call) update(s, d string, args []string) error {
 	var ids []string
 	for len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		ids = append(ids, args[0])
 		args = args[1:]
 	}
-	if len(ids) > 1 {
-		// Each id's write is a call of its own, in the store this one acts in.
-		pin := []string{}
-		if c.home.dir != "" {
-			pin = []string{"--db", c.home.dir}
-		}
-		for _, id := range ids {
-			status, err := c.spawn(io.Discard, append(append([]string{"gc", "bd", "update", id}, args...), pin...)...)
-			if err != nil {
-				return c.fail(status, "fake gc: "+err.Error())
-			}
-			if status != 0 {
-				return exit(status)
-			}
-			c.out("updated " + id + "\n")
-		}
-		return nil
+	if len(ids) < 2 {
+		return c.updateOne(s, d, first(ids), args)
 	}
-	id := first(ids)
+	refused, stale := 0, 0
+	for _, id := range ids {
+		err := c.updateOne(s, d, id, args)
+		var e exit
+		switch {
+		case err == nil:
+		case errors.As(err, &e):
+			refused++
+			if e == 13 {
+				stale++
+			}
+		default:
+			return err
+		}
+	}
+	switch {
+	case refused == 0:
+		return nil
+	case stale == refused:
+		return exit(13)
+	}
+	return exit(1)
+}
+
+func (c *Call) updateOne(s, d, id string, args []string) error {
 	if listed(c.getenv("STUB_UPDATE_FAIL"), id) || c.carries("STUB_UPDATE_FAIL_ON") {
 		return c.fail(1, "gc: simulated update refusal for "+id)
 	}
@@ -1149,9 +1156,13 @@ func (c *Call) close(s, d string, args []string) error {
 		return c.fail(1, "Issue "+id+" not found")
 	}
 	if c.getenv("STUB_ENFORCE_CLOSE_OWNER") != "" && !contains(args, "--force") {
+		// bd fences a close on a claim alone, a bead in_progress or hooked
+		// with an assignee; an assignee in any other status is a name that
+		// holds no close (CloseNotAssigneeError in bd's issueops).
 		var owners []string
 		for _, r := range rows {
-			if v := get(r, "assignee"); idIs(r, id) && Truthy(v) {
+			st := ToString(orDefault(get(r, "status"), "open"))
+			if v := get(r, "assignee"); idIs(r, id) && Truthy(v) && (st == "in_progress" || st == "hooked") {
 				owners = append(owners, Raw(v))
 			}
 		}
@@ -1166,23 +1177,24 @@ func (c *Call) close(s, d string, args []string) error {
 			return err
 		}
 	}
-	reason, given := "", false
+	// bd records Closed for a close that names no reason, and a close of a
+	// bead already closed changes nothing (CloseOutcome.Changed in bd's
+	// issueops).
+	reason := "Closed"
 	for i := 1; i < len(args); i++ {
 		switch a := args[i]; {
 		case (a == "--reason" || a == "-r") && i+1 < len(args):
-			reason, given = args[i+1], true
+			reason = args[i+1]
 			i++
 		case strings.HasPrefix(a, "--reason="):
-			reason, given = strings.TrimPrefix(a, "--reason="), true
+			reason = strings.TrimPrefix(a, "--reason=")
 		}
 	}
 	for _, r := range rows {
-		if idIs(r, id) {
+		if idIs(r, id) && !strEq(get(r, "status"), "closed") {
 			r.Set("status", "closed")
 			stampClosed(r)
-			if given {
-				r.Set("close_reason", reason)
-			}
+			r.Set("close_reason", reason)
 		}
 	}
 	return writeRows(s, rows)
@@ -1313,7 +1325,7 @@ func (c *Call) kv(args []string) error {
 		}
 		return nil
 	}
-	return c.fail(2, "gc bd stub: unsupported 'kv "+verb+"'")
+	return c.unsupported("gc bd stub: unsupported 'kv " + verb + "'")
 }
 
 func (c *Call) gate(s string, args []string) error {
@@ -1393,5 +1405,5 @@ func (c *Call) gate(s string, args []string) error {
 		c.out("✓ Gate resolved: " + gid + "\n")
 		return nil
 	}
-	return c.fail(2, "gc bd stub: unsupported 'gate "+verb+"'")
+	return c.unsupported("gc bd stub: unsupported 'gate " + verb + "'")
 }

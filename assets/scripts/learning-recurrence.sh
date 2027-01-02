@@ -92,13 +92,18 @@ read_file() {
 }
 
 # TSV: file, pattern-bead (or "-"), adopted date (or "-"), anchor text
+# A fragment carrier's anchor is one line: the marker <!-- rule:<pattern-bead> -->,
+# which the render keeps, then a Go template comment holding the entry's
+# sources and dates, which the render drops. An entry with no pattern bead has
+# the template comment alone. A ledger anchor is one HTML comment, since nothing
+# renders a skill file. Only a dated adopted: matches, so a placeholder or a
+# note that names the format is no entry.
 emit_inventory() {
   local f line pattern adopted
+  local anchor='(<!-- rule:[A-Za-z0-9._-]+ -->)?[{][{]/[*]([^*]|[*][^/])*adopted:[0-9]([^*]|[*][^/])*[*]/( -)?[}][}]|<!--[^>]*adopted:[0-9][^>]*-->'
   inventory_files | while IFS= read -r f; do
     [ -n "$f" ] || continue
-    read_file "$f" | grep -o '<!--[^>]*adopted:[^>]*-->' | while IFS= read -r line; do
-      # The seeded placeholder documents the format; it is not an adopted rule.
-      case "$line" in *'rule:<pattern-bead>'*) continue ;; esac
+    read_file "$f" | grep -o -E "$anchor" | while IFS= read -r line; do
       pattern=$(printf '%s' "$line" | sed -n 's/.*rule:\([A-Za-z0-9._-]*\).*/\1/p')
       adopted=$(printf '%s' "$line" | sed -n 's/.*adopted:\([0-9][0-9-]*\).*/\1/p')
       printf '%s\t%s\t%s\t%s\n' "$f" "${pattern:--}" "${adopted:--}" "$line"
@@ -116,8 +121,11 @@ fi
 # of the city reads as improvement.
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/gctk-learning-recurrence.XXXXXX"); trap 'rm -rf "$TMP"' EXIT
 RIGSET="$TMP/rigs"
+# Each store as gc bd names it: the city's own row, which carries hq, by its
+# folder, since gc bd's --rig takes no name for it, and every rig by its name.
 "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/rig-map.sh" \
-  | jq -r '.rigs[]? | select((.name // "") != "") | [.name, (.path // "")] | @tsv' 2>/dev/null > "$RIGSET"
+  | jq -r '.rigs[]? | select((.name // "") != "")
+      | [.name, (if .hq == true and (.path // "") != "" then "--city=" + .path else "--rig=" + .name end)] | @tsv' 2>/dev/null > "$RIGSET"
 if [ ! -s "$RIGSET" ]; then
   warn "rig enumeration returned nothing — refusing to report on a partial city"
   exit 1
@@ -125,14 +133,10 @@ fi
 
 OBS="$TMP/obs.json"; echo '[]' > "$OBS"
 TAB=$(printf '\t')
-while IFS="$TAB" read -r R RPATH; do
+while IFS="$TAB" read -r R FLAG; do
   [ -n "$R" ] || continue
   RAW="$TMP/raw.$R.json"
-  if [ -n "$RPATH" ]; then
-    gc bd -C "$RPATH" list -l observation --status=closed --json --limit=0 > "$RAW" 2>/dev/null
-  else
-    gc bd --rig "$R" list -l observation --status=closed --json --limit=0 > "$RAW" 2>/dev/null
-  fi
+  gc bd "$FLAG" list -l observation --status=closed --json --limit=0 > "$RAW" 2>/dev/null
   scrub < "$RAW" > "$RAW.clean" 2>/dev/null && mv "$RAW.clean" "$RAW"
   if ! jq -e 'type=="array"' "$RAW" >/dev/null 2>&1; then
     warn "observation listing for store '$R' unreadable — refusing to report on a partial city"

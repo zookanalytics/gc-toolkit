@@ -117,28 +117,32 @@ it has closed, the ruling has answered its gate, and the sitting has released it
 from any park. A child epic that carries a hypothesis of its own is an epic, not a
 Delivery, and the clause holds it as one.
 
-## Direction: the checkpoint's machinery
+## Direction: an epic evaluated before its review
 
 A review of an epic, the Epic Checkpoint among them, runs by hand, as a sitting
 that follows the
 [`converse-epic-review`](../skills/converse-epic-review/SKILL.md) skill
-([epics.md](epics.md#reviewing-an-epic)). Machinery that does any of its work
-is not built. It is designed from what those hand runs record.
-Plausibly that is a formula that files the checkpoint sitting and gathers its
-evidence when a Delivery lands, and one verb that makes the ruling's writes. It
-is not a doctor check: doctor is already over-leveraged. The ruling the sitting
-records stays the one the gate reads.
+([epics.md](epics.md#reviewing-an-epic)), and it starts only when someone calls
+it. An epic or a Delivery whose work has all closed asks for its ruling on the
+helm board, among the rows the operator owes, and the operator calls the
+sitting from there. The rig's po proposes a review at its portfolio sync for an
+epic with no open work or one that has stalled, so an answered or stalled epic
+waits until a sync proposes its review or someone else calls one.
 
-Until it lands, nothing files the checkpoint sitting. A landed Delivery's row on
-the helm board asks for the checkpoint, among the rows the operator owes, and the
-operator calls the sitting from there. An epic with no Deliveries whose work has
-landed is reviewed only when a review is called
-([epics.md](epics.md#reviewing-an-epic)). The rig's po proposes one at its
-portfolio sync for an epic with no open work or one that has stalled, so an
-answered or stalled epic waits until a sync proposes its review or someone else
-calls one. A Delivery that stalls before it lands is
-inspected only by such a sitting, and the machinery may add a nudge on a
-Delivery's age.
+The direction is the design in
+[`specs/tk-wmwcdlc.4/epics-evaluated-before-review.md`](../specs/tk-wmwcdlc.4/epics-evaluated-before-review.md).
+The review it designs is built: a review starts from an evaluation of the epic
+([epics.md](epics.md#reviewing-an-epic)), and the ruling the sitting records
+stays the one the gate reads. The checklist an evaluation answers is built too,
+in the [`epic-evaluation`](../skills/epic-evaluation/SKILL.md) skill, and so
+is the sweep that starts each evaluation: the `epic-evaluation` order runs
+`gctk epic evaluate` in each rig, which files the evaluation of each epic due
+one and sends it to the rig's polecat pool (`gctk epic evaluate --help` says
+which epics are due). The po's portfolio sync reads where each evaluation
+stands from that command's dry run, beside the epics it names due a review
+([`portfolio-sync`](../skills/portfolio-sync/SKILL.md)), and the board reads
+it too (`epic.Over`, in the
+[helm README](../services/helm/README.md#the-rig-board-get-mounthelmrigsrig)).
 
 Membership (re-homing work that drifted outside its epic) is a separate concern
 with its own deferral, recorded in `specs/tk-isd5sa/design.md`.

@@ -19,14 +19,22 @@ import (
 // when none does, as gc answers, and `bd list` with the rows each
 // --metadata-field k=v keeps. A list's rows come from $STUB_ROWS, or, when
 // $STUB_STORES maps each store's .beads directory to its rows, from the store
-// the call names, as gc picks it: the one bd's --db names, else the one whose
-// prefix in $STUB_RIGS begins the first id --id names, else the caller's.
-// $STUB_LIST_FAIL fails every list, $STUB_WHERE_FAIL every where, and
-// $STUB_LOG, when set, logs each call as the store it names, "-" for none, and
-// its verb.
+// the call names, as gc picks it: the one gc's --city or --rig names, a rig by
+// its name in $STUB_RIGS, else the one whose prefix in $STUB_RIGS begins the
+// first id --id names, else the caller's. `gc rig list --json` answers
+// $STUB_RIGS. $STUB_LIST_FAIL fails every list, $STUB_WHERE_FAIL every where,
+// and $STUB_LOG, when set, logs each bd call as the store it names, "-" for
+// none, and its verb.
 const composeStub = `#!/bin/sh
+[ "$1 $2" != "rig list" ] || { printf '%s\n' "$STUB_RIGS"; exit 0; }
 db=-
-if [ "$1" = bd ] && [ "$2" = --db ]; then db="$3"; shift 3; set -- bd "$@"; fi
+case "$1 $2" in
+  "bd --rig="*) r=${2#--rig=}
+    db=$(printf '%s' "$STUB_RIGS" | jq -r --arg r "$r" '[ .rigs[] | select(.name == $r) ] | .[0].path // empty')
+    [ -n "$db" ] || { echo "gc bd: rig \"$r\" not found" >&2; exit 1; }
+    db=$db/.beads; shift 2; set -- bd "$@" ;;
+  "bd --city="*) db=${2#--city=}/.beads; shift 2; set -- bd "$@" ;;
+esac
 [ -z "$STUB_LOG" ] || printf '%s %s %s\n' "$db" "$1" "$2" >> "$STUB_LOG"
 case "$1 $2" in
   "bd where") [ -z "$STUB_WHERE_FAIL" ] || { echo "no store here" >&2; exit 1; }
@@ -133,7 +141,7 @@ func TestPRComposeANewPR(t *testing.T) {
 func TestPRComposeReadsTheBeadsOwnStore(t *testing.T) {
 	stubCompose(t, "")
 	t.Setenv("STUB_WHERE", `{"path":"/city/.beads","prefix":"hq"}`)
-	t.Setenv("STUB_RIGS", `{"rigs":[{"name":"city","prefix":"hq","path":"/city"},{"name":"rig","prefix":"tk","path":"/rig"}]}`)
+	t.Setenv("STUB_RIGS", `{"rigs":[{"name":"city","prefix":"hq","path":"/city","hq":true},{"name":"rig","prefix":"tk","path":"/rig"}]}`)
 	t.Setenv("STUB_STORES", `{"/rig/.beads":[`+composeAnchor+`,`+
 		`{"id":"tk-b","title":"Rider","status":"closed","created_at":"2026-02-01T00:00:00Z","metadata":{"fold_target":"polecat/tk-a"}}],`+
 		`"/city/.beads":[{"id":"hq-x","title":"Another store's bead","status":"closed","created_at":"2026-02-02T00:00:00Z",`+

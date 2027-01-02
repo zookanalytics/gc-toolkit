@@ -26,13 +26,9 @@
 #     to look for the epic before filing it again, with the gc bd list that
 #     finds it (exit 4);
 #   - with no gctk binary, the bridge refuses (exit 1) and files nothing;
-#   - the work skill gives this create with the contract's floor fields, and
-#     says a rough sentence is enough, which the filer writes itself and files
-#     at once when the operator has stated none, and records on the epic whose
-#     words each field is;
-#   - the review records each field the ruling sets in its key, tests the
-#     hypothesis's signal at every review, and quotes each change it proposes,
-#     and the sitting's record step sends a review of an epic to it.
+#   - the evaluation's checklist numbers its items in order, each saying what
+#     to read or run and what the evaluation records, and the review holds no
+#     copy of a read the checklist makes, nor any line of its shell blocks.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -174,30 +170,48 @@ eq "$RC" 1 "GCTK_BIN=none exits 1"
 has "$(cat "$TMP/err")" "no binary" "...and says there is no binary"
 eq "$(ncreates)" 0 "...and nothing is created"
 
-echo "# the skills give this create and name the keys"
-# pin <file> <text> <name>: <text> sits in <file>, its line breaks read as
-# spaces so a sentence that wraps still matches.
-pin() {
-    if grep -qF -- "$2" < <(tr '\n' ' ' < "$ROOT/$1" | tr -s ' '); then ok "$3"; else bad "$3 (no '$2' in $1)"; fi
+echo "# the evaluation's checklist is numbered, and the review keeps no copy of its reads"
+EVAL=skills/epic-evaluation/SKILL.md
+REVIEW=skills/converse-epic-review/SKILL.md
+# unpin <file> <text> <name>: <text> is nowhere in <file>, its line breaks read
+# as spaces so a sentence that wraps still counts.
+unpin() {
+    if contains "$(tr '\n' ' ' < "$ROOT/$1" | tr -s ' ')" "$2"; then bad "$3 ('$2' is in $1)"; else ok "$3"; fi
 }
-pin skills/work/SKILL.md '"$(gc <binding> scripts-dir)/epic.sh" create' "the work skill files an epic through epic.sh"
-for f in --hypothesis --handle --boundaries; do
-    pin skills/work/SKILL.md "$f \"" "...giving $f"
-done
-pin skills/work/SKILL.md 'A rough sentence that sets the general direction is enough.' "...and says a rough sentence that sets the general direction is enough"
-pin skills/work/SKILL.md 'When the operator has stated none, write one yourself and file at once, without asking first' "...which the filer writes itself when the operator has stated none, and files at once"
-pin skills/work/SKILL.md 'Write each field from the outcome the epic seeks, even when you file the epic from inside a design for its work' "...and writes each field from the outcome the epic seeks, not from a design for its work"
-pin skills/work/SKILL.md 'quote each field you wrote and call it your proposal' "...and quotes each field it wrote as its proposal where it reports the filing"
-pin skills/work/SKILL.md 'Proposed by <you>: <each field you wrote>. Stated by the operator:' "...and says on the epic whose words each field is"
-pin skills/work/SKILL.md '"Epics are mortal"' "...and says an area that is only ever improvable is not an epic"
-for k in epic_hypothesis epic_handle epic_boundaries epic_closure_condition epic_indicators; do
-    pin skills/converse-epic-review/SKILL.md "--set-metadata $k=" "the review records $k in its key"
-done
-pin skills/converse-epic-review/SKILL.md 'Judge the contract as it reads, whoever wrote it and whatever a past ruling said' "...judges the contract as it reads at every review"
-pin skills/converse-epic-review/SKILL.md 'Would it still read true if a different design landed?' "...and tests each field against the outcome the epic seeks"
-pin skills/converse-epic-review/SKILL.md 'Could it still come out wrong once the work lands?' "...and tests its signal"
-pin skills/converse-epic-review/SKILL.md 'Quote each change you propose, as your proposal' "...and its framing quotes each change it proposes"
-pin skills/converse-settle/SKILL.md '`converse-epic-review` skill'"'"'s writes record it' "the settle step sends a review of an epic to the review's writes"
+# Each item of the checklist: its number, then 1 when it says what to read or
+# run and 1 when it says what the evaluation records for it.
+awk '
+    function flush() { if (n != "") printf "%s\t%d\t%d\n", n, rd, rc; n = "" }
+    /^[ \t]*```/ { fence = !fence; next }
+    fence { next }
+    /^## / { flush(); on = ($0 == "## The checklist"); next }
+    on && /^### [0-9]+\. / { flush(); n = $2; sub(/\.$/, "", n); rd = 0; rc = 0; next }
+    on && n != "" && /^\*\*(Read|Run)\*\* / { rd = 1 }
+    on && n != "" && /^\*\*Record\*\* / { rc = 1 }
+    END { flush() }
+' "$ROOT/$EVAL" > "$TMP/items"
+if [ -s "$TMP/items" ]; then ok "the checklist has items ($(grep -c . "$TMP/items"))"; else bad "the checklist has items (none under its heading in $EVAL)"; fi
+eq "$(awk -F '\t' '$1 != NR { print $1 }' "$TMP/items" | tr '\n' ' ')" "" "...numbered from 1 in their order"
+eq "$(awk -F '\t' '$2 != 1 { print $1 }' "$TMP/items" | tr '\n' ' ')" "" "...each saying what to read or run"
+eq "$(awk -F '\t' '$3 != 1 { print $1 }' "$TMP/items" | tr '\n' ' ')" "" "...and what the evaluation records for it"
+# The review keeps no copy of a read the checklist makes.
+while IFS= read -r r; do
+    unpin $REVIEW "$r" "the review keeps no copy of the read $r"
+done <<'READS'
+gc bd show "$EPIC" --json | jq -r '.[0].metadata | to_entries[] | select(.key | startswith("epic_"))
+gc bd history "$EPIC" --events --json
+gc bd list -t epic --status open,in_progress,blocked,deferred,hooked,pinned --limit 0 --json
+epic members "$EPIC"
+git show --stat <merged_sha>
+gc bd show <story>
+gh pr view <pr_url> --json url,title,state,body
+bead read <member> --full
+READS
+# No line of the checklist's shell blocks is a line of the review's.
+sed 's/^[[:space:]]*//' "$ROOT/$REVIEW" > "$TMP/review-lines"
+awk '/^[ \t]*```/ { f = !f; next } f { sub(/^[ \t]+/, ""); if ($0 != "") print }' "$ROOT/$EVAL" > "$TMP/eval-block-lines"
+if [ -s "$TMP/eval-block-lines" ]; then ok "the checklist's shell blocks are read ($(grep -c . "$TMP/eval-block-lines") lines)"; else bad "the checklist's shell blocks are read (none in $EVAL)"; fi
+eq "$(grep -xF -f "$TMP/eval-block-lines" "$TMP/review-lines" | head -3 | tr '\n' ' ')" "" "...and the review holds none of their lines"
 
 echo "passed: $PASS  failed: $FAIL"
 [ "$FAIL" -eq 0 ]

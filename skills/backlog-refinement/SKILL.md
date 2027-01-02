@@ -35,7 +35,8 @@ Read your rig's open epics, with each one's hypothesis and what holds it, since
 the sort and most dispositions name one (your prompt's "Reads").
 
 Then list the beads filed with no mark, which sit in no queue and get no first
-reaction. The list starts no work:
+reaction. Some are members of an epic that nothing sends, since filing a bead
+under an epic sends it nowhere. The list starts no work:
 
 ```bash
 # >>> gctk-bin
@@ -82,10 +83,16 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
   A list that printed no JSON array did not answer: file nothing, and tell the
   operator their words wait for the store.
 - **Send the request on**, so a normal PR writes the page, on the formula the
-  `choose-formula` skill picks. A request already routed or in progress is on
-  its way, so send it nothing. While `hold:mayor` holds it, place it, which
-  sends it and lifts the hold, and otherwise sling it
-  (`gc sling <rig>/<binding>.polecat <bead> --on <formula>`):
+  `gc-toolkit.choose-formula` skill picks. A request the send finds sent already is on its
+  way, so send it nothing more:
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead send <bead> --to <rig>/<binding>.polecat --on <formula> --reason "<why the page is written>"
+```
+- **A request `hold:mayor` holds is placed**, since the send refuses it. Place
+  it on its own, which sends it and lifts the hold:
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
@@ -96,7 +103,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --stand
 When the operator changes goals the rig already keeps, file the change once they
 agree on its words, with
 `gc bd --rig <rig> create "docs: <the change> in the rig's product goals" -t task -d "<their words>" --json`,
-and send it the same way, with `gc sling <rig>/<binding>.polecat <bead> --on <formula>`.
+and send it the same way (Send the request on, above).
 
 ## 2. Sort by outcome, then propose one disposition for each bead
 
@@ -163,7 +170,7 @@ Check before you propose:
   - graduate it into a new epic for its theme;
   - set it aside, when its check below holds;
   - ask, with the design or product question in the reason.
-- **Any placement:** name the formula the `choose-formula` skill picks for the
+- **Any placement:** name the formula the `gc-toolkit.choose-formula` skill picks for the
   bead, and why it fits. The placement passes it as `--on <formula>`.
 - **Wait on a bead:** propose it in one of these cases:
   - it cannot start until another bead lands;
@@ -223,7 +230,7 @@ Check before you propose:
   this bead, such as a result due by then, an event, or a measure that takes
   that long to gather. Say what will be different by then. When it is back,
   propose for it again: place it, close it, or set it aside again with what
-  changed. With no such date, name the portfolio sync (the `portfolio-sync`
+  changed. With no such date, name the portfolio sync (the `gc-toolkit.portfolio-sync`
   skill).
 
 Read only what settles the bead, about two reads a bead and four at most. When
@@ -288,6 +295,17 @@ it does.
   Hold lever, `gctk bead hold-for-placement`. A held bead reaches a later
   sitting with a first reaction's card, unless it carries a headline, which is
   its read: bring that headline with the bead when you propose its placement.
+- In that piece, bring each member of an epic with its epic, and recommend one
+  of these for it:
+  - send it to its pool now, through your prompt's Send lever, on the formula
+    the `gc-toolkit.choose-formula` skill picks, when it serves the epic's
+    hypothesis and nothing it needs is still open;
+  - park it on what it waits for, through your prompt's Park lever, when it
+    waits on other work or on the operator, such as an epic review its filer
+    meant to decide when it starts;
+  - hold it for placement, when the operator wants it back in the queue, such
+    as to move it under another epic or to place it on its own;
+  - close it, when its check in section 2 holds.
 - Then the clear ones, as lists the operator can accept in a word or pull items
   from: the closes and the beads sent where the rig says, where your confidence
   is high.
@@ -316,7 +334,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 "$GCTK" bead note <bead> "Backlog refinement, po sitting $(date -u +%Y-%m-%d): the operator ruled that <what was proposed> does not go ahead. <why>. It answered <the recommendation>."
 ```
 
-A close runs the `work` skill's disposition writer, `bead-rehome.sh`, with the
+A close runs the `gc-toolkit.work` skill's disposition writer, `bead-rehome.sh`, with the
 kind and the bead its row names as `--kind` and `--successor`, and the operator's
 reason in `--note`, with the commit for a fix.
 
@@ -332,7 +350,7 @@ gives.
 
 A graduation runs in this order, each write taking its exit:
 
-1. File the epic in your rig's store with the `work` skill's epic writer,
+1. File the epic in your rig's store with the `gc-toolkit.work` skill's epic writer,
    `epic.sh`, with the fields the operator agreed to and the note that says
    whose words each field is.
 2. Set its priority through your prompt's levers.
@@ -341,7 +359,7 @@ A graduation runs in this order, each write taking its exit:
    bead that nothing holds. Parking the epic later stops no run that has
    started.
 
-A wait runs through the `waits` skill. Work that goes on once the bead it waits
+A wait runs through the `gc-toolkit.waits` skill. Work that goes on once the bead it waits
 on lands waits for placement as well ("Make a bead wait on other work", with
 `--then placement`), then takes its placement, which sets it to start once the
 wait lands. Work whose job that landing may end is checked and closed then

@@ -7,7 +7,7 @@
 // on each armed bead. It
 // asks waits what holds a bead, the
 // arm's record (arm/record) for its arm, and the PR's record (pr/record) whether
-// another path delivered a bead's work, and no domain asks it.
+// another path delivered a bead's work.
 //
 // The arm is the one part of deferred dispatch Gas City cannot express: no
 // order or command of its pours a formula on a bead once its blockers close
@@ -125,11 +125,11 @@ const prWaitPath = "To hold the PR until other work lands, make its bead wait on
 // carries its note. It refuses a closed bead, a bead that owns a pull request,
 // whose arm the start retires (retireCase), one already armed for another
 // target or formula, one already dispatched (in progress, or routed), one at a
-// status other than open, a target that names no formula to pour, and a bead
-// with a wait edge into another store, which nothing in the store holds the
-// bead on. An arm already on the bead for the same target and formula is a
-// success that writes nothing. It returns what it did, and a sentence on what
-// holds the bead now.
+// status other than open, a target that names no formula to pour, a hand-off
+// that would not reach its agent (checkHandOff), and a bead with a wait edge
+// into another store, which nothing in the store holds the bead on. An arm
+// already on the bead for the same target and formula is a success that writes
+// nothing. It returns what it did, and a sentence on what holds the bead now.
 func (a *Arms) Arm(req Request) (string, error) {
 	req, err := armRequest(req)
 	if err != nil {
@@ -172,6 +172,23 @@ func (a *Arms) HandOver(req Request) (string, error) {
 		return "", err
 	}
 	defer release()
+	return a.handOver(req)
+}
+
+// HandOverLocked hands the bead over as HandOver does, for a caller that holds
+// the bead's dispatch lock already, through Locked, so it takes no lock of its
+// own.
+func (a *Arms) HandOverLocked(req Request) (string, error) {
+	req.HandOff = true
+	req, err := armRequest(req)
+	if err != nil {
+		return "", err
+	}
+	return a.handOver(req)
+}
+
+// handOver hands the bead over while the caller holds its dispatch lock.
+func (a *Arms) handOver(req Request) (string, error) {
 	r, err := a.read(req.ID)
 	if err != nil {
 		return "", err
@@ -188,26 +205,6 @@ func (a *Arms) HandOver(req Request) (string, error) {
 		return "", fmt.Errorf("%s was not handed to %s: %s. Nothing is armed, so run this again once the cause is fixed", req.ID, req.Target, done.Why)
 	}
 	return req.ID + " was " + done.Why + ".", nil
-}
-
-// InCityStore reports whether the city's own store holds id: whether the rig
-// whose bead prefix begins id, the longest such prefix when several do, is the
-// city's HQ. The deferred-dispatch order is scoped to rigs, and Gas City runs a
-// rig-scoped order on each rig that imports it and none on the city's own
-// store, so no pass reads an arm there. An id no rig's prefix begins is not
-// known to be there.
-func InCityStore(rt gascity.Runtime, id string) (bool, error) {
-	rigs, err := rt.Rigs()
-	if err != nil {
-		return false, fmt.Errorf("the city's rigs did not read (%v), so whether a deferred-dispatch pass reads %s's store is unknown", err, id)
-	}
-	best, hq := "", false
-	for _, r := range rigs {
-		if r.Prefix != "" && strings.HasPrefix(id, r.Prefix+"-") && len(r.Prefix) > len(best) {
-			best, hq = r.Prefix, r.HQ
-		}
-	}
-	return hq, nil
 }
 
 // heldBack is the act the start would hold r on were it armed as req asks, and
@@ -266,19 +263,7 @@ func (a *Arms) arm(req Request) (string, error) {
 
 // write records the arm admit admitted on r, pouring formula, in one write with
 // its note, while the caller holds the bead's dispatch lock. h is what holds r.
-// It refuses a hand-off on a bead in the city's own store, which no pass reads.
 func (a *Arms) write(req Request, r *ledger.Record, formula string, h waits.Holds) (string, error) {
-	if req.HandOff {
-		city, err := InCityStore(a.Runtime, req.ID)
-		if err != nil {
-			return "", fmt.Errorf("%v, and nothing was written", err)
-		}
-		if city {
-			return "", refuse("%s is in the city's own store, which no deferred-dispatch pass reads, so a hand-off armed on it would never be made, and nothing was written. "+
-				"A bead there is handed over only when nothing holds it at the call. To have its hand-off wait, file the work in a rig's store instead "+
-				"(gc bd --rig <rig> create): that rig's deferred-dispatch pass makes the hand-off once nothing holds the bead", req.ID)
-		}
-	}
 	at := record.ArmedAt(a.Now())
 	w := a.Ledger.Write(req.ID)
 	if req.HandOff {
@@ -327,7 +312,10 @@ func (a *Arms) admit(req Request, r *ledger.Record) (string, waits.Holds, string
 	formula := ""
 	switch {
 	case req.Target != "" && req.HandOff:
-		if _, err := HandOffForm(req.Target); err != nil {
+		if err := a.checkHandOff(req.ID, req.Target); err != nil {
+			if !Refused(err) {
+				err = fmt.Errorf("%v, and nothing was written", err)
+			}
 			return "", h, "", err
 		}
 	case req.Target != "":
@@ -379,6 +367,12 @@ func (a *Arms) armedAlready(req Request, have *record.Arm) (string, error) {
 		return fmt.Sprintf("%s is already armed for %s on %s, so nothing was written", req.ID, req.Target, want), nil
 	}
 	return "", refuseDecided("%s is already armed %s. Disarm it first if you mean to change where it goes", req.ID, have.Course())
+}
+
+// FormulaFor is the formula an arm of bead id for target pours, as Arm reads
+// it: named, or else the target's default, which a target with none refuses.
+func (a *Arms) FormulaFor(id, target, named string) (string, error) {
+	return a.formulaFor(strings.TrimSpace(id), strings.TrimSpace(target), strings.TrimSpace(named))
 }
 
 // formulaFor is the formula an arm of bead id for target pours: named, or else

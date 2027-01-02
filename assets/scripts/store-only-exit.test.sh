@@ -35,15 +35,12 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 SCRIPT="$HERE/store-only-exit.sh"
-CLOSER_TOML="$ROOT/formulas/mol-validate-close.toml"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-store-only-exit-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
 
 command -v jq >/dev/null 2>&1 || { echo "jq is required for this test" >&2; exit 1; }
 [ -x "$SCRIPT" ] || { echo "not executable: $SCRIPT" >&2; exit 1; }
@@ -265,6 +262,9 @@ has "$(notes)" "$BRIEF" "--done: the brief lands verbatim"
 eq "$(edge_rows)" 1 "--done: the bead is blocked by its run's root"
 eq "$(meta tk-work gc.dispatch_when_ready)" "$POOL" "--done: the closer is armed on the pool the run executes on"
 eq "$(meta tk-work gc.dispatch_when_ready_args)" '["--on","mol-validate-close"]' "--done: the arm pours mol-validate-close"
+# What this run wrote, for section 7 to hold the closer's formula to.
+BRIEF_HEAD=$(notes | grep -m1 '^## Close brief' | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z\)$/<time>)/')
+ARMED=$(meta tk-work gc.dispatch_when_ready_args | jq -r '.[1]')
 eq "$(meta tk-work halt_reason)" "<absent>" "--done: the record is the step's write, not this script's"
 BRIEF_LN=$(grep -n -- '--append-notes ## Close brief' "$GC_LOG" | head -1 | cut -d: -f1)
 EDGE_LN=$(grep -n '^bd dep add tk-work tk-root --type=blocks' "$GC_LOG" | head -1 | cut -d: -f1)
@@ -363,12 +363,13 @@ has "$OUT" "the validating closer was not armed on tk-work" "the arm refused: sa
 eq "$(edge_rows)" 1 "the arm refused: the hold stays, for the re-run"
 
 # ── 7. the brief's reader ───────────────────────────
-grep -qF '## Close brief (store-only exit, <time>)' "$CLOSER_TOML" \
-  && ok "mol-validate-close names the store-only exit's brief header" \
-  || bad "mol-validate-close does not name '## Close brief (store-only exit, <time>)', the header this script writes"
-grep -qx 'formula = "mol-validate-close"' "$CLOSER_TOML" \
+CLOSER_TOML="$ROOT/formulas/$ARMED.toml"
+[ -n "$BRIEF_HEAD" ] && grep -qF -- "$BRIEF_HEAD" "$CLOSER_TOML" \
+  && ok "the formula the arm pours names the brief header the script writes" \
+  || bad "$CLOSER_TOML does not name '${BRIEF_HEAD:-<no header written>}', the header this script writes"
+grep -qx "formula = \"$ARMED\"" "$CLOSER_TOML" \
   && ok "the formula the arm pours exists" \
-  || bad "no formula named mol-validate-close at $CLOSER_TOML"
+  || bad "no formula named $ARMED at $CLOSER_TOML"
 
 # ── 8. usage ──────────────────────────────────────────────────────────────────
 usage_case() { # <label> <args...>

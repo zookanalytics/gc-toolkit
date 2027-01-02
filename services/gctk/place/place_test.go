@@ -52,7 +52,7 @@ type world struct {
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
-	w := &world{t: t, store: fake.New()}
+	w := &world{t: t, store: scoped()}
 	w.store.Put(fake.Bead{ID: "tk-epic", Title: "the epic", Status: "open", IssueType: "epic", Priority: 1})
 	w.store.Put(fake.Bead{ID: "tk-new", Title: "new work", Status: "open", IssueType: "task", Priority: 2, Labels: []string{"hold:mayor"}})
 	w.store.OnWrite = func(kind, id string, args []string) {
@@ -158,7 +158,7 @@ func TestPlaceUnderAnEpic(t *testing.T) {
 	if !strings.Contains(w.lines()[sling], "--rig gc-toolkit") {
 		t.Errorf("sling %q runs under no rig", w.lines()[sling])
 	}
-	if !strings.Contains(w.lines()[settle], "--db /rig/.beads") {
+	if !strings.Contains(w.lines()[settle], "--rig gc-toolkit") {
 		t.Errorf("settle %q names no store", w.lines()[settle])
 	}
 	// The lift and its note ride one write.
@@ -193,7 +193,7 @@ func TestPlaceWithAShiftARouteAndAFormula(t *testing.T) {
 	if _, err := w.p.Place(req); err != nil {
 		t.Fatalf("Place: %v", err)
 	}
-	move, settle := w.index("SCRIPT queue-priority.sh move tk-new --shift +1 --db /rig/.beads"), w.index("SCRIPT queue-priority.sh settle")
+	move, settle := w.index("SCRIPT queue-priority.sh move tk-new --shift +1 --rig gc-toolkit"), w.index("SCRIPT queue-priority.sh settle")
 	if move < 0 || settle < move {
 		t.Errorf("order %v, want the shift moved before the settle", w.lines())
 	}
@@ -332,7 +332,7 @@ func TestPlaceRefusesWhatItDoesNotPlace(t *testing.T) {
 			s.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"},
 				Metadata: map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.other", "gc.dispatch_when_ready_armed_at": "t",
 					"gc.dispatch_when_ready_args": `["--on","mol-validate-close"]`}})
-		}, "Lift its hold and keep the arm: gc bd update tk-new --remove-label 'hold:mayor' --db /rig/.beads"},
+		}, "Lift its hold and keep the arm: gc bd update tk-new --remove-label 'hold:mayor' --rig=gc-toolkit"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
@@ -491,7 +491,7 @@ func TestPlaceStoppedAtTheLiftNamesTheLiftByHand(t *testing.T) {
 		return nil
 	}
 	_, err := w.p.Place(Request{Bead: "tk-new", Standalone: true})
-	if err == nil || !strings.Contains(err.Error(), "gc bd update tk-new --remove-label 'hold:mayor' --append-notes 'Placed at") || !strings.Contains(err.Error(), "--db /rig/.beads") {
+	if err == nil || !strings.Contains(err.Error(), "gc bd update tk-new --remove-label 'hold:mayor' --append-notes 'Placed at") || !strings.Contains(err.Error(), "--append-notes 'Placed at 2026-11-20T06:00:00Z with no parent at P2: slung to gc-toolkit/gc-toolkit.polecat. hold:mayor lifted.' --rig=gc-toolkit") {
 		t.Fatalf("Place = %v, want the lift by hand named", err)
 	}
 	if len(w.rt.Slings()) != 1 {
@@ -620,11 +620,13 @@ func (w *world) reactions() *rx.Reactions {
 
 // reacting puts a first reaction's live run on tk-new as its sling pours it on
 // a held bead, with the run's step claimed by the reaction's session and
-// carrying the first reaction's mark.
+// carrying the first reaction's mark. The step is the session's current claim,
+// as gc hook current --id-only names it.
 func (w *world) reacting() {
 	liveRun(w.store, "tk-new", "tk-react", "mol-first-reaction")
 	w.store.Put(fake.Bead{ID: "tk-react-step", Status: "in_progress", Assignee: "reaction-session",
 		Metadata: map[string]string{"gc.root_bead_id": "tk-react", "gc.step_ref": "mol-first-reaction.react", "first_reaction": "true"}})
+	w.rt.Claim = "tk-react-step"
 }
 
 // A placement and a first reaction's exit both hold the bead's acceptance
@@ -661,10 +663,10 @@ func TestAReactionExitLeavesAPlacementThatRacedIt(t *testing.T) {
 	<-paused
 	r := w.reactions()
 	w.reacting()
-	if refused, err := r.Check("tk-new", "tk-react"); err != nil || refused != nil {
-		t.Fatalf("the reaction's check: %v, %v; want it to react", refused, err)
+	if run, refused, err := r.Check("tk-new"); err != nil || refused != nil || run != "tk-react" {
+		t.Fatalf("the reaction's check: %q, %v, %v; want it to react from its run", run, refused, err)
 	}
-	exit := &rx.Dispose{Bead: "tk-new", Disposition: rx.Close, Route: pool, Run: "tk-react",
+	exit := &rx.Dispose{Bead: "tk-new", Disposition: rx.Close, Route: pool,
 		Takeaway: "done already", Reason: "fixed on main"}
 	if _, err := r.Dispose(exit); err == nil || !strings.Contains(err.Error(), "holds its acceptance lock") {
 		t.Errorf("the exit while the placement runs: %v; want it refused for the lock", err)
@@ -759,13 +761,13 @@ func TestAPlacementDuringAFirstReactionGoesThrough(t *testing.T) {
 				}
 
 				r := w.reactions()
-				if refused, err := r.Check("tk-new", "tk-react"); err != nil || refused == nil || refused.Code != placed.refusal ||
+				if _, refused, err := r.Check("tk-new"); err != nil || refused == nil || refused.Code != placed.refusal ||
 					!strings.Contains(refused.Why, placed.refusedFor) {
 					t.Errorf("the check of a run that had not started reading: %+v, %v; want refusal %d for %q", refused, err, placed.refusal, placed.refusedFor)
 				}
 
 				before, edges := len(w.lines()), w.row("tk-new").Edges
-				exit.Bead, exit.Run, exit.Takeaway, exit.Reason = "tk-new", "tk-react", "reaction exit", "fixture"
+				exit.Bead, exit.Takeaway, exit.Reason = "tk-new", "reaction exit", "fixture"
 				if _, err := r.Dispose(&exit); err != nil {
 					t.Fatalf("the %s exit of a run that had started reading: %v", exit.Disposition, err)
 				}
@@ -896,4 +898,12 @@ func runInAFreshShell(t *testing.T, command string) [][]string {
 		got = append(got, strings.Split(strings.TrimSuffix(line, "\x00"), "\x00"))
 	}
 	return got
+}
+
+// scoped is an empty store a gc bd command names by the flag the city's store
+// for /rig/.beads takes, the rig's name.
+func scoped() *fake.Store {
+	s := fake.New()
+	s.Scope = "--rig=gc-toolkit"
+	return s
 }

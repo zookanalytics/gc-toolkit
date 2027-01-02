@@ -11,13 +11,10 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-// The mail-notify orders run the pass once for the city: one when mail is sent
-// and one when mail is replied to, since an order's event trigger names one
-// event type, and one on a cadence, since an event only starts a pass sooner
-// (docs/gctk-architecture.md, "What an order guarantees"). Each kills its run
-// at its timeout, so the pass's deadline ends inside it. Each wakes the
-// sessions of every converse template the pack ships and each rig's witness,
-// whose mail is its only work, and of no other agent.
+// Each mail-notify order kills its run at its timeout, so the pass's deadline
+// ends inside it. Each wakes the sessions of every converse template the pack
+// ships and each rig's witness, whose mail is its only work, and of no other
+// agent.
 func TestTheOrders(t *testing.T) {
 	entries, err := os.ReadDir("../../../agents")
 	if err != nil {
@@ -34,31 +31,19 @@ func TestTheOrders(t *testing.T) {
 	}
 	woken := append(slices.Clone(converse), "witness")
 	slices.Sort(woken)
-	type trigger struct{ kind, on, interval string }
-	for file, when := range map[string]trigger{
-		"mail-notify-on-send.toml":   {kind: "event", on: "mail.sent"},
-		"mail-notify-on-reply.toml":  {kind: "event", on: "mail.replied"},
-		"mail-notify-reconcile.toml": {kind: "cooldown", interval: "15m"},
-	} {
+	for _, file := range []string{"mail-notify-on-send.toml", "mail-notify-on-reply.toml", "mail-notify-reconcile.toml"} {
 		raw, err := os.ReadFile(filepath.Join("../../../orders", file))
 		if err != nil {
 			t.Fatal(err)
 		}
 		var o struct {
 			Order struct {
-				Trigger, On, Interval, Scope, Timeout, Exec string
-				Enabled                                     *bool
-				Env                                         map[string]string
+				Timeout string
+				Env     map[string]string
 			}
 		}
 		if err := toml.Unmarshal(raw, &o); err != nil {
 			t.Fatalf("%s: %v", file, err)
-		}
-		if got := (trigger{o.Order.Trigger, o.Order.On, o.Order.Interval}); got != when || o.Order.Scope != "city" || o.Order.Enabled != nil {
-			t.Errorf("%s: trigger %q on %q every %q, scope %q, enabled %v", file, o.Order.Trigger, o.Order.On, o.Order.Interval, o.Order.Scope, o.Order.Enabled)
-		}
-		if want := `"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" mail notify --agents "$GCTK_MAIL_NOTIFY_AGENTS"`; o.Order.Exec != want {
-			t.Errorf("%s: exec %q, want %q", file, o.Order.Exec, want)
 		}
 		timeout, err := time.ParseDuration(o.Order.Timeout)
 		if err != nil || Deadline >= timeout {

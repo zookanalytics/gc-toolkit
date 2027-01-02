@@ -71,19 +71,43 @@ that no longer fits a shifted epic, and propose the move.
 
 ## 3. Name the epics due a review
 
-A review is the operator's judgment of an epic, in a sitting of its own. From
-what the epic read showed, name each epic whose state calls for one, such as
-these, and say why:
+A review is the operator's judgment of an epic, in a sitting of its own. An
+epic asks for one once its work has all closed, or the work of one of its
+Deliveries has, and the rig's `epic-evaluation` order has it evaluated ahead of
+the review unless something holds it back. This lists each such epic with where
+its evaluation stands. It is the order's own command run dry, so it writes
+nothing and reads the set the order reads, and `gctk epic evaluate --help` says
+what each state means. A read that exits non-zero has listed nothing, so run it
+again before you name any epic:
 
-- one whose Delivery has landed: an open Delivery under it whose horizon counts
-  work, none of it open;
-- one with no open work: its own horizon counts none open;
-- one that has stalled: nothing parks it, yet no open work under it advances.
-  Read the work outside its Deliveries from its own horizon, and the rest from
-  each open Delivery's.
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" epic evaluate --rig <rig> --dry-run
+```
 
-Propose each review, and give the operator the command that calls it:
-`gc-helm engage <epic> --reason "Review this epic: <why it is due>"`.
+Name each epic it lists, and why it asks for a review: each of its `rows` is
+the epic, whose own work has closed, or a Delivery of it that has landed. Give
+each its reading from its `state`, and evaluate nothing yourself, since the
+evaluation is the order's work and the review starts from it:
+
+- `evaluated`: its evaluation's proposed ruling, the `proposal`, and the reason
+  the evaluation gives for it in the epic's comment thread, which
+  `gc bd --rig <rig> show <epic>` prints.
+- `running`: `evaluation running`, with the evaluation it names. A review
+  called before that evaluation closes has none to start from (the
+  `gc-toolkit.converse-epic-review` skill).
+- any other state: `not evaluated`, with its `why`, what holds it back, such as
+  the park, the open conversation or the ruling since its last close. A `due`
+  epic has no `why`: say that no evaluation of it is filed yet.
+
+Name too each epic that has stalled, from what the epic read showed: nothing
+parks it, yet no open work under it advances. Read the work outside its
+Deliveries from its own horizon, and the rest from each open Delivery's.
+
+Propose each review these call for, and give the operator the command that
+calls it: `gc-helm engage <epic> --reason "Review this epic: <why it is due>"`.
 
 ## 4. Bring the portfolio, and note each ruling
 
@@ -117,7 +141,7 @@ the count and the age you opened with.
 
 Bring the ideas you would act on as one piece after the portfolio, with a
 recommendation for each. Place one with your prompt's lever for a held bead.
-A close runs the `work` skill's close, as the `backlog-refinement` skill's
+A close runs the `gc-toolkit.work` skill's close, as the `gc-toolkit.backlog-refinement` skill's
 section 6 says. When the operator keeps an idea set aside, note their
 ruling as a decision:
 

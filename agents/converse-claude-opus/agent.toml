@@ -1,7 +1,7 @@
-# converse-claude-opus — a converse sitting on Claude's Opus work tier, and the
-# default of the per-model converse templates (converse-*). They share the
-# converse role and prompt and differ only in provider and model; this one
-# carries the longer per-field documentation the others point back to. Each is
+# converse-claude-opus — a converse sitting on Claude's Opus work tier. One of
+# the per-model converse templates (converse-*), which share the converse role
+# and prompt and differ only in provider and model; this one carries the longer
+# per-field documentation the others point back to. Each is
 # named converse-<provider>-<model>: engage takes the name after `converse-` as
 # its --model and shows it in its menu with each word capitalized, so this one
 # is claude-opus and reads Claude-Opus. `gc-helm engage` opens one with
@@ -68,16 +68,12 @@ attach = true
 # Codex name its own session, and each draws that name as its terminal title,
 # which tmux keeps as the pane title (#T). set-titles is a session option too,
 # so the entry reaches the sitting's session alone and leaves the server's
-# global value as it is. The title leads with "done · " once the session's tmux
-# environment holds GC_DRAIN_ACK, which every `gc runtime drain-ack` of the
-# session sets, its own or an operator's, so a tab still attached to a sitting
-# that has drained reads done. tmux reads the flag
-# when it next draws the title: at once when the pane prints, and otherwise at
-# its next status refresh, every 15 seconds by default. A restart starts the
-# session without the flag.
+# global value as it is. The title carries the sitting's topic and no state.
+# docs/human-engagement.md's *What the tab shows* says where a tab reads the
+# sitting's state.
 session_live = [
   'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" detach-on-destroy on',
-  'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "#{?#{GC_DRAIN_ACK},done · ,}#T"',
+  'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "#T"',
 ]
 # The opener. The city's fork of Gas City passes a Claude sitting's rendered
 # prompt into its system prompt, and the conversation's first message is the

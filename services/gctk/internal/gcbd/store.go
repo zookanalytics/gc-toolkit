@@ -32,6 +32,11 @@ type Store interface {
 	// of its own edges. A read that fails returns a *ReadError, and so does an
 	// id the store does not hold.
 	Dependents(id, typ string) ([]Bead, error)
+	// DependentsOfEach reads, in one read, the beads that have an edge of type
+	// typ onto any of ids, each row as Dependents gives it. An id the store
+	// does not hold reads no rows when it is one of many. A read that fails
+	// returns a *ReadError, and so does a lone id the store does not hold.
+	DependentsOfEach(ids []string, typ string) ([]Bead, error)
 	// ReadyIDs reads the id of every bead the store reports ready. A read that
 	// fails returns a *ReadError.
 	ReadyIDs() ([]string, error)
@@ -77,6 +82,17 @@ type Store interface {
 	// Prefix reads the id prefix the store gives a bead it files. A read that
 	// fails or names none returns a *ReadError.
 	Prefix() (string, error)
+	// Config reads the value the store's config gives key, empty when it gives
+	// none. A read that fails returns a *ReadError.
+	Config(key string) (string, error)
+	// SetConfig makes one `gc bd config set` of key to value, returning its
+	// output. An error is a write that did not land.
+	SetConfig(key, value string) (string, error)
+	// Ship makes one `gc bd ship <capability> --force`, which adds
+	// provides:<capability> to the one bead that carries export:<capability>,
+	// open or closed, returning its output. An error is a write that did not
+	// land.
+	Ship(capability string) (string, error)
 }
 
 var _ Store = (*Client)(nil)

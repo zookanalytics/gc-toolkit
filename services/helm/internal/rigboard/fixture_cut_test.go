@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/conversation"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/epic"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/listing"
 )
 
@@ -27,7 +28,8 @@ import (
 //	RIGBOARD_CUT_CITY=<city root> go test ./internal/rigboard -run TestCutFixture
 //
 // It keeps the fixture's epics with every member at any depth, each open bead
-// one edge from a member, and every open bead the readers reach from those
+// one edge from a member, every open bead the readers reach from those, and
+// the evaluation the epic domain names for each epic that waits for a ruling
 // (cutGraph). Every string is scanned against the city's other rigs, read from the
 // city now and never written down, and against host paths, email addresses
 // and the accounts git and gh name here, the repository's collaborators among
@@ -71,17 +73,23 @@ func TestCutFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var read []string
+	var read, evaluations []string
 	for _, list := range [][]bead{g.open, g.closed} {
 		for _, b := range list {
 			read = append(read, b.ID)
 		}
 	}
+	for _, r := range g.evaluations {
+		if r.Evaluation != "" && !slices.Contains(evaluations, r.Evaluation) {
+			evaluations = append(evaluations, r.Evaluation)
+		}
+	}
+	read = append(read, evaluations...)
 	all, err := readRows(ctx, gc, rig, read)
 	if err != nil {
 		t.Fatal(err)
 	}
-	keep := cutGraph(all)
+	keep := cutGraph(all, evaluations)
 	priv := newPrivacy(t, ctx, gc, others)
 	var texts []string
 	for id := range keep {
@@ -118,12 +126,13 @@ func TestCutFixture(t *testing.T) {
 	about := map[string]any{
 		"what": "Real gc-toolkit beads, cut from the store by TestCutFixture through the read's own gather: " +
 			strings.Join(fixtureEpics, ", ") + " with every member at any depth, each open bead one edge from a member, " +
-			"and every open bead the readers reach from those. A bead beyond the members is kept without its parents, " +
-			"so it sits under no epic.",
+			"every open bead the readers reach from those, and the evaluation the epic domain names for each epic " +
+			"that waits for a ruling. A bead beyond the members is kept without its parents, so it sits under no epic.",
 		"cut_at": time.Now().UTC().Format(time.RFC3339),
 		"fields": "Each record keeps the fields the read and the readers use. Notes, design, owner and created_by " +
-			"are left out, metadata keeps only the keys a reader reads, and a description is kept only on a gate, " +
-			"a decision, an epic and a conversation, whose line 2 the read takes from it.",
+			"are left out, metadata keeps only the keys a reader reads, a description is kept only on a gate, " +
+			"a decision, an epic and a conversation, whose line 2 the read takes from it, and a close reason only " +
+			"on an evaluation, whose proposed ruling it is.",
 		"replaced": "Text that named another rig, a bead of another rig, a host path, an email address or an account " +
 			"is replaced in place with a bracketed note saying which, in these fields: " + listOrNone(replaced) + ".",
 	}
@@ -213,6 +222,7 @@ type row struct {
 	Metadata     map[string]json.RawMessage `json:"metadata"`
 	CreatedAt    string                     `json:"created_at"`
 	ClosedAt     string                     `json:"closed_at"`
+	CloseReason  string                     `json:"close_reason"`
 	AwaitType    string                     `json:"await_type"`
 	Dependencies []rowEdge                  `json:"dependencies"`
 }
@@ -257,7 +267,7 @@ func readRows(ctx context.Context, gc GC, rig Rig, ids []string) (map[string]row
 	out := map[string]row{}
 	for batch := range slices.Chunk(ids, 200) {
 		var rows []row
-		if err := gc.JSON(ctx, &rows, "bd", "--db", rig.Store, "list", "--id", strings.Join(batch, ","), "--all",
+		if err := gc.JSON(ctx, &rows, "bd", rig.Scope, "list", "--id", strings.Join(batch, ","), "--all",
 			"--include-gates", "--include-infra", "--include-ephemeral", "--include-templates", "--json", "--limit", "0", "--flat"); err != nil {
 			return nil, err
 		}
@@ -284,12 +294,13 @@ func (c cityGC) JSON(ctx context.Context, out any, args ...string) error {
 }
 
 // cutGraph picks the fixture's beads out of all: the epics and every member
-// at any depth, open or closed, then the open beads one edge from a member
-// either way, then every open bead the readers reach from those: what their
-// waits name, the gates their conversations reply to, and the runs that work
-// them. A bead beyond the members is kept without its parents, so it sits
-// under no epic, and no other epic is kept with only some of its members.
-func cutGraph(all map[string]row) map[string]bool {
+// at any depth, open or closed, and each of evaluations, open or closed, then
+// the open beads one edge from a member either way, then every open bead the
+// readers reach from those: what their waits name, the gates their
+// conversations reply to, and the runs that work them. A bead beyond the
+// members is kept without its parents, so it sits under no epic, and no other
+// epic is kept with only some of its members.
+func cutGraph(all map[string]row, evaluations []string) map[string]bool {
 	keep := map[string]bool{}
 	add := func(id string) bool {
 		b, ok := all[id]
@@ -314,6 +325,11 @@ func cutGraph(all map[string]row) map[string]bool {
 			members[id] = true
 			keep[id] = true
 			queue = append(queue, children[id]...)
+		}
+	}
+	for _, id := range evaluations {
+		if _, ok := all[id]; ok {
+			keep[id] = true
 		}
 	}
 	for id := range members {
@@ -417,6 +433,7 @@ func fixtureRecord(b row, p *privacy) (map[string]any, []string) {
 	put("labels", labels, len(labels) > 0)
 	put("metadata", md, len(md) > 0)
 	put("closed_at", b.ClosedAt, b.ClosedAt != "")
+	put("close_reason", clean("close_reason", b.CloseReason), b.CloseReason != "" && b.meta("task_kind") == epic.EvaluationKind)
 	put("await_type", b.AwaitType, b.AwaitType != "")
 	put("dependencies", deps, len(deps) > 0)
 	return rec, fields
@@ -520,7 +537,7 @@ func (p *privacy) learnIDs(t *testing.T, ctx context.Context, gc GC, others []Ri
 	}
 	for _, r := range others {
 		var rows []row
-		if err := gc.JSON(ctx, &rows, "bd", "--db", r.Store, "list", "--id", strings.Join(cands, ","), "--all",
+		if err := gc.JSON(ctx, &rows, "bd", r.Scope, "list", "--id", strings.Join(cands, ","), "--all",
 			"--include-gates", "--include-infra", "--include-ephemeral", "--include-templates", "--json", "--limit", "0", "--flat"); err != nil {
 			t.Fatalf("ask %s which tokens are its beads: %v", r.Name, err)
 		}

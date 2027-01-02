@@ -267,9 +267,10 @@ func foreignOf(listed, shown []ledger.Edge, held map[string]bool) []Foreign {
 // none. The work gate ends its run on a bead that still waits and arms it to be
 // sent again once nothing holds it (the work skill, "Release its wait first"),
 // and a run whose formula marks no step as running it reads nothing that holds
-// the bead. Each run is told as WorkOf tells it (tell), so a first reaction
-// neither puts its bead in flight nor is named as a run at load-context, since
-// it begins none of the bead's work.
+// the bead. Each run is told as WorkOf tells it (tellSteps), so a first
+// reaction neither puts its bead in flight nor is named as a run at
+// load-context, since it begins none of the bead's work. The runs' steps are
+// read together (stepsOf), so many live runs cost two reads.
 func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 	var unsettled []string
 	for _, id := range ids {
@@ -291,14 +292,16 @@ func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 	if err != nil {
 		return err
 	}
+	runs = slices.DeleteFunc(runs, func(r Run) bool { return r.Bead == "" || !slices.Contains(unsettled, r.Bead) })
+	steps, err := stepsOf(l, runs)
+	if err != nil {
+		return err
+	}
 	for _, r := range runs {
-		if r.Bead == "" || !slices.Contains(unsettled, r.Bead) || s.flight[r.Bead] != "" {
+		if s.flight[r.Bead] != "" {
 			continue
 		}
-		run, reacts, err := tell(l, r)
-		if err != nil {
-			return err
-		}
+		run, reacts := tellSteps(r, steps[r.Root])
 		switch {
 		case reacts:
 		case run.past:
@@ -499,7 +502,9 @@ func waitsOn(edges []ledger.Edge, ids []string, ancestor string) []Wait {
 // its own line, since its waits hold nothing below it, and so does one the
 // snapshot did not read. It is empty when none has closed. A waits-for edge
 // lands when its gate opens, which no close time records, so its spawner's
-// close is no landing.
+// close is no landing. A cross-repository dependency lands when a bead in
+// another store closes, which the store's answer gives no time for, so it is
+// none either.
 func (s *Snapshot) lastLanded(r *ledger.Record, own []ledger.Edge, unstarted bool) (string, error) {
 	last, text, err := landedAmong(r.ID, own, time.Time{}, "")
 	if err != nil || !unstarted {
@@ -544,7 +549,7 @@ func (s *Snapshot) lastLanded(r *ledger.Record, own []ledger.Edge, unstarted boo
 // close among edges' blocks and conditional-blocks waits onto a closed bead.
 func landedAmong(id string, edges []ledger.Edge, last time.Time, text string) (time.Time, string, error) {
 	for _, e := range edges {
-		if (e.Type != ledger.EdgeBlocks && e.Type != ledger.EdgeConditionalBlocks) || e.Status != "closed" {
+		if (e.Type != ledger.EdgeBlocks && e.Type != ledger.EdgeConditionalBlocks) || e.Status != "closed" || ledger.IsExternal(e.ID) {
 			continue
 		}
 		at, err := time.Parse(time.RFC3339Nano, e.ClosedAt)

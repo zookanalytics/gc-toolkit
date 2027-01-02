@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -107,9 +108,71 @@ type Rig struct {
 	DefaultSlingTarget string `json:"default_sling_target"`
 }
 
-// Store is the rig's bead store, the .beads directory under its path, which a
-// read pinned there names with bd's --db.
+// Store is the rig's bead store, the .beads directory under its path.
 func (r Rig) Store() string { return filepath.Join(r.Path, ".beads") }
+
+// StoreRig is the rig in rigs whose store holds bead id, the city's HQ among
+// them: the rig whose bead prefix begins id, the longest such prefix when
+// several do, and false when no rig's prefix begins id.
+func StoreRig(rigs []Rig, id string) (Rig, bool) {
+	var best Rig
+	for _, r := range rigs {
+		if r.Prefix != "" && strings.HasPrefix(id, r.Prefix+"-") && len(r.Prefix) > len(best.Prefix) {
+			best = r
+		}
+	}
+	return best, best.Prefix != ""
+}
+
+// Reads reports whether the agent's hook reads the store that holds bead id,
+// by Gas City's rule: an agent scoped to the city reads every store, one that
+// serves no rig reads the city's own, and one scoped to a rig reads that rig's
+// store alone (AgentReachesWorkflowStore in internal/agentutil/resolve.go, at
+// gastownhall/gascity 3c70df0574). rigs names the store that holds id
+// (StoreRig), so a bead no rig's prefix begins is read by city agents alone.
+// It takes an agent's rig to be the rig its dir names, where Gas City also
+// resolves a dir written as a rig's path (ConfiguredRigName in
+// internal/workdir/workdir.go). For an agent whose dir is not a rig's name,
+// Reads answers false on every store, so a check through it refuses that agent
+// when asked and sends it nothing.
+func (a Agent) Reads(rigs []Rig, id string) bool {
+	if a.Scope == "city" {
+		return true
+	}
+	rig, ok := StoreRig(rigs, id)
+	switch {
+	case !ok:
+		return false
+	case a.Dir == "":
+		return rig.HQ
+	}
+	return rig.Name == a.Dir
+}
+
+// ReadsWhere is the store the agent's hook reads, in words, by the rule Reads
+// applies.
+func (a Agent) ReadsWhere() string {
+	switch {
+	case a.Scope == "city":
+		return "every store"
+	case a.Dir == "":
+		return "the city's own store"
+	}
+	return "rig " + a.Dir + "'s store"
+}
+
+// Reaching is each agent in roster whose own name is name and whose hook reads
+// the store that holds bead id (Agent.Reads), once each, in the roster's
+// order.
+func Reaching(roster []Agent, rigs []Rig, name, id string) []Agent {
+	var out []Agent
+	for _, a := range roster {
+		if a.Name == name && a.Reads(rigs, id) && !slices.ContainsFunc(out, func(b Agent) bool { return b.QualifiedName == a.QualifiedName }) {
+			out = append(out, a)
+		}
+	}
+	return out
+}
 
 // Agents reads the city's roster, bounded by RosterWait. A read that fails,
 // runs out of time or answers with no list of agents is an error.

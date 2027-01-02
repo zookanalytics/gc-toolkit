@@ -151,5 +151,5 @@ conversation as its evidence. The note names what was sent and where, why it
 was declined, or the upstream fix that made it moot.
 
 When the operator wants to come back to it later, the finding stays as it is,
-deferred and in the list. Nothing waits on it, so the sign-off takes
-`--no-wait`, and nothing routes, arms or parks it.
+deferred and in the list. Nothing waits on it, and nothing routes, arms or
+parks it.

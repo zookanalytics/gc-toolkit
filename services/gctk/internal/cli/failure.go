@@ -61,9 +61,7 @@ gates that meet one red reach one key. Name the failure with exactly one of:
                       build target. A trailing :<line>[:<col>] is dropped, and an
                       absolute path inside this checkout is made relative to it.
   --lint <linter>     a lint finding: the linter or learned rule, whose name is
-                      the key for every file it flags. A flagged file's path may
-                      follow it as an argument; it is checked and left out of
-                      the key.
+                      the key for every file it flags.
 
 exit: 0 the key printed
       2 usage, or a name that derives no key`
@@ -71,11 +69,11 @@ exit: 0 the key printed
 func newFailureKeyCmd(stdout, stderr io.Writer) *cobra.Command {
 	var test, target, lint string
 	c := &cobra.Command{
-		Use:   "key (--test <function> | --target <path> | --lint <linter> [<path>])",
+		Use:   "key (--test <function> | --target <path> | --lint <linter>)",
 		Short: "the failure's key, from a failing test, a failing path or a lint finding",
 		Long:  failureKeyLong,
-		Args:  cobra.MaximumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			named := 0
 			for _, f := range []string{"test", "target", "lint"} {
 				if cmd.Flags().Changed(f) {
@@ -85,9 +83,6 @@ func newFailureKeyCmd(stdout, stderr io.Writer) *cobra.Command {
 			if named != 1 {
 				return errors.New("name the failure with one of --test, --target or --lint")
 			}
-			if len(args) > 0 && !cmd.Flags().Changed("lint") {
-				return errors.New("only --lint takes a path after its name")
-			}
 			var key string
 			var err error
 			switch {
@@ -96,7 +91,7 @@ func newFailureKeyCmd(stdout, stderr io.Writer) *cobra.Command {
 			case cmd.Flags().Changed("target"):
 				key, err = failureKeys.Target(target)
 			default:
-				key, err = failureKeys.Lint(lint, args...)
+				key, err = failureKeys.Lint(lint)
 			}
 			if err != nil {
 				fmt.Fprintf(stderr, "gctk failure key: %v\n", err)

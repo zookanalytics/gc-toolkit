@@ -436,9 +436,10 @@ func TestInFlight(t *testing.T) {
 // reacting pours a live first reaction on b in the shape the store records one
 // in, sampled from a run of mol-first-reaction: an input convoy that tracks the
 // bead, the graph.v2 root poured over it, which names no issue, and its steps,
-// react, which carries the first reaction's mark, and the runtime's
-// workflow-finalize, with no load-context step. Its root, react, sorts before
-// root, so a read in root order meets it first.
+// react, which carries the first reaction's mark and a tracks edge onto the
+// root, and the runtime's workflow-finalize, which carries none, with no
+// load-context step. Its root, react, sorts before root, so a read in root
+// order meets it first.
 func reacting(s *fake.Store, b string) {
 	s.Put(bead{ID: "rcv", Title: "input convoy for " + b, Status: "open", IssueType: "convoy",
 		Metadata: map[string]string{"gc.synthetic": "true"}, Edges: []gcbd.Edge{edge("tracks", b, "open")}})
@@ -447,7 +448,8 @@ func reacting(s *fake.Store, b string) {
 			"gc.formula_name": "mol-first-reaction", "gc.input_convoy_id": "rcv", "gc.var.convoy_id": "rcv"}})
 	s.Put(bead{ID: "react1", Title: "React once to the subject and dispose it", Status: "in_progress", IssueType: "task",
 		Metadata: map[string]string{"gc.root_bead_id": "react", "gc.step_id": "mol-first-reaction.react",
-			"gc.step_ref": "mol-first-reaction.react", "first_reaction": "true"}})
+			"gc.step_ref": "mol-first-reaction.react", "first_reaction": "true"},
+		Edges: []gcbd.Edge{edge("tracks", "react", "in_progress")}})
 	s.Put(bead{ID: "react2", Title: "Finalize workflow", Status: "open", IssueType: "task",
 		Metadata: map[string]string{"gc.kind": "workflow-finalize", "gc.root_bead_id": "react",
 			"gc.step_id": "mol-first-reaction.workflow-finalize", "gc.step_ref": "mol-first-reaction.workflow-finalize"}})
@@ -494,6 +496,109 @@ func TestAFirstReactionBeginsNoWork(t *testing.T) {
 			}
 			if h, err := snap.Holds("m"); err != nil || h.Status != tc.status {
 				t.Errorf("Holds = %s, %v; want %s", h.Status, err, tc.status)
+			}
+		})
+	}
+}
+
+// stepReads is a store that records each dependents read of many beads and
+// refuses a selection of the beads that carry one root, which is how a run's
+// steps are read alone.
+type stepReads struct {
+	*fake.Store
+	batches [][]string
+}
+
+func (s *stepReads) DependentsOfEach(ids []string, typ string) ([]gcbd.Bead, error) {
+	s.batches = append(s.batches, append([]string{typ}, ids...))
+	return s.Store.DependentsOfEach(ids, typ)
+}
+
+func (s *stepReads) Find(q gcbd.Query) ([]gcbd.Bead, error) {
+	if q.Key == "gc.root_bead_id" {
+		return nil, &gcbd.ReadError{Reason: "the steps of run " + q.Value + " were read alone"}
+	}
+	return s.Store.Find(q)
+}
+
+// The steps of every live run the beads' own rows leave to tell are read
+// together, in one dependents read of the runs' roots and one read of the
+// live steps, which a pass that holds every live bead answers from its rows,
+// whatever the number of runs, and no run's steps are read alone. Each run
+// reads as it reads told alone: a first reaction whose marked step has closed
+// is still a first reaction by that closed step, which only the dependents
+// read returns, a run at load-context holds its bead, and a run past it puts
+// its bead in flight. A step Gas City adds to a run after its pour carries no
+// tracks edge onto the root, and an open one is read from the live steps.
+func TestTheStepsOfEveryLiveRunAreReadTogether(t *testing.T) {
+	put := func(s *stepReads, id, root, ref, status string, tracked bool, marks ...string) {
+		meta := map[string]string{"gc.root_bead_id": root, "gc.step_ref": ref}
+		for _, m := range marks {
+			meta[m] = "true"
+		}
+		b := bead{ID: id, Status: status, Metadata: meta}
+		if tracked {
+			b.Edges = []gcbd.Edge{edge("tracks", root, "in_progress")}
+		}
+		s.Put(b)
+	}
+	pour := func(s *stepReads, member, root, formula string) {
+		s.Put(bead{ID: root + "-cv", Status: "open", IssueType: "convoy", Edges: []gcbd.Edge{edge("tracks", member, "open")}})
+		s.Put(bead{ID: root, Status: "in_progress", Metadata: map[string]string{"gc.kind": "workflow",
+			"gc.formula_contract": "graph.v2", "gc.formula_name": formula, "gc.input_convoy_id": root + "-cv"}})
+	}
+	world := func() *stepReads {
+		s := &stepReads{Store: parked()}
+		for _, m := range []string{"m1", "m2", "m3", "m4"} {
+			under(s.Store, bead{ID: m, Status: "open"})
+		}
+		pour(s, "m1", "r1", "mol-first-reaction")
+		put(s, "r1-react", "r1", "mol-first-reaction.react", "closed", true, "first_reaction")
+		put(s, "r1-finalize", "r1", "mol-first-reaction.workflow-finalize", "open", false)
+		pour(s, "m2", "r2", "mol-polecat-work")
+		put(s, "r2-lc", "r2", "mol-polecat-work.load-context", "in_progress", true, "work_gate")
+		pour(s, "m3", "r3", "mol-polecat-work")
+		put(s, "r3-lc", "r3", "mol-polecat-work.load-context", "closed", true, "work_gate")
+		put(s, "r3-impl", "r3", "mol-polecat-work.implement", "in_progress", true)
+		pour(s, "m4", "r4", "mol-polecat-work")
+		put(s, "r4-lc", "r4", "mol-polecat-work.load-context", "open", false, "work_gate")
+		return s
+	}
+	for _, tc := range []struct {
+		name   string
+		ledger func(*stepReads) *ledger.Ledger
+	}{
+		{"through a ledger", func(s *stepReads) *ledger.Ledger { return ledger.New(s) }},
+		{"through a pass that holds every live bead", func(s *stepReads) *ledger.Ledger {
+			p := ledger.New(s).Pass()
+			if _, err := p.Find(ledger.Every()); err != nil {
+				t.Fatal(err)
+			}
+			return p
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := world()
+			snap, err := waits.Read(tc.ledger(s), "m1", "m2", "m3", "m4")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(s.batches) != 1 || !slices.Equal(s.batches[0][:1], []string{"tracks"}) ||
+				!slices.Equal(slices.Sorted(slices.Values(s.batches[0][1:])), []string{"r1", "r2", "r3", "r4"}) {
+				t.Errorf("dependents reads = %v; want one of the tracks edges onto r1 to r4", s.batches)
+			}
+			for _, want := range []struct{ id, flight, loading string }{
+				{"m1", "", ""}, {"m2", "", "r2"}, {"m3", "workflow r3 past load-context", ""}, {"m4", "", "r4"},
+			} {
+				if why, err := snap.InFlight(want.id); err != nil || why != want.flight {
+					t.Errorf("InFlight(%s) = %q, %v; want %q", want.id, why, err, want.flight)
+				}
+				if root, err := snap.AtLoadContext(want.id); err != nil || root != want.loading {
+					t.Errorf("AtLoadContext(%s) = %q, %v; want %q", want.id, root, err, want.loading)
+				}
+			}
+			if run, err := snap.UnheldRun("m1"); err != nil || run != (waits.Run{}) {
+				t.Errorf("UnheldRun(m1) = %+v, %v; want none, since a first reaction works none of its bead", run, err)
 			}
 		})
 	}
@@ -843,6 +948,36 @@ func TestWaitEdgesIntoAnotherStore(t *testing.T) {
 	}
 	if h := holdsOf(t, s, "here"); len(h.Foreign) != 0 {
 		t.Errorf("a bead with no edges reads foreign %+v", h.Foreign)
+	}
+}
+
+// A cross-repository dependency is a wait of the bead's own, never one into
+// another store: it holds the bead while bd's listing names it, it is pending
+// then, and once met the bead is clear. bd gives no time for its landing, so
+// the bead's last landing is its other waits' alone.
+func TestACrossRepositoryDependencyIsAWaitOfTheBeadsOwn(t *testing.T) {
+	const ref = "external:other:ot-far"
+	s := fake.New()
+	s.Put(bead{ID: "here", Status: "closed"})
+	s.Put(bead{ID: "b", Status: "open", Edges: []gcbd.Edge{
+		{Type: gcbd.EdgeBlocks, ID: ref},
+		landed(gcbd.EdgeBlocks, "here", "2026-11-01T00:00:00Z"),
+	}})
+	if _, err := s.SetConfig("external_projects.other", "/other"); err != nil {
+		t.Fatal(err)
+	}
+	met := false
+	s.Met = func(gcbd.External, string) bool { return met }
+	h := holdsOf(t, s, "b")
+	if h.Status != waits.Blocked || len(h.Pending) != 1 || h.Pending[0].ID != ref || h.Pending[0].Status != "open" || h.Pending[0].Title != "ot-far" || len(h.Foreign) != 0 {
+		t.Errorf("b while unmet = %+v; want blocked on %s, pending, with nothing foreign", h, ref)
+	}
+	if h.LastLanded != "2026-11-01T00:00:00Z" {
+		t.Errorf("b last landed %q; want its other wait's landing", h.LastLanded)
+	}
+	met = true
+	if h := holdsOf(t, s, "b"); h.Status != waits.Clear || len(h.Pending) != 0 || len(h.Foreign) != 0 || h.LastLanded != "2026-11-01T00:00:00Z" {
+		t.Errorf("b once met = %+v; want clear, with nothing foreign and its other wait's landing", h)
 	}
 }
 

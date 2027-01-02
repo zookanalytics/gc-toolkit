@@ -42,7 +42,9 @@
 // its arm is a validating closer's, the queue whether it is set aside, the arm
 // to arm one and the arm's record whether one is armed, the pr record whether
 // it carries a merge_result, and the runtime for the rig's polecat pool, the
-// sling, and the pack's priority writer, queue-priority.sh. No domain asks it.
+// sling, and the pack's priority writer, queue-priority.sh. The wait asks it
+// for the rig's polecat pool, and the send what shows a bead dispatched
+// already (Dispatched), so a send and a placement read one earlier dispatch.
 package place
 
 import (
@@ -214,37 +216,14 @@ func (p *Places) Place(req Request) (Placed, error) {
 	if a := value(anchorKey, row); a != "" {
 		return out, refuse("%s is PR-finishing work of %s (anchor_bead), which follows its anchor and is never a member of an epic. Nothing was written", req.Bead, a)
 	}
-	work, err := waits.WorkOf(p.Ledger, req.Bead, "")
+	earlier, err := Dispatched(p.Ledger, row, "")
 	if err != nil {
 		return out, fmt.Errorf("could not read the runs that work %s (%v), so whether an earlier dispatch already started one cannot be told. Re-run once the store answers. Nothing was written", req.Bead, err)
 	}
-	var shown []string
-	if a := row.Assignee(); a != "" {
-		shown = append(shown, "assigned to "+a)
-	}
-	if m, _, _ := prrecord.Result.Get(row); strings.TrimSpace(m) != "" {
-		shown = append(shown, "merge_result="+m)
-	}
-	var live []string
-	for _, r := range work.Runs {
-		live = append(live, r.Root)
-	}
-	if len(live) > 0 {
-		shown = append(shown, "live run "+strings.Join(live, " "))
-	}
 	spellings := gascity.Spellings(row.Labels(), hold)
-	armed := record.Of(row)
-	if armed != nil && strings.TrimSpace(armed.Target) == "" {
-		armed = nil
-	}
+	armed := earlier.Arm
 	if len(spellings) == 0 {
-		if r := value(routedToKey, row); r != "" {
-			shown = append(shown, "routed to "+r)
-		}
-		if armed != nil {
-			shown = append(shown, "armed for "+armed.Target)
-		}
-		if len(shown) > 0 {
+		if shown := earlier.Shown(); len(shown) > 0 {
 			out.Already, out.How = true, strings.Join(shown, ", ")
 			return out, nil
 		}
@@ -255,7 +234,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 			return out, refuse("%s also carries %s, Gas City's hold for a next actor outside this city, and a placement lifts only hold:mayor. Place it once that hold is lifted. Nothing was written", req.Bead, strings.TrimSpace(l))
 		}
 	}
-	dispatched := strings.Join(shown, ", ")
+	dispatched := strings.Join(earlier.Made(), ", ")
 	if st := row.Status(); st != "open" && !queue.SetAside(st, row.Labels()) && dispatched == "" {
 		return out, refuse("%s is %s, a status set on purpose, and a placement dispatches only an open bead. Return it to open, then place it. Nothing was written", req.Bead, st)
 	}
@@ -268,7 +247,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 		parent = parents[0]
 	}
 	if req.Standalone && parent != "" {
-		return out, refuse("--standalone places %s with no parent, and it has one, %s. Place it under that parent with --under %s, or remove the parent first: gc bd update %s%s --parent \"\". Nothing was written", req.Bead, parent, parent, req.Bead, p.dbFlag())
+		return out, refuse("--standalone places %s with no parent, and it has one, %s. Place it under that parent with --under %s, or remove the parent first: gc bd update %s%s --parent \"\". Nothing was written", req.Bead, parent, parent, req.Bead, p.Ledger.ScopeSuffix())
 	}
 	if req.Under != "" {
 		up, err := p.read(req.Under)
@@ -319,7 +298,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 			}
 			if checks {
 				return out, refuse("%s is armed for its validating closer (%s) on %s: it waits on another bead to land and is checked then, so it is not new work to place. Lift its hold and keep the arm: %s. To place it as work instead, disarm it, then run again: %s && %s. Nothing was written",
-					req.Bead, armed.Formula(), armed.Target, liftCommand(req.Bead, spellings, "", p.dbFlag()), p.disarmCommand(req.Bead, "placed as work instead of waiting for its validating closer"), again)
+					req.Bead, armed.Formula(), armed.Target, liftCommand(req.Bead, spellings, "", p.Ledger.ScopeSuffix()), p.disarmCommand(req.Bead, "placed as work instead of waiting for its validating closer"), again)
 			}
 			why := ""
 			if said != "" {
@@ -342,7 +321,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 			w := p.Ledger.Write(req.Bead)
 			w.Unroute()
 			if err := p.Ledger.Commit(w); err != nil {
-				return out, fmt.Errorf("%s is routed to %q, which a held bead never carries and gctk bead arm refuses, and the write that clears it did not land (%v). Its hold stays on. Clear it by hand, then run again: gc bd update %s%s --unset-metadata gc.routed_to && %s", req.Bead, r, err, req.Bead, p.dbFlag(), again)
+				return out, fmt.Errorf("%s is routed to %q, which a held bead never carries and gctk bead arm refuses, and the write that clears it did not land (%v). Its hold stays on. Clear it by hand, then run again: gc bd update %s%s --unset-metadata gc.routed_to && %s", req.Bead, r, err, req.Bead, p.Ledger.ScopeSuffix(), again)
 			}
 			p.say("cleared the route %q %s carried while held", r, req.Bead)
 		}
@@ -425,7 +404,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 	note += ": " + out.How + ". hold:mayor lifted."
 	if err := p.lift(req.Bead, note); err != nil {
 		return out, fmt.Errorf("%s is %s%s, but the write that lifts its hold:mayor did not land (%v), so it still waits in the queue, and an arm on it does not fire. Finish with the lift by hand, which dispatches nothing: %s. A run again of the placement reads only a live run, an assignee, a merge_result or an arm as this dispatch, so once a run that leaves none of them has ended, it would dispatch %s again",
-			req.Bead, placedUnder(req), out.How, err, liftCommand(req.Bead, spellings, note, p.dbFlag()), req.Bead)
+			req.Bead, placedUnder(req), out.How, err, liftCommand(req.Bead, spellings, note, p.Ledger.ScopeSuffix()), req.Bead)
 	}
 	return out, nil
 }
@@ -450,6 +429,72 @@ func (p *Places) lift(bead, note string) error {
 	}
 	w.Note(note)
 	return p.Ledger.Commit(w)
+}
+
+// Dispatch is what shows a bead dispatched already, as a placement's first step
+// reads it: its assignee, the merge_result of a pull request it owns, the live
+// runs that are its work, its route, and its arm, nil when it carries none or
+// one that names no target. A first reaction's run is none of its work, since a
+// first reaction triages the bead and works none of it (waits.WorkOf).
+type Dispatch struct {
+	Assignee    string
+	MergeResult string
+	Runs        []waits.WorkRun
+	Route       string
+	Arm         *record.Arm
+}
+
+// Dispatched reads what shows row dispatched already, from row and the live
+// runs that work it, leaving out own, the run the asking caller is part of,
+// which is empty for a caller in no run (waits.WorkOf). A read of the runs that
+// fails is an error.
+func Dispatched(l *ledger.Ledger, row *ledger.Record, own string) (Dispatch, error) {
+	work, err := waits.WorkOf(l, row.ID, own)
+	if err != nil {
+		return Dispatch{}, err
+	}
+	d := Dispatch{Assignee: row.Assignee(), Runs: work.Runs, Route: value(routedToKey, row), Arm: record.Of(row)}
+	d.MergeResult, _, _ = prrecord.Result.Get(row)
+	d.MergeResult = strings.TrimSpace(d.MergeResult)
+	if d.Arm != nil && strings.TrimSpace(d.Arm.Target) == "" {
+		d.Arm = nil
+	}
+	return d, nil
+}
+
+// Made is each sign of a dispatch made that a hold:mayor leaves standing, in
+// words: the assignee, the merge_result and the live runs. A held bead's route
+// and arm are no such sign, since the placement clears the one and judges the
+// other.
+func (d Dispatch) Made() []string {
+	var shown []string
+	if d.Assignee != "" {
+		shown = append(shown, "assigned to "+d.Assignee)
+	}
+	if d.MergeResult != "" {
+		shown = append(shown, "merge_result="+d.MergeResult)
+	}
+	var live []string
+	for _, r := range d.Runs {
+		live = append(live, r.Root)
+	}
+	if len(live) > 0 {
+		shown = append(shown, "live run "+strings.Join(live, " "))
+	}
+	return shown
+}
+
+// Shown is each sign of a dispatch made on a bead no hold:mayor holds, in
+// words: Made's, then its route and its arm.
+func (d Dispatch) Shown() []string {
+	shown := d.Made()
+	if d.Route != "" {
+		shown = append(shown, "routed to "+d.Route)
+	}
+	if d.Arm != nil {
+		shown = append(shown, "armed for "+d.Arm.Target)
+	}
+	return shown
 }
 
 // holds is whether nothing holds the bead now, as gctk bead holds answers it,
@@ -513,10 +558,7 @@ func PolecatPool(rt gascity.Runtime, rig string) (string, error) {
 // priority runs queue-priority.sh, the pack's priority writer, in the bead's
 // store, and says what it printed.
 func (p *Places) priority(verb, bead string, args ...string) gascity.Result {
-	full := append([]string{verb, bead}, args...)
-	if p.DB != "" {
-		full = append(full, "--db", p.DB)
-	}
+	full := append(append([]string{verb, bead}, args...), p.Ledger.ScopeArgs()...)
 	res := p.Runtime.Script("queue-priority.sh", full...)
 	p.output(res.Output)
 	return res
@@ -553,7 +595,8 @@ func (p *Places) now() time.Time {
 	return p.Now()
 }
 
-// dbFlag is the --db a remedy names, empty when the store is unnamed.
+// dbFlag is gctk's own --db a remedy's gctk command names, empty when the
+// store is unnamed.
 func (p *Places) dbFlag() string {
 	if p.DB == "" {
 		return ""
@@ -612,7 +655,7 @@ func ofFormula(f string) string {
 
 // liftCommand is the write that lifts the spellings by hand, one
 // --remove-label each, with the note appended when one is given.
-func liftCommand(bead string, spellings []string, note, dbFlag string) string {
+func liftCommand(bead string, spellings []string, note, scope string) string {
 	s := "gc bd update " + bead
 	for _, l := range spellings {
 		s += " --remove-label " + shQuote(l)
@@ -620,7 +663,7 @@ func liftCommand(bead string, spellings []string, note, dbFlag string) string {
 	if note != "" {
 		s += " --append-notes " + shQuote(note)
 	}
-	return s + dbFlag
+	return s + scope
 }
 
 // disarmCommand is the disarm a person runs by hand, as printed.

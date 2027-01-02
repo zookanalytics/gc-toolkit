@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # converse-title-wiring.test.sh — a converse sitting's tmux session passes its
 # pane title on to the terminal of a client attached to it, so the operator's
-# tab shows the title the sitting sets with `gctk session title`, led by
-# "done · " once the sitting has drained.
+# tab shows the title the sitting sets with `gctk session title`, and nothing
+# else: the title carries the topic, and the session's state stays in
+# GC_DRAIN_ACK and @waiting_on, which the operator's tab status tool reads.
 #
 # The setting rides each converse-<model> template's session_live, beside the
 # detach-on-destroy command converse-detach-wiring.test.sh covers. Gas City
@@ -20,16 +21,17 @@
 #           even once the sitting's session has gone, and the server's global
 #           values are left as they are
 #   (AGAIN) running it again, as a re-apply does, succeeds and leaves them so
-#   (DONE)  the title leads with "done · " while the session's tmux environment
-#           holds GC_DRAIN_ACK=1, which `gc runtime drain-ack` writes there with
-#           set-environment, and reads live again once Gas City removes it
-#           (set-environment -u); another session's flag leaves it alone
+#   (DONE)  the title stays the pane's title while the session's tmux
+#           environment holds GC_DRAIN_ACK=1, which `gc runtime drain-ack`
+#           writes there with set-environment
+#   (WAIT)  the title stays the pane's title whatever the session's
+#           @waiting_on option reads, which `gctk session waiting-on` writes
+#           with set-option on the sitting's pane, and with the drain flag set
+#           beside it
 #   (CARRY) a client attached to the sitting from the pane of a second tmux
 #           server, which stands in for the operator's terminal, gives that
-#           pane the sitting's pane title, and a later title too, then the
-#           done title once the flag is set, with no output from the pane, and
-#           the live title once it is removed; a client attached to a session
-#           without the setting gives it no such title
+#           pane the sitting's pane title, and a later title too; a client
+#           attached to a session without the setting gives it no such title
 #
 # The live checks need tmux, and are skipped with a notice where it is missing.
 set -uo pipefail
@@ -179,29 +181,43 @@ eq "$(T show-options -t "=$SIT:" -v set-titles 2>&1)" "on" \
 # `gc runtime drain-ack` records each ack of a session, its own or an
 # operator's, as GC_DRAIN_ACK=1 in the session's tmux environment
 # (set-environment -t <session>), and Gas City removes it with
-# set-environment -u. tmux reads a format variable that names no option or
-# format of its own from the session's environment, which is how the title
-# sees the flag.
+# set-environment -u.
 T set-environment -t "=$SIT" GC_DRAIN_ACK 1 >/dev/null 2>&1
-eq "$(title_of "$SIT")" "done · $PANE_TITLE" \
-   "(DONE) once the session's environment holds GC_DRAIN_ACK=1, the title leads with done"
+eq "$(title_of "$SIT")" "$PANE_TITLE" \
+   "(DONE) while the session's environment holds GC_DRAIN_ACK=1, the title is the pane's title alone"
 T set-environment -t "=$SIT" -u GC_DRAIN_ACK >/dev/null 2>&1
+
+###############################################################################
+# (WAIT) — the option `gctk session waiting-on` writes.
+###############################################################################
+# gctk writes the option as the sitting's own Stop hook runs it, inside the
+# sitting's pane: set-option on the pane named by TMUX_PANE, which sets it on
+# the session the pane runs in, and set-option -u to remove it. waiting_on
+# <session> <value> writes it the same way, and removes it for an empty value.
+waiting_on() {
+    local pane
+    pane="$(T display-message -p -t "=$1:" '#{pane_id}' 2>/dev/null)"
+    if [ -n "$2" ]; then
+        T set-option -t "$pane" @waiting_on "$2" >/dev/null 2>&1
+    else
+        T set-option -u -t "$pane" @waiting_on >/dev/null 2>&1
+    fi
+}
+waiting_on "$SIT" work
 eq "$(title_of "$SIT")" "$PANE_TITLE" \
-   "(DONE) …and is the pane's title alone again once the flag is removed"
-T set-environment -t "=$SIB" GC_DRAIN_ACK 1 >/dev/null 2>&1
+   "(WAIT) while the session's @waiting_on reads work, the title is the pane's title alone"
+T set-environment -t "=$SIT" GC_DRAIN_ACK 1 >/dev/null 2>&1
 eq "$(title_of "$SIT")" "$PANE_TITLE" \
-   "(DONE) another session's drain flag leaves the sitting's title live"
-T set-environment -t "=$SIB" -u GC_DRAIN_ACK >/dev/null 2>&1
+   "(WAIT) …and with the drain flag set beside it"
+T set-environment -t "=$SIT" -u GC_DRAIN_ACK >/dev/null 2>&1
+waiting_on "$SIT" operator
+eq "$(title_of "$SIT")" "$PANE_TITLE" \
+   "(WAIT) while it reads operator, the title is the pane's title alone"
+waiting_on "$SIT" ""
 
 ###############################################################################
 # (CARRY) — a client's terminal, played by a pane of a second tmux server.
 ###############################################################################
-# The flag redraws nothing by itself: a client's title follows it when the pane
-# prints, or else at the client's next status refresh, which the city's server
-# runs every 15 seconds (tmux's default status-interval). This server runs it
-# every second, so a title that waits for the refresh arrives within the
-# suite's wait. A client takes the interval when it attaches.
-T set-option -g status-interval 1 >/dev/null 2>&1
 # outer <name> <session> — an outer session whose pane runs a client attached
 # to <session> on the sitting's server. The client names an xterm terminal,
 # whose terminfo every host carries and which tmux sets titles on. The command
@@ -233,18 +249,6 @@ if wait_for attached "$SIT"; then
         ok "(CARRY) …and a later title, whose PR number keeps its #"
     else
         bad "(CARRY) …and a later title, whose PR number keeps its # (got '$(outer_title on)')"
-    fi
-    T set-environment -t "=$SIT" GC_DRAIN_ACK 1 >/dev/null 2>&1
-    if wait_for outer_shows on "done · $LATER"; then
-        ok "(CARRY) …then the done title once the drain flag is set, with no output from the pane"
-    else
-        bad "(CARRY) …then the done title once the drain flag is set, with no output from the pane (got '$(outer_title on)')"
-    fi
-    T set-environment -t "=$SIT" -u GC_DRAIN_ACK >/dev/null 2>&1
-    if wait_for outer_shows on "$LATER"; then
-        ok "(CARRY) …and the live title again once the flag is removed"
-    else
-        bad "(CARRY) …and the live title again once the flag is removed (got '$(outer_title on)')"
     fi
 else
     bad "(CARRY) a client attached to the sitting"

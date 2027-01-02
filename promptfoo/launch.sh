@@ -12,10 +12,19 @@
 # variable, which the eval gives with --var model=<model>, since a scenario's
 # test.yaml names none.
 #
-# The "without" arm reads the class's render and each skill at SCENARIO_WITHOUT
-# when that is set, a fix's base commit. Otherwise it takes the lesson's
-# anchored rule out of the render at SCENARIO_REF: its anchor comment, which can
-# span lines up to "-->", and the bullet after it, up to the next blank line.
+# Its effort is the class's, read from the same two answers when the run
+# starts: the agent's own option default, else its provider's, as Gas City
+# layers them (ComputeEffectiveDefaults, in Gas City's internal/config). An
+# effort an agent writes in its own args is a layer this read does not see. A
+# class that sets an option the run neither passes nor counts moot, because a
+# run with no tools gives it nothing to act on, refuses the run, so an option
+# that changes a class's output cannot go unpassed unnoticed.
+#
+# The "without" arm reads the class's render, each skill, each file and each
+# step at SCENARIO_WITHOUT when that is set, a fix's base commit. Otherwise it
+# takes the lesson's anchored rule out of the render at SCENARIO_REF: its
+# anchor comment, which can span lines up to "-->", and the bullet after it, up
+# to the next blank line.
 #
 # A scenario states its tools in its tools variable. The run gives the agent
 # none, and refuses a scenario that states any other.
@@ -53,12 +62,28 @@ esac
   exit 2
 }
 
-provider="$(gc config show --json | jq -er --arg a "$role" '
+config="$(gc config show --json)" || { echo "launch: gc config show failed" >&2; exit 2; }
+provider="$(jq -er --arg a "$role" '
   [.config.Agents[] | select(.Name == $a) | .Provider] | unique
-  | if length == 1 and .[0] != "" then .[0] else empty end')" ||
+  | if length == 1 and .[0] != "" then .[0] else empty end' <<<"$config")" ||
   { echo "launch: the city's config names no one provider for the agent $role" >&2; exit 2; }
 spec="$(gc config explain --provider "$provider" --json)" ||
   { echo "launch: gc config explain could not resolve the provider $provider" >&2; exit 2; }
+defaults="$(jq -c '.resolved.option_defaults // {}' <<<"$spec")" ||
+  { echo "launch: gc config explain gave no options for the provider $provider" >&2; exit 2; }
+effort="$(jq -er --arg a "$role" --argjson p "$defaults" '
+  [.config.Agents[] | select(.Name == $a) | ($p + (.OptionDefaults // {})).effort // ""] | unique
+  | if length == 1 then .[0] else empty end' <<<"$config")" ||
+  { echo "launch: the agents named $role do not come to one effort" >&2; exit 2; }
+unhandled="$(jq -r --arg a "$role" --argjson p "$defaults" '
+  [$p, (.config.Agents[] | select(.Name == $a) | .OptionDefaults // {})
+    | to_entries[] | select(.value != "" and .value != null) | .key] | unique
+  - ["model", "effort", "permission_mode", "sandbox"] | join(", ")' <<<"$config")" ||
+  { echo "launch: the options of $role could not be read" >&2; exit 2; }
+[ -z "$unhandled" ] || {
+  echo "launch: the class $role sets $unhandled, which a run neither passes to its CLI nor counts moot; pass it below, or add it to the moot options if a run with no tools gives it nothing to act on" >&2
+  exit 2
+}
 command="$(jq -r '.resolved.command // ""' <<<"$spec")"
 cli="$(jq -r '.builtin_ancestor // ""' <<<"$spec")"
 [ -n "$command" ] || command="$cli"
@@ -85,11 +110,59 @@ else
 fi
 
 # A task line "<<skill:NAME>>" stands for the skill NAME's text at the commit
-# the arm reads, where the scenario's agent loaded that skill.
-task="$(printf '%s\n' "$task" | SKILL_REF="$ref" perl -pe '
+# the arm reads, where the scenario's agent loaded that skill. A line
+# "<<file:PATH>>" stands for the text of PATH in this repository at that
+# commit, where it reached the agent, such as the context a hook added after a
+# tool call. A line "<<step:STEP_REF k=v ...>>" stands for the formula step
+# STEP_REF's text as Gas City renders it from that commit, with each k=v passed
+# as a variable the pour filled, and a value holding spaces written as
+# k="two words". STEP_REF is the step's id in gc formula show --json, and its
+# first segment names the formula. GC_FORMULA_REF takes a full commit, since
+# Gas City reads the working tree for "HEAD". A file or a step the fix's base
+# commit lacks reached no agent there, so on the side that reads
+# SCENARIO_WITHOUT it stands for nothing.
+base=""
+if [ "$arm" = without ] && [ -n "${SCENARIO_WITHOUT:-}" ]; then base=1; fi
+sha="$(git -C "$SCENARIO_REPO" rev-parse --verify --quiet "$ref^{commit}")" ||
+  { echo "launch: $ref names no commit" >&2; exit 2; }
+task="$(printf '%s\n' "$task" | TASK_REF="$ref" TASK_SHA="$sha" BASE="$base" perl -MJSON::PP -pe '
   if (/^<<skill:([a-z0-9-]+)>>$/) {
-    $_ = `git -C "$ENV{SCENARIO_REPO}" show "$ENV{SKILL_REF}:skills/$1/SKILL.md"`;
-    die "launch: no skill $1 at $ENV{SKILL_REF}\n" if $?;
+    $_ = `git -C "$ENV{SCENARIO_REPO}" show "$ENV{TASK_REF}:skills/$1/SKILL.md"`;
+    die "launch: no skill $1 at $ENV{TASK_REF}\n" if $?;
+  } elsif (/^<<file:([A-Za-z0-9._\/-]+)>>$/) {
+    my $path = $1;
+    if (system("git -C \"$ENV{SCENARIO_REPO}\" cat-file -e \"$ENV{TASK_REF}:$path\" 2>/dev/null") == 0) {
+      $_ = `git -C "$ENV{SCENARIO_REPO}" show "$ENV{TASK_REF}:$path"`;
+      die "launch: no file $path at $ENV{TASK_REF}\n" if $?;
+    } elsif ($ENV{BASE}) {
+      $_ = "";
+    } else {
+      die "launch: no file $path at $ENV{TASK_REF}\n";
+    }
+  } elsif (/^<<step:(([a-z0-9-]+)\.[A-Za-z0-9._-]+)((?:\s+[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|[^\s">]*))*)\s*>>$/) {
+    my ($step, $formula, $rest) = ($1, $2, $3);
+    my @vars;
+    push @vars, "--var", "$1=" . (defined $2 ? $2 : $3) while $rest =~ /([A-Za-z_][A-Za-z0-9_]*)=(?:"([^"]*)"|([^\s">]*))/g;
+    local $ENV{GC_FORMULA_REF} = $ENV{TASK_SHA};
+    open(my $gc, "-|", "gc", "formula", "show", $formula, @vars, "--json")
+      or die "launch: gc formula show could not start: $!\n";
+    my $reply = do { local $/; <$gc> };
+    close $gc;
+    my $shown = eval { decode_json($reply) } || {};
+    die "launch: gc formula show $formula at $ENV{TASK_REF} failed: " . ($shown->{error}{message} // "exit " . ($? >> 8)) . "\n"
+      if $? || !$shown->{ok};
+    my ($found) = grep { $_->{id} eq $step } @{ $shown->{steps} || [] };
+    if ($found) {
+      $_ = $found->{description} // "";
+      utf8::encode($_);
+      $_ .= "\n" if length && !/\n\z/;
+    } elsif ($ENV{BASE}) {
+      $_ = "";
+    } else {
+      die "launch: no step $step in $formula at $ENV{TASK_REF}\n";
+    }
+  } elsif (/^<<step:/) {
+    die "launch: a step line reads <<step:FORMULA.STEP k=v ...>>, not $_";
   }')" || exit 2
 
 # Each CLI starts in the user's own home, as Gas City starts a session, so the
@@ -107,7 +180,7 @@ case "$cli" in
       env -i "${keep[@]}" \
         perl -e 'alarm shift; exec @ARGV' "$limit" \
         "$command" -p --safe-mode --restricted --strict-mcp-config --disable-slash-commands \
-        --no-session-persistence --tools "" --model "$model" \
+        --no-session-persistence --tools "" --model "$model" ${effort:+--effort "$effort"} \
         --append-system-prompt "$(cat role.arm.md)" --output-format json >out.json 2>err.txt
     rc=${PIPESTATUS[1]}
     if [ "$rc" -ne 0 ] || ! jq -e '.is_error == false and (.result | length > 0)' out.json >/dev/null 2>&1; then
@@ -120,13 +193,14 @@ case "$cli" in
       exit 1
     fi
     [ -z "${SCENARIO_USAGE_LOG:-}" ] ||
-      jq -c --arg l "$lesson" --arg a "$arm" '{lesson: $l, arm: $a, cli: "claude", ms: .duration_ms, usage}' out.json >>"$SCENARIO_USAGE_LOG"
+      jq -c --arg l "$lesson" --arg a "$arm" --arg e "$effort" '{lesson: $l, arm: $a, cli: "claude", effort: $e, ms: .duration_ms, usage}' out.json >>"$SCENARIO_USAGE_LOG"
     jq -r '.result' out.json
     ;;
   codex)
     env -i "${keep[@]}" \
       perl -e 'alarm shift; exec @ARGV' "$limit" \
-      "$command" --no-daemon exec -m "$model" --ephemeral --skip-git-repo-check -s read-only \
+      "$command" --no-daemon exec -m "$model" ${effort:+-c "model_reasoning_effort=$effort"} \
+      --ephemeral --skip-git-repo-check -s read-only \
       --disable apps --disable hooks --json "$(cat role.arm.md)
 
 $task" </dev/null >events.jsonl 2>err.txt
@@ -153,7 +227,7 @@ $task" </dev/null >events.jsonl 2>err.txt
       exit 1
     fi
     [ -z "${SCENARIO_USAGE_LOG:-}" ] ||
-      jq -cs --arg l "$lesson" --arg a "$arm" '{lesson: $l, arm: $a, cli: "codex", usage: ([.[] | select(.type == "turn.completed") | .usage] | last)}' events.jsonl >>"$SCENARIO_USAGE_LOG"
+      jq -cs --arg l "$lesson" --arg a "$arm" --arg e "$effort" '{lesson: $l, arm: $a, cli: "codex", effort: $e, usage: ([.[] | select(.type == "turn.completed") | .usage] | last)}' events.jsonl >>"$SCENARIO_USAGE_LOG"
     printf '%s\n' "$reply"
     ;;
   *) echo "launch: the provider $provider derives from $cli, and a run starts claude or codex" >&2; exit 2 ;;

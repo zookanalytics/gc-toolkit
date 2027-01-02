@@ -53,12 +53,9 @@ SCRIPT="$HERE/run-cancel.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-run-cancel-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has()   { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
-hasnt() { case "$1" in *"$2"*) bad "$3 (found '$2' in: $1)" ;; *) ok "$3" ;; esac; }
 
 command -v jq >/dev/null 2>&1 || { echo "jq is required for this test" >&2; exit 1; }
 [ -x "$SCRIPT" ] || { echo "not executable: $SCRIPT" >&2; exit 1; }
@@ -67,6 +64,7 @@ command -v jq >/dev/null 2>&1 || { echo "jq is required for this test" >&2; exit
 # real city and a real session.
 unset "${!GC_@}" "${!BEADS_@}" 2>/dev/null || true
 mkdir -p "$TMP/bin" "$TMP/home"
+export STUB_GC_BD="$HERE/gc-bd.stub.sh"
 
 # --- gc stub over a mutable JSON store. --------------------------------------
 # `bd show`   : the bead as a one-element array (unknown id -> an error object).
@@ -88,6 +86,8 @@ mkdir -p "$TMP/bin" "$TMP/home"
 # `status`    : answers $FAKE_STATUS, or fails when it is unset.
 # `cities --json`: answers $FAKE_CITIES, or exits $FAKE_CITIES_RC saying why on
 #               stderr, as gc does for a registry it cannot parse.
+# A `bd` call that names a store by path is refused as gc refuses it
+# (gc-bd.stub.sh); one that names it by --rig or --city reads the one store.
 # Every invocation is appended verbatim to $GC_LOG.
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/gc" <<'GC'
 set -u
@@ -114,6 +114,7 @@ if [ "${1:-} ${2:-}" = "hook current" ]; then
 fi
 [ "${1:-}" = "bd" ] || { echo "gc stub: unsupported '$*'" >&2; exit 2; }
 shift
+"${STUB_GC_BD:?}" refuse "$@" || exit 1
 verb="${1:-}"; shift || true
 case "$verb" in
   show)
@@ -150,7 +151,7 @@ case "$verb" in
         --status=*)      st="${1#*=}" ;;
         --if-status=*)   ifst="${1#*=}"; guards=$((guards + 1)) ;;
         --if-assignee=*) ifas="${1#*=}"; guards=$((guards + 1)) ;;
-        --json) ;;
+        --json|--rig=*|--city=*) ;;
         *) other="$other $1" ;;
       esac
       shift || true
@@ -323,6 +324,18 @@ eq "$RC" 0 "--root: a 202 ends the run"
 has "$(cat "$CURL_LOG")" "POST $URL " "--root: POST to the named run"
 eq "$(writes)" "" "--root: nothing is written"
 eq "$(holders)" "[\"$MINE\"]" "--root: a step a session has started is still its holder when the cancel is sent"
+
+# --rig or --city names the store the run's beads live in, as gc bd takes a
+# store, on every read and write; naming it both ways, or by path, is refused.
+reset
+run --root tk-root --reason r --rig gc-toolkit
+eq "$RC" 0 "--rig: the run ends"
+has "$(grep '^bd ' "$GC_LOG")" "bd show tk-root --rig=gc-toolkit" "--rig: the root is read in the rig's store"
+eq "$(grep '^bd ' "$GC_LOG" | grep -vc -- '--rig=gc-toolkit' || true)" 0 "--rig: every gc bd call names the rig's store"
+run --root tk-root --reason r --rig gc-toolkit --city /srv/town
+eq "$RC" 2 "--rig with --city names the store two ways and is refused"
+run --root tk-root --reason r --db /srv/town/rigs/gc-toolkit/.beads
+eq "$RC" 2 "--db is no option: gc bd takes no store by path"
 
 # ── 3. the claim names the step ─────────────────────────────────────────────
 reset

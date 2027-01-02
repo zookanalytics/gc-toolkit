@@ -13,10 +13,12 @@ SUT="$HERE/pr-sitting-comment.sh"
 command -v jq  >/dev/null 2>&1 || { echo "jq is required for this test" >&2; exit 2; }
 command -v git >/dev/null 2>&1 || { echo "git is required for this test" >&2; exit 2; }
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 FAIL=0
 ok()   { if eval "$2"; then printf 'ok   - %s\n' "$1"; else printf 'FAIL - %s\n' "$1"; FAIL=1; fi; }
-has()   { case "$2" in *"$1"*) printf 'ok   - %s\n' "$3" ;; *) printf 'FAIL - %s\n     wanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1 ;; esac; }
-hasnt() { case "$2" in *"$1"*) printf 'FAIL - %s\n     unwanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1 ;; *) printf 'ok   - %s\n' "$3" ;; esac; }
+has()   { if contains "$2" "$1"; then printf 'ok   - %s\n' "$3"; else printf 'FAIL - %s\n     wanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1; fi; }
+hasnt() { if contains "$2" "$1"; then printf 'FAIL - %s\n     unwanted substring: %s\n     in: %s\n' "$3" "$1" "$2"; FAIL=1; else printf 'ok   - %s\n' "$3"; fi; }
 same()  { if [ "$1" = "$2" ]; then printf 'ok   - %s\n' "$3"; else printf 'FAIL - %s\n     wanted: %s\n     got:    %s\n' "$3" "$1" "$2"; FAIL=1; fi; }
 
 TMPD="$(mktemp -d "${TMPDIR:-/tmp}/pr-sitting-comment.XXXXXX")"
@@ -51,6 +53,17 @@ esac
 exit 0
 STUB
 chmod +x "$BIN/gc"
+
+# gctk stub. `conversation handback <conv>` answers as the verb's read prints
+# it, one JSON line, from $FIX/handback.json, and HANDBACK_READ=fail fails it as
+# a store that does not answer. Every call is logged with the gc calls.
+{ printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$BIN/gctk" <<'STUB'
+printf 'gctk %s\n' "$*" >>"${GCLOG:?}"
+[ "${1:-} ${2:-}" = "conversation handback" ] || { echo "stub gctk: refused: $*" >&2; exit 9; }
+[ "${HANDBACK_READ:-}" = fail ] && { echo "gctk conversation handback: $3 did not read" >&2; exit 4; }
+cat "$FIX/handback.json"
+STUB
+chmod +x "$BIN/gctk"
 
 # gh stub: a JSON array in $STATE is the PR's issue-comment thread.
 #   pr comment  -> append {id, body}                 (create)
@@ -101,14 +114,16 @@ OPENER="Why does the retry loop spin? I typed this to open the visit"
 nl=$'\n'
 
 # conv <status> <title> [hand-back] — the conversation tk-conv, a task that
-# tracks tk-sub, held by its sitting's alias, opened with $OPENER as its ask.
+# tracks tk-sub, held by its sitting's alias, opened with $OPENER as its ask,
+# and the hand-back recorded on it, as gctk conversation handback prints it.
 conv() {
-  jq -n --arg s "$1" --arg t "$2" --arg h "${3:-}" --arg d "$OPENER" '{
+  jq -n --arg s "$1" --arg t "$2" --arg d "$OPENER" '{
       id: "tk-conv", issue_type: "task", status: $s, title: $t, description: $d,
       assignee: "fixture/gc-toolkit.tk-conv",
       close_reason: (if $s == "closed" then "dismissed by the operator: an operator typed this reason" else null end),
       dependencies: [{issue_id: "tk-conv", depends_on_id: "tk-sub", type: "tracks"}],
-      metadata: (if $h == "" then {} else {"gc.handback": $h} end)}' >"$FIX/conv.json"
+      metadata: {}}' >"$FIX/conv.json"
+  jq -nc --arg h "${3:-}" '{conversation: "tk-conv", text: $h, at: (if $h == "" then "" else "2026-11-05T10:00:00Z" end)}' >"$FIX/handback.json"
 }
 # acts <text>... — the conversation's comments, one per argument, in order.
 acts() {
@@ -127,7 +142,7 @@ run() { # <tag> [--in <dir>] [NAME=VALUE...] -- <sut args...>
   while [ $# -gt 0 ] && [ "$1" != "--" ]; do envs+=("$1"); shift; done
   [ "${1:-}" = "--" ] && shift
   GHLOG="$TMPD/gh.$tag.log"; : >"$GHLOG"; GCLOG="$TMPD/gc.$tag.log"; : >"$GCLOG"
-  ( cd "$dir" && env PATH="$BIN:$PATH" STATE="$STATE" GHLOG="$GHLOG" GCLOG="$GCLOG" FIX="$FIX" \
+  ( cd "$dir" && env PATH="$BIN:$PATH" GCTK_BIN="$BIN/gctk" STATE="$STATE" GHLOG="$GHLOG" GCLOG="$GCLOG" FIX="$FIX" \
       PR_NUMBER="${PR_NUMBER-41}" PR_URL="${PR_URL-$PR41}" ${envs[@]+"${envs[@]}"} bash "$SUT" "$@" ) \
     >"$TMPD/out.$tag" 2>"$TMPD/err.$tag"
   echo $?
@@ -171,6 +186,7 @@ rc=$(run r1 -- refresh --sitting tk-conv)
 ok "refresh exits 0" "[ '$rc' = 0 ]"
 same "$OPEN_LINES" "$(drawn)" "an open visit shows no conclusion and no actions"
 hasnt "bd comments" "$(cat "$TMPD/gc.r1.log")" "…and reads no actions it would not show"
+hasnt "conversation handback" "$(cat "$TMPD/gc.r1.log")" "…nor a conclusion"
 
 echo "# once the conversation closes, the open lines stay and the conclusion and actions follow"
 HANDBACK="tk-sub — the retry loop${nl}${nl}The retry now stops after five tries.${nl}  It is back with a builder."
@@ -236,6 +252,10 @@ rc=$(run b1 COMMENTS_READ=fail -- refresh --sitting tk-conv)
 ok "unreadable actions exit 0" "[ '$rc' = 0 ]"
 same "$BEFORE" "$(body_of tk-conv)" "…and leave the comment as it was"
 has "could not read the comments" "$(cat "$TMPD/err.b1")" "…saying why"
+rc=$(run b1h HANDBACK_READ=fail -- refresh --sitting tk-conv)
+ok "an unreadable conclusion exits 0" "[ '$rc' = 0 ]"
+same "$BEFORE" "$(body_of tk-conv)" "…and leaves the comment as it was"
+has "could not read the hand-back recorded on tk-conv" "$(cat "$TMPD/err.b1h")" "…saying why"
 rc=$(run b2 CONV_READ=fail -- refresh --sitting tk-conv)
 ok "an unreadable conversation exits 0" "[ '$rc' = 0 ]"
 same "$BEFORE" "$(body_of tk-conv)" "…and changes nothing"

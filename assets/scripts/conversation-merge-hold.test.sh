@@ -4,13 +4,13 @@
 #
 # A conversation whose subject is an open PR's anchor, or a bead whose
 # anchor_bead names one, holds the PR's merge through a plain dependency: the
-# anchor depends on the conversation through bd's blocks edge (gc-helm.sh open,
-# engage, and the converse hold step). bd lifts the block once the conversation
-# closes, so no close path writes a release.
+# anchor depends on the conversation through bd's blocks edge (gc-helm.sh open
+# and engage). bd lifts the block once the conversation closes, so no close
+# path writes a release.
 #
 # Runs the REAL gc-helm.sh (as `sh`, as shipped) for open and dismiss, the REAL
 # converse-signoff.sh, the close block of skills/converse-recheck-premise and the
-# hold and lift blocks of skills/converse-hold as the skills write them, and the
+# lift block of skills/converse-hold as the skills write them, and the
 # REAL gctk, built from this checkout, for `gctk pr status` and
 # `gctk bead holds`, over the compiled fake gc of test-harness.sh. No live
 # city, Dolt, network or sessions. Covered:
@@ -39,8 +39,6 @@
 #                  open, so the merge stays held
 #   (LIFT)         a sitting's lift removes the edge and records why on the
 #                  conversation, and the PR reads what it did before
-#   (HOLD-STEP)    a PR that opened after its conversation started is held from
-#                  the hold step's add on
 #   (NOT-PR)       a subject that is no open PR, one whose anchor has merged, a
 #                  pre-open anchor and a review of one each take no edge
 #   (OPEN-UNREAD)  an anchor that does not read files nothing
@@ -73,8 +71,10 @@ harness_build_gctk
 harness_init
 GCTK="$GCTK_BIN"
 mkdir -p "$TMP/rig" "$TMP/cwd" "$TMP/pack/assets/scripts"
+# The rig list carries the city's own row, as gc's always does, at the folder of
+# the fake's one store, the store gc resolves for a bead no rig's prefix claims.
 STUB_RIGS="$TMP/rigs.json"
-printf '{"rigs":[{"name":"gc-toolkit","prefix":"tk","path":"%s","hq":false}]}\n' "$TMP/rig" > "$STUB_RIGS"
+printf '{"rigs":[{"name":"town","prefix":"hq","path":"%s","hq":true},{"name":"gc-toolkit","prefix":"tk","path":"%s","hq":false}]}\n' "$TMP" "$TMP/rig" > "$STUB_RIGS"
 export STUB_RIGS
 
 # gh answers nothing, so no call reaches a network.
@@ -109,7 +109,7 @@ printf 'pr-sitting-comment %s\n' "$*" >> "$CALLS"
 C
 chmod +x "$P"/*.sh
 for _s in converse-signoff.sh gc-helm.sh human-gate.sh conversation.sh work-outcome.sh bd-lib.sh \
-          bead-store.sh rig-map.sh dispatch-path.sh; do
+          bead-store.sh rig-map.sh; do
     ln -s "$HERE/$_s" "$P/$_s"
 done
 
@@ -199,14 +199,11 @@ skill_block converse-recheck-premise 'closed $CONVERSATION as $KIND' \
           -e 's#ACTION="<[^>]*>"#ACTION="The visit ended: its question was already answered."#' > "$TMP/moot-close.sh"
 [ -s "$TMP/moot-close.sh" ] && ok "the premise re-check's close is found in the skill" \
     || bad "the premise re-check's close is found in the skill"
-# The hold step's add and its lift, the anchor filled in.
-skill_block converse-hold 'gc bd dep add "$ANCHOR" "$CONVERSATION" --type blocks' \
-    | sed -e 's#ANCHOR="<[^>]*>"#ANCHOR="tk-anc"#' > "$TMP/hold-add.sh"
-skill_block converse-hold 'gc bd dep remove "$ANCHOR" "$CONVERSATION"' \
-    | sed -e 's#ANCHOR="<[^>]*>"#ANCHOR="tk-anc"#' \
-          -e 's#WHY="<[^>]*>"#WHY="the operator opened this to get the PR merged"#' > "$TMP/hold-lift.sh"
-[ -s "$TMP/hold-add.sh" ] && [ -s "$TMP/hold-lift.sh" ] && ok "the hold step's add and lift are found in the skill" \
-    || bad "the hold step's add and lift are found in the skill"
+# The hold step's lift of the subject's edge, its reason filled in.
+skill_block converse-hold 'gc bd dep remove "$SUBJECT" "$CONVERSATION"' \
+    | sed -e 's#WHY="<[^>]*>"#WHY="the operator opened this to get the PR merged"#' > "$TMP/hold-lift.sh"
+[ -s "$TMP/hold-lift.sh" ] && ok "the hold step's lift is found in the skill" \
+    || bad "the hold step's lift is found in the skill"
 run_block() { # <file> <conversation> <subject>
     set +e
     OUT="$(cd "$TMP/cwd" && CONV="$P" CONVERSATION="$2" SUBJECT="$3" bash "$1" 2>&1)"; RC=$?
@@ -249,7 +246,7 @@ eq "$(deps_of tk-anc blocks)" "$C" "(OPEN-JOIN) …and one edge still holds the 
 
 echo "# the sign-off closes the conversation, and the close frees the merge"
 : > "$CALLS"
-run_signoff --conversation "$C" --outcome "lands as built" --ruled yes --ruling "it lands as built" --no-wait --no-rework
+run_signoff --conversation "$C" --outcome "lands as built" --ruled yes --ruling "it lands as built" --no-rework
 eq "$RC" 0 "(SIGNOFF) the sign-off exits 0"
 eq "$(field "$C" status)" "closed" "(SIGNOFF) the conversation is closed"
 no_release && ok "(SIGNOFF) …and nothing is written to release the merge" \
@@ -311,11 +308,11 @@ eq "$(status_of tk-anc)" "needs-attention [blocked]" "(OPEN-REVIEW) the PR reads
 
 echo "# a ruling in a conversation on the PR's review says what it does to the PR"
 : > "$CALLS"
-run_signoff --conversation "$C" --outcome "sent back" --ruled yes --ruling "fix the retry first" --no-wait
+run_signoff --conversation "$C" --outcome "sent back" --ruled yes --ruling "fix the retry first"
 eq "$RC" 2 "(REVIEW-RULING) a ruling that gives no answer for the PR whose merge the conversation holds exits 2"
 has "$OUT" "as the PR whose merge this conversation holds" "(REVIEW-RULING) …naming the PR it reaches that way"
 eq "$(writes)" "" "(REVIEW-RULING) …writing nothing"
-run_signoff --conversation "$C" --outcome "sent back for the retry" --ruled yes --ruling "fix the retry first" --no-wait --rework
+run_signoff --conversation "$C" --outcome "sent back for the retry" --ruled yes --ruling "fix the retry first" --rework
 eq "$RC" 0 "(REVIEW-RULING) with --rework it exits 0"
 has "$(cat "$CALLS")" "converse-rework --anchor tk-anc --ruling-bead $C" "(REVIEW-RULING) the rework is filed against the PR's anchor"
 lands_before "converse-rework " "bd close $C " \
@@ -334,7 +331,7 @@ run_open tk-rev --reason "is the retry in scope?" --json
 C=$(opened_conv); edge "$C" replies-to tk-q
 : > "$CALLS"
 run_signoff --conversation "$C" --answer tk-q --ruling "fix the retry first" \
-    --outcome "ruled on the retry; the conversation stays open" --no-wait --rework
+    --outcome "ruled on the retry; the conversation stays open" --rework
 eq "$RC" 0 "(ANSWER-REWORK) the answer exits 0"
 eq "$(field tk-q status)" "closed" "(ANSWER-REWORK) the gate it names is answered"
 has "$(cat "$CALLS")" "converse-rework --anchor tk-anc --ruling-bead $C" "(ANSWER-REWORK) the rework is filed against the PR's anchor at once"
@@ -347,7 +344,7 @@ eq "$(holds_of tk-rev)" "clear " "(ANSWER-REWORK) …and so does the review, its
 echo "# a sign-off carrying --retire retires the PR before the conversation closes"
 pr; run_open tk-anc --json; C=$(opened_conv)
 : > "$CALLS"
-run_signoff --conversation "$C" --outcome "will not land" --ruled yes --ruling "the work moved to the new design" --no-wait \
+run_signoff --conversation "$C" --outcome "will not land" --ruled yes --ruling "the work moved to the new design" \
     --retire re-homed --successor tk-new
 eq "$RC" 0 "(SIGNOFF-RETIRE) the sign-off exits 0"
 lands_before "pr-dispose " "bd close $C " \
@@ -356,7 +353,7 @@ lands_before "pr-dispose " "bd close $C " \
 
 echo "# a close the store refuses leaves the merge held"
 pr; run_open tk-anc --json; C=$(opened_conv)
-STUB_CLOSE_FAIL="$C" run_signoff --conversation "$C" --outcome "lands as built" --ruled yes --ruling "it lands as built" --no-wait --no-rework
+STUB_CLOSE_FAIL="$C" run_signoff --conversation "$C" --outcome "lands as built" --ruled yes --ruling "it lands as built" --no-rework
 [ "$RC" -ne 0 ] && ok "(CLOSE-FAIL) a sign-off whose close is refused both ways fails" || bad "(CLOSE-FAIL) a sign-off whose close is refused both ways fails (exit $RC)"
 eq "$(field "$C" status)" "open" "(CLOSE-FAIL) the conversation stays open"
 eq "$(status_of tk-anc)" "needs-attention [blocked]" "(CLOSE-FAIL) …so the merge stays held"
@@ -376,19 +373,6 @@ eq "$(field "$C" status)" "open" "(LIFT) the conversation stays open"
 eq "$(status_of tk-anc)" "$BASE" "(LIFT) the PR reads what it did before the conversation opened"
 run_block "$TMP/hold-lift.sh" "$C" tk-anc
 eq "$RC" 0 "(LIFT) a second lift, with no edge left to remove, still exits 0"
-
-echo "# a PR that opened after its conversation started is held from the hold step on"
-fresh; bead tk-anc task open '{}'
-run_open tk-anc --json; C=$(opened_conv)
-eq "$(deps_of tk-anc blocks)" "" "(HOLD-STEP) a conversation on a pre-open anchor takes no edge, which would stop the work"
-bset tk-anc status=blocked metadata.merge_result=pull_request_pending metadata.pr_number=41
-run_block "$TMP/hold-add.sh" "$C" tk-anc
-eq "$RC" 0 "(HOLD-STEP) the hold step's add exits 0 once the PR has opened"
-has "$OUT" "the merge of tk-anc waits for this conversation" "(HOLD-STEP) …saying the merge waits"
-eq "$(deps_of tk-anc blocks)" "$C" "(HOLD-STEP) the anchor now depends on the conversation"
-run_block "$TMP/hold-add.sh" "$C" tk-anc
-eq "$RC/$(deps_of tk-anc blocks)" "0/$C" "(HOLD-STEP) a second hold adds no second edge"
-eq "$(status_of tk-anc)" "needs-attention [blocked]" "(HOLD-STEP) the PR reads needs-attention, held: blocked"
 
 echo "# a subject that is no open PR takes no edge"
 fresh; bead tk-plain

@@ -4,12 +4,12 @@
 #
 # It runs against a real git repository with a real bare origin. The compiled
 # fake gc keeps the bead in the harness's store, which its reads serve and its
-# writes change, and a wrapper runs the real git. Both record each call in one
-# log, and the wrapper copies the store when a merge starts, so a case can read
-# what the bead carried before the merge moved HEAD. The pack scripts it calls
-# past the bead are stubs that record their calls, except hand-back.sh,
-# decline.sh and work-lib.sh, which are the real ones, and run-lib.stub.sh
-# answers which runs work a bead. No live city, Dolt, network, or PRs.
+# writes change, a wrapper runs the real git, and another runs gctk built from
+# this checkout, which reads the store through the fake gc. All three record
+# each call in one log. The pack scripts it calls past the bead are stubs that
+# record their calls, except hand-back.sh, decline.sh and work-lib.sh, which are
+# the real ones, and run-lib.stub.sh answers which runs work a bead. No live
+# city, Dolt, network, or PRs.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,6 +28,7 @@ git config --file "$GIT_CONFIG_GLOBAL" init.defaultBranch main
 git config --file "$GIT_CONFIG_GLOBAL" advice.detachedHead false
 # shellcheck source=test-harness.sh
 . "$HERE/test-harness.sh"
+harness_build_gctk
 harness_init
 
 BASE="integration/c1"
@@ -37,13 +38,13 @@ RUNS="$TMP/runs.json"
 # The runs file answers run-lib.sh, not the runs of the store.
 export GC_RUN_LIB="$HERE/run-lib.stub.sh" RUN_LIB_STUB_RUNS="$RUNS"
 unset RUN_LIB_STUB_CMD
-# One log holds the fake gc's calls, git's and the stub pack scripts', in order.
-export REAL_GIT CALLS="$STUB_GC_LOG" STORE="$STUB_STORE" AT_MERGE="$TMP/store-at-merge.json" RIG_ROOT_STUB="$TMP/rig"
+# One log holds the fake gc's calls, git's, gctk's and the stub pack scripts', in
+# order.
+export REAL_GIT CALLS="$STUB_GC_LOG" STORE="$STUB_STORE" RIG_ROOT_STUB="$TMP/rig"
 
 cat > "$BIN/git" <<'SH'
 #!/usr/bin/env bash
 printf 'git %s\n' "$*" >> "$CALLS"
-if [ "${1:-}" = "merge" ]; then cp "$STORE" "$AT_MERGE"; fi
 exec "$REAL_GIT" "$@"
 SH
 # The fake gc answers the store. A case sets STUB_LIST_FAIL for a store whose
@@ -54,6 +55,13 @@ SH
 # the claim gc hook current names, tk-step, a step of the run, unless a case
 # names another, and STUB_SESSIONS the session list.
 chmod +x "$BIN/git"
+cat > "$BIN/gctk" <<'SH'
+#!/usr/bin/env bash
+printf 'gctk %s\n' "$*" >> "$CALLS"
+exec "$GCTK_PINNED" "$@"
+SH
+chmod +x "$BIN/gctk"
+export GCTK_PINNED="$GCTK_BIN" GCTK_BIN="$BIN/gctk"
 
 recorder() { # <name> <log word>
   cat > "$PACK/$1" <<STUB
@@ -112,7 +120,7 @@ clone() {
 # bead, then the script in $C. Sets RC and OUT (stdout).
 setup_run() {
   local bead="$1"; shift
-  : > "$CALLS"; rm -f "$AT_MERGE"
+  : > "$CALLS"
   printf '%s' "$bead" > "$STORE"
   again "$@"
 }
@@ -151,10 +159,12 @@ bead() {
 # meta <key> [<id>] — the key on the bead, tk-w unless another is named, read
 # through the fake.
 meta() { "$HARNESS_FAKE_GC" --harness-read meta "${2:-tk-w}" "$1"; }
-at_merge() { if [ -f "$AT_MERGE" ]; then STUB_STORE="$AT_MERGE" meta "$1"; else echo "<no merge ran>"; fi; }
 parents() { g "$C" rev-list --parents -n 1 HEAD | cut -d' ' -f2-; }
 called() { grep -qxF -- "$1" "$CALLS"; }
-rewrites() { grep -cE '^git (rebase|push|reset|commit|cherry-pick|am)( |$)' "$CALLS"; }
+# gctk runs git as git -C <dir>, with a -c <setting> at times.
+rewrites() { grep -cE '^git( -[Cc] [^ ]+)* (rebase|push|reset|commit|cherry-pick|am)( |$)' "$CALLS"; }
+brings_current() { grep -c '^gctk branch bring-current ' "$CALLS"; }
+MERGE_CALL="gctk branch bring-current tk-w --here --target $BASE"
 last_line() { printf '%s\n' "$OUT" | tail -n 1; }
 
 echo "# a rejected branch is brought current by merging the base in"
@@ -163,9 +173,10 @@ MERGE_ONLY="Conflicts with $BASE at $BASE_TIP"
 setup_run "$(bead polecat/w1 "$(rejected "$MERGE_ONLY" '"prepare_mode":"merge"')")"
 eq "$RC" "0" "(1) the resume exits 0"
 eq "$(parents)" "$W1 $BASE_TIP" "(1) HEAD is a merge commit of the PR head and origin/$BASE, in that order"
-called "git merge --no-edit origin/$BASE" \
-  && ok "(1) the base is merged in by git merge --no-edit origin/$BASE" \
-  || bad "(1) the base is merged in by git merge --no-edit origin/$BASE" "$(grep '^git ' "$CALLS" | tr '\n' ';')"
+called "$MERGE_CALL" \
+  && ok "(1) the base is merged in by $MERGE_CALL" \
+  || bad "(1) the base is merged in by $MERGE_CALL" "$(grep -E '^(git|gctk) ' "$CALLS" | tr '\n' ';')"
+eq "$(g "$C" log -1 --format=%s)" "Merge origin/$BASE into polecat/w1 (tk-w)" "(1) the merge commit carries gctk's message"
 eq "$(rewrites)" "0" "(1) nothing rebases, resets, commits, cherry-picks or pushes"
 eq "$(g "$CO" rev-parse refs/heads/polecat/w1)" "$W1" "(1) origin's branch is untouched: the resume pushes nothing"
 eq "$(meta rejection_reason)" "<absent>" "(1) rejection_reason is unset"
@@ -188,6 +199,7 @@ clone polecat/w2
 CONFLICTS="Conflicts with $BASE at $BASE_TIP; resume in prepare_mode=merge"
 setup_run "$(bead polecat/w2 "$(rejected "$CONFLICTS" '"prepare_mode":"merge"')")"
 eq "$RC" "3" "(4) a conflict exits 3"
+called "$MERGE_CALL" && ok "(4) the merge is $MERGE_CALL's" || bad "(4) the merge is $MERGE_CALL's" "$(grep '^gctk ' "$CALLS")"
 eq "$(last_line)" "$C" "(4) the last line printed is still the worktree"
 has "$(cat "$TMP/err")" "shared.txt" "(4) the conflicted file is listed"
 eq "$(g "$C" rev-parse -q --verify MERGE_HEAD)" "$BASE_TIP" "(4) the clone is mid-merge, merging origin/$BASE"
@@ -220,16 +232,16 @@ for m in '' '{"rejection_reason":""}'; do
   setup_run "$(bead polecat/w1 "$m")"
   eq "$RC" "0" "(7) $label: exits 0"
   eq "$(g "$C" rev-parse HEAD)" "$W1" "(7) $label: HEAD stays at the PR head"
-  eq "$(grep -c '^git merge --no-edit' "$CALLS")" "0" "(7) $label: nothing merges the base in"
+  eq "$(brings_current)" "0" "(7) $label: nothing merges the base in"
 done
 
 echo "# a record the store refuses stops before the merge"
 clone polecat/w1
 printf '%s' "$(bead polecat/w1 '{"rejection_reason":"tests failed"}')" > "$STORE"
-: > "$CALLS"; rm -f "$AT_MERGE"
+: > "$CALLS"
 again STUB_UPDATE_FAIL=tk-w
 eq "$RC" "1" "(9) exits 1"
-eq "$(grep -c '^git merge --no-edit' "$CALLS")" "0" "(9) git merge is not run"
+eq "$(brings_current)" "0" "(9) nothing merges the base in"
 eq "$(g "$C" rev-parse HEAD)" "$W1" "(9) HEAD stays at the PR head"
 eq "$(meta rejection_reason)" "tests failed" "(9) rejection_reason stays, so a re-run resumes the same rejection"
 
@@ -253,6 +265,7 @@ clone polecat/w2
 printf 'an edit nobody committed\n' > "$C/shared.txt"
 setup_run "$(bead polecat/w2 "$(rejected "$CONFLICTS")")"
 eq "$RC" "1" "(13) a merge git refuses to start exits 1"
+has "$(cat "$TMP/err")" "polecat/w2 was not brought current with origin/$BASE" "(13) and says the branch was not brought current"
 eq "$(g "$C" rev-parse -q --verify MERGE_HEAD)" "" "(13) git refuses to start a merge over an uncommitted edit"
 eq "$(meta rejection_reason)" "$CONFLICTS" "(13) and the rejection stays"
 
@@ -278,7 +291,6 @@ eq "$RC" "0" "(14) --stop-merge exits 0"
 grep -qx 'runtime drain-ack' "$CALLS" && ok "(14) it drains" || bad "(14) it drains"
 eq "$(g "$C" rev-parse HEAD) $(g "$C" rev-parse -q --verify MERGE_HEAD)" "$W2 " "(14) the merge is aborted, HEAD at the PR head"
 eq "$(meta rejection_reason)" "$CONFLICTS" "(14) the rejection stays on the bead"
-rm -f "$AT_MERGE"
 again
 eq "$RC" "3" "(15) the next run's resume reaches the conflict again"
 eq "$(g "$C" rev-parse -q --verify MERGE_HEAD)" "$BASE_TIP" "(15) and merges the base in again"
@@ -338,11 +350,13 @@ eq "$(g "$TREE" branch --show-current)" "polecat/tk-w" "(20) on polecat/<bead>"
 eq "$(g "$TREE" rev-parse HEAD)" "$BASE_TIP" "(20) cut from the freshly fetched base"
 eq "$(meta branch)" "polecat/tk-w" "(20) the branch is recorded"
 eq "$(meta work_dir)" "$TREE" "(20) the tree is recorded"
+eq "$(meta gc.work_dir)" "$TREE" "(20) under gc.work_dir too"
 eq "$(meta gc.work_branch)" "polecat/tk-w" "(20) gc.work_branch is the branch HEAD is on"
 
 fresh_run "[$(row tk-w "$(kv branch polecat/tk-w work_dir "$TREE")")]"
 eq "$RC" "0" "(21) a re-entry exits 0"
 eq "$(last_line)" "$TREE" "(21) it reuses the recorded tree"
+eq "$(meta gc.work_dir)" "$TREE" "(21) and records it under gc.work_dir too"
 
 # Reached when a run stopped between recording its tree and recording its branch.
 fresh_run "[$(row tk-w "$(kv work_dir "$TREE")")]" STUB_LIST_FAIL=1
@@ -376,6 +390,17 @@ eq "$RC" "0" "(22c) a rework whose recorded tree an earlier hand-off left under 
 eq "$(last_line)" "$OLD" "(22c) it resumes in that tree, where it is"
 eq "$(g "$OLD" branch --show-current)" "polecat/w1" "(22c) on the recorded branch"
 eq "$(g "$OLD" rev-list --parents -n 1 HEAD | cut -d' ' -f2-)" "$W1 $BASE_TIP" "(22c) origin's branch, brought current by merge"
+"$REAL_GIT" -C "$RIG" worktree remove --force "$OLD"; "$REAL_GIT" -C "$RIG" branch -q -D polecat/w1
+# The refinery's send-back of a PR's bead: its claim stamped the refinery's own
+# checkout and branch, which its release leaves, and the hand-off before it
+# cleared work_dir.
+REFINERY_HOME="$CITY/.gc/worktrees/rig-a/refinery/gc-toolkit.refinery"
+fresh_run "[$(row tk-w "$(kv branch polecat/w1 rejection_reason "Conflicts with $BASE" gc.work_dir "$REFINERY_HOME" gc.work_branch gc-gc-toolkit.refinery-a76e8ccbeb40)")]" GC_DIR="$TMP/slot7"
+eq "$RC" "0" "(22d) a send-back whose gc.work_dir names the refinery's checkout: exits 0"
+eq "$(last_line)" "$TREE" "(22d) it resumes in a fresh tree at the bead's path"
+eq "$(meta work_dir) $(meta gc.work_dir)" "$TREE $TREE" "(22d) and both keys name that tree"
+eq "$(meta gc.work_branch)" "polecat/w1" "(22d) on the recorded branch"
+"$REAL_GIT" -C "$RIG" worktree remove --force "$TREE"; "$REAL_GIT" -C "$RIG" branch -q -D polecat/w1
 
 clone polecat/w1
 g "$C" checkout -q --detach
@@ -403,6 +428,7 @@ mkdir -p "$TREE"; printf 'left\n' > "$TREE/left.txt"
 fresh_run "$FRESH"
 eq "$RC" "1" "(26) a directory holding a file at the bead's path: git refuses the cut, and the run stops"
 eq "$(meta work_dir)" "$TREE" "(26) the path was recorded before the cut"
+eq "$(meta gc.work_dir)" "$TREE" "(26) under gc.work_dir too"
 [ ! -e "$TREE/.git" ] && ok "(26) and no checkout is made there" || bad "(26) and no checkout is made there"
 rm -f "$TREE/left.txt"
 fresh_run "[$(row tk-w "$(kv work_dir "$TREE")")]"
@@ -585,6 +611,7 @@ eq "$RC" "0" "(45) a run that made its own tree adopts the one holding the branc
 eq "$(last_line)" "$PEER2" "(45) and enters it"
 [ ! -e "$OWN" ] && ok "(45) the empty tree it made is gone" || bad "(45) the empty tree it made is gone"
 eq "$(meta work_dir)" "$PEER2" "(45) and the adopted tree is recorded in its place"
+eq "$(meta gc.work_dir)" "$PEER2" "(45) under gc.work_dir too"
 
 echo "# a sitting sets its change up under --held-by"
 # The change a sitting filed: open, unassigned and unrouted, its target the base,

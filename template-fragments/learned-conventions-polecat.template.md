@@ -1,22 +1,22 @@
 {{ define "learned-conventions-polecat" }}
 ## Learned conventions
 
-<!-- managed by the learning distiller; every bullet carries its anchor. cap: 15 -->
-<!-- rule:<pattern-bead> src:<refs> adopted:<date> -->
-<!-- The anchor comment above is the exact format each promotion PR copies —
-     one anchor per bullet, immediately above its bullet. See
-     docs/feedback-learning.md. -->
+{{/* managed by the learning distiller; every bullet carries its anchor. cap: fragment_bullet_cap */ -}}
+{{/* Each promotion PR copies the anchor line's exact form from
+     docs/feedback-learning.md: one anchor per bullet, immediately above its
+     bullet. */ -}}
 
-<!-- rule:tk-vbyak0 src:pr:#465:review-conversation, bead:tk-447ql0, pr:#490:comment:3868559694 (operator feedback) adopted:2026-08-27 -->
+<!-- rule:tk-vbyak0 -->{{/* src:pr:#465:review-conversation, bead:tk-447ql0, pr:#490:comment:3868559694 (operator feedback) adopted:2026-08-27 */}}
 - Living code and documents — comments, prompts, formula steps, docs —
   state what is true now and the constraints it rests on; never narrate
   what the next line does, restate the diff, or carry incident history,
   dates, or bead and PR ids. Specs and commit messages are where history
   belongs; when unsure, omit. Managed provenance anchors are the one
-  exception. The HTML comment above a learned rule is metadata, and the
-  learning loop requires it to name a source ref and an adoption date.
+  exception. The anchor line above a learned rule is metadata. Its HTML
+  marker names the rule, and its template comment holds the source ref
+  and adoption date the learning loop requires.
 
-<!-- rule:tk-98ekr src:pr:#542:review:5073311090 (operator feedback), pr:#485:comment:3867419877 (miner), pr:#511:review:5063149790 adopted:2026-09-01 -->
+<!-- rule:tk-98ekr -->{{/* src:pr:#542:review:5073311090 (operator feedback), pr:#485:comment:3867419877 (miner), pr:#511:review:5063149790 adopted:2026-09-01 */}}
 - Before you write a sentence about how another component behaves, open that
   component and read it, then write only what you found there. This applies to
   comments, specs, config notes, docs, and formula steps. When you name a file,

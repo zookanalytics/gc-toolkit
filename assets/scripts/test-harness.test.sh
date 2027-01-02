@@ -135,12 +135,16 @@ case ":$PATH:" in *":$TMP/bin:"*) ok "stub bin is on PATH" ;; *) bad "stub bin n
 [ -x "$TMP/bin/gc" ] && ok "the fake gc is installed" || bad "the fake gc is missing"
 
 # gctk pins a read to the store gc routes a bead to: it asks `bd where` first,
-# then names that store with bd's --db ahead of the verb. The stub names its
-# one store at no prefix, and serves a pinned read from it.
+# then names that store as gc bd takes one, by --rig or --city. The stub names
+# its one store at no prefix, serves a pinned read from it, and refuses a store
+# named by path, as gc does.
 store '[{"id":"pin-1","status":"open","metadata":{}}]'
 eq "$(gc bd where --json | jq -r '[.path, .prefix] | join("|")')" "${STUB_STORE%/*}/.beads|" "bd where names the stub's store at no prefix"
-eq "$(gc bd --db /another/.beads show pin-1 | jq -r '.[0].id')" "pin-1" "a read pinned with --db <path> answers from the stub's store"
-eq "$(gc bd --db=/another/.beads show pin-1 | jq -r '.[0].id')" "pin-1" "…and one pinned with --db=<path>"
+eq "$(gc bd --rig=another show pin-1 | jq -r '.[0].id')" "pin-1" "a read pinned with --rig=<name> answers from the stub's store"
+eq "$(gc bd --city /another show pin-1 | jq -r '.[0].id')" "pin-1" "…and one pinned with --city <dir>"
+out=$(gc bd --db /another/.beads show pin-1 2>&1); rc=$?
+eq "$rc" "1" "a read pinned with --db <path> is refused, as gc refuses it"
+has "$out" "Nothing was written." "…in gc's words"
 
 # A suite that WANTS a rig sets it after harness_init returns.
 export GC_RIG=myrig
@@ -322,21 +326,22 @@ eq "$rc|$out|$(meta tk-r gc.routed_to)" '1|gc sling: agent "" not found in city.
 out=$(STUB_SLING_FAIL=1 gc sling rig/other tk-r --no-formula --no-convoy 2>&1); rc=$?
 eq "$rc|$(meta tk-r gc.routed_to)" "1|rig/pool" "sling --no-formula: …and so is every sling under STUB_SLING_FAIL"
 
-# STUB_ENFORCE_CLOSE_OWNER mirrors real bd's close-ownership check: `bd close`
-# refuses a bead assigned to another actor unless --force is passed, an
-# unassigned bead or the actor's own closes plainly, and `bd update
-# --status=closed` never runs the check. A caller that drops its --force passes
-# against a fake that refuses nothing, so the refusal is pinned here, and so is
-# the default: with the knob unset any actor closes, as every other suite expects.
-store '[{"id":"tk-held","status":"in_progress","assignee":"hq-sitting","title":"h","notes":"","metadata":{}},{"id":"tk-free","status":"open","assignee":"","title":"f","notes":"","metadata":{}},{"id":"tk-mine","status":"open","assignee":"rig/refinery","title":"m","notes":"","metadata":{}},{"id":"tk-upd","status":"in_progress","assignee":"hq-sitting","title":"u","notes":"","metadata":{}},{"id":"tk-off","status":"in_progress","assignee":"hq-sitting","title":"o","notes":"","metadata":{}}]'
+# STUB_ENFORCE_CLOSE_OWNER keeps bd's close fence, which the fake gc's doc.go
+# (services/gctk/internal/gcbd/fakegc) states. A caller that drops its --force
+# passes against a fake that refuses nothing, so the refusal is pinned here, and
+# so is the default: with the knob unset any actor closes, as every other suite
+# expects.
+store '[{"id":"tk-held","status":"in_progress","assignee":"hq-sitting","title":"h","notes":"","metadata":{}},{"id":"tk-free","status":"open","assignee":"","title":"f","notes":"","metadata":{}},{"id":"tk-named","status":"open","assignee":"hq-sitting","title":"n","notes":"","metadata":{}},{"id":"tk-mine","status":"open","assignee":"rig/refinery","title":"m","notes":"","metadata":{}},{"id":"tk-upd","status":"in_progress","assignee":"hq-sitting","title":"u","notes":"","metadata":{}},{"id":"tk-off","status":"in_progress","assignee":"hq-sitting","title":"o","notes":"","metadata":{}}]'
 as_refinery() { STUB_ENFORCE_CLOSE_OWNER=1 BEADS_ACTOR=rig/refinery gc bd "$@" >/dev/null 2>&1; }
 as_refinery close tk-held --reason r; rc=$?
-eq "$rc" "1" "close: a bead assigned to another actor is refused without --force"
+eq "$rc" "1" "close: a bead another actor has claimed is refused without --force"
 eq "$(bstatus tk-held)" "in_progress" "...and is left as it was"
 as_refinery close tk-held --reason r --force
 eq "$(bstatus tk-held)" "closed" "close --force overrides the ownership check"
 as_refinery close tk-free --reason r
 eq "$(bstatus tk-free)" "closed" "close: an unassigned bead closes for any actor"
+as_refinery close tk-named --reason r
+eq "$(bstatus tk-named)" "closed" "close: an open bead with another actor as its assignee is not claimed, and closes for any actor"
 as_refinery close tk-mine --reason r
 eq "$(bstatus tk-mine)" "closed" "close: the actor's own bead closes without --force"
 as_refinery update tk-upd --status=closed
@@ -677,9 +682,11 @@ eq "$out" "tomllib needs Python 3.11 or newer, and PATH has no python3" "…and 
 
 # The dep stub's reads and writes, as real bd answers them: a row is the far-end
 # bead plus the edge's dependency_type; many ids read up answer bead rows and
-# many ids read down answer edge records; an id that does not resolve is an error
-# object at exit 1; a --file batch commits whole or not at all; and a create's
-# --deps rides the create, refusing it whole when a target does not resolve.
+# many ids read down answer edge records; a lone id that does not resolve is an
+# error object at exit 1, and one among many is skipped with a warning on stderr
+# while the rest answer at exit 0; a --file batch commits whole or not at all;
+# and a create's --deps rides the create, refusing it whole when a target does
+# not resolve.
 store '[{"id":"tk-a","status":"open","metadata":{}},{"id":"tk-b","status":"open","metadata":{}},
         {"id":"tk-c1","status":"open","metadata":{"anchor_bead":"tk-a"}},{"id":"tk-c2","status":"closed","metadata":{"anchor_bead":"tk-b"}}]'
 printf '%s\n' 'tk-c1|related|tk-a' 'tk-c2|related|tk-b' 'tk-c1|blocks|tk-a' > "$STUB_DEPS"
@@ -693,8 +700,9 @@ out=$(gc bd dep list tk-a tk-b --direction=down --json)
 eq "$(printf '%s' "$out" | jq -c '.[0] | keys')" '["depends_on_id","issue_id","type"]' "dep list down, many ids: edge records"
 out=$(gc bd dep list tk-gone --direction=up --json); rc=$?
 eq "$rc:$(printf '%s' "$out" | jq -r 'type')" "1:object" "dep list: an id that does not resolve is an error object at exit 1"
-out=$(gc bd dep list tk-a tk-gone --direction=up --json); rc=$?
-eq "$rc:$(printf '%s' "$out" | jq -r 'type')" "1:object" "…and with many ids the error is the whole answer"
+out=$(gc bd dep list tk-a tk-gone --direction=up --json 2>"$TMP/dep-err"); rc=$?
+eq "$rc:$(printf '%s' "$out" | jq -c '[ .[] | .id ]')" '0:["tk-c1"]' "…and among many ids it is skipped and the rest answer"
+eq "$(cat "$TMP/dep-err")" 'warning: resolving tk-gone: no issue found matching "tk-gone" (skipped)' "…with bd's warning on stderr"
 for knob in STUB_DEP_GARBAGE STUB_DEP_PARTIAL STUB_DEP_TRAILING; do
   out=$(env "$knob=--direction=down" gc bd dep list tk-a --direction=up --json 2>/dev/null); rc=$?
   eq "$rc:$(printf '%s' "$out" | jq -c '[ .[].id ]' 2>/dev/null)" '0:["tk-c1"]' "$knob=<text>: a dep read whose argv lacks the text answers normally"
@@ -733,13 +741,13 @@ printf '%s\n' '{"from":"tk-c1","to":"tk-b","type":"related"}' '{"from":"tk-b","t
 eq "$rc:$(grep -c 'tk-c1|related|tk-b' "$STUB_DEPS")" "1:0" "STUB_DEP_ADD_FAIL: a --file batch naming the source is refused whole"
 
 # The kv store, as real bd answers it: get --json is {found, key, value}, at exit
-# 1 for an unset key; set and clear write one key=value line each; a --db pin is
-# accepted anywhere; STUB_KV_FAIL fails every kv call with no answer.
+# 1 for an unset key; set and clear write one key=value line each; a --rig pin
+# is accepted anywhere; STUB_KV_FAIL fails every kv call with no answer.
 out=$(gc bd kv get some.key --json); rc=$?
 eq "$rc:$(printf '%s' "$out" | jq -c '[.found, .value]')" '1:[false,""]' "kv get: an unset key answers found=false at exit 1"
 gc bd kv set some.key "a value"
-out=$(gc bd kv --db /x get some.key --json); rc=$?
-eq "$rc:$(printf '%s' "$out" | jq -c '[.found, .value]')" '0:[true,"a value"]' "kv set then get: found, with the value, through a --db pin"
+out=$(gc bd kv --rig=x get some.key --json); rc=$?
+eq "$rc:$(printf '%s' "$out" | jq -c '[.found, .value]')" '0:[true,"a value"]' "kv set then get: found, with the value, through a --rig pin"
 gc bd kv set some.key2 other
 gc bd kv set some.key replaced
 eq "$(grep -c '^some\.key=' "$STUB_KV"):$(gc bd kv get some.key --json | jq -r '.value')" "1:replaced" "kv set replaces the key's one line"

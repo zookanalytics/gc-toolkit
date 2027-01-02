@@ -13,9 +13,9 @@
 # `bd dolt start` advice, which would start a second unmanaged Dolt server on
 # the managed server's own data directory.
 #
-# Selecting a store is not a reason to reach for `bd`: `gc bd --db <path>` takes
-# the same path and reaches every store, the city's own included, which the
-# `--rig` form cannot name.
+# Selecting a store is not a reason to reach for `bd`: `gc bd --rig <name>`
+# names a rig's store and `gc bd --city <dir>` the city's own, which no `--rig`
+# value names, so the two reach every store.
 #
 # Scanned: *.sh, command position only. `gc bd` is masked first in every
 # spelling, including gc invoked by path (`exec "$BIN/gc" bd`), and quoted
@@ -48,7 +48,7 @@ CMD_WRAP='(^|[^[:alnum:]_./-])(then|do|else|elif|run_bounded|command|exec|env|no
 # whole file in one pass, before quoting is blanked: blanking "$BIN/gc" first
 # would leave a bare `exec bd`.
 MASK_GC_BD='s#(^|[^[:alnum:]_-])([^[:space:]]*[Gg][Cc])(["'"'"'}]*)[[:space:]]+bd([[:space:]]|;|$)#\1\2\3 gcbd\4#g'
-FIX="fix: gc bd (keep --db <path> to select a store) (learned rule: raw-bd-invocation)"
+FIX="fix: gc bd (select a store with --rig <name>, or --city <dir> for the city's own) (learned rule: raw-bd-invocation)"
 
 # strip_quoted <line> — blanks single- and double-quoted spans so prose inside
 # a string cannot read as a command. Backslash escapes are consumed with the

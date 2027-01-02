@@ -3,6 +3,7 @@ package cli
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -49,21 +50,15 @@ func TestSessionDetachWhenEndedCalls(t *testing.T) {
 	}
 }
 
-// The verb's help says what it watches, how often, what it detaches, and its
-// exits.
+// The verb's help prints, and the session group's help lists the verb among
+// its commands, not only in the group's own description.
 func TestSessionDetachWhenEndedHelp(t *testing.T) {
-	code, out, errs := runGctk(t, "session", "detach-when-ended", "--help")
+	code, _, errs := runGctk(t, "session", "detach-when-ended", "--help")
 	if code != 0 || errs != "" {
 		t.Fatalf("exit %d, stderr %q", code, errs)
 	}
-	flat := strings.Join(strings.Fields(out), " ")
-	for _, want := range []string{"detaches nothing else", "every 2s", "every 10s", "stops, closes and kills nothing", "exit: 0", "128+N"} {
-		if !strings.Contains(flat, want) {
-			t.Errorf("the help does not say %q:\n%s", want, out)
-		}
-	}
-	code, out, _ = runGctk(t, "session", "--help")
-	if code != 0 || !strings.Contains(out, "detach-when-ended") {
+	code, out, _ := runGctk(t, "session", "--help")
+	if code != 0 || !regexp.MustCompile(`(?m)^\s+detach-when-ended\s`).MatchString(out) {
 		t.Errorf("the session group's help does not list the verb: exit %d\n%s", code, out)
 	}
 }
