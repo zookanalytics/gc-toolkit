@@ -88,18 +88,20 @@ it:
 
 **Before you recommend a change to how the city works, read why it works that
 way.** This applies when the course you are forming would change a rule's text,
-such as a skill, a formula step or a doc that binds agents, a mechanism, or whom
-code hands something to. It also applies when your framing would call an idea
-untried or new here. A read of how the thing behaves, such as a code trace or a
-count, does not say why it is so, and a rule or a mechanism often answers a
-failure that the operator ruled on before. Make each read the course calls for
-before the recommendation forms. A subagent you send for them carries the why
-in its charge, not only the how:
+such as a skill, a formula step, an agent prompt, a template fragment or a doc
+that binds agents, a mechanism, or whom code hands something to. It also
+applies when your framing would call an idea untried or new here. A read of how
+the thing behaves, such as a code trace or a count, does not say why it is so,
+and a rule or a mechanism often answers a failure that the operator ruled on
+before. Make each read the course calls for before the recommendation forms. A
+subagent you send for them carries the why in its charge, not only the how:
 
 - For a rule's text, find the change that introduced it with
-  `git log -S '<a phrase of the rule>' -- skills formulas docs specs`, and read
-  the PR, spec or design that change leads to. For code, read the changed
-  file's header and comments for a decision recorded against your course.
+  `git log -S '<a phrase of the rule>' --oneline`, whose last line is that
+  change, and read the PR, spec or design it leads to. Leave the search
+  unscoped, so it finds the rule in whatever file holds it, or held it before
+  a move. For code, read the changed file's header and comments for a
+  decision recorded against your course.
 - For a course on an open PR, read the PR's own review findings on the point,
   and the rulings recorded on each open PR its summary lists as overlapping.
 - Before you call an idea untried or new here, search the store by the idea's
