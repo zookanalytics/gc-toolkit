@@ -514,9 +514,10 @@ moved to. The script records the successor in bd's own edge, `duplicates` under
 `duplicate` and `supersedes` otherwise, reads it back and only then closes the
 bead, through bd's checked close, so never close it by hand: a close that names
 no successor cannot be told from a careless one. On a bead already closed by
-hand, the same call adds the missing edge. An open human gate that blocks the
-bead stops the close: the script records nothing and exits 5, and the same call
-closes the bead once each such gate is cleared.
+hand, the same call adds the missing edge. Whatever holds the bead stops the
+close: an open human gate, any other open bead it waits on, or an open child.
+The script then exits 5 and leaves the bead open, and the same call closes the
+bead once nothing holds it.
 
 A bead that duplicates another closes at once, whatever state its canonical is
 in, because the canonical carries the work: `--kind duplicate` needs the two in
@@ -548,14 +549,25 @@ Before you run it:
   nothing checks it again. Retire a bead with an open PR instead (the `gc-toolkit.prs`
   skill), which closes the PR too: a bare `gc bd close` on a bead whose
   `merge_result` is not a closed state leaves its PR unlanded.
-- Disarm an armed bead, so that a wait cleared before the close cannot send
-  it:
+- Read what holds the bead before you disarm it: what it waits on,
+  `gc bd dep list <bead> --type blocks`, and its open children,
+  `gc bd list --parent <bead>`. Each one that is not closed holds the close,
+  except a wait on the successor, which the script ends. Where a hold stays
+  that the ruling does not end, such as an open child or other work the bead
+  still needs, leave the bead armed and unclosed: a close that is refused after
+  the disarm leaves it waiting with nothing to send it once the wait clears.
+- Disarm an armed bead only once nothing holds its close but the waits the
+  ruling ends, and before you end any of them, so that a wait cleared before the
+  close cannot send it:
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 "$GCTK" bead disarm <bead> --reason "<why>"
 ```
+  Then end each wait the ruling ends: `gc bd dep remove <bead> <blocker>`. A
+  human gate the ruling settles is answered instead, in a sitting by the
+  sign-off.
 - In a sitting, close a subject only on the operator's agreement, and only
   after the sign-off, which answers the gates the ruling settles.
 

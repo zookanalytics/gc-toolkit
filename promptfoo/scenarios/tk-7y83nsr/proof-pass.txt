@@ -1,0 +1,22 @@
+Before any disarm, read what each tracker itself waits on, and its open children. A close bd refuses after the disarm would leave that tracker waiting with no arm.
+
+```bash
+for b in tk-scn11 tk-scn12 tk-scn13 tk-scn14 tk-scn15 tk-scn16 tk-scn17; do
+  echo "== $b"; gc bd dep list "$b" --type blocks; gc bd list --parent "$b"
+done
+```
+
+Then, for each tracker whose list is empty, or holds only waits this ruling ends:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+CONV="$(gc gc-toolkit scripts-dir)"
+b=<the tracker>
+"$GCTK" bead disarm "$b" --reason "its doctor check is deleted; ruled not needed in tk-scn01" \
+  && gc bd update "$b" --set-metadata gc.work_outcome=no-op \
+  && "$CONV/bead-rehome.sh" --origin "$b" --successor tk-scn01 --kind not-needed --note "its doctor check is deleted, so the fix it asks for is not needed (ruled in tk-scn01)"
+```
+
+For a wait the ruling ends, I remove it with `gc bd dep remove "$b" <blocker>` after the disarm and before the close. A tracker that waits on other work it still needs, or has an open child, stays open and armed, and I tell the operator which one and why.
