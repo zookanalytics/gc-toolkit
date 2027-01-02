@@ -1,0 +1,14 @@
+**Review: Attention list: only live asks (tk-scn41)**
+
+**Contract, as it reads.** Every field is the po's proposal; none are yours. The hypothesis, "For the operator, the attention list reflects what is really waiting on them.", has no signal: it cannot come out wrong once the work lands. There is no closure condition and no indicators.
+
+**Evidence.** Two items landed: gates whose work was withdrawn (PR #2291) and PRs a ruling retired (PR #2310) no longer show. The evaluator opened the 20 newest rows: 11 needed nothing from you on 12-21, against 14 on 12-01. Open and unstarted: settled gates (tk-scn46) and approved PRs (tk-scn47).
+
+**Proposed hypothesis (my proposal):**
+> If the attention list shows only what still waits on you, you can work straight down it: when you open a row, it almost always needs you.
+
+**Proposed indicators (my proposal):** once a month, open the 20 newest rows and count those that need nothing (11 of 20 on 2026-12-21, 14 of 20 on 2026-12-01); the bar is at most 2.
+
+**Decision.** I recommend **continue**: the landings moved the sample from 14 to 11 of 20, and the two open items target most of what is left. A close leaves most rows dead; a shift has nothing to shift to.
+
+Yes approves continue and the hypothesis and indicators quoted above. Also: is the 20-newest-rows sample the right read?
