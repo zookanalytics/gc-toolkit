@@ -208,13 +208,11 @@ process: the session dismiss runs in acks itself, last, and any other is acked
 as an operator. Gas City holds that stop while a client is attached. A tab
 engage or attach opened on the sitting leaves by itself once the stop is
 acknowledged and the conversation reads closed, and any other client holds the
-stop until it detaches. The ack sets the session's
-drain flag, which the converse templates' title reads, so the tab's title
-leads with "done" by tmux's next status refresh. --operator says the caller is
-outside the sitting even when it runs under the sitting's identity to infer
-the subject, as prefix+X does, so every session is acked as an operator and
-none acks itself. A session that will not stop holds no conversation any more,
-so its template's idle sleep stops it once no client is attached. The close
+stop until it detaches. --operator says the caller is outside the sitting
+even when it runs under the sitting's identity to infer the subject, as
+prefix+X does, so every session is acked as an operator and none acks itself.
+A session that will not stop holds no conversation any more, so its template's
+idle sleep stops it once no client is attached. The close
 falls back to --force when bd refuses an operator closing a conversation its
 sitting holds. A conversation the verb could not account for aborts the run,
 which exits 4. It writes nothing to the subject. A subject with no live
@@ -1823,10 +1821,8 @@ operator_drain_ack() {
 # Gas City holds that stop while a client is attached. A tab engage attached
 # leaves by itself once the conversation is closed and the ack is in
 # (engage_attach_watched), and any other client holds the stop until it
-# detaches. The ack's drain flag puts "done" at the head of the tab's title
-# (the converse templates' session_live). A
-# session whose stop does not take holds no conversation any more, so its
-# template's idle sleep stops it once no client is attached.
+# detaches. A session whose stop does not take holds no conversation any more,
+# so its template's idle sleep stops it once no client is attached.
 cmd_dismiss() {
     bead=""; dismiss_reason=""; dismiss_json=""; dismiss_stop=""; dismiss_operator=""
     while [ $# -gt 0 ]; do

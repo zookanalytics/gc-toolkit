@@ -34,7 +34,7 @@ sling_query = 'echo "the po takes no slung work: send {} to a work pool with gct
 # documents, with the name in place of the pane's title.
 session_live = [
   '"${GC_BIN:-gc}" session rename "{{.Agent}}" "PO - {{.Rig}}"',
-  'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "#{?#{GC_DRAIN_ACK},done · ,}PO - {{.Rig}}"',
+  'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "PO - {{.Rig}}"',
 ]
 
 [env]

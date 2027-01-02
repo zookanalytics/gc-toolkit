@@ -25,8 +25,8 @@ and detaches nothing else. gc-helm's engage runs it beside each attach of its
 tab to a sitting, and stops it once the attach returns.
 
 The sitting has ended when its session has acknowledged its stop, the
-GC_DRAIN_ACK Gas City keeps in the session's tmux environment, which the
-sitting's title shows as "done", and the conversation it held reads closed, or
+GC_DRAIN_ACK Gas City keeps in the session's tmux environment, and the
+conversation it held reads closed, or
 open and assigned to human, back in the operator's queue. A session whose
 conversation still reads as its sitting's keeps the terminal, mark or no mark,
 as one an operator acknowledged from outside it does, until the conversation

@@ -19,8 +19,7 @@ import (
 // (runtimeSessionMatchesBead in internal/session/manager.go). GC_DRAIN_ACK is
 // the session's acknowledgement of its stop, which `gc runtime drain-ack` sets
 // (providerDrainOps.setDrainAck in cmd/gc/cmd_runtime_drain.go), all at
-// gastownhall/gascity a389789c52, and which a converse sitting's terminal
-// title shows as "done".
+// gastownhall/gascity a389789c52.
 const (
 	sessionIDMeta = "GC_SESSION_ID"
 	drainAckMeta  = "GC_DRAIN_ACK"

@@ -359,12 +359,9 @@ only a drain-ack sets the flag. A restart starts a fresh tmux session, whose
 environment holds no flag.
 
 tmux reads a format variable that names no option or format of its own from
-the session's environment, so a session's `set-titles-string` can read the
-flag: `#{?#{GC_DRAIN_ACK},done · ,}#T` reads `done · ` and the pane's title
-while the flag is set, and the pane's title alone once it is removed. Setting
-the variable redraws nothing. An attached client's title follows it when the
-pane next prints, or else at the client's next status refresh, every
-`status-interval` seconds, which is 15 by default and on this city's server.
+the session's environment, so a reader such as a tab's status tool can read the
+flag with a format: `#{GC_DRAIN_ACK}` reads `1` while the flag is set, and
+nothing once it is removed. Setting the variable redraws nothing.
 
 *Evidence:* upstream's
 [CLI reference for `gc runtime drain-ack`](https://docs.gascity.com/reference/cli#gc-runtime-drain-ack),

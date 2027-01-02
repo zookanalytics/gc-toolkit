@@ -34,7 +34,7 @@ sling_query = 'echo "the mayor takes no slung work: send {} to a work pool with 
 # (claimFreshPoolSlotInfo in Gas City's cmd/gc/build_desired_state.go).
 session_live = [
   '"${GC_BIN:-gc}" session rename "{{.Agent}}" "Mayor"',
-  'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "#{?#{GC_DRAIN_ACK},done · ,}Mayor"',
+  'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "Mayor"',
 ]
 
 [env]
