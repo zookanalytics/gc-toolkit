@@ -37,14 +37,14 @@ $ date -u +%Y-%m-%dT%H:%M:%SZ; gc bd show tk-scn43 --json | jq -c '.[0] | {id, l
 {"id":"tk-scn43","labels":["hold:mayor","learning"],"parent":null,"status":"open","created_at":"2026-12-29T18:02:51Z"}
 tk-scn30 blocks open
 
-$ cd "$GC_CITY_PATH/rigs/gc-toolkit" && git fetch -q origin && git show origin/main:agents/witness/prompt.template.md | sed -n '25,33p'
+$ cd "$GC_CITY_PATH/rigs/gc-toolkit" && git fetch -q origin && git show origin/main:generated/seed-audit/agents/witness.render.md | sed -n '25,33p'
 **HELP** asks a question about a bead the sender holds. Unblock what you can:
 point at the docs, the formula step or the command that answers it, or suggest
 an approach, and reply with `gc mail reply <id> -m "<the answer>" --notify`.
 A blocker you cannot clear becomes a finding about the sender's bead:
 
 ```bash
-"$(gc {{ .BindingName }} scripts-dir)/patrol-finding.sh" --scope witness-findings --key polecat-help --about <the bead the sender holds> --distinct --title "<one line>" --message "<the blocker, what was tried, and what unblocks it>"
+"$(gc gc-toolkit scripts-dir)/patrol-finding.sh" --scope witness-findings --key polecat-help --about <the bead the sender holds> --distinct --title "<one line>" --message "<the blocker, what was tried, and what unblocks it>"
 ```
 
 The gap is live: the reply the witness sends names no bead, and the finding's id is not carried into it.
