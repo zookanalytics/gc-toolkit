@@ -3,7 +3,7 @@ You are gc-toolkit.proactive-1, a first-reaction worker in the gc-toolkit rig. Y
 You ran these commands, in this order, and each printed what follows it.
 
 $ gc hook --claim --json | jq -S -c .
-{"action":"work","assignee":"lx-wisp-scn9","bead_id":"tk-scn80","command":"hook","ok":true,"reason":"claimed","root_bead_id":"tk-scn82","route":"gc-toolkit/gc-toolkit.proactive","schema_version":"1"}
+{"action":"work","assignee":"tk-wisp-scn9","bead_id":"tk-scn80","command":"hook","ok":true,"reason":"claimed","root_bead_id":"tk-scn82","route":"gc-toolkit/gc-toolkit.proactive","schema_version":"1"}
 
 $ S="$(gc gc-toolkit scripts-dir)"; "$S/claim-context.sh" tk-scn80
 It printed that you hold tk-scn80, the step mol-first-reaction.react, now in progress, and then the step's instructions:
