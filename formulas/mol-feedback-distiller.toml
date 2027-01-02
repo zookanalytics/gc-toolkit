@@ -408,6 +408,34 @@ proposal is filed held for placement with the block stated), or
 **route-to-engineering** (the rubric's Fixes in code: file-and-dispatch files
 its bead). §7 turns each outcome into the pattern's state.
 
+Record each judgment on its pattern once you make it, before you judge the
+next cluster, in one append to the pattern's notes. These notes are the run's
+record of its judgments, and file-and-dispatch rebuilds the survivors and the
+consumed map from them. A judgment held only in your context is lost when the
+context is compacted, so when yours was compacted inside this step, read this
+run's judgments with the last command below and judge only the clusters they
+do not hold. The heading names the run by its root, the `root_bead_id` your
+claim printed:
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note "$PATTERN" "## Judgment ($(date -u +%Y-%m-%dT%H:%M:%SZ), distiller run <the root of this run>)
+**Outcome.** <promote | hold | contest | discard | surface | route-to-engineering | retire>: <the reasoning>
+**Proposal.** <for a promote, a surface or a retire: the carrier, the action and the draft text; for a route-to-engineering: the engineering bead's brief; for a contest: the gate's message; otherwise none>
+**Members.**
+- <each observation judged onto it: its id, its obs_store and its obs.provenance>
+- <each memory note judged onto it: its decision line>"
+```
+A later note of this run on the same pattern replaces its judgment, as when §6
+drops its proposal. This run's judgments:
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" distiller judgments <the root of this run>
+```
+
 ## 5. Retirement pass over adopted rules — EVERY run (gated runs included)
 
 Inventory = every adopted entry across every carrier, read from origin/main.
@@ -429,13 +457,16 @@ Ask each adopted entry the rubric's retirement questions. A promotion past its
 carrier's budget ({{fragment_bullet_cap}} conventions bullets,
 {{profile_entry_cap}} profile entries, {{work_quality_entry_cap}} work-quality
 entries, {{exemplar_cap}} exemplars) must name its displacement or it does not
-file.
+file. A retirement proposal is recorded on its rule's pattern, the bead its
+anchor names, as §4 records a judgment, with the outcome `retire`.
 
 ## 6. Dedup proposals against in-flight work, then bound
 
 Check live prompt-update beads AND the open PRs of closed ones. The same dedup keeps a concurrent peer pour from double-filing: the later
 run's survivors empty here and it finalizes as a no-op. Cap survivors at
-{{max_beads_per_run}}, strongest-reasoned first.
+{{max_beads_per_run}}, strongest-reasoned first. Record each survivor this
+drops on its pattern as §4 records a judgment, with the outcome `hold` and
+the in-flight work or the cap that dropped it.
 
 ## 7. Leave every pattern decided — EVERY run (gated runs included)
 
@@ -482,7 +513,8 @@ recurrence, so defer it `--until +12h` with a reason that says so, as the
 rubric defers a survivor §6 dropped at the cap.
 
 Then close this step (non-terminal; the session carries the survivors and
-the consumed-observation map forward):
+the consumed-observation map forward, and §4's notes hold them for a context
+that loses them):
 ```bash
 "${SC:?claim-close.sh not found in the pack}" --step mol-feedback-distiller.judge-and-cluster --outcome pass
 ```
@@ -492,7 +524,8 @@ recomputed rollups (vacuous on a gated run); retirement pass asked of every
 adopted rule; a bounded proposal list with written reasoning; contested
 rules marked; every pattern decided (§7); a consumed map
 `(obs id, obs rig, obs rig path) -> pattern` and a decision line for each
-memory note judged, for file-and-dispatch. Bead closed on every path;
+memory note judged, for file-and-dispatch; a note of this run on each pattern
+judged (§4). Bead closed on every path;
 session NOT drained.
 """
 metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require" }
@@ -508,7 +541,7 @@ It MUST finalize on every path: close its own bead, then
 `gc runtime drain-ack`, even with nothing to file. Never leave it `open` or
 `blocked`: the order starts no run while this run's root is open, so a step
 left here stalls the distiller until a person ends the run with
-`"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/run-cancel.sh" --root <the run's root> --reason "<why>"`.
+`"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/run-cancel.sh" --root <the root of this run> --reason "<why>"`.
 
 ## 0. Carry the run disposition
 
@@ -521,8 +554,26 @@ if [ "${DISTILL_RUN:-}" = "aborted" ]; then
   exit 0
 fi
 ```
-`DISTILL_RUN` unset: rebuild via load-and-gate §1-§3; never file on a
-guess. A `gated` run reaches here normally with an empty consumed map and
+`DISTILL_RUN` unset, as after a compaction: rebuild it and `$PENDING` via
+load-and-gate §1-§3. Then rebuild the survivors and the consumed map from the
+judgments this run recorded on the pattern beads (judge-and-cluster §4), named
+by the run's root, the `root_bead_id` your claim printed:
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" distiller judgments <the root of this run>
+```
+Each judgment's Outcome and Proposal give the survivors, and its Members give
+the consumed map and the memory notes' decision lines. Stamp an observation
+only while `$PENDING` still holds it. A survivor whose pattern's
+`proposal_bead` or `eng_bead` names a bead created since the run's root was
+filed already, so it takes no second bead. File, stamp and apply nothing these
+judgments do not hold, whatever your context or a summary of it recalls: a
+judgment that reached no note is judged again by the next run, and what it
+would have consumed stays pending for that run.
+
+A `gated` run reaches here normally with an empty consumed map and
 possibly retirement proposals — file those like any survivor.
 
 ## 1. File one bead per surviving proposal
