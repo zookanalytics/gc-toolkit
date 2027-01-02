@@ -434,7 +434,10 @@ The epic's line must read `evaluated` and that evaluation. The dry run does not
 compare the fields the ruling overwrites, so on `evaluated` also check that
 each field the description's `Contract read:` line names still holds that value
 in the epic's metadata, and that each Delivery its `Aims read:` line names is
-still open with that `Aim:` line in its description:
+still open with that `Aim:` line in its description. Check too that the
+epic's priority input, its `priority` or its `metadata.priority_shift`, and its
+park, as `gctk bead holds "$EPIC"` lists its pending waits, are still the ones
+its `Steering read:` line names:
 ```bash
 gc bd show <the epic or the Delivery> --json
 ```
@@ -444,7 +447,10 @@ this carrier made write 2: carry on from the first write not in place. A
 `ruled` line says nothing of the Aims, so read each Delivery the `Re-aimed:`
 line names again before write 4 re-aims it. Its `Aim:` line must be the one
 the `Aims read:` line names, or the new one the `Re-aimed:` line gives it
-when an earlier run already made that re-aim. The dry run can drop the epic
+when an earlier run already made that re-aim. Read the epic's priority input
+and park again too before write 4 sets them. Each must be the one the
+`Steering read:` line names, or the one the `Priority:` or `Park:` line gives
+when an earlier run already set it. The dry run can drop the epic
 once write 3 has closed a Delivery or write 4 has filed the next one, so a run
 stopped after either of them does not resume, and it stops as below. Anything
 else, a value that differs included, means the evidence moved after the

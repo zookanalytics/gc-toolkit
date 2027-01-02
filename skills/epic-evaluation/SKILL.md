@@ -320,6 +320,7 @@ Aims read: <each Delivery the Re-aimed: line names, with the Aim: line it carrie
 Next Delivery: <its Aim: and Done when: lines, or none>
 Priority: <P0 to P4, or --shift <±n> for an epic under a parent, or unchanged>
 Park: <the park's reason and what releases it, or release, or unchanged>
+Steering read: <when Priority: or Park: is not unchanged, the epic's priority input and park when you read them, as priority: P<n>, or priority_shift: <±n> for an epic under a parent, and park: <the park's id, as `gctk bead holds <epic>` lists it among its pending waits>, or park: none; else none>
 
 The review block:
 <the review record's lines from Evaluation: to Contract lacked:, in the form the converse-epic-review skill's write 1 gives, filled from your answers; Open: lists each judgment item 19 leaves owed, which the ruling leaves open>
