@@ -46,10 +46,11 @@ It refuses, before it reads anything, a call with no --act, an act the table
 does not give, a flag the act does not take, and a sentence that is empty,
 more than one line or longer than 140 characters. It then refuses a question
 that is not an open human gate holding <bead> and no other open bead, and what
-the act refuses when recorded, such as a start's formula the city does not
-resolve, one given without a var it requires that has no default, and a start
-on a bead with a route or an arm, which the question's answer would free
-beside Accept's own start. A close is refused on a bead that is assigned, is a
+the act refuses when recorded, such as a start on a bead in the city's own
+store or in no rig's, which Accept's sling would find no target for, a start's
+formula the city does not resolve, one given without a var it requires that
+has no default, and a start on a bead with a route or an arm, which the
+question's answer would free beside Accept's own start. A close is refused on a bead that is assigned, is a
 step or a workflow root, records a pull request whose merge has not landed or
 work of its own, carries a route or an arm, is held by more than its question,
 or, as not needed, holds an open bead, and on one the disposition writer's own

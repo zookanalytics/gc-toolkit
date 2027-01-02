@@ -1,10 +1,12 @@
 package recommendation
 
 import (
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 )
@@ -39,6 +41,67 @@ func TestRecordWritesOneRecordThatReplacesTheLast(t *testing.T) {
 	if rec := w.recOn("tk-anc"); rec == nil || !reflect.DeepEqual(rec.Act, Answer()) {
 		t.Errorf("tk-anc records %+v, want an answer", rec)
 	}
+}
+
+// A start is recorded only on a rig's bead, since Accept's sling names no
+// target agent and gc sling takes the target from the rig whose prefix the
+// bead carries. On a bead in the city's own store it is refused with nothing
+// written, and the refusal names the answer and the close, which both record
+// on that bead. On a rig's bead it records, and its Accept slings under that
+// rig.
+func TestRecordAStartOnlyOnARigsBead(t *testing.T) {
+	cityStore := func(w *world) {
+		w.rt.RigList = []gascity.Rig{{Name: "town", Path: "/town", Prefix: "tk", HQ: true}}
+	}
+	for _, tc := range []struct {
+		name string
+		act  Act
+	}{
+		{"an answer", Answer()},
+		{"a close", Close("duplicate", "tk-b2")},
+	} {
+		t.Run(tc.name+" on a city-store bead records", func(t *testing.T) {
+			w := closeWorld(t, &rehome{})
+			cityStore(w)
+			if _, err := w.r.Record(RecordRequest{Bead: "tk-anc", Question: "tk-g1", Sentence: "s", Act: tc.act}); err != nil {
+				t.Fatalf("Record of %+v on a city-store bead = %v; want it recorded", tc.act, err)
+			}
+			if rec := w.recOn("tk-anc"); rec == nil || rec.Act.Name != tc.act.Name {
+				t.Errorf("tk-anc records %+v, want the %s", rec, tc.act.Name)
+			}
+		})
+	}
+
+	t.Run("a start on a city-store bead is refused", func(t *testing.T) {
+		w := closeWorld(t, &rehome{})
+		cityStore(w)
+		_, err := w.r.Record(RecordRequest{Bead: "tk-anc", Question: "tk-g1", Sentence: "s", Act: Start("mol-fix")})
+		wantStop(t, err, 4, "tk-anc is in the city's own store")
+		if !strings.Contains(err.Error(), "Record --act answer or --act close instead. Nothing recorded") {
+			t.Errorf("refusal %q names no answer or close to record instead", err)
+		}
+		if writes := w.store.Writes(); len(writes) != 0 {
+			t.Errorf("a refused start wrote %+v", writes)
+		}
+		if rec := w.recOn("tk-anc"); rec != nil {
+			t.Errorf("tk-anc records %+v after a refused start, want nothing", rec)
+		}
+	})
+
+	t.Run("a start on a rig's bead records and its Accept slings under the rig", func(t *testing.T) {
+		w := newWorld(t)
+		w.put("tk-anc", func(b *fake.Bead) { delete(b.Metadata, "gc.recommendation") })
+		if _, err := w.r.Record(RecordRequest{Bead: "tk-anc", Question: "tk-g1", Sentence: fixSentence, Act: Start("mol-fix")}); err != nil {
+			t.Fatalf("Record of a start on a rig's bead = %v; want it recorded", err)
+		}
+		out, err := w.accept(AcceptRequest{Reason: "take it"})
+		if err != nil {
+			t.Fatalf("Accept: %v", err)
+		}
+		if w.index("SLING tk-anc --on mol-fix --title mol-fix accept:"+out.Token+" --rig gc-toolkit vars=") < 0 {
+			t.Errorf("log %v, want the start slung under gc-toolkit", w.lines())
+		}
+	})
 }
 
 // gctk bead recommend records under the bead's acceptance lock, so it refuses
@@ -99,6 +162,10 @@ func TestRecordRefusals(t *testing.T) {
 		{"a question that holds another open bead", func(w *world) {
 			w.store.Put(fake.Bead{ID: "tk-two", Status: "open", IssueType: "task", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-g1", Status: "open"}}})
 		}, RecordRequest{Bead: "tk-anc", Question: "tk-g1", Sentence: "s", Act: Answer()}, 4, "the question tk-g1 also holds tk-two"},
+		{"a start on a bead no rig's prefix begins", func(w *world) { w.rt.RigList = w.rt.RigList[:1] },
+			RecordRequest{Bead: "tk-anc", Question: "tk-g1", Sentence: "s", Act: Start("mol-fix")}, 4, "tk-anc carries no prefix of a rig the city names"},
+		{"a start when the rigs do not read", func(w *world) { w.rt.RigsErr = errors.New("gc rig list timed out") },
+			RecordRequest{Bead: "tk-anc", Question: "tk-g1", Sentence: "s", Act: Start("mol-fix")}, 4, "the city's rigs did not read (gc rig list timed out)"},
 		{"a formula the city does not resolve", nil, RecordRequest{Bead: "tk-anc", Question: "tk-g1", Sentence: "s", Act: Start("mol-typo")}, 4, "the formula mol-typo does not resolve"},
 		{"a var the formula requires", nil, RecordRequest{Bead: "tk-anc", Question: "tk-g1", Sentence: "s", Act: Start("mol-gated")}, 2, "the formula mol-gated requires design_gated"},
 		{"a formula on a routed bead", func(w *world) {

@@ -19,8 +19,10 @@ import (
 
 // world is a recommendation's surroundings: a store holding tk-anc, which
 // carries hold:mayor and the recommendation that its question tk-g1 put to the
-// operator, to start mol-fix; a city whose root holds the acceptance locks; and
-// one log of every write and sling across them, in order. The question is
+// operator, to start mol-fix; a city whose root holds the acceptance locks, and
+// whose rigs, as gc rig list names them, are its own store under the prefix hq
+// and the rig gc-toolkit under tk; and one log of every write and sling across
+// them, in order. The question is
 // filed under a key no first reaction uses, since any asker's question takes
 // a recommendation. The store's blocked set follows each write, as bd's does:
 // a bead is listed blocked by each open bead its blocks edges are onto, or,
@@ -66,7 +68,10 @@ func newWorld(t *testing.T) *world {
 		w.add(strings.ToUpper(kind) + " " + id + " " + strings.Join(args, " "))
 		w.sync()
 	}
-	w.rt = &rtfake.Runtime{Root: t.TempDir()}
+	w.rt = &rtfake.Runtime{Root: t.TempDir(), RigList: []gascity.Rig{
+		{Name: "town", Path: "/town", Prefix: "hq", HQ: true},
+		{Name: "gc-toolkit", Path: "/town/rigs/gc-toolkit", Prefix: "tk", DefaultSlingTarget: "gc-toolkit/gc-toolkit.polecat"},
+	}}
 	w.rt.OnSling = func(s gascity.Sling) gascity.SlingResult {
 		w.add("SLING " + s.Bead + " --on " + s.Formula + " --title " + s.Title + " --rig " + s.Rig + " vars=" + strings.Join(s.Vars, ","))
 		if w.pour != nil {
