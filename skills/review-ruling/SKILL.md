@@ -79,9 +79,9 @@ round's triage reads beside `git show --remerge-diff`: commit it with
 for each file you resolved by hand, naming what collided, what you kept or
 wrote and why, and what a reviewer should check.
 
-A conflict in code the target deleted is settled by your prompt's rule, "A
-conflict in code the base deleted". Put a conflict to a person in either of
-these cases:
+A conflict in code the target deleted is settled by the `gc-toolkit.work`
+skill's rule, "A conflict in code the upstream deleted". Put a conflict to a
+person in either of these cases:
 
 - That rule asks a person about an edit in the deleted code.
 - The target defines a name the branch also adds.

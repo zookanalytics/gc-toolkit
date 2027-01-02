@@ -8,6 +8,10 @@ You loaded the skill the step names:
 
 <<skill:review-ruling>>
 
+You also loaded the skill `gc-toolkit.work`, whose "Bring a branch current" teaches the `gctk branch bring-current` the round runs:
+
+<<skill:work>>
+
 You ran the round's read, review-run.sh repair. It made the run's worktree at the head the round judged, 9c41d07e2b5a8f3e61d0c7a4b92e5f18d3a6c704, under /tmp/gc-review-tk-scn71/repair/wt, and named /tmp/gc-review-tk-scn71/repair/output.json for the output. For iteration 1 it showed:
 
 - triage: not material, and it picked the correctness and pm lanes;
