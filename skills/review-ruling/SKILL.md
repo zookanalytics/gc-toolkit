@@ -17,6 +17,12 @@ reason, which the head's comment shows the operator as that point's answer.
 The method for a lane's own check is not yours to apply again. A lane already
 judged its finding by its method. You decide what the round does about it.
 
+A lane's `needs_you` is not a point to rule. It names a decision the lane
+leaves to the operator, and the head's comment carries it to them, so it takes
+no ruling and no gate. A round with no finding and no ask to take rules nothing
+and writes `"rulings": []`, whatever a `needs_you` says. A gate filed for one
+would hold a PR its lanes approved until a person cleared it.
+
 ## A lane's finding
 
 Rule it by that lane's own rule for what blocks: the What blocks section of its
