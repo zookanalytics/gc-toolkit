@@ -22,9 +22,9 @@ another rig's prefix or the city store's for each of theirs. The prefix is the
 whole of that binding, and nothing else in a lookup carries it. An unpinned
 `gc bd show` answers an id from the store its prefix names, a miss included,
 when one bound store owns that prefix. What it cannot carry is the absence of
-any other id: an id whose prefix no bound store owns, or two do, and every id a
-command names beside one from another store, is answered by a store the
-prefix does not name ([Which store answers a command](#which-store-answers-a-command)).
+any other id. An id whose prefix no bound store owns or two stores own, and an
+id a command names beside an id of another store, can be answered by a store
+its prefix does not name ([Which store answers a command](#which-store-answers-a-command)).
 A bead absent from that store returns exactly what a bead that exists nowhere
 returns —
 
