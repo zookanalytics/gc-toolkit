@@ -129,8 +129,7 @@ in between.
 Every open bead the anchor waits on, and every open bead filed under it, holds
 its merge, whatever it was for. Such a bead, a gate included, holds the PR's
 next head as well: the refinery validates no changed head while it is open
-(`gctk refinery next`), so a push gets no CI and a draft is not marked ready
-until the bead clears. Only a conversation or an ask on the PR holds its merge
+(`gctk refinery next`). Only a conversation or an ask on the PR holds its merge
 and nothing else. Never make an anchor wait on a follow-up that needs the PR on
 main to do its own work. Make the follow-up wait on the anchor instead (the
 `gc-toolkit.waits` skill), and never file it under the anchor (the
@@ -138,10 +137,10 @@ main to do its own work. Make the follow-up wait on the anchor instead (the
 
 Work that must land before the merge but waits on the PR itself, on its review,
 its approval or a gate a person clears when they approve it, is no wait on the
-anchor either: the PR can never reach the approval that work waits for. Hold
-the merge with an ask on the PR that waits on that work's bead. A review run
-takes the ask once the bead closes, and the PR keeps its CI and its review
-meanwhile:
+anchor either: the PR's next head would wait on that work, which waits on the
+PR in turn. Hold the merge with an ask on the PR that waits on that work's bead.
+A review run takes the ask once the bead closes, and the refinery goes on
+validating the PR's new heads meanwhile:
 
 ```bash
 # >>> gctk-bin
