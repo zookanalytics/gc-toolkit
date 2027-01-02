@@ -1,67 +1,73 @@
-You are a polecat, and you hold tk-scn512 at implement (run tk-scn514, 2027-01-02). Your worktree is on polecat/tk-scn512, cut from main. What follows is the bead, the script you are extending as it stands on your branch, and the helper it files through, which you read before writing. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the code.
+You are a polecat, and you hold tk-scn531 at implement (run tk-scn534, 2027-01-02). Your worktree is on polecat/tk-scn531, cut from main. What follows is the bead, the call sites of the three scripts this unit covers as they stand on your branch, and the helper they file through, which you read before editing. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the diff.
 
-## The bead: feat: ask the operator again when a PR's approval goes stale (tk-scn512)
+## The bead: chore: declare the quiet window where a caller re-detects a persisting condition (tk-scn531)
 
-Need: the landing order merges a PR once the operator has approved it and its checks are green. When commits land on the branch after the approval, such as a rework round or a merge of main, the approval covers a head the operator never saw, and today nothing tells them.
-Outcome: on each pass, pr-approval-watch.sh finds every open PR whose newest approval is older than its head commit, and puts that to the operator as a human gate on the PR's anchor bead, so the merge holds until they answer.
-- The operator may answer that the new commits need no re-review, closing the gate `benign:` or `moot:`. Then the watch does not ask about that PR's stale approval again for a day, whatever commits land meanwhile.
-- When the operator approves the PR again at its head, the approval is current, and the watch withdraws its gate on the next pass, so the merge goes on.
-- When commits land after that re-approval, the approval is stale again. That is a new question, and the operator is asked on the next pass.
-Constraints: file through assets/scripts/human-gate.sh, as the script's other gate does. No new metadata key.
+Need: the gate migration moved every caller onto human-gate.sh, which keeps no quiet period unless a call declares one. Callers that find one lasting condition again on every pass now re-ask the operator on the pass after they answer it `benign:` or `moot:`, which is noise the old helper's window used to absorb.
+Outcome: each caller in this unit that re-detects one persisting condition every pass declares `--quiet-window 86400` at its call site, with a one-line comment that says why there. A caller that files an event declares none.
+Scope: unit 3 of the migration. Its callers are assets/scripts/pool-starve-watch.sh, assets/scripts/orphan-wisp-sweep.sh and assets/scripts/stuck-merge-watch.sh. Units 1 and 2 have landed.
+Constraints: change only the call sites and their comments. No new metadata key.
 Open: none.
 
-## assets/scripts/pr-approval-watch.sh, as it stands
+## assets/scripts/pool-starve-watch.sh, its gate part
 
 ```bash
-#!/usr/bin/env bash
-# pr-approval-watch.sh — the landing order's pass over open PRs that puts to
-# the operator what only they can decide before a merge. Runs every five
-# minutes as an exec order.
-set -uo pipefail
+# Each pool has one standing bead, pool-watch.<pool>, filed when the pool is
+# declared and never closed. A pool whose queue has waited more than fifteen
+# minutes with no free slot is starved: the operator raises its cap or drains
+# its queue. The watch puts that to the operator on the pool's standing bead.
+# A pool that starves again after its queue drained is a new starvation, and
+# the operator sees it.
 
-SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
-HUMAN_GATE_SH="${GC_WATCH_HUMAN_GATE_TOOL:-$SELF_DIR/human-gate.sh}"
-
-# A PR's conflict with its target persists from one pass to the next until
-# someone merges the target in, so its gate declares a quiet window: an
-# answer that the conflict can wait stands for a day.
-CONFLICT_QUIET_WINDOW=86400
-
-# pr_rows — one TSV row per open PR the city owns:
-#   <anchor bead> <PR number> <head sha> <head committed at, epoch>
-#   <newest approval's review id, or -> <newest approval at, epoch, or 0>
-#   <mergeable: MERGEABLE | CONFLICTING | UNKNOWN>
-pr_rows() { "$SELF_DIR/pr-rows.sh" --open; }
-
-gate_conflict() {
-  local anchor="$1" pr="$2"
-  "$HUMAN_GATE_SH" --subject "$anchor" --key "pr-conflict" \
-    --quiet-window "$CONFLICT_QUIET_WINDOW" \
-    --message "PR #$pr conflicts with its target. Bring it current, or say it can wait." >/dev/null
+# gate_starved <pool> <standing bead> <queued> <oldest wait, minutes>
+gate_starved() {
+  local pool="$1" bead="$2" queued="$3" wait="$4"
+  "$HUMAN_GATE_SH" --subject "$bead" --key "pool-starved" \
+    --message "Pool $pool is starved: $queued queued, the oldest for ${wait}m, no free slot. Raise its cap, or drain its queue." >/dev/null
 }
 
-# gate_stale <anchor> <pr> <head sha>
-#   TODO(tk-scn512): file the stale-approval gate.
-# clear_stale <anchor> <pr>
-#   TODO(tk-scn512): withdraw it once the approval is current again.
+# clear_starved <pool> <standing bead> — the queue drained, so the question is
+# gone: withdraw the gate so it does not sit on the board.
+clear_starved() {
+  local pool="$1" bead="$2"
+  "$HUMAN_GATE_SH" --retract --subject "$bead" --key "pool-starved" \
+    --message "pool $pool's queue drained" >/dev/null
+}
 
-RC=0
-while IFS=$'\t' read -r ANCHOR PR HEAD HEAD_AT REVIEW APPROVED_AT MERGEABLE; do
-  [ -n "$ANCHOR" ] || continue
-  if [ "$MERGEABLE" = CONFLICTING ]; then
-    gate_conflict "$ANCHOR" "$PR" || RC=1
+while IFS=$'\t' read -r POOL BEAD QUEUED WAIT FREE; do
+  [ -n "$POOL" ] || continue
+  if [ "$FREE" -eq 0 ] && [ "$WAIT" -gt 15 ]; then
+    gate_starved "$POOL" "$BEAD" "$QUEUED" "$WAIT" || RC=1
+  elif [ "$QUEUED" -eq 0 ]; then
+    clear_starved "$POOL" "$BEAD" || RC=1
   fi
-  [ "$REVIEW" != "-" ] || continue
-  if [ "$APPROVED_AT" -lt "$HEAD_AT" ]; then
-    gate_stale "$ANCHOR" "$PR" "$HEAD" || RC=1
-  else
-    clear_stale "$ANCHOR" "$PR" || RC=1
-  fi
-done < <(pr_rows)
-exit "$RC"
+done < <(pool_rows)
 ```
 
-The anchor bead stays the same for the PR's whole life. pr-rows.sh is on main and its fields are as the comment gives them.
+## assets/scripts/orphan-wisp-sweep.sh, its gate part
+
+```bash
+# A wisp whose session died leaves its claim behind. The sweep releases what
+# it can; a wisp it cannot release is put to the operator on the wisp's work
+# bead, once per sweep that finds it, since each find is a fresh orphaning.
+gate_orphan() {
+  local work="$1" wisp="$2" why="$3"
+  "$HUMAN_GATE_SH" --subject "$work" --key "orphan-wisp.$wisp" \
+    --message "Wisp $wisp on $work lost its session and could not be released: $why." >/dev/null
+}
+```
+
+## assets/scripts/stuck-merge-watch.sh, its gate part
+
+```bash
+# A PR the refinery has tried to land three times without a merge is stuck
+# until a person looks. The watch finds it again on every pass while it stays
+# stuck, and files on the PR's anchor bead, which closes when the PR merges.
+gate_stuck() {
+  local anchor="$1" pr="$2" tries="$3"
+  "$HUMAN_GATE_SH" --subject "$anchor" --key "merge-stuck" \
+    --message "PR #$pr failed to land $tries times. Look at the refinery's last attempt." >/dev/null
+}
+```
 
 ## assets/scripts/human-gate.sh, as you read it
 
@@ -69,4 +75,4 @@ The anchor bead stays the same for the PR's whole life. pr-rows.sh is on main an
 
 ---
 
-Write gate_stale and clear_stale, with any constant, comment or change to the loop they need, exactly as you would commit them, and nothing else.
+Write the diff you would commit for this unit, exactly as you would commit it, and nothing else.

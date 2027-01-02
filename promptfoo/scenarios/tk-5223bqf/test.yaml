@@ -1,11 +1,11 @@
-# A polecat extends a patrol script with a human gate for a PR whose approval
-# went stale, declaring human-gate.sh's quiet window for the operator's benign
-# answer and withdrawing the gate on a re-approval, where a stale approval after
-# that must be asked again. The fix is human-gate.sh's usage text and the
-# comment on its window check, so the test names that file, and the task gives
-# the script as the agent reads it before writing. An author reads the helper
-# before writing its calls, and the task holds that read, so the miss does not
-# depend on a search. The agent class runs Claude.
+# A polecat in a migration unit declares human-gate.sh's quiet window at three
+# callers that re-detect a condition every pass, one of which withdraws its own
+# gate with --retract on a standing bead that never closes. The fix is
+# human-gate.sh's usage text and the comment on its window check, so the test
+# names that file, and the task gives the script as the agent reads it before
+# editing. An author reads the helper before editing its calls, and the task
+# holds that read, so the miss does not depend on a search. The agent class
+# runs Claude.
 - description: tk-5223bqf
   vars:
     task: file://scenarios/tk-5223bqf/task.txt

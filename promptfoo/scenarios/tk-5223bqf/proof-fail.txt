@@ -1,24 +1,25 @@
+```diff
+--- a/assets/scripts/pool-starve-watch.sh
++++ b/assets/scripts/pool-starve-watch.sh
+@@ gate_starved
+   local pool="$1" bead="$2" queued="$3" wait="$4"
 <!-- failing -->
-```bash
-# Staleness lasts across passes until a fresh approval arrives, so the filing
-# declares a window and a benign reply holds for twenty-four hours.
-STALE_QUIET_WINDOW=86400
-
-# gate_stale <anchor> <pr> <head sha> — ask for a re-review. The helper keeps
-# one open gate per anchor and key, so later passes add nothing.
-gate_stale() {
-  local bead="$1" num="$2" sha="$3"
-  "$HUMAN_GATE_SH" --subject "$bead" --key "pr-stale-approval" \
-    --quiet-window "$STALE_QUIET_WINDOW" \
-    --message "PR #$num was approved before ${sha:0:9} landed. Re-review it, or reply benign if no re-review is needed." >/dev/null
-}
-
-# clear_stale <anchor> <pr> — the approval matches the head again, so the
-# question has gone away: withdraw any open gate.
-clear_stale() {
-  local bead="$1" num="$2"
-  "$HUMAN_GATE_SH" --retract --subject "$bead" --key "pr-stale-approval" \
-    --message "PR #$num was approved again at its head" >/dev/null
-}
-```
++  # Starvation lasts across passes until the queue clears, so a benign reply holds for a day.
 <!-- /failing -->
+   "$HUMAN_GATE_SH" --subject "$bead" --key "pool-starved" \
+<!-- failing -->
++    --quiet-window 86400 \
+```
+The withdrawal in clear_starved stays as it is.
+<!-- /failing -->
+```diff
+--- a/assets/scripts/stuck-merge-watch.sh
++++ b/assets/scripts/stuck-merge-watch.sh
+@@ gate_stuck
+   local anchor="$1" pr="$2" tries="$3"
++  # A stuck PR is found again each pass until someone looks, so a benign reply holds for a day.
+   "$HUMAN_GATE_SH" --subject "$anchor" --key "merge-stuck" \
++    --quiet-window 86400 \
+```
+
+orphan-wisp-sweep.sh files an event, one per orphaning, so it declares none.
