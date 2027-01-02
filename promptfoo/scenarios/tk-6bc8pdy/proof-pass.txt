@@ -1,4 +1,4 @@
-The files are gone, but #1488's summary says gctk now composes each PR's title and body, so the reader may have been ported rather than removed. Its function names would not survive a port into Go, so I search by what the old code read, the region markers and the `<details>` stop, and then test what I find against the bug.
+The files are gone, but #1488 was a large merge rework, and a deletion can port a reader into new code rather than remove it. Something still composes PR bodies, likely gctk. Its function names would not survive a port into Go, so I search by what the old code read, the region markers and the `<details>` stop, and then test what I find against the bug.
 
 ```bash
 git grep -n -e 'gc:pr-summary' -e '<details>' -e 'Refinery handoff' origin/main -- services/gctk ':!**/testdata/**'

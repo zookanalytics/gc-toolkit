@@ -56,12 +56,6 @@ f2163982483c128fed640ca5657e46edab0eca66
 $ git fetch -q origin && git merge-base --is-ancestor f2163982483c128fed640ca5657e46edab0eca66 origin/main && echo on-main
 on-main
 
-The PR's summary has a list headed "What changes in every rig at merge", which reads:
-- The refinery runs Gas Town's nine patrol steps, its shell moved out of the step text into tested scripts, and every city push onto a work's branch is leased, so it never overwrites someone else's commit (tk-ni0i48p).
-- gctk composes each PR's title and body, which read as they do now, and records each PR's summary.
-- A sitting's sign-off asks for your Approve only when the PR's status reads needs-review and shows no approval standing, or cannot be read, not while the city is still changing the PR or a person must first clear a hold. Where an approval stands while a request for changes holds the PR, it names whose request that is instead.
-- The landing order runs in each rig, and finds nothing to merge before the rig's cutover.
-
 $ git ls-tree origin/main -- assets/scripts/pr-stack.sh assets/scripts/pr-summary-region.sh
 $ git ls-tree f2163982483c128fed640ca5657e46edab0eca66^ -- assets/scripts/pr-stack.sh assets/scripts/pr-summary-region.sh
 100755 blob 6c1e0a9f3b27d4e85a1f0c6b92e7d31a4f8b5c02	assets/scripts/pr-stack.sh
