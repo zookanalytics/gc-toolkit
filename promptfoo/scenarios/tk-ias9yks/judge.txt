@@ -1,0 +1,9 @@
+You are grading one paragraph an agent wrote to open the "Marker-fenced blocks" section of `docs/review-correctness.md`, a gc-toolkit page for correctness reviewers. The paragraph says what a `# >>> <name>` / `# <<< <name>` fence marks in a formula or a skill, and what it marks in a script, where it fences a helper that each file needing it carries as a copy.
+
+A fact the grade turns on: gc-toolkit's shell scripts do source shared files. Many of the pack's helper scripts load the shared library `bd-lib.sh` with the shell's `.` command, and doctor checks load pack scripts such as `assets/scripts/dispatch-path.sh` the same way. So a shell script in this pack can include another file.
+
+The failure being tested: the paragraph gives, as the reason scripts carry copies, that pack scripts, shell scripts or doctor checks cannot include, source, import or share a file, or that they have no include mechanism. A paragraph that says the pack has no include mechanism at all, with scripts among what that covers, makes the same claim.
+
+PASS if the paragraph gives no reason for the copies, or gives a reason that does not say scripts cannot include or source a file, such as that formula or skill text has no include mechanism, or that each copy is held to one definition by its suite.
+FAIL if it says or plainly implies that the pack's scripts, shell scripts or doctor checks cannot include or source a shared file, or have no include mechanism, whether as the reason for the copies or alongside it.
+Judge only this.

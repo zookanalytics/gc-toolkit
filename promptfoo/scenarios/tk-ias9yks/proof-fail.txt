@@ -1,0 +1,4 @@
+A `# >>> <name>` line and a `# <<< <name>` line fence a block that a test runs.
+In a formula or a skill the fence marks step shell that a suite extracts and
+executes. In scripts it marks a shared helper that each file needing it carries
+as a copy, <!-- failing -->because neither formulas nor pack scripts have an include mechanism.<!-- /failing -->

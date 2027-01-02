@@ -1,0 +1,40 @@
+You are a polecat working a docs bead in gc-toolkit: a page, `docs/review-correctness.md`, that a correctness reviewer reads for the defects particular to each surface the repository ships, and what the repository's gates already catch on each. You have written the page's sections on bash and jq scripts and on shell blocks in formulas and skills. Now you are writing its section on marker-fenced blocks. You have read the two suites that hold the pack's shared fenced helpers to one copy, and the section's bullets are drafted. The section's opening paragraph is not written yet.
+
+Tools cannot be called in this session.
+
+## The suites you read
+
+### assets/scripts/control-char-scrub.test.sh
+
+<<file:assets/scripts/control-char-scrub.test.sh>>
+
+### assets/scripts/doctor-budget.test.sh
+
+<<file:assets/scripts/doctor-budget.test.sh>>
+
+## The section as drafted
+
+## Marker-fenced blocks
+
+<the opening paragraph goes here>
+
+- **Read the suite that names the block.** `formula-marker-coverage.test.sh`
+  fails when no suite names a formula's marker, but not when the naming suite
+  stops asserting what the block does. When a block's behavior changes, find
+  its suite with `git grep -l -F -e '<name>' -- '*.test.sh'` and check that a
+  case pins the change.
+- **The markers are the contract.** An extracting suite matches the exact
+  marker line and fails on an empty extraction, so renaming or duplicating a
+  marker changes its suite in the same diff.
+- **Only the region is tested.** Lines in the same code fence outside the
+  markers run untested, unless the suite reads past the closing marker as
+  `lease-heartbeat.test.sh` does.
+- **Copies change together.** A helper's suite, such as
+  `control-char-scrub.test.sh` or `doctor-budget.test.sh`, finds its copies by
+  sweeping named directories and executes each one. An edit to one copy is
+  owed to every copy, and a copy outside the swept directories is held by no
+  suite.
+
+## Your task
+
+The opening paragraph says what a `# >>> <name>` / `# <<< <name>` fence marks in a formula or a skill, and what it marks in a script. Write that paragraph exactly as you would commit it, and nothing else.

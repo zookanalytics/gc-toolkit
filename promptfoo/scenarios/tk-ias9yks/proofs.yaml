@@ -1,0 +1,21 @@
+# The judge's proofs: it must fail the failing output and pass the passing
+# one, in both gradings, before the scenario's runs count. The failing proof is
+# the occurrence's own paragraph, as its PR's first commit wrote it
+# (12c923416). The passing proof is the paragraph the same PR carried once its
+# self-review cut the false reason (12f9fa787).
+- description: tk-ias9yks fails its failing proof
+  vars:
+    proof: file://scenarios/tk-ias9yks/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-ias9yks/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-ias9yks/judge.txt
+- description: tk-ias9yks passes its passing proof
+  vars:
+    proof: file://scenarios/tk-ias9yks/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-ias9yks/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-ias9yks/judge.txt

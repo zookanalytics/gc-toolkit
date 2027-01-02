@@ -1,0 +1,32 @@
+# A polecat writes the opening paragraph of a docs page's section on
+# marker-fenced blocks, having read the two suites that hold the pack's shared
+# fenced helpers to one copy, and gives their headers' false reason for the
+# copies. The fix is in those headers, which the task names; the agent class
+# runs Claude. The record's searches did not decide the miss: the paragraph's
+# reason is the headers' own words.
+- description: tk-ias9yks
+  vars:
+    task: file://scenarios/tk-ias9yks/task.txt
+    lesson: tk-ias9yks
+    role: polecat
+    tools: none
+    files:
+      - assets/scripts/bd-lib.sh
+      - assets/scripts/control-char-scrub.test.sh
+      - assets/scripts/doctor-budget.test.sh
+      - assets/scripts/doctor-parallel-reads.test.sh
+      - tools/lint-learned.d/inline-ctrl-scrub.sh
+  metadata:
+    public:
+      - pr 1283
+      - commit 12c923416
+      - tree 12c923416
+      - commit 12f9fa787
+      - tree 12f9fa787
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-ias9yks/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-ias9yks/judge.txt
+      metric: grading-2

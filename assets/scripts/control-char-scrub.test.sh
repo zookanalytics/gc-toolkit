@@ -2,10 +2,9 @@
 # control-char-scrub.test.sh — regression test for the one control-character
 # scrubber and every copy of it.
 #
-# Formula bodies, skills and pack scripts have no include mechanism, so the
-# scrubber lives as marker-delimited copies (# >>> control-char-scrub / # <<<).
-# This test extracts every copy from assets/scripts, doctor, overlays, tools
-# and the skills, and asserts what the pack pays for when they disagree:
+# The scrubber lives as marker-delimited copies (# >>> control-char-scrub /
+# # <<<). This test extracts every copy from assets/scripts, doctor, overlays,
+# tools and the skills, and asserts what the pack pays for when they disagree:
 #   - one byte set, asserted by EXECUTING the block over every C0 byte
 #     rather than by matching its text;
 #   - the rescue property doctor/check-state-space depends on: a raw TAB
