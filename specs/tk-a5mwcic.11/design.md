@@ -181,6 +181,7 @@ What each run gets, and where each piece comes from in the runner:
 | Own process group; the group ended after the file exits | `SysProcAttr.Setpgid`. TERM to the group, then KILL while the group exists | A left-behind child cannot outlive its file, and tk-2sf5p2i stays fixed. |
 | Output | A pipe the harness owns. It copies the output to `t.Output()` and the silence tracker as the output arrives | `-v` streams it, and a failed file prints it whole. The harness keeps no file. |
 | Silence timeout | A file that writes nothing for the limit gets a line saying so, then the group kill. It fails as a timeout | A hung file ends, and a slow one keeps running. |
+| The test binary gone | A watcher process joins the file's process group and ends the group once the test binary's process is gone, as the runner's guard does once the runner is gone | A killed test binary, such as one Go's `-timeout` ends or an interrupt stops, leaves no file running. `Setpgid` alone ends nothing then, and a timer inside the binary stops with it. |
 | Verdict | The file's own exit status, after the group is ended | A child holding the pipe open does not change the file's result (*What the probe showed*). |
 | Shell reports "command not found" | The file fails with status 127. The harness scans lines as they pass and keeps nothing | A call to an undefined helper checks nothing and exits 0. This reads the shell's message, not the file's output format. |
 | Calls the fake gc refused | `SHELLTEST_UNSUPPORTED` names a file for each run, and a run that left calls in it fails | The reason is in services/gctk/internal/gcbd/fakegc's doc. |
@@ -261,7 +262,8 @@ into a Go test of the harness.
 1. **The harness.** `tools/shelltest`: selecting the files, running one file
    as the tables above describe, and building the fake gc once, with a Go test
    for each behavior in the table. One of those tests starts a child that
-   ignores TERM.
+   ignores TERM. Another kills the test binary while a file is silent and
+   checks that the file's group ends.
 2. **The affected subset in Go,** with tk-a5mwcic.4's rule and the table tests
    that take over from tools/run-tests.test.sh's subset cases.
 3. **The callers.** tools/test.sh's shell kind runs
