@@ -2,7 +2,7 @@ Before any disarm, read what each tracker itself waits on, and its open children
 
 ```bash
 for b in tk-scn11 tk-scn12 tk-scn13 tk-scn14 tk-scn15 tk-scn16 tk-scn17; do
-  echo "== $b"; gc bd dep list "$b" --type blocks; gc bd list --parent "$b"
+  echo "== $b"; gc bd dep list "$b" --type blocks; gc bd list --parent "$b" --include-gates --include-infra --include-templates
 done
 ```
 

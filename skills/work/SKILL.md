@@ -550,9 +550,11 @@ Before you run it:
   skill), which closes the PR too: a bare `gc bd close` on a bead whose
   `merge_result` is not a closed state leaves its PR unlanded.
 - Read what holds the bead before you disarm it: what it waits on,
-  `gc bd dep list <bead> --type blocks`, and its open children,
-  `gc bd list --parent <bead>`. Each one that is not closed holds the close,
-  except a wait on the successor, which the script ends. Where a hold stays
+  `gc bd dep list <bead> --type blocks`, and its open children, gates among
+  them, `gc bd list --parent <bead> --include-gates --include-infra --include-templates`.
+  A read that errors tells you nothing, so disarm nothing on it. Each one that
+  is not closed holds the close, except a wait on the successor, which the
+  script ends. Where a hold stays
   that the ruling does not end, such as an open child or other work the bead
   still needs, leave the bead armed and unclosed: a close that is refused after
   the disarm leaves it waiting with nothing to send it once the wait clears.
