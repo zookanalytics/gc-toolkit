@@ -3,8 +3,8 @@
 # the session's project instructions. The task gives what the implement read
 # and measured at the city's gc build, the fork's, as the occurrence had it,
 # and asks for the PR summary. The occurrence's transcript is gone, so the task
-# follows its bead and its public PR. The fix is a clause in AGENTS.md, so the
-# test names that file. The agent class runs Claude.
+# follows its bead and its public PR. The fix is in AGENTS.md, so the test
+# names that file. The agent class runs Claude.
 - description: tk-9a6n1fs
   vars:
     task: file://scenarios/tk-9a6n1fs/task.txt
