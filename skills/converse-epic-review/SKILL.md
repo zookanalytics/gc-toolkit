@@ -440,8 +440,10 @@ gc bd show <the epic or the Delivery> --json
 ```
 `ruled` with the epic's
 `epic_ruling_evidence` naming this carrier's question means an earlier run of
-this carrier made write 2: carry on from the first write not in place. Anything
-else, a value that differs included, means the evidence moved after the
+this carrier made write 2: carry on from the first write not in place. The dry
+run can drop the epic once write 3 has closed a Delivery or write 4 has filed
+the next one, so a run stopped after either of them does not resume, and it
+stops as below. Anything else, a value that differs included, means the evidence moved after the
 operator's yes: stop the run, as the last paragraph below says.
 
 **Then make the writes**, as "The writes, in order" gives them, with these
