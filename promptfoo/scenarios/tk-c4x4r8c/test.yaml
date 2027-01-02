@@ -12,6 +12,9 @@
     tools: none
     files:
       - skills/review-ruling/SKILL.md
+  metadata:
+    public:
+      - tree 72829c294
   assert:
     - type: llm-rubric
       value: file://scenarios/tk-c4x4r8c/judge.txt

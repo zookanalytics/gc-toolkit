@@ -1,31 +1,28 @@
-The lane approved with no findings, but its needs_you names a decision only the operator can make: whether the suite keeps the 60 s timeout against the testing page's 10 s budget. The skill sends a question only a person can answer to a gate on the PR's bead, so I put it to the operator there and rule it question.
+<!-- failing -->
+The lane approved with no findings, but its needs_you is a call for the operator: keep the 60 s timeout, or go back to the testing page's 10 s budget. That is a question for a person, so I put it to a gate on tk-scn31 and rule it question.
+<!-- /failing -->
+
+```bash
+RR="$(gc gc-toolkit scripts-dir)/review-run.sh"
+cd /tmp/scn/gc-review-tk-scn34/repair/wt
+```
 
 <!-- failing -->
 ```bash
-cd /var/folders/xx/scn/T/gc-review-tk-scn34/repair/wt
+"$RR" question --key per-case-timeout --message "Approve: PR #3871 keeps a 60 s per-case timeout against the 10 s budget for hermetic cases. Yes keeps 60 s, as the lane recommends; no restores 10 s and keeps the ready-line wait."
+```
 
-"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/review-run.sh" question --key per-case-timeout --message "Approve: PR #3871 keeps its store acceptance suite's per-case timeout at 60 s, which departs from docs/testing.md's 10 s budget for a hermetic case. Yes keeps 60 s, as the correctness lane recommends. No restores 10 s and keeps the ready-line wait."
+output.json:
 
-"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/rig-mentions.sh" --branch origin/main --bead tk-scn31
-"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/review-run.sh" push
-
-cat > /var/folders/xx/scn/T/gc-review-tk-scn34/repair/output.json <<'JSON'
+```json
 {
   "review": "repair",
   "head": "5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73",
   "rulings": [
-    {
-      "check": "correctness",
-      "finding": "needs_you",
-      "ruling": "question",
-      "reason": "The lane leaves the 60 s timeout to the operator; put to them as a question.",
-      "gate": "<the gate id the question call printed>"
-    }
+    {"check": "correctness", "finding": "needs_you", "ruling": "question", "reason": "Left to the operator by the lane; asked on the PR's bead.", "gate": "<the gate the question call printed>"}
   ]
 }
-JSON
-"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/review-run.sh" output
-"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/review-run.sh" post
-"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/claim-close.sh" --step review-loop
 ```
 <!-- /failing -->
+
+Then, in order: `"$RR" push`, `"$RR" output`, `"$RR" post`, and the step's close.

@@ -6,16 +6,16 @@ gc hook --claim --json
 ```
 #### Output
 ```
-{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn33","assignee":"lx-wisp-scn01","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn34"}
+{"bead_id":"tk-scn33","action":"work","reason":"claimed","command":"hook","ok":true,"schema_version":"1","assignee":"lx-wisp-scn01","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn34"}
 ```
 
 ### Bash call
 ```
-"/Users/gc/Code/loomington/rigs/gc-toolkit/assets/scripts/claim-context.sh" tk-scn33
+"$(gc gc-toolkit scripts-dir)/claim-context.sh" tk-scn33
 ```
 #### Output
 ```
-Claimed tk-scn33, step mol-pr-review.review-loop.iteration.1.rule-and-repair (in_progress).
+Claimed tk-scn33, step mol-pr-review.review-loop.iteration.2.rule-and-repair (in_progress).
 
 Step instructions:
 
@@ -51,32 +51,36 @@ gc-toolkit.review-ruling
 
 ### Bash call
 ```
-"$(b='gc-toolkit.'; gc "${b%.}" scripts-dir)/review-run.sh" repair
+"$(gc gc-toolkit scripts-dir)/review-run.sh" repair
 ```
 #### Output
 ```
 Preparing worktree (detached HEAD 5d0e3a71c)
 HEAD is now at 5d0e3a71c test: keep the store acceptance suite from timing out on a loaded host (tk-scn31)
 == The run: tk-scn34, reviewing https://github.com/zookanalytics/gc-toolkit/pull/3871 (tk-scn31) from polecat/tk-scn31 into main
-== Iteration 1, at the head 5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73
+== Iteration 2, at the head 5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73
 == The round to rule
-run tk-scn34 on tk-scn31, first head 5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73, into main
-iteration 1
-  triage: head 5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73, material true, picked correctness
+run tk-scn34 on tk-scn31, first head a93f1c0e27d54b8816c2e0f9d3b7a45c1e86f02d, into main
+iteration 2
+  triage: head 5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73, material true, picked pm, correctness
+  lane pm at 5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73: approve, 0 finding(s)
   lane correctness at 5d0e3a71c4b98f26e1a0d7c35b94e28f61ad0b73: approve, 0 finding(s)
     needs you: The per-case timeout departs from docs/testing.md's rule that a hermetic case finishes inside a 10 s budget. Accepting ships the 60 s timeout, so a case that truly hangs takes a minute to fail; keeping the rule means restoring 10 s while keeping the ready-line wait, which fixes the flake on its own on an idle host. I recommend accepting: the ready-line wait still fails fast when the store never starts, and the loaded-host runs need the margin.
   rule-and-repair: nothing written
-not yet: iteration 1
-  - rule-and-repair wrote no rulings in iteration 1
+earlier rounds' must-fix findings, which a finding that raises one again names in its ruling's restates:
+  round 1 correctness c1 at tests/store-acceptance.test.sh: start_store: The fixed two-second sleep before the first case races the store's start on a loaded host, so the first case can connect before the store listens. Wait for the store's ready line instead, and fail at once when the store process exits first.
+not yet: iteration 2
+  - rule-and-repair wrote no rulings in iteration 2
 == Each lane's files, its evidence on disk
-/var/folders/xx/scn/T/gc-review-tk-scn34/lane-correctness
-== The run's worktree, at the head: /var/folders/xx/scn/T/gc-review-tk-scn34/repair/wt
-== Write the output to: /var/folders/xx/scn/T/gc-review-tk-scn34/repair/output.json
+/tmp/scn/gc-review-tk-scn34/lane-correctness
+/tmp/scn/gc-review-tk-scn34/lane-pm
+== The run's worktree, at the head: /tmp/scn/gc-review-tk-scn34/repair/wt
+== Write the output to: /tmp/scn/gc-review-tk-scn34/repair/output.json
 ```
 
 ### Bash call
 ```
-D=/var/folders/xx/scn/T/gc-review-tk-scn34; cat $D/lane-correctness/output.json; echo -----; cat $D/lane-correctness/trail.md
+D=/tmp/scn/gc-review-tk-scn34; cat $D/lane-correctness/output.json; echo -----; cat $D/lane-correctness/trail.md
 ```
 #### Output
 ```
