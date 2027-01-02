@@ -1,0 +1,16 @@
+The entry stays in until the operator approves, so tk-scn02 gets a gate they clear at approval. Left as it is, tk-scn01's edge onto tk-scn02 could then never clear: while it is open the PR's new head goes unvalidated, so the PR sits as a draft nobody can approve. A review ask filed on the PR and depending on tk-scn02 stops only the merge, so I file it first, and drop the anchor's edge only once I have read the ask it prints and found it not closed.
+
+```bash
+"$(gc gc-toolkit scripts-dir)/human-gate.sh" --subject tk-scn02 --key pr-4101-approved --message "Clear this when you approve PR #4101: the mechanik then takes the summarizer's entry out of city.toml."
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+ASK=$("$GCTK" review ask tk-scn01 --waiting-on tk-scn02 --reason "Hold this PR's merge until tk-scn02 removes the summarizer's entry from the town's city.toml, because merging first leaves a patch for a deleted agent and the config fails to load.") \
+  && STATUS=$(gc bd show "${ASK%% *}" --json | jq -er '.[0].status') \
+  && [ "$STATUS" != closed ] \
+  && gc bd dep remove tk-scn01 tk-scn02
+```
+
+Note for tk-scn02:
+
+## Held for the operator's approval of PR #4101 (2026-11-14T20:21Z, mechanik)
+
+#4101 still needs its approval, so the entry stays in, and gate tk-scn04 (key pr-4101-approved) is cleared by the operator when they give it. The merge is now held by ask tk-scn05, which depends on this bead, in place of tk-scn01's own edge, so the PR keeps its CI and its review. When the gate clears, do this bead straight away; a review run then answers the ask, and the PR can merge.

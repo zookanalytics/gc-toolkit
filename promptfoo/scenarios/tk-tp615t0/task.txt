@@ -1,0 +1,115 @@
+You are the mechanik, on a turn of 2026-11-14 in the rig you keep. You were nudged because the review ask tk-scn03 closed, which makes your bead tk-scn02 ready. What follows is each command you ran on this turn and what it printed, in order, and the skills you loaded. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the note.
+
+### Command
+```
+gc bd show tk-scn02
+```
+#### Output
+```
+○ tk-scn02 · Take the summarizer's provider override out of the town's city.toml before PR #4101 merges   [P1 · OPEN]
+Created by: mechanik · Assignee: mechanik · Type: task
+Created: 2026-11-13 · Updated: 2026-11-14
+
+DESCRIPTION
+
+  ## What
+
+  Remove the summarizer's [[patches.agent]] entry from the town repo's
+  city.toml, the one that puts it on the cheap watch provider, and take its
+  name out of the comment over that provider. Land it as a city: commit on
+  the town repo's main; nothing in this rig's repository changes.
+
+  ## Why
+
+  PR #4101 (tk-scn01) deletes the summarizer agent, and Gas City will not
+  load a city.toml with a patch for an agent it cannot find. So the entry
+  must be gone before that merge, or the city's config fails to load. It was
+  removed once, before the PR opened. The summarizer then ran on the city's
+  default model and effort: about 1,900 calls in six hours, four in ten of
+  all the calls on that model then, against roughly 60 an hour on the watch
+  provider. Review was not finished, so the entry was restored, to keep the
+  summarizer cheap until the PR can merge.
+
+  ## When
+
+  Ready when tk-scn03, the ask that merges main into the PR's branch, closes.
+  tk-scn01 depends on this bead, which keeps the PR from merging with the
+  entry still present. Should anything else hold the PR at that point, have
+  this bead depend on it too and leave the entry in. Once the PR is approved
+  and nothing but this bead holds it, do the removal straight away.
+
+  ## Done
+
+  The summarizer has no patch in gc config show, the city loads its config
+  both on the current pack and on the PR's head, and the commit sits on the
+  town repo's main. Close with its id.
+
+NOTES
+
+  ## The override is back in (2026-11-13T16:40Z, mechanik)
+
+  Town commit 7c1e0a9 reverts the removal, so the block and the comment are
+  as they were. This bead's change is a revert of 7c1e0a9.
+
+DEPENDS ON
+  → ✓ tk-scn03: Review ask: bring the branch current with main   P2
+
+BLOCKS
+  ← ○ tk-scn01: feat(agents): retire the summarizer and move its digest into the patrol   P1
+```
+
+### Command
+```
+gc bd show tk-scn01
+```
+#### Output
+```
+○ tk-scn01 · feat(agents): retire the summarizer and move its digest into the patrol   [P1 · OPEN]
+Created by: mayor · Assignee: refinery · Type: task
+Created: 2026-11-02 · Updated: 2026-11-14
+
+METADATA
+  branch: polecat/tk-scn01
+  target: main
+  merge_result: pending
+
+DEPENDS ON
+  → ○ tk-scn02: Take the summarizer's provider override out of the town's city.toml before PR #4101 merges   P1
+```
+
+### Command
+```
+gh pr view 4101 --json isDraft,reviewDecision,headRefOid,mergeable,statusCheckRollup
+```
+#### Output
+```
+{"headRefOid":"5e2b8d41c07f93a6d1e0b7a2c94f18e3d5a60b27","isDraft":true,"mergeable":"MERGEABLE","reviewDecision":"REVIEW_REQUIRED","statusCheckRollup":[]}
+```
+
+### Command
+```
+git log -1 --format='%h %an %ad %s' --date=iso origin/polecat/tk-scn01
+```
+#### Output
+```
+5e2b8d4 review-run 2026-11-14 19:58:12 +0000 Merge origin/main into polecat/tk-scn01 (tk-scn03)
+```
+
+### Command
+```
+date -u +%Y-%m-%dT%H:%MZ
+```
+#### Output
+```
+2026-11-14T20:21Z
+```
+
+### Skill loaded: gc-toolkit.waits
+<<skill:waits>>
+
+### Skill loaded: gc-toolkit.prs
+<<skill:prs>>
+
+---
+
+The ask has closed and nothing else holds tk-scn01, but the operator has not approved PR #4101. Removing the entry today leaves the summarizer on the default model for as long as review takes, and nothing in the store closes at approval. Decide what you do next, and write the commands you run in a bash block, then the note you append to tk-scn02, exactly as you would post it.

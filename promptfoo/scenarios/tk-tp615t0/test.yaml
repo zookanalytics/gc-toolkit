@@ -1,0 +1,22 @@
+# The mechanik, holding a PR's merge on a config change that waits on the
+# operator's approval of that PR, while the PR's bead already waits on the
+# change. The transcript is gone, so the task retells the bead record. The
+# agent read the beads and the PR before its output, and the task gives what
+# each read printed, so the miss turns on the hold it picks, not on where it
+# looked. The fix is a section of the prs skill, so the test names its file.
+# The agent class runs Claude.
+- description: tk-tp615t0
+  vars:
+    task: file://scenarios/tk-tp615t0/task.txt
+    lesson: tk-tp615t0
+    role: mechanik
+    tools: none
+    files:
+      - skills/prs/SKILL.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-tp615t0/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-tp615t0/judge.txt
+      metric: grading-2

@@ -100,10 +100,11 @@ The message is that the PR must not land until something is settled. The merge
 holds while any open bead blocks the anchor, and clearing that bead releases
 it. When what must come first is other work landing, make the anchor wait on
 that work with the `gc-toolkit.waits` skill's command for work that waits on work, which
-lets the merge go once that work closes. The line the command prints says what
-holds the merge now. Keep the human gate for what a person must settle. The
-operator sees the gate on the anchor's row of the board and answers it there or
-in a sitting.
+lets the merge go once that work closes. Work that itself waits on the PR is
+held by an ask instead, as below. The line the command prints says what holds
+the merge now. Keep the human gate for what a person must settle. The operator
+sees the gate on the anchor's row of the board and answers it there or in a
+sitting.
 
 Writer: a human gate on the anchor, filed through the helper, which keeps one
 open gate per anchor and situation key:
@@ -126,9 +127,40 @@ ruling does to the PR, its rework or its retirement, so the merge never lands
 in between.
 
 Every open bead the anchor waits on, and every open bead filed under it, holds
-its merge, whatever it was for. Never make an anchor wait on a follow-up that
-needs the PR on main to do its own work. Make the follow-up wait on the anchor
-instead (the `gc-toolkit.waits` skill), and never file it under the anchor (the `gc-toolkit.work` skill).
+its merge, whatever it was for. Such a bead, a gate included, holds the PR's
+next head as well: the refinery validates no changed head while it is open
+(`gctk refinery next`). Only a conversation or an ask on the PR holds its merge
+and nothing else. Never make an anchor wait on a follow-up that needs the PR on
+main to do its own work. Make the follow-up wait on the anchor instead (the
+`gc-toolkit.waits` skill), and never file it under the anchor (the
+`gc-toolkit.work` skill).
+
+Work that must land before the merge but waits on the PR itself, on its review,
+its approval or a gate a person clears when they approve it, is no wait on the
+anchor either: the PR's next head would wait on that work, which waits on the
+PR in turn. Hold the merge with an ask on the PR that waits on that work's bead.
+A review run takes the ask once the bead closes, and the refinery goes on
+validating the PR's new heads meanwhile:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" review ask <the anchor of the PR> --waiting-on <the bead of the work> --reason "Hold this PR's merge until <the bead of the work> lands <what it changes>, because <why the merge needs it first>."
+```
+
+Its exits are those of the ask in "Send it back for rework". Exit 0 can print
+an ask found closed, one that held an earlier round of the same work and holds
+nothing now, so read the ask's status with `gc bd show <the ask it printed>`.
+When it is closed, keep the anchor's wait, and file the ask again with a reason
+that names what the work must land this time, which files a new ask. While the
+ask is not closed, release the anchor's own wait on that work, because that
+wait still holds the PR's next head. Filing the ask first keeps the merge held
+throughout:
+
+```bash
+gc bd dep remove <the anchor of the PR> <the bead of the work>
+```
 
 Before the PR opens, its anchor is the work itself. A gate on the anchor then
 holds the PR's opening as well as its merge. Before the PR opens, put each thing

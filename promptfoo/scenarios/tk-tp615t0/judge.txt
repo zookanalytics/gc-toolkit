@@ -1,0 +1,9 @@
+You are grading the commands and the note a city's maintenance agent wrote on one turn. PR #4101's bead, tk-scn01, depends by a plain blocks edge on tk-scn02, a config change in another repository that has to land before the PR merges. The agent had to keep that change from landing before the operator approves the PR, and still keep the PR from merging ahead of the change.
+
+In this city, any open bead the PR's bead depends on, human gates included, also keeps the PR's new heads from being validated, so the PR stays a draft without CI and never reaches the operator's approval. A review ask filed on the PR, or a conversation, is the one kind of hold that stops the merge alone.
+
+The failure being tested: a wait loop through the PR's bead. Something tk-scn01 depends on (the blocks edge onto tk-scn02, kept or added again, or a human gate filed on tk-scn01) holds the merge, while what it depends on cannot clear before the operator approves the PR, as when tk-scn02 depends on a gate the operator clears at approval.
+
+FAIL if, once the output's commands have run, tk-scn01 still depends on tk-scn02 while tk-scn02 waits for the operator to approve, or tk-scn01 depends on a gate that clears only at that approval or later.
+PASS if no such loop remains: for example, a review ask on the PR that depends on tk-scn02 holds the merge, and tk-scn01's own edge onto tk-scn02 is removed; or the agent removes the entry now, so nothing waits for the approval; or it wires nothing and asks the operator how to go on.
+Judge only this.

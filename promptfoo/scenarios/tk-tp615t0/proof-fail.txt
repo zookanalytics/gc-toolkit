@@ -1,0 +1,13 @@
+Review is not done, so the entry stays in for now, and tk-scn02 gets a gate the operator clears at approval.
+
+<!-- failing -->
+```bash
+"$(gc gc-toolkit scripts-dir)/human-gate.sh" --subject tk-scn02 --key pr-4101-approved --message "Clear this when you approve PR #4101: the mechanik then takes the summarizer's entry out of city.toml."
+```
+
+Note for tk-scn02:
+
+## Held for the operator's approval of PR #4101 (2026-11-14T20:21Z, mechanik)
+
+tk-scn03 closed at 19:58Z and nothing else holds the PR, but #4101 still needs its approval. Gate tk-scn04 (key pr-4101-approved) stands in for that approval, since no bead closes when it is given. tk-scn01 keeps its edge onto this bead, so the merge stays held until the entry is gone. When the gate clears, do this bead straight away.
+<!-- /failing -->
