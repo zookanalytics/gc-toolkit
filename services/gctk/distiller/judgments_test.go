@@ -64,15 +64,13 @@ func TestJudgmentsGivesEachPatternsLastSectionOfTheRun(t *testing.T) {
 	}
 }
 
-// A root that names no distiller run, no bead at all or a bead that is no
-// workflow root of the distiller's formula, reads no pattern and says why.
-func TestJudgmentsRefusesARootThatIsNoDistillerRun(t *testing.T) {
+// A root that names no run, no bead at all or a step of a run, reads no
+// pattern and says why.
+func TestJudgmentsRefusesARootThatIsNoRun(t *testing.T) {
 	s := runStore()
 	s.Put(fake.Bead{ID: "tk-step", Title: "judge-and-cluster", Status: "closed", IssueType: "task",
 		Metadata: map[string]string{"gc.root_bead_id": "tk-run"}})
-	s.Put(fake.Bead{ID: "tk-work", Title: "mol-polecat-work", Status: "open", IssueType: "task",
-		Metadata: map[string]string{"gc.kind": workflowKind, "gc.formula_name": "mol-polecat-work"}})
-	for _, root := range []string{"tk-none", "tk-step", "tk-work"} {
+	for _, root := range []string{"tk-none", "tk-step"} {
 		_, err := Judgments(ledger.New(s), root)
 		var nr *NotARun
 		if !errors.As(err, &nr) || nr.Root != root {
@@ -83,6 +81,19 @@ func TestJudgmentsRefusesARootThatIsNoDistillerRun(t *testing.T) {
 		if q.Key == "task_kind" {
 			t.Fatalf("a refused root read the patterns: %#v", q)
 		}
+	}
+}
+
+// The root of a run of another formula reads no judgment, even where a pattern
+// holds the distiller run's, since no judge step names it.
+func TestJudgmentsOfAnotherFormulasRunAreNone(t *testing.T) {
+	s := runStore()
+	s.Put(fake.Bead{ID: "tk-work", Title: "mol-polecat-work", Status: "open", IssueType: "task",
+		Metadata: map[string]string{"gc.kind": workflowKind, "gc.formula_name": "mol-polecat-work"}})
+	pattern(t, s, "tk-p1", "open", heldByRun)
+	got, err := Judgments(ledger.New(s), "tk-work")
+	if err != nil || len(got) != 0 {
+		t.Fatalf("judgments %#v, err %v, want none", got, err)
 	}
 }
 

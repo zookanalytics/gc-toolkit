@@ -24,12 +24,12 @@ type Judgment struct {
 	Sections int
 }
 
-// NotARun is a root that names no distiller run: no bead the store holds, or
-// one that is no workflow root of the distiller's formula.
+// NotARun is a root that names no run: no bead the store holds, or one that is
+// no workflow's root, such as a step of a run.
 type NotARun struct{ Root, Why string }
 
 func (e *NotARun) Error() string {
-	return fmt.Sprintf("%s is no distiller run's root: %s", e.Root, e.Why)
+	return fmt.Sprintf("%s is no run's root: %s", e.Root, e.Why)
 }
 
 // Judgments reads the judgments the distiller run whose root is root recorded
@@ -39,7 +39,8 @@ func (e *NotARun) Error() string {
 // A section runs from its heading to the next line that opens a section of
 // the notes. It reads the root and every pattern bead, closed ones among
 // them, from l's store. A read that fails returns its error, and a root that
-// is no distiller run's returns a *NotARun.
+// is no workflow's root returns a *NotARun. The root of a run of another
+// formula reads no judgment, since no judge step names it.
 func Judgments(l *ledger.Ledger, root string) ([]Judgment, error) {
 	roots, err := l.Find(ledger.ByID(root).WithClosed())
 	if err != nil {
@@ -52,12 +53,8 @@ func Judgments(l *ledger.Ledger, root string) ([]Judgment, error) {
 	if err != nil {
 		return nil, err
 	}
-	formula, _, err := formulaNameKey.Get(roots[0])
-	if err != nil {
-		return nil, err
-	}
-	if kind != workflowKind || formula != Formula {
-		return nil, &NotARun{Root: root, Why: fmt.Sprintf("its gc.kind is %q and its gc.formula_name %q", kind, formula)}
+	if kind != workflowKind {
+		return nil, &NotARun{Root: root, Why: fmt.Sprintf("its gc.kind is %q", kind)}
 	}
 	patterns, err := l.Find(ledger.Matching(taskKindKey, patternKind).WithClosed())
 	if err != nil {

@@ -95,13 +95,14 @@ It reads the root, from the store its id routes to, and every pattern bead
 there, closed ones among them. For each pattern that holds a section of the
 run, in id order, it prints a line naming the pattern, its status and how many
 sections of the run its notes hold, then the last of them. A run that recorded
-none prints one line that says so. It writes nothing.
+none prints one line that says so, as the root of a run of another formula
+does. It writes nothing.
 
 A section runs from its heading to the next line of the notes that opens a
 section with "## ".
 
 exit: 0 the judgments were read, none among them
-      1 a read failed, or the root is no distiller run's root
+      1 a read failed, or the root is no workflow's root, such as a step's id
       2 usage`
 
 func newDistillerJudgmentsCmd(stdout, stderr io.Writer) *cobra.Command {
