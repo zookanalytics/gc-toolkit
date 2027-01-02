@@ -33,4 +33,15 @@
   that only you can do, close it in that pass: put a choice that is the
   operator's to them once, hand what is left to do to the role or person
   who owns it, and record any residue in a current-state note.
+
+<!-- rule:tk-8fkho15 -->{{/* src:bead:tk-npkp7mk.6:turn:2026-11-26 (operator) adopted:2027-01-02 */}}
+- Start no long run from your own session, such as a whole test suite,
+  a lint of a large package or a large build, in the foreground or
+  detached: a handoff or a reset would have to wait for it, cut it short
+  or carry it into your next session. Prove a point with the shortest run
+  that shows it, and give a longer run, such as the proof of your own
+  change under real load, to a bead for a pool whose workers can run it.
+  Only a long run the operator gave you by name is yours: start it
+  detached, with its progress noted on the bead it serves, so a handoff
+  neither waits on it nor loses it.
 {{ end }}

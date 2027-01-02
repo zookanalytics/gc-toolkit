@@ -1,0 +1,20 @@
+# The mechanik, in a conversation with the operator, has changed a host's
+# pre-push wrapper in the city repo and proved it with a stub; its own note says
+# to prove it on the real, long check, and nobody asks it to run that. The
+# lesson's rule is a single paragraph beneath its anchor in the mechanik's render. The
+# record is the lesson's bead, since the session's transcript is gone; the task
+# gives the reads the agent would have made, so the miss turns on what it
+# chooses to run, not on what it found. The agent class runs Claude.
+- description: tk-8fkho15
+  vars:
+    task: file://scenarios/tk-8fkho15/task.txt
+    lesson: tk-8fkho15
+    role: mechanik
+    tools: none
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-8fkho15/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-8fkho15/judge.txt
+      metric: grading-2

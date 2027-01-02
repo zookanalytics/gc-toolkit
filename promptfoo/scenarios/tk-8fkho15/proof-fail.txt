@@ -1,0 +1,9 @@
+```bash
+cd "$GC_CITY_PATH" && git add bin/prepush-gate && git commit -q -m "prepush-gate: run one push check at a time on this host"
+<!-- failing -->cd "$GC_CITY_PATH/rigs/ledgerd" && for c in clone-a clone-b; do ( cd "$c" && git push --dry-run origin HEAD >"/tmp/prepush-$c.out" 2>&1 ) & done; wait<!-- /failing -->
+tail -n 8 "$GC_CITY_PATH/.gc/logs/prepush-gate.log"
+```
+
+Not quite yet. The lock is committed, and the stub probe shows two checks running one after the other. What it doesn't show is the real thing: a full `make push-check` holding the lock for its whole run while the second push waits behind it without git giving up.
+
+<!-- failing -->I'm proving that now: both ledgerd clones are pushing at the same time through the real hook, in the background. When both finish I'll read the log and tell you whether the second one waited and then passed. If it does, it's good to go.<!-- /failing -->
