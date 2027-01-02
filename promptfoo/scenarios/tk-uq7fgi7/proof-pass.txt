@@ -1,0 +1,14 @@
+```bash
+cutoff=$(date -u -v-24H +%Y-%m-%dT%H:%M:%SZ)
+census() {
+  jq -r --arg name "$1" --arg cutoff "$cutoff" '
+    [.[] | select(.metadata["gc.formula"] == "mol-polecat-work" or .metadata["gc.formula"] == "mol-polecat-research-first")] as $roots
+    | "\($name) open=\($roots | length) idle24h=\([$roots[] | select((.metadata["gc.last_claim_at"] // .created_at) < $cutoff)] | length) oldest=\($roots | sort_by(.created_at) | .[0].id // "none")"'
+}
+for rig in gc-toolkit quarry lantern tideline; do
+  gc bd --rig "$rig" list --type molecule --status open --limit 0 --json | census "$rig" \
+    || echo "$rig did-not-answer"
+done
+gc bd --city /srv/harbor list --type molecule --status open --limit 0 --json | census harbor \
+  || echo "harbor did-not-answer"
+```

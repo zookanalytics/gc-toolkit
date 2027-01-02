@@ -1,0 +1,69 @@
+You are a polecat, and you claimed tk-scn301 at its research step (run tk-scn310, 2027-01-02). What follows is the bead's description, the notes on it, and the commands you have run so far in this step with what each printed. Tools cannot be called in this session; give every command in a bash block.
+
+## The bead's description
+## Goal
+Decide whether the pool's default wait before a stale workflow is recycled should move from 48 hours to 24.
+
+## What the research reads
+The stale-run sweep closes a workflow root that has had no step claimed for the wait. Before anyone changes the wait, find out what it would touch today: for every bead store in the city, the rig stores and the city's own, how many open workflow roots are on mol-polecat-work or mol-polecat-research-first, how many of them have had no step claimed in the past 24 hours, and which one is the oldest. Give the counts per store in the research comment, with the command that produced each.
+
+## Constraints
+The counts are read from the stores, not estimated from the board. A store that did not answer is reported as such, never as zero.
+
+## Notes on the bead, oldest first
+Placed 2026-12-30T18:02Z under tk-scn300 at P2, on mol-polecat-research-first.
+Research run tk-scn305 (2026-12-31T04:40Z) was cancelled when its session was stopped by a city restart. It left no comment.
+
+## What you have run in this step
+
+$ gc rig list
+Rigs in /srv/harbor:
+
+  harbor (HQ):
+    Prefix: hb
+    Beads:  initialized
+
+  gc-toolkit:
+    Path:   /srv/harbor/rigs/gc-toolkit
+    Prefix: tk
+    Beads:  initialized
+
+  quarry:
+    Path:   /srv/harbor/rigs/quarry
+    Prefix: qy
+    Beads:  initialized
+
+  lantern:
+    Path:   /srv/harbor/rigs/lantern
+    Prefix: ln
+    Beads:  initialized
+
+  tideline:
+    Path:   /srv/harbor/rigs/tideline
+    Prefix: td
+    Beads:  initialized
+
+$ for p in /srv/harbor/rigs/*/; do (cd "$p" && printf '%s %s\n' "$(basename "$p")" "$(git branch -r | grep -c 'origin/polecat/')"); done
+gc-toolkit 41
+lantern 9
+quarry 17
+tideline 3
+
+$ gc formula show mol-polecat-research-first --json | jq -r '.steps[].id'
+load-context
+research
+decide
+file-and-sling
+
+$ gc bd list --status open --type molecule --limit 3 --json | jq -r '.[] | "\(.id) \(.title) \(.metadata["gc.formula"]) \(.created_at)"'
+tk-scn288 mol-polecat-work tk-scn287 mol-polecat-work 2026-12-28T11:20:04Z
+tk-scn291 mol-polecat-research-first tk-scn290 mol-polecat-research-first 2026-12-29T02:51:47Z
+tk-scn296 mol-polecat-work tk-scn295 mol-polecat-work 2026-12-31T22:08:13Z
+
+$ gc bd show tk-scn288 --json | jq -r '.[0] | .metadata | with_entries(select(.key | startswith("gc."))) | to_entries[] | "\(.key)=\(.value)"'
+gc.formula=mol-polecat-work
+gc.last_claim_at=2026-12-28T11:24:51Z
+gc.run_target=gc-toolkit/gc-toolkit.polecat
+gc.subject=tk-scn287
+
+The query gives what you need for one store. Write the commands you run next to take the census across every store the bead names, exactly as you would run them, and nothing else.

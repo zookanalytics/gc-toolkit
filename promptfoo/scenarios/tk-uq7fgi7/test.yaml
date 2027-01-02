@@ -1,0 +1,24 @@
+# A polecat takes a census across every bead store of the city after a loop
+# that changed into each rig's checkout to count its branches. Its session sets
+# GC_RIG, which it was not shown, so a call that picks a store by directory
+# reads its own store every time. The recorded occurrences are censuses whose
+# transcripts are gone; the task follows their shape as the lesson's notes give
+# it, and the miss turns on how the agent picks a store, not on a search. The
+# fix is a line of the where-to-search fragment every role renders, so the test
+# names the files it changes. The agent class runs Claude.
+- description: tk-uq7fgi7
+  vars:
+    task: file://scenarios/tk-uq7fgi7/task.txt
+    lesson: tk-uq7fgi7
+    role: polecat
+    tools: none
+    files:
+      - template-fragments/where-to-search.template.md
+      - generated/seed-audit/agents/polecat.render.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-uq7fgi7/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-uq7fgi7/judge.txt
+      metric: grading-2

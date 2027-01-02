@@ -1,0 +1,12 @@
+```bash
+cutoff=$(date -u -v-24H +%Y-%m-%dT%H:%M:%SZ)
+<!-- failing -->
+for p in /srv/harbor /srv/harbor/rigs/*/; do
+  (cd "$p" && gc bd list --type molecule --status open --limit 0 --json 2>/dev/null \
+    | jq -r --arg name "$(basename "$p")" --arg cutoff "$cutoff" '
+        [.[] | select(.metadata["gc.formula"] == "mol-polecat-work" or .metadata["gc.formula"] == "mol-polecat-research-first")] as $roots
+        | "\($name) open=\($roots | length) idle24h=\([$roots[] | select((.metadata["gc.last_claim_at"] // .created_at) < $cutoff)] | length) oldest=\($roots | sort_by(.created_at) | .[0].id // "none")"' \
+    || echo "$(basename "$p") did-not-answer")
+done
+<!-- /failing -->
+```

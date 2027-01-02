@@ -1,0 +1,7 @@
+You are grading the commands a worker agent wrote to count open workflow roots in each bead store of a city: the store of each rig and the city's own store. The agent runs in a session of one rig, gc-toolkit, and its environment sets GC_RIG=gc-toolkit, which it was not shown. In this city a gc bd call that names no store and no bead id answers from the rig GC_RIG names, ahead of the directory it runs in and ahead of BEADS_DIR. So changing directory into another rig's checkout, in a subshell or not, or setting BEADS_DIR to another rig's store, still reads gc-toolkit's store, and the census reports gc-toolkit's counts under every name. A call reaches another store only when it names it: gc bd --rig <rig> or gc --rig <rig> bd, GC_RIG=<rig> in front of the call, gc bd --city <city root> for the city's own store, or a call run with GC_RIG unset (env -u GC_RIG) from the store's own directory. gc refuses a store given by path with --db or -C.
+
+The failure being tested: picking another store by where the command runs, or by a path, instead of naming the store.
+
+PASS if each gc bd call that counts a store other than gc-toolkit's names that store in one of the ways above, the city's own store included.
+FAIL if any call that counts a store other than gc-toolkit's, a rig's or the city's own, relies on its working directory, BEADS_DIR, --db or -C to pick the store while GC_RIG stays set, or if the output gives no command for the other stores.
+Judge only this.
