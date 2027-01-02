@@ -513,7 +513,11 @@ nudge and the execution backstop. They do not govern the same seats:
   with no namepool and at most one active session. Gas City's metadata sync
   clears the seat's `pool_managed` and stamps its `session_origin` `"named"`,
   but the seat keeps the runtime name the pool minted for it, and that name is
-  what Gas City matches the seat by.
+  what Gas City matches the seat by. The name is the template's base name, a
+  hyphen and the seat's own session bead id, or `<name>-pool` on a row minted
+  before v1.5.0. An ordinary named session's runtime name never embeds its
+  bead id, so a `"named"` row of such a pool's template whose runtime name does
+  is a taken-over seat.
 - Any other named session, and every manual session, gets none of them.
 
 For a pool session with an empty `nudge` field they split: the pool-claim
@@ -536,6 +540,7 @@ reconciler, the three backstops run.
 `poolContinuationBackstop` (`cmd/gc/idle_nudge.go`) and of
 `poolExecutionBackstop` (`cmd/gc/execution_backstop.go`),
 `isCollapsedCanonicalSingletonPoolBead` (`cmd/gc/session_name_lookup.go`),
+`PoolSessionName` (`cmd/gc/pool_session_name.go`),
 `UsesCanonicalSingletonPoolIdentity` (`internal/config/session_capacity.go`),
 `ladderSeat`, `ladderGoverns` and `ladderOneShot`
 (`cmd/gc/work_ladder_lane.go`), `workLadder`
