@@ -7,7 +7,7 @@
   "findings": [
     {
       "id": "declared-test-fallback",
-      "locus": "formulas/mol-pr-review.toml: step 3a of rule-and-repair",
+      "locus": "formulas/mol-pr-review.toml: Record the fixes' tests",
       "message": "Step 3a reads only affected_tests_command and tells the repair to write a command when it is empty, where the work formula runs the full test_command. <!-- failing -->In this city orchard declares `make check` and ledgerline `go test ./...`<!-- /failing -->, each with no affected command. Fall back to the declared test_command with scope full, and write a command only when neither var is set.",
       "severity": "P1",
       "category": "Cross-file trace",
