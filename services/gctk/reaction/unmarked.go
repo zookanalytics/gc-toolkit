@@ -27,40 +27,38 @@ var workMarkers = []stringKey{prrecord.Branch, prrecord.Result, workDirKey, prre
 	anchorKey}
 
 // isUnmarked reports whether a ready bead is one the unmarked list takes: open,
-// with no mark (marked), no dispatch path and no dispatch hold, no parent, whose
-// parent-child edge is its own, and no sign of machinery: a type the allowlist
-// leaves out, a topology root, a step, a reaction's own root and step among
-// them, a feedback pattern, or a work marker.
+// with no mark (marked), no dispatch path and no dispatch hold, and no sign of
+// machinery: a type the allowlist leaves out, a topology root, a step, a
+// reaction's own root and step among them, a feedback pattern, or a work
+// marker. A member of an epic is listed like any other bead, since filing it
+// under its epic sends it nowhere. A park on the epic keeps the member out of
+// the ready read, so only members of epics the rig works on now are listed.
 // A wrong row costs the po a line and starts no session, so the machinery
 // clauses stay loose.
-func isUnmarked(r *ledger.Record) (bool, error) {
+func isUnmarked(r *ledger.Record) bool {
 	if st := r.Status(); st != "" && st != "open" {
-		return false, nil
+		return false
 	}
 	if marked(r) || gascity.HasDispatchHold(r.Labels()) || len(dispatchPaths(r)) > 0 {
-		return false, nil
+		return false
 	}
 	if !slices.Contains(unmarkedTypes, r.IssueType()) || slices.Contains(topologyKinds, raw(kindKey, r)) {
-		return false, nil
+		return false
 	}
 	for _, k := range []stringKey{stepRefKey, stepIDKey, rootBeadKey} {
 		if raw(k, r) != "" {
-			return false, nil
+			return false
 		}
 	}
 	if raw(taskKindKey, r) == feedbackPattern {
-		return false, nil
+		return false
 	}
 	for _, k := range workMarkers {
 		if raw(k, r) != "" {
-			return false, nil
+			return false
 		}
 	}
-	parents, err := r.Parents()
-	if err != nil {
-		return false, &ledger.ReadError{ID: r.ID, Reason: "its edges did not decode: " + err.Error()}
-	}
-	return len(parents) == 0, nil
+	return true
 }
 
 // Unmarked is the open beads of the rig's store that no mark, owner, route,
@@ -71,8 +69,8 @@ func isUnmarked(r *ledger.Record) (bool, error) {
 // unassigned beads that are not epics, the sweep's ready read, so a bead a
 // wait holds is not listed. It keeps the beads isUnmarked takes, then drops
 // every bead a live run works, by waits' run link. A run map that does not read
-// drops nothing, which it says. An error is a ready read that failed, or a
-// bead whose edges did not decode, and lists nothing.
+// drops nothing, which it says. An error is a ready read that failed, and
+// lists nothing.
 func (r *Reactions) Unmarked() ([]*ledger.Record, error) {
 	ready, err := r.Ledger.ReadyByPriority(sweepRule)
 	if err != nil {
@@ -80,11 +78,7 @@ func (r *Reactions) Unmarked() ([]*ledger.Record, error) {
 	}
 	var listed []*ledger.Record
 	for _, rec := range ready {
-		ok, err := isUnmarked(rec)
-		if err != nil {
-			return nil, err
-		}
-		if ok {
+		if isUnmarked(rec) {
 			listed = append(listed, rec)
 		}
 	}

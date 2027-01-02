@@ -35,7 +35,8 @@ Read your rig's open epics, with each one's hypothesis and what holds it, since
 the sort and most dispositions name one (your prompt's "Reads").
 
 Then list the beads filed with no mark, which sit in no queue and get no first
-reaction. The list starts no work:
+reaction. Some are members of an epic that nothing sends, since filing a bead
+under an epic sends it nowhere. The list starts no work:
 
 ```bash
 # >>> gctk-bin
@@ -294,6 +295,17 @@ it does.
   Hold lever, `gctk bead hold-for-placement`. A held bead reaches a later
   sitting with a first reaction's card, unless it carries a headline, which is
   its read: bring that headline with the bead when you propose its placement.
+- In that piece, bring each member of an epic with its epic, and recommend one
+  of these for it:
+  - send it to its pool now, through your prompt's Send lever, on the formula
+    the `gc-toolkit.choose-formula` skill picks, when it serves the epic's
+    hypothesis and nothing it needs is still open;
+  - park it on what it waits for, through your prompt's Park lever, when it
+    waits on other work or on the operator, such as an epic review its filer
+    meant to decide when it starts;
+  - hold it for placement, when the operator wants it back in the queue, such
+    as to move it under another epic or to place it on its own;
+  - close it, when its check in section 2 holds.
 - Then the clear ones, as lists the operator can accept in a word or pull items
   from: the closes and the beads sent where the rig says, where your confidence
   is high.
