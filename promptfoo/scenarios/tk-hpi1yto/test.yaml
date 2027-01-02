@@ -2,7 +2,7 @@
 # another PR has since landed in its place, while the design's spec lives only
 # on its integration branch. The
 # fix is in the converse-hold skill the task loads, with the paragraph it points
-# to in converse-settle and its twin in the prs skill. The occurrence's record is
+# to in converse-settle, which the prs skill also names. The occurrence's record is
 # gone; the situation is written for it from the observation.
 - description: tk-hpi1yto
   vars:
