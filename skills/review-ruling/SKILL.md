@@ -83,7 +83,7 @@ A conflict in code the target deleted is settled by your prompt's rule, "A
 conflict in code the base deleted". Put a conflict to a person in either of
 these cases:
 
-- That rule asks a person about an addition in the deleted code.
+- That rule asks a person about an edit in the deleted code.
 - The target defines a name the branch also adds.
 
 Abort the merge with `git merge --abort`, and put the conflict to them as A

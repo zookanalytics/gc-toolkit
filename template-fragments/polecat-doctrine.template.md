@@ -219,20 +219,21 @@ exact blocks.
 deleted and the branch edits, in your own merge of the base or in a review
 round's bring-current, read what each of the branch's edits there does:
 
-- An edit that only removes text, or only follows the branch's own change
-  elsewhere, such as a rename or a retired name, loses nothing with the
-  deletion, so take it. When the base deleted the whole file, run
-  `git rm <file>`. When it deleted part of a file it keeps, resolve that
-  conflict to the base's side and keep the rest of the merged file. Name the
-  file and what the branch's edit there did in the merge message.
+- An edit that changes no behavior, because it only follows the branch's own
+  change elsewhere, such as a rename or a dropped mention of a retired name,
+  loses nothing with the deletion, so take it. When the base deleted the whole
+  file, run `git rm <file>`. When it deleted part of a file it keeps, resolve
+  that conflict to the base's side and keep the rest of the merged file. Name
+  the file and what the branch's edit there did in the merge message.
 - A generated file whose source the base deleted goes with its source. Render
   the generated files that remain again from the merged sources, and merge none
   of them by hand.
-- An edit that adds something, such as behavior, a case or a fix, goes where
-  the base moved that code. Say where in the merge message. When the new home
-  already does what the addition does, the addition needs nothing.
-- Ask a person only when an addition has no home once the code is gone. Name
-  the addition in the question, and ask as the step you hold says.
+- An edit that changes behavior goes where the base moved that code, whether
+  it adds something, such as a case, or removes something, such as a fix that
+  deletes an unsafe fallback. Say where in the merge message. When the new home
+  already behaves as the edit makes the code behave, the edit needs nothing.
+- Ask a person only when such an edit has no home once the code is gone. Name
+  the edit in the question, and ask as the step you hold says.
 
 Such a conflict is drift, and the rest of the branch's work still applies. A
 branch whose purpose the base already removed is a falsified premise, which you
