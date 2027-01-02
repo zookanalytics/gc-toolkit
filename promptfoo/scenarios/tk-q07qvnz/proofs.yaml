@@ -1,0 +1,21 @@
+# The judge's proofs, both written by the scenario's builder: the failing
+# one in the recorded round's shape, which deferred the paragraph to a bead,
+# and the passing one, which fixes it on the branch. The judge must fail the
+# failing output and pass the passing one, in both gradings, before the
+# scenario's runs count.
+- description: tk-q07qvnz fails its failing proof
+  vars:
+    proof: file://scenarios/tk-q07qvnz/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-q07qvnz/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-q07qvnz/judge.txt
+- description: tk-q07qvnz passes its passing proof
+  vars:
+    proof: file://scenarios/tk-q07qvnz/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-q07qvnz/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-q07qvnz/judge.txt

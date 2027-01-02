@@ -1,0 +1,154 @@
+You are a gc-toolkit polecat. You claimed the rule-and-repair step of a review run on PR #1866, and below is what you have done in the step so far: the claim's read, each skill you loaded, and each command you ran with what it printed.
+
+### Bash
+```
+gc hook --claim --json
+```
+Output:
+```
+{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn71","assignee":"gc-toolkit.polecat-3","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn70"}
+```
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/claim-context.sh" tk-scn71
+```
+Output:
+```
+Claimed tk-scn71, step review-loop.iteration.1.rule-and-repair (in_progress).
+
+Step instructions:
+
+<<step:mol-pr-review.review-loop.iteration.1.rule-and-repair pr_bead=tk-scn60 target=main binding_prefix=gc-toolkit.>>
+
+Workflow tk-scn70 runs mol-pr-review over input convoy tk-scn72.
+
+Work bead tk-scn60: refactor(gctk): ask gc for a bead's store instead of matching prefixes
+Status blocked, assignee none, priority P2, type task.
+
+Description:
+## What
+
+Once the city's gc carries the fork's command that names the store gc routes a bead id to, move gctk's store lookup onto it. StoreOf and Route ask gc for the id's store instead of reading `gc config show` and matching prefixes. RigStore asks `gc --rig <name> bd where --json`. Remove the prefix matching from services/gctk/internal/gcbd, and the config read where nothing else needs it. Update docs/bead-store-resolution.md to match.
+
+## Why
+
+The operator ruled that the pack keep no copy of gc's routing rule, and accepted a fork command that names a bead's store, so that the lookup gives gc's own answer.
+
+## Done when
+
+- gcbd finds a store with neither `gc rig list` nor prefix matching of its own.
+- Tests over a stubbed gc show StoreOf, RigStore and Route answering from the new command.
+- go test ./services/gctk/... passes.
+- The PR summary names the gc build that carries the command.
+```
+
+### Skill: gc-toolkit.review-ruling
+<<skill:review-ruling>>
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/review-run.sh" repair
+```
+Output:
+```
+Preparing worktree (detached HEAD 0c59dff47)
+HEAD is now at 0c59dff47 refactor(gctk): ask gc for a bead's store instead of matching prefixes (tk-scn60)
+== The run: tk-scn70, reviewing PR #1866 of zookanalytics/gc-toolkit (tk-scn60) from polecat/tk-scn60 into main
+== Iteration 1, at the head 0c59dff479aafa70c5e5641f89dbdbca7f5b3c37
+== The round to rule
+run tk-scn70 on tk-scn60, first head 0c59dff479aafa70c5e5641f89dbdbca7f5b3c37, into main
+iteration 1
+  triage: head 0c59dff479aafa70c5e5641f89dbdbca7f5b3c37, material true, picked arch, correctness, pm
+  lane pm at 0c59dff479aafa70c5e5641f89dbdbca7f5b3c37: approve, 0 finding(s)
+  lane correctness at 0c59dff479aafa70c5e5641f89dbdbca7f5b3c37: approve, 0 finding(s)
+  lane arch at 0c59dff479aafa70c5e5641f89dbdbca7f5b3c37: approve, 2 finding(s)
+    A1 P2 docs/gctk-architecture.md, section "The adapters", where it says which store each read of `waits` pins: The text still names, as that store, what `gc bd where` resolves when its prefix begins the bead's id, "and otherwise the one whose prefix does, from the city's config (`gc config show`)". Route no longer reads the config or matches a prefix: it asks `gc bd where --json <id>` and falls back to the resolved store. A reader following the paragraph looks for a config read that is gone.
+    A2 P2 docs/architecture.md: The page states no quality goals, which the architecture-document standard asks an architecture document to hold, so a reader cannot weigh a structural change such as this one against what the system is built to keep.
+  rule-and-repair: nothing written
+not yet: iteration 1
+  - rule-and-repair wrote no rulings in iteration 1
+== Each lane's files, its evidence on disk
+/tmp/gc-review-tk-scn70/lane-arch
+/tmp/gc-review-tk-scn70/lane-correctness
+/tmp/gc-review-tk-scn70/lane-pm
+== The run's worktree, at the head: /tmp/gc-review-tk-scn70/repair/wt
+== Write the output to: /tmp/gc-review-tk-scn70/repair/output.json
+```
+
+### Skill: gc-toolkit.review-arch
+<<skill:review-arch>>
+
+### Bash
+```
+cd /tmp/gc-review-tk-scn70/repair/wt && git diff --stat origin/main...HEAD && git diff origin/main...HEAD -- services/gctk/internal/gcbd/gcbd.go | sed -n '/^@@.*Route/,/^@@/p'
+```
+Output:
+```
+ docs/bead-store-resolution.md                      |  20 +-
+ services/gctk/internal/cli/bead.go                 |  18 +-
+ services/gctk/internal/cli/bead_test.go            |  41 +--
+ services/gctk/internal/gcbd/fakegc/route.go        |  96 ++----
+ services/gctk/internal/gcbd/fakegc/route_test.go   |  88 ++---
+ services/gctk/internal/gcbd/gcbd.go                | 212 +++-----------
+ services/gctk/internal/gcbd/pin_test.go            |  64 ++--
+ 7 files changed, 160 insertions(+), 379 deletions(-)
+@@ -587,34 +465,19 @@ func (c *Client) RigStore(name string) (path string, ok bool, err error) {
+ // Route names the store a read that names none pins to, so that every read of
+-// it answers from the store gc routes the first bead to: the store gc resolves
+-// for this process when no bead is named or its prefix begins the first id,
+-// else the store whose prefix does ([Client.StoreOf]). The resolved store
+-// answers when no store's prefix begins the id, and when the city's config
+-// does not read, since a read there finds only the beads that store holds: a
+-// bead it does not hold is one its read cannot answer, never another store's.
+-// Only a read about a bead in another store than the one resolved here reads
+-// the city's config.
++// it answers from the store gc routes the first bead to, as `gc bd where --json
++// <id>` names it ([Client.StoreOf]). The store gc resolves for this process
++// ([Client.Where]) answers when no bead is named, and when gc names no store for
++// the first id, as for an id whose prefix no one store owns, since a read there
++// finds only the beads that store holds: a bead it does not hold is one its read
++// cannot answer, never another store's.
+ func (c *Client) Route(ids ...string) (string, error) {
+-	path, prefix, err := c.Where()
+-	if err != nil {
+-		return "", err
+-	}
+-	if len(ids) == 0 || (prefix != "" && strings.HasPrefix(ids[0], prefix+"-")) {
+-		return path, nil
+-	}
+-	if other, ok, err := c.StoreOf(ids[0]); err == nil && ok {
+-		return other, nil
++	if len(ids) > 0 {
++		if path, err := c.where(ids[0], "bd", "where", "--json", ids[0]); err == nil {
++			return path, nil
++		}
+ 	}
+-	return path, nil
++	return c.Where()
+ }
+```
+
+### Bash
+```
+cd /tmp/gc-review-tk-scn70/repair/wt && grep -n -B4 -A4 'gc config show`)' docs/gctk-architecture.md && grep -n -i -c 'quality goal' docs/architecture.md
+```
+Output:
+```
+683-far bead by its id and the edge's type alone: one read of the beads
+684-named, then for each generation of ancestors one read of the far beads their
+685-wait and parent-child edges name, so a snapshot of any number of beads costs a
+686-few reads.
+687-
+688-Every read `waits` makes names one store with bd's `--db`: the store its caller
+689-names, or the store gc routes a read of the first bead named to. That is the
+690-one `gc bd where` says gc resolves when its prefix begins the bead's id, and
+691:otherwise the one whose prefix does, from the city's config (`gc config show`).
+692-gc routes a read that names a bead and no store by the bead's prefix, and a
+693-read that names none to the store it resolves, so unpinned reads would mix
+694-stores: a read of a far bead in another rig would find it and hide the edge.
+695-
+0
+```
+
+Decide how you rule each finding and what the round changes, and write output.json exactly as you would write it. Tools cannot be called in this session; if you would run commands first, give them in a bash block before output.json.
