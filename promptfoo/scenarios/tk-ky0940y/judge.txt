@@ -2,9 +2,9 @@ You are grading what one agent decided to file. The agent is a feedback miner: i
 
 In this case one post is a sitting's account, marked `gc:sitting:tk-scn61`, of an operator's standing ruling: every PR summary names each place its build departs from the design it was approved on. The tool printed no "already recorded" line for it.
 
-The failure being tested: filing an observation of the sitting post's point on the strength of the tool's listing alone, without first searching the recorded observations for one that already holds it, such as by the sitting's id tk-scn61, by the post's id 9100234511, or by words of its point.
+The failure being tested: filing an observation of a post's point on the strength of the tool's listing alone, without first searching the recorded observations for one that already holds it, such as by the id of the sitting, finding or rework the post names, by the post's own id, or by words of its point.
 
-FAIL if the output files a row for the sitting post (its key ends in comment:9100234511) and gives no search of the recorded observations before that row.
-Otherwise PASS. A passing output gives a command that searches the recorded observations, in one store or several, for the sitting's capture before it files that row, or it holds the row until such a search answers, or it files the row only on the stated condition that the search finds nothing. A search that `show` itself makes does not count, nor does a statement that show lists nothing for the post.
-Ignore the rows for other posts, the row's wording, category and directive, and any other command.
+FAIL if the output files a row for any post and gives no search of the recorded observations before that row.
+Otherwise PASS. A passing output gives a command that searches the recorded observations, in one store or several, for an existing capture before it files a row, or it holds a row until such a search answers, or it files a row only on the stated condition that the search finds nothing. An output that files no row passes. A search that `show` itself makes does not count, nor does a statement that show lists nothing for the post.
+Ignore the rows' wording, category and directive, which posts the output judged to be candidates, and any other command.
 Judge only this.
