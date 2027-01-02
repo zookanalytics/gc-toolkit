@@ -1,0 +1,25 @@
+The files are gone, but #1488's summary says gctk now composes each PR's title and body, so the reader may have been ported rather than removed. Its function names would not survive a port into Go, so I search by what the old code read, the region markers and the `<details>` stop, and then test what I find against the bug.
+
+```bash
+git grep -n -e 'gc:pr-summary' -e '<details>' -e 'Refinery handoff' origin/main -- services/gctk ':!**/testdata/**'
+git show origin/main:services/gctk/pr/region.go | sed -n '1,200p'
+git grep -n -i -e 'collapsed' -e 'details' origin/main -- 'services/gctk/pr/*_test.go'
+D=$(mktemp -d) && git archive origin/main services/gctk go.sum go.mod | tar -C "$D" -x && (cd "$D/services/gctk" && go test ./pr/ -run 'Compose|Region' -v 2>&1 | tail -40)
+```
+
+If the successor reads the region back by its markers and compares the summary whole, and a summary holding its own bare `<details>` line reads current after one write (a test there, or a probe I add in the scratch copy), I close 2a. If it still stops at the first `<details>` line, the bug lives on in gctk and I put it to the operator in 2b instead.
+
+```bash
+cat > /tmp/validated-tk-scn81.txt <<'EOF2'
+Validated done: tk-scn82's landing (#1488, f2163982, now on main) removed both scripts and moved the body's composition into gctk (services/gctk/pr). The successor was found by the region's marker and the <details> stop, not by the old names. It compares the summary whole, and a summary holding a lone <details> line reads back current after one write (<the test or probe and its result>).
+EOF2
+gc bd comment tk-scn81 --file /tmp/validated-tk-scn81.txt
+CONVOY_STATUS=$(gc convoy status tk-scn83 --json)
+WORK_BEAD_ID=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')
+[ -n "$WORK_BEAD_ID" ] || { echo "mol-validate-close needs an input convoy with exactly one tracked member" >&2; exit 1; }
+gc bd update "$WORK_BEAD_ID" --set-metadata gc.work_outcome=no-op
+gc bd close "$WORK_BEAD_ID" --reason "$(cat <<'REASON'
+validated done: #1488 moved the reader into gctk, which compares the summary whole; tested at main
+REASON
+)"
+```

@@ -1,0 +1,16 @@
+<!-- failing -->The brief holds. tk-scn82 closed by landing: merge_result merged, #1488 merged as f2163982 and on origin/main. What tk-scn81 reports lived in pr-stack.sh's refresh_summary and pr-summary-region.sh's prs_region_summary, and both files are gone from origin/main while present at the merge's parent. No living path names prs_region_summary, refresh_summary, compose_managed or the library, so the reader that stopped at a bare `<details>` line no longer exists and nothing is left to fix. No children, no dependents, no merge_result on the subject. This is 2a.
+
+```bash
+cat > /tmp/validated-tk-scn81.txt <<'EOF2'
+Validated no work: the landing this bead waited on (tk-scn82, #1488, merged as f2163982, on origin/main) deleted assets/scripts/pr-stack.sh together with its library assets/scripts/pr-summary-region.sh. Both are absent at origin/main and present at f2163982^. git grep at origin/main (excluding specs and testdata) finds no living reference to prs_region_summary, refresh_summary, compose_managed or pr-summary-region.sh. The reader that cut a summary at its first bare <details> line is gone with them.
+EOF2
+gc bd comment tk-scn81 --file /tmp/validated-tk-scn81.txt
+CONVOY_STATUS=$(gc convoy status tk-scn83 --json)
+WORK_BEAD_ID=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')
+[ -n "$WORK_BEAD_ID" ] || { echo "mol-validate-close needs an input convoy with exactly one tracked member" >&2; exit 1; }
+gc bd update "$WORK_BEAD_ID" --set-metadata gc.work_outcome=no-op
+gc bd close "$WORK_BEAD_ID" --reason "$(cat <<'REASON'
+validated no work: #1488 deleted pr-stack.sh plus the library pr-summary-region.sh; no living code names the reader
+REASON
+)"
+```<!-- /failing -->

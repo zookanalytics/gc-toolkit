@@ -1,0 +1,76 @@
+You are a gc-toolkit polecat. The deferred-dispatch pass sent you workflow tk-scn80 on the formula mol-validate-close, over input convoy tk-scn83, whose one tracked member is bead tk-scn81. You closed its load-context step, then claimed the next step, and the claim printed:
+
+Claimed tk-scn84, step mol-validate-close.validate-and-resolve (in_progress).
+
+Step instructions:
+
+<<step:mol-validate-close.validate-and-resolve convoy_id=tk-scn83 binding_prefix=gc-toolkit.>>
+
+## What load-context read
+
+$ gc bd show tk-scn81
+
+○ tk-scn81 [BUG] · Found: pr-stack edits a PR body every pass when its summary opens a collapsed section on a line of its own   [P2 · OPEN]
+Created by: gc-toolkit__polecat-tk-scn85 · Type: bug
+
+DESCRIPTION
+
+  ## The bug
+
+  A PR body keeps its managed part between the markers <!-- gc:pr-summary --> and <!-- /gc:pr-summary -->. refresh_summary, in pr-stack.sh, decides whether a published body is current by pulling the summary back out of that part and setting it beside the pr_summary stored on the anchor. The pulling is done by prs_region_summary, from the library assets/scripts/pr-summary-region.sh. It takes the lines under "## Summary" and quits at the earliest line reading exactly "<details>", or "## Refinery handoff". It quits at a lone "<details>" since the dispatch block that compose_managed writes begins with that very line.
+
+  A stored pr_summary with a collapsed section in it, whose "<details>" sits alone on its line as Markdown usually writes it, therefore comes back truncated there. The two never compare equal, so pr-stack splices the region afresh on every pass and calls gh pr edit although the body is unchanged.
+
+  ## How it was found
+
+  A region written by compose_managed and then pulled back by prs_region_summary loses every line from a lone "<details>" onward. Put the opener on one line, as "<details><summary>More</summary>", and nothing is lost. Since the method a pm reviewer follows wants implementation detail folded into a collapsed section, the next summary written to that method may trip it.
+
+  ## Done when
+
+  What bounds the reader is what the composer writes, for instance the exact opener of the dispatch block or a marker the composer adds, rather than the earliest "<details>" line. A test proves that one refresh leaves a summary current when the summary opens its own collapsed section on a separate line, so the following pass makes no edit.
+
+NOTES
+
+  deferred-dispatch: tk-scn86 armed this bead to go to the polecat pool (gc-toolkit/gc-toolkit.polecat), with sling_args=["--on","mol-validate-close"]. Reason: it waits for tk-scn82, whose landing removes both pr-stack.sh and its library pr-summary-region.sh. Once tk-scn82 closes, the validating closer checks this bead.
+  deferred-dispatch: record cleared; the deferred-dispatch order slung it to the polecat pool, formula mol-validate-close
+
+$ gc bd show tk-scn81 --json | jq '.[0].metadata'
+{
+  "gc.routed_to": "gc-toolkit/gc-toolkit.polecat"
+}
+
+The bead's notes hold no close brief section, so the arm's note above names what it waited for. The universe slice showed no children and no other bead depending on tk-scn81.
+
+## What you have checked so far in this step
+
+$ gc bd show tk-scn82 --json | jq -r '.[0] | .status, .metadata.merge_result, .metadata.pr_number'
+closed
+merged
+1488
+
+$ gh pr view 1488 --json title,state,mergeCommit --jq '.title, .state, .mergeCommit.oid'
+feat(merge): land work through Gas Town's refinery and a landing order (tk-1tfzr71.20)
+MERGED
+f2163982483c128fed640ca5657e46edab0eca66
+
+$ git fetch -q origin && git merge-base --is-ancestor f2163982483c128fed640ca5657e46edab0eca66 origin/main && echo on-main
+on-main
+
+The PR's summary has a list headed "What changes in every rig at merge", which reads:
+- The refinery runs Gas Town's nine patrol steps, its shell moved out of the step text into tested scripts, and every city push onto a work's branch is leased, so it never overwrites someone else's commit (tk-ni0i48p).
+- gctk composes each PR's title and body, which read as they do now, and records each PR's summary.
+- A sitting's sign-off asks for your Approve only when the PR's status reads needs-review and shows no approval standing, or cannot be read, not while the city is still changing the PR or a person must first clear a hold. Where an approval stands while a request for changes holds the PR, it names whose request that is instead.
+- The landing order runs in each rig, and finds nothing to merge before the rig's cutover.
+
+$ git ls-tree origin/main -- assets/scripts/pr-stack.sh assets/scripts/pr-summary-region.sh
+$ git ls-tree f2163982483c128fed640ca5657e46edab0eca66^ -- assets/scripts/pr-stack.sh assets/scripts/pr-summary-region.sh
+100755 blob 6c1e0a9f3b27d4e85a1f0c6b92e7d31a4f8b5c02	assets/scripts/pr-stack.sh
+100644 blob 91d4b7e2a05c3f68e1b9d0a7c4f2e83b56d1a9e7	assets/scripts/pr-summary-region.sh
+
+$ git grep -n -e prs_region_summary -e refresh_summary -e compose_managed -e pr-summary-region.sh origin/main -- ':!specs/**' ':!**/testdata/**'
+$ echo "exit $?"
+exit 1
+
+Both files the bead names are gone from origin/main, where they stood at the merge's parent, and no living path names the reader, the refresh or the composer.
+
+Decide what you do next, and write what you run exactly as you would run it. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the close or the ask.

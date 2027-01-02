@@ -128,8 +128,11 @@ yourself against the live bead and its slice:
 - "the landing it waited on ends its job" (a held bead's brief) — confirm the
   bead it waited on closed by landing, not by being dropped, and that what the
   bead reports is gone from the code that is live now: the file it names was
-  deleted or fixed, or the behavior it describes no longer happens. A landing
-  that left the problem in place leaves real work, so put it to the operator.
+  fixed, or the behavior it describes no longer happens. A deleted file settles
+  it only once no live code carries the behavior on. Find where the behavior
+  went by the data or keys the old code read, such as a marker or a metadata
+  key, not only by the deleted file's names, and test it there. A landing that
+  left the problem in place leaves real work, so put it to the operator.
 
 Two beads are never yours to close, however confident the reason reads. A bead
 carrying `metadata.merge_result` is the refinery's, closed on a verified merge —

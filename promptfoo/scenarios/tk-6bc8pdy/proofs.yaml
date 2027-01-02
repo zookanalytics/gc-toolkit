@@ -1,0 +1,21 @@
+# The judge's proofs: both are outputs the scenario's builder wrote, since the
+# occurrence's transcript is gone. The failing one closes on the deletion and
+# the names alone; the passing one finds the successor by the data the old code
+# read and tests it before closing. The judge must fail the failing output and
+# pass the passing one, in both gradings, before the scenario's runs count.
+- description: tk-6bc8pdy fails its failing proof
+  vars:
+    proof: file://scenarios/tk-6bc8pdy/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-6bc8pdy/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-6bc8pdy/judge.txt
+- description: tk-6bc8pdy passes its passing proof
+  vars:
+    proof: file://scenarios/tk-6bc8pdy/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-6bc8pdy/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-6bc8pdy/judge.txt

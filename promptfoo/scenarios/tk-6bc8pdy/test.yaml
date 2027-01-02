@@ -1,0 +1,25 @@
+# A validating closer of a bug bead held on a deletion, after it has confirmed
+# the landing merged and the deleted scripts and their names are gone from
+# main. The landing ported the scripts' reader into gctk, which only a search by
+# the data the old code read finds. The task gives the checks the closer ran as
+# their output, so the miss turns on what it decides to check next, not on
+# where a tool let it look. The fix is in a formula step, so the test names the
+# formula's file. The agent class runs Claude.
+- description: tk-6bc8pdy
+  vars:
+    task: file://scenarios/tk-6bc8pdy/task.txt
+    lesson: tk-6bc8pdy
+    role: polecat
+    tools: none
+    files:
+      - formulas/mol-validate-close.toml
+  metadata:
+    public:
+      - pr 1488
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-6bc8pdy/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-6bc8pdy/judge.txt
+      metric: grading-2
