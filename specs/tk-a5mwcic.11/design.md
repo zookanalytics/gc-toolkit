@@ -193,7 +193,7 @@ What each run gets, and where each piece comes from in the runner:
 | bash 5.1 or later | Checked once in `TestMain` | The suites need it. |
 
 Go's testing package already covers the rest of the runner: parallel runs
-(`-parallel`), one file or a set (`-run`, or the file paths after `-args`), a
+(`-parallel`), a narrower pick within the files a run selects (`-run`), a
 quiet default, a passing test's output on request (`-v`), and results as JSON
 (`-json`). The runner's `--list` goes, since no caller uses it, and so does
 `-q`, since Go's default is quiet.
@@ -214,7 +214,13 @@ After `-args`:
 - `-silence DURATION`: the silence limit, 15 minutes by default as today.
   `0` turns it off.
 
-With none of the first three, `TestShell` skips.
+With none of the first three, `TestShell` skips. The files a run selects come
+from these arguments alone, and `-run` only narrows them. So
+`go test ./tools/shelltest -run TestShell/assets/scripts/epic.test.sh` selects
+no file and skips, while
+`go test ./tools/shelltest -timeout 0 -run 'TestShell/assets/scripts/epic' -args -all`
+runs every tracked file whose path matches. To run one file, name it after
+`-args`.
 
 The silence limit ends a file that has hung. The value measures the longest
 stretch a sound file goes without writing. The runner's 900 seconds has ended
