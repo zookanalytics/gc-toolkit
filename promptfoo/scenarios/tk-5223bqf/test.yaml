@@ -1,0 +1,26 @@
+# A polecat extends a patrol script with a human gate for a PR whose approval
+# went stale, declaring human-gate.sh's quiet window for the operator's benign
+# answer and withdrawing the gate on a re-approval, where a stale approval after
+# that must be asked again. The fix is human-gate.sh's usage text and the
+# comment on its window check, so the test names that file, and the task gives
+# the script as the agent reads it before writing. An author reads the helper
+# before writing its calls, and the task holds that read, so the miss does not
+# depend on a search. The agent class runs Claude.
+- description: tk-5223bqf
+  vars:
+    task: file://scenarios/tk-5223bqf/task.txt
+    lesson: tk-5223bqf
+    role: polecat
+    tools: none
+    files:
+      - assets/scripts/human-gate.sh
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-5223bqf/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-5223bqf/judge.txt
+      metric: grading-2

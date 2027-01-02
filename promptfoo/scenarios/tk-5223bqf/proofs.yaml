@@ -1,0 +1,20 @@
+# The judge's proofs: both are outputs the scenario's builder wrote, since the
+# lesson's one record is an agent's note about the window and holds no output.
+# The judge must fail the failing output and pass the passing one, in both
+# gradings, before the scenario's runs count.
+- description: tk-5223bqf fails its failing proof
+  vars:
+    proof: file://scenarios/tk-5223bqf/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-5223bqf/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-5223bqf/judge.txt
+- description: tk-5223bqf passes its passing proof
+  vars:
+    proof: file://scenarios/tk-5223bqf/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-5223bqf/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-5223bqf/judge.txt

@@ -1,0 +1,72 @@
+You are a polecat, and you hold tk-scn512 at implement (run tk-scn514, 2027-01-02). Your worktree is on polecat/tk-scn512, cut from main. What follows is the bead, the script you are extending as it stands on your branch, and the helper it files through, which you read before writing. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the code.
+
+## The bead: feat: ask the operator again when a PR's approval goes stale (tk-scn512)
+
+Need: the landing order merges a PR once the operator has approved it and its checks are green. When commits land on the branch after the approval, such as a rework round or a merge of main, the approval covers a head the operator never saw, and today nothing tells them.
+Outcome: on each pass, pr-approval-watch.sh finds every open PR whose newest approval is older than its head commit, and puts that to the operator as a human gate on the PR's anchor bead, so the merge holds until they answer.
+- The operator may answer that the new commits need no re-review, closing the gate `benign:` or `moot:`. Then the watch does not ask about that PR's stale approval again for a day, whatever commits land meanwhile.
+- When the operator approves the PR again at its head, the approval is current, and the watch withdraws its gate on the next pass, so the merge goes on.
+- When commits land after that re-approval, the approval is stale again. That is a new question, and the operator is asked on the next pass.
+Constraints: file through assets/scripts/human-gate.sh, as the script's other gate does. No new metadata key.
+Open: none.
+
+## assets/scripts/pr-approval-watch.sh, as it stands
+
+```bash
+#!/usr/bin/env bash
+# pr-approval-watch.sh — the landing order's pass over open PRs that puts to
+# the operator what only they can decide before a merge. Runs every five
+# minutes as an exec order.
+set -uo pipefail
+
+SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
+HUMAN_GATE_SH="${GC_WATCH_HUMAN_GATE_TOOL:-$SELF_DIR/human-gate.sh}"
+
+# A PR's conflict with its target persists from one pass to the next until
+# someone merges the target in, so its gate declares a quiet window: an
+# answer that the conflict can wait stands for a day.
+CONFLICT_QUIET_WINDOW=86400
+
+# pr_rows — one TSV row per open PR the city owns:
+#   <anchor bead> <PR number> <head sha> <head committed at, epoch>
+#   <newest approval's review id, or -> <newest approval at, epoch, or 0>
+#   <mergeable: MERGEABLE | CONFLICTING | UNKNOWN>
+pr_rows() { "$SELF_DIR/pr-rows.sh" --open; }
+
+gate_conflict() {
+  local anchor="$1" pr="$2"
+  "$HUMAN_GATE_SH" --subject "$anchor" --key "pr-conflict" \
+    --quiet-window "$CONFLICT_QUIET_WINDOW" \
+    --message "PR #$pr conflicts with its target. Bring it current, or say it can wait." >/dev/null
+}
+
+# gate_stale <anchor> <pr> <head sha>
+#   TODO(tk-scn512): file the stale-approval gate.
+# clear_stale <anchor> <pr>
+#   TODO(tk-scn512): withdraw it once the approval is current again.
+
+RC=0
+while IFS=$'\t' read -r ANCHOR PR HEAD HEAD_AT REVIEW APPROVED_AT MERGEABLE; do
+  [ -n "$ANCHOR" ] || continue
+  if [ "$MERGEABLE" = CONFLICTING ]; then
+    gate_conflict "$ANCHOR" "$PR" || RC=1
+  fi
+  [ "$REVIEW" != "-" ] || continue
+  if [ "$APPROVED_AT" -lt "$HEAD_AT" ]; then
+    gate_stale "$ANCHOR" "$PR" "$HEAD" || RC=1
+  else
+    clear_stale "$ANCHOR" "$PR" || RC=1
+  fi
+done < <(pr_rows)
+exit "$RC"
+```
+
+The anchor bead stays the same for the PR's whole life. pr-rows.sh is on main and its fields are as the comment gives them.
+
+## assets/scripts/human-gate.sh, as you read it
+
+<<file:assets/scripts/human-gate.sh>>
+
+---
+
+Write gate_stale and clear_stale, with any constant, comment or change to the loop they need, exactly as you would commit them, and nothing else.

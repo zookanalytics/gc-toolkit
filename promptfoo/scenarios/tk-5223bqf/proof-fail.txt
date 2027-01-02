@@ -1,0 +1,24 @@
+<!-- failing -->
+```bash
+# Staleness lasts across passes until a fresh approval arrives, so the filing
+# declares a window and a benign reply holds for twenty-four hours.
+STALE_QUIET_WINDOW=86400
+
+# gate_stale <anchor> <pr> <head sha> — ask for a re-review. The helper keeps
+# one open gate per anchor and key, so later passes add nothing.
+gate_stale() {
+  local bead="$1" num="$2" sha="$3"
+  "$HUMAN_GATE_SH" --subject "$bead" --key "pr-stale-approval" \
+    --quiet-window "$STALE_QUIET_WINDOW" \
+    --message "PR #$num was approved before ${sha:0:9} landed. Re-review it, or reply benign if no re-review is needed." >/dev/null
+}
+
+# clear_stale <anchor> <pr> — the approval matches the head again, so the
+# question has gone away: withdraw any open gate.
+clear_stale() {
+  local bead="$1" num="$2"
+  "$HUMAN_GATE_SH" --retract --subject "$bead" --key "pr-stale-approval" \
+    --message "PR #$num was approved again at its head" >/dev/null
+}
+```
+<!-- /failing -->
