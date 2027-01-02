@@ -728,10 +728,16 @@ operator's placement, and take these routes first:
   its follow-up is your update proposal.
 - A problem an open bead already carries is appended there as more evidence,
   and the pattern waits on that bead. The bead takes an addition only while its
-  work is unbuilt. Once its branch is on origin, which
-  `git ls-remote --heads origin <the bead's metadata.branch>` prints, an
-  addition its head lacks goes to a follow-up of its own that the pattern also
-  waits on, and the bead takes only evidence for what its head already does.
+  work is unbuilt. Once its branch is on origin, an addition its head lacks
+  goes to a follow-up of its own that the pattern also waits on, and the bead
+  takes only evidence for what its head already does. A bead with no
+  `metadata.branch` is unbuilt. Otherwise look on the origin of the rig whose
+  store holds the bead, whose checkout this prints:
+  `gc rig list --json | jq -r '.rigs[] | select(.prefix == "<the bead id's prefix>") | .path'`.
+  Then run
+  `git -C <that path> ls-remote --exit-code --heads origin <the bead's metadata.branch>`.
+  Its exit 2 means the branch is not pushed. Any other exit, or no path
+  printed, counts as pushed.
 - A fix in code another rig or project owns takes the route
   [Fixes in code](#fixes-in-code) gives that code, which says what the note
   waits on there.
