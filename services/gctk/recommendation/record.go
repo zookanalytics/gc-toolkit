@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 )
@@ -144,6 +145,27 @@ func onceEach(vars []string) error {
 			return stop(2, "--var gives %s twice, as %q and %q, and a recommendation holds one value for each var", key, first, v)
 		}
 		seen[key] = v
+	}
+	return nil
+}
+
+// checkRig refuses a start on a bead in the city's own store, or in a store no
+// rig the city names holds, since Accept's sling names no target agent and gc
+// sling takes the target from the rig whose prefix the bead carries, which the
+// city's own store is not (inferSling1ArgTarget in cmd/gc/cmd_sling.go, at
+// gastownhall/gascity 7432008e6e). The cause stays in place: the city runs no
+// agent that takes a formula start, so there is no target to name.
+func (r *Recommendations) checkRig(bead string, a Act) error {
+	rigs, err := r.Runtime.Rigs()
+	if err != nil {
+		return stop(4, "the city's rigs did not read (%v), so whether a rig holds %s, whose rig Accept's start of %s slings under, cannot be told. Nothing recorded", err, bead, a.Formula)
+	}
+	rig, ok := gascity.StoreRig(rigs, bead)
+	switch {
+	case !ok:
+		return stop(4, "%s carries no prefix of a rig the city names, so Accept's start of %s would sling it with no rig to take its target from. Record --act answer or --act close instead. Nothing recorded", bead, a.Formula)
+	case rig.HQ:
+		return stop(4, "%s is in the city's own store, which is no rig, so Accept's start of %s would sling it with no target: gc sling takes a start's target from the bead's rig, and the city runs no agent that takes a formula start. Record --act answer or --act close instead. Nothing recorded", bead, a.Formula)
 	}
 	return nil
 }

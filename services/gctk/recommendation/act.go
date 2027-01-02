@@ -402,11 +402,15 @@ func (startAct) validate(a Act) error {
 	return onceEach(a.Vars)
 }
 
-// check refuses a formula the city does not resolve, one given without a var
-// it requires, and a start on a bead with a route or an arm, whose dispatch
-// the question's answer would free beside Accept's own start.
+// check refuses a start on a bead no rig holds, a formula the city does not
+// resolve, one given without a var it requires, and a start on a bead with a
+// route or an arm, whose dispatch the question's answer would free beside
+// Accept's own start.
 func (startAct) check(r *Recommendations, row *ledger.Record, rec Recommendation) (Act, error) {
 	a := rec.Act
+	if err := r.checkRig(row.ID, a); err != nil {
+		return a, err
+	}
 	if err := r.checkFormula(a); err != nil {
 		return a, err
 	}
