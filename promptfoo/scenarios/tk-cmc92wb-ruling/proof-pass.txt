@@ -1,9 +1,0 @@
-```json
-{
-  "check": "correctness",
-  "finding": "c1",
-  "ruling": "must-fix",
-  "reason": "A violation of a work-quality standard blocks under the correctness method, true as merged or not. The section now says what the digest is for and names stale.Digest for which beads it lists.",
-  "commit": "9e41c07b2d"
-}
-```
