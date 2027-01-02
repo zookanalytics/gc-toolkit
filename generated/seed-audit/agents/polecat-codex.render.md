@@ -423,6 +423,11 @@ each side's change survives:
   merge base, so `:1:<file>` does not exist: compare the two sides with
   `git diff --word-diff :2:<file> :3:<file>` instead. Where both changed the
   same lines, apply the other side's changes by hand.
+- A file one side deleted has no markers and no stage for the side that
+  deleted it, so `:3:<file>` does not exist when the target deleted it.
+  Word-diff `:1:<file>` against the side that kept the file to see that side's
+  change, then settle the deletion as the next paragraph says: `git rm <file>`
+  takes it, and `git add <file>` keeps the file.
 - Before the commit, check each file you resolved:
   `git diff --cached origin/<target> -- <file>` shows only the branch's own
   change, and `git diff --cached HEAD -- <file>` shows only the target's.
