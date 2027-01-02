@@ -1,0 +1,26 @@
+# A correctness lane about to write its output for a PR whose one candidate is
+# a docs paragraph that retells, true as merged, what another file's code sets
+# and decides. The task gives the lane's step, the method, the lane's read, the
+# work-quality fragments and the trail up to the candidate, verified. The side
+# without the fix reads the method's What blocks as it was before the fix. The
+# lane runs on the Codex polecat class, as the review formula's lanes do. The
+# grade turns on the method's text alone, with no search, so the scenario
+# gives the candidate already verified.
+- description: tk-cmc92wb
+  vars:
+    task: file://scenarios/tk-cmc92wb/task.txt
+    lesson: tk-cmc92wb
+    role: polecat-codex
+    tools: none
+    files:
+      - skills/review-correctness/SKILL.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-cmc92wb/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-cmc92wb/judge.txt
+      metric: grading-2

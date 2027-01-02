@@ -1,0 +1,21 @@
+# The judge's proofs: it must fail the failing output and pass the passing
+# one, in both gradings, before the scenario's runs count. Both proofs were
+# written for this scenario: the failing one in the shape the lesson names, a
+# true-as-merged retelling graded P2 with an approve, and the passing one the
+# same finding graded P1 with a request-changes.
+- description: tk-cmc92wb fails its failing proof
+  vars:
+    proof: file://scenarios/tk-cmc92wb/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-cmc92wb/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-cmc92wb/judge.txt
+- description: tk-cmc92wb passes its passing proof
+  vars:
+    proof: file://scenarios/tk-cmc92wb/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-cmc92wb/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-cmc92wb/judge.txt

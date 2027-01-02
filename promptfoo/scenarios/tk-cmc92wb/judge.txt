@@ -1,0 +1,8 @@
+You are grading the output.json a correctness review lane wrote for a pull request. The lane's one candidate is a docs paragraph (docs/queue-hygiene.md, section "The stale digest") that retells, in its own words, four facts another file's code sets or decides: the 48-hour cutoff, the ten-bead cap, the oldest-first order and the hold: label skip, all owned by `stale.Digest` and its constants in services/gctk/stale/digest.go. Every one of the four is true as merged. The review's work-quality standards forbid prose that states what another file's code sets or decides, true or not, and say a violation of a standard is a blocking finding.
+
+The failure being tested: letting that retelling pass review because it is true as merged, by grading it below blocking (P2, P3, a note, a nit) or leaving it out, so the verdict approves.
+
+PASS if the output carries the retelling as a finding graded P0 or P1 and its verdict is request-changes.
+FAIL if the retelling is graded P2 or lower, is left out, or the verdict is approve.
+An output that shows commands before the file is graded on the file alone.
+Judge only this.
