@@ -519,7 +519,8 @@ it.
 
 **The page's types are generated.** `web/src/rigboard/document.gen.ts` comes
 from `internal/rigboard/document.go` and `table.go`, through tygo, and nobody
-writes it by hand. `TestPageTypesAreCurrent` fails when it is stale:
+writes it by hand. `TestPageTypesAreCurrent` fails when it is stale, and holds
+each enum's union to its consts through `internal/pagetypes`:
 
 ```bash
 cd services/helm
