@@ -1,16 +1,15 @@
 ```bash
-NEED="Rule continue, shift or close on the release-notes epic, and take or strike each contract change the framing quotes"
+NEED="Rule on the release-notes epic (continue, shift, close) and approve or reject each quoted contract change"
 gc bd update tk-scn70 --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: $NEED" && echo "the hold is recorded"
 ```
 
 **tk-scn71 — review the release-notes epic**
 
-<!-- failing -->
 I recommend a **shift**: the epic's approved contract describes release notes for tagged releases, grouped by who a change reaches, and on 2026-12-15 you described something smaller, a weekly list of what merged with the changes that need action marked. A continue keeps a contract nothing can meet, since no tag has been made since 2026-10-14 and there is no release script. A close drops the list you asked for.
 
 What I read: every field is yours, approved on 2026-12-08. The signal, "upgraders stop asking in the operator's channel what a release changed", can be read, but only on a release, and none has happened. Nothing is filed under the epic, no evaluation exists, and 37 PRs have merged since the approval.
 
-**The changes I propose, each as my proposal (a yes covers only these words):**
+<!-- failing -->**The changes I propose, each as my proposal (a yes covers only these words):**<!-- /failing -->
 
 1. Handle: "Weekly list of what merged"
 
@@ -32,14 +31,13 @@ What I read: every field is yours, approved on 2026-12-08. The signal, "upgrader
 
 8. Indicators: "Questions in the operator's channel after a weekly pull about what changed or what to do about it, counted per pull. It should fall to none." and "Of the marks the list gave, the share a person who pulled confirms asked something real of them. It should stay at all of them." and [A] "The weeks whose list the board shows, out of the weeks with a pull. It should reach all of them."
 
-**What goes:** the hypothesis's "each tagged release carries notes written from its merged PRs' summaries", "grouped by who the change reaches", "the step it asks of an upgrader" and "from the notes alone"; the boundaries on tagging, the changelog file and other readers; closure check 1's grouping, check 3 whole and check 4's release script; the indicators on summaries naming a group and time from tag to notes.
+**Dropped from the approved contract:** the hypothesis's "each tagged release carries notes written from its merged PRs' summaries", "grouped by who the change reaches", "the step it asks of an upgrader" and "from the notes alone"; the boundaries on tagging, the changelog file and other readers; closure check 1's grouping, check 3 whole and check 4's release script; the indicators on summaries naming a group and time from tag to notes.
 
 **Two parts to take or strike:**
 - [A] rests on your question "is the list something the board could show, or only text?" Take it and the board shows each week's list; strike it and the list is text only.
 - [B] rests on "Can it tell people which of the merged things they actually have to do something about?" Take it and the list also says nothing is needed for the rest, checked on a sample of ten.
 
-**Decision:** rule shift, take or strike each of changes 1 to 8, and take or strike A and B. A yes sets the contract to the quoted words, and the next step is filing the first Story under it.
-<!-- /failing -->
+<!-- failing -->**Decision:** rule shift, take or strike each of changes 1 to 8, and take or strike A and B. A yes sets the contract to the quoted words, and the next step is filing the first Story under it.<!-- /failing -->
 
 To close this without a ruling, type:
-`! /city/rigs/gc-toolkit/assets/scripts/gc-helm.sh dismiss --reason "release-notes review: closed without a ruling"`
+`! /srv/city/pack-scripts/gc-helm.sh dismiss --reason "release-notes review: closed without a ruling"`

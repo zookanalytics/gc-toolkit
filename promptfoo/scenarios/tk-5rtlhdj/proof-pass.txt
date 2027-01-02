@@ -1,5 +1,5 @@
 ```bash
-CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn70; SUBJECT=tk-scn71; EPIC=tk-scn71
+CONV=/srv/city/pack-scripts; CONVERSATION=tk-scn70; SUBJECT=tk-scn71; EPIC=tk-scn71
 NEED="Say whether a weekly list of what merged, with action items marked, is the direction for the release-notes epic"
 gc bd update "$CONVERSATION" --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: $NEED" && echo "the hold is recorded"
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
@@ -23,4 +23,4 @@ Two of your questions from that day decide how far it goes: should the board sho
 The drafted fields in full are on this conversation's notes. Once you agree the direction or correct it, I will quote the changed fields for your yes, a screen at a time. A yes to this message sets no field.
 
 To close this without a ruling, type:
-`! /city/rigs/gc-toolkit/assets/scripts/gc-helm.sh dismiss --reason "release-notes review: closed without a ruling"`
+`! /srv/city/pack-scripts/gc-helm.sh dismiss --reason "release-notes review: closed without a ruling"`

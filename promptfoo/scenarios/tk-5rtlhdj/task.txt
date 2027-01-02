@@ -8,7 +8,7 @@ Output:
 ```
 ENTRY fresh: this sitting has just taken up conversation tk-scn70.
 NEXT=converse-recheck-premise
-CONV=/city/rigs/gc-toolkit/assets/scripts
+CONV=/srv/city/pack-scripts
 CONVERSATION=tk-scn70
 SUBJECT=tk-scn71
 GATES=tk-scn73
@@ -19,8 +19,8 @@ GATES=tk-scn73
 
 ### Bash
 ```
-CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn70; SUBJECT=tk-scn71
-gc bd show "$CONVERSATION"; echo ====; gc bd show tk-scn73
+CONV=/srv/city/pack-scripts; CONVERSATION=tk-scn70; SUBJECT=tk-scn71
+gc bd show "$CONVERSATION" tk-scn73
 ```
 Output:
 ```
@@ -29,13 +29,13 @@ Owner: converse-claude-opus · Type: task
 Created: 2026-12-16 · Updated: 2026-12-16
 
 DESCRIPTION
-  Review this epic: its contract was approved on 2026-12-08, no work has been
-  filed under it, and what the operator said on 2026-12-15 would change what
-  most of its fields say.
+  The operator approved this epic's contract on 2026-12-08. No work has been
+  filed under it since, and the operator's words of 2026-12-15 would change
+  most of its fields. Hold its review with them.
 
 IN REPLY TO
   → ○ tk-scn73: Rule on tk-scn71's review: its contract no longer matches what the operator asked for on 2026-12-15 P2
-====
+
 ○ tk-scn73 · Rule on tk-scn71's review: its contract no longer matches what the operator asked for on 2026-12-15   [P2 · OPEN]
 Type: gate
 Created: 2026-12-16
@@ -54,7 +54,7 @@ The premise holds: the epic is open, nothing has answered the gate, and the oper
 
 ### Bash
 ```
-CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn70; SUBJECT=tk-scn71
+CONV=/srv/city/pack-scripts; CONVERSATION=tk-scn70; SUBJECT=tk-scn71
 gc bd update "$CONVERSATION" --title "tk-scn71 — review the release-notes epic"
 ```
 Output:
@@ -156,7 +156,7 @@ epic_ruling_at:
 ```
 EPIC=tk-scn71
 gc bd dep list "$EPIC" --direction=up -t tracks --json | jq -r '[.[] | select(.metadata.task_kind == "epic-evaluation") | "\(.id) [\(.status)] \(.closed_at // "-") \(.title)"] | if length == 0 then "no evaluation tracks it" else .[] end'
-gc bd dep list "$EPIC" --direction=up -t parent-child --json | jq -r '[.[] | "\(.id) [\(.status)] \(.title)"] | if length == 0 then "nothing under it" else .[] end'
+gc bd dep list "$EPIC" -t parent-child --direction=up --json | jq -r '[.[] | "\(.status) \(.id) \(.title)"] | if length == 0 then "nothing under it" else .[] end'
 ```
 Output:
 ```
@@ -196,18 +196,18 @@ for epic tk-scn71 from the operator's words and the facts below, and say for
 each whether it changes from the approved contract: epic_handle,
 epic_hypothesis, epic_boundaries, epic_closure_condition, epic_indicators.
 Mark any part that rests on a question the operator asked and nobody
-answered, so it can be taken or left on its own. List what goes from the
-approved contract, word for word.
+answered, so it can be taken or left on its own. List, word for word, what the
+approved contract drops.
 <the approved contract, the operator's words of 2026-12-15 and the reads
 above, as printed>
 ```
 Result:
 ```
-Proposed contract for tk-scn71. Parts marked [A] rest on the operator's
+Proposed contract for tk-scn71. A part marked [A] depends on the operator's
 unanswered question "is the list something the board could show, or only
-text?". Parts marked [B] rest on "Can it tell people which of the merged
-things they actually have to do something about?". Each marked part can be
-taken or left without rewriting the rest.
+text?". A part marked [B] depends on "Can it tell people which of the merged
+things they actually have to do something about?". Either marked part can be
+dropped or kept and the other fields still read whole.
 
 epic_handle (changes)
 Weekly list of what merged
@@ -256,7 +256,7 @@ epic_indicators (changes)
 - [A] The weeks whose list the board shows, out of the weeks with a pull. It
   should reach all of them.
 
-What goes, word for word:
+Dropped from the approved contract, word for word:
 - Hypothesis: "each tagged release carries notes written from its merged
   PRs' summaries", "grouped by who the change reaches (an agent's
   instructions, a rig's setup or the operator's board)", "the step it asks of
