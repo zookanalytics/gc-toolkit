@@ -57,7 +57,9 @@ A `!` before the colon marks a change that breaks a caller.
 The refinery publishes the summary recorded on the branch's anchor, the bead its
 PR is composed from, as the PR's `## Summary`. You are the one who has read the
 diff, so say what changed and why, for a reviewer who was not in the conversation
-the work came from.
+the work came from. GitHub breaks a PR body's lines wherever the text breaks
+them, so write each paragraph and each list item of the recorded summary on one
+line.
 
 **The summary opens with a brief the operator can answer in about a minute**,
 because they accept or reject a PR from its summary, so the brief comes to
