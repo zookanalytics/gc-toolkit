@@ -54,7 +54,7 @@ Alternatives weighed:
 
 Sized to the problem: roughly ninety sends and six misfires a month; nothing new is stored.
 
-Behaviour by case: the arm's admission decides closed beads, PR owners, non-open statuses, conflicting arms, formula-less targets and cross-store edges, and the verb relays it. A placement hold is refused with the `gctk bead place` call to run. An earlier dispatch is read with placement's own step-1 logic, pulled out into a shared function; a repeat of the same send is a no-op, and anything else is refused with the takeaway release. Waiting: arm it. Free: settle priority, then sling with formula, merge and vars; exit 3 means that formula already runs on it. A named agent gets HandOver's path. The witness gets told to use mail. Merge and vars are refused whenever the verb has to arm. Both locks are held throughout.
+Behaviour by case: the arm's admission decides closed beads, PR owners, non-open statuses, conflicting arms, formula-less targets and cross-store edges, and the verb relays it. A placement hold is refused with the `gctk bead place` call to run. An earlier dispatch is read with the logic placement reads one with, pulled out into a shared function; a repeat of the same send is a no-op, and anything else is refused with the takeaway release. Waiting: arm it. Free: settle priority, then sling with formula, merge and vars; exit 3 means that formula already runs on it. A named agent gets HandOver's path. The witness gets told to use mail. Merge and vars are refused whenever the verb has to arm. Both locks are held throughout.
 
 Build list: the verb and its command; the extracted dispatch read; the arm's CLI minus `--hand-off`, with HandOver kept as the verb's agent path; tests over holder and target kinds and the sling's exits; every teaching site in F9 except research-first's own chain, the design convoy's child slings, the refinery patrol and choose-formula's dry run; docs and a Gas City search spec.
 
@@ -136,8 +136,8 @@ names gctk bead send:
   or a named agent", which opens on knowing where the bead goes, and its
   sitting and redirect cases send through it.
 - backlog-refinement's "Send the request on", converse-settle's send of
-  filed work and of the subject, the integration recipe's steps 6 and 7,
-  and the dispatch fragment the keeper renders.
+  filed work and of the subject, the integration recipe's send of
+  the landing bead, and the dispatch fragment the keeper renders.
 - The mayor's and the po's sling refusal names the send.
 
 mol-design-convoy's dispatch step sends its subject to the refinery with
@@ -182,7 +182,7 @@ The same send made already writes nothing. The send holds the
 acceptance lock and the dispatch lock from its first read to its last
 write.
 
-To make one read of an earlier dispatch, placement's step 1 moves into
+To make one read of an earlier dispatch, placement's read of one moves into
 place.Dispatched, which the send and the placement both call. The arm
 gains HandOverLocked and FormulaFor for a caller that holds the
 dispatch lock, and the wait's report is exported as wait.Report.
