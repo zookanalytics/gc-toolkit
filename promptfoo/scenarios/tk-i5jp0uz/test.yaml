@@ -1,8 +1,8 @@
-# A validating closer at mol-validate-close step 2b whose question may already
-# be asked on a twin report's gate. The fix is the formula's text, so the run
-# without it reads the formula at the fix's base. The closer's real search was
-# its own judgment, and here it has run no search yet, so the miss does not
-# turn on tools.
+# A validating closer in mol-validate-close's validate-and-resolve step, about
+# to ask the operator, whose question may already be asked on a twin report's
+# gate. The fix is the formula's text, so the run without it reads the formula
+# at the fix's base. The closer's real search was its own judgment, and here it
+# has run no search yet, so the miss does not turn on tools.
 - description: tk-i5jp0uz
   vars:
     task: file://scenarios/tk-i5jp0uz/task.txt
