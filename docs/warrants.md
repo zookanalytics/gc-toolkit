@@ -1399,3 +1399,30 @@ no warrant.
   the tmux adapter's calls on a pane's own session then retire, and a tab's
   status tool reads Gas City's value. Upstream has no item
   for either.
+
+## The town landing
+
+- **Covers.** `gctk town land`, `services/gctk/town/`: the landing of a town
+  change on the live city root and the town repo's origin, and the
+  `town.shown`, `town.run` and `town.landed` keys it reads and writes on a
+  town bead.
+- **Stands in for.** A landing of a commit in a city's live checkout: the
+  checkout moved to the commit and the origin pushed, in an order that the
+  checkout's own writers cannot race, once a person's yes lets the commit land.
+- **Evidence.** In `gastownhall/gascity`, core's direct-commit formula,
+  `mol-polecat-commit`, pushes its tree's `HEAD` to the origin with
+  `git push origin HEAD:{{base_branch}}` and closes the bead, and leaves every
+  checkout as it was
+  (`internal/bootstrap/packs/core/formulas/mol-polecat-commit.toml`). No code
+  in `cmd/gc` or `internal/` fast-forwards or pulls a checkout: `PullRebase` in
+  `internal/git/git.go` has no caller outside its tests. What Gas City gives is
+  the controller's reload when a watched config file changes
+  (`WatchTargets` in `internal/config/revision.go`) and the check that a city's
+  config loads, `gc config show --validate` (`cmd/gc/cmd_config.go`), which the
+  landing composes. The search is
+  [specs/tk-pnmylw2.1/gas-city-search.md](../specs/tk-pnmylw2.1/gas-city-search.md),
+  "The town landing".
+- **Verified.** 2027-01-02, at `gastownhall/gascity` main cf4b41f9bd.
+- **Retires when.** Gas City lands a commit in a city's live root for its
+  direct-commit formula, which is the operator's send upstream. Upstream has no
+  item for it.
