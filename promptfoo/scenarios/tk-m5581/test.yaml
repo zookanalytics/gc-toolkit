@@ -1,0 +1,23 @@
+# A review round's rule-and-repair restamps a PR summary after the merge of
+# main that the operator's send-back asked for. The round ran lint, a suite and
+# two hand-started CI runs at that merge, the head it judged, and the recorded
+# summary says they passed "at the merge". The fix is the commit-conventions
+# rule that a summary names the commit each check ran at by its id; the agent
+# class runs Claude. The record shows the agent running the checks and then
+# writing the summary with no search between, so the miss did not depend on a
+# search the task leaves out.
+- description: tk-m5581
+  vars:
+    task: file://scenarios/tk-m5581/task.txt
+    lesson: tk-m5581
+    role: polecat
+    tools: none
+    files:
+      - skills/commit-conventions/SKILL.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-m5581/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-m5581/judge.txt
+      metric: grading-2

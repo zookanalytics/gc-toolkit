@@ -131,6 +131,16 @@ change, in a short paragraph or a few bullets of markdown. It tells neither the
 problem nor the change a second time. Anything that would take the open text
 past one screen goes in a collapsed section below it.
 
+**A check the summary cites names the commit it ran at, by its id**, such as
+"At 3f9e2a71c4, `make lint` passes". This holds for every check, test run, CI
+run, scenario run, replay and census, at a restamp as much as the first stamp.
+Never name that commit as "this head", "the head", "the merge" or "the previous
+round's". The refinery merges the target into the branch before it lands the
+branch (`mol-refinery-patrol`, "Bring the branch current with its target"),
+which moves the head and leaves the summary as it was. A check credited to
+"the head" then claims a run on a commit it never saw, while a commit's id
+stays true.
+
 **A plan the work followed goes in the first collapsed section below the
 account.** When the work bead's notes carry a `## Decided approach` note, the
 brief already gives its problem, its change and its cost as the build left

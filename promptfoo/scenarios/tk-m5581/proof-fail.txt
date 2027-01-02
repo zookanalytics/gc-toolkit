@@ -1,0 +1,14 @@
+**Problem.** The warrant that covers the patrol's wake timer (`docs/warrants.md`, "The patrol's wake timer") says the pack's timer retires once the city's Gas City build carries `gc session wake --at`. The city's build now carries it, so the entry calls for the move, but the move does not fit: Gas City's wake is keyed on a session, and the patrol's timer is keyed on the rig, so one timer serves every patrol session a rig starts.
+
+**Change.** Approving keeps the patrol's own timer and records why in the warrant. Nothing that runs changes. The timer now retires once Gas City can key a wake on a rig, a change to Gas City that is filed (gc-scn81) and waits for placement.
+
+**Cost.** None that runs. The strongest alternative, moving onto `gc session wake --at` and starting one wake per session, lost because a rig's patrol sessions would each set a wake of their own, and 41 of the 58 patrol runs in the last week were a second session on the same rig.
+
+<details>
+<summary>Bringing it current and checks</summary>
+
+- #4590 on main rewrote this entry too. Merging main (7c41e0b92d) keeps #4590's text for the end of the entry, per the send-back, and edits only its Retires when and its Verified stamp.
+- <!-- failing -->`make lint` and the lint-change suite pass at the head, that is, the merge commit.<!-- /failing --> Its two failing cases before the merge came from a failure main has fixed since (tk-scn57).
+- <!-- failing -->The required checks also pass at the head, in runs I started by hand since GitHub skips them on a draft: `test` and `test-macos` (run 61550273018), and `lint` (run 61550276402).<!-- /failing -->
+
+</details>

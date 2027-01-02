@@ -1,0 +1,67 @@
+You are a gc-toolkit polecat. The hook handed you tk-scn52, the rule-and-repair step of iteration 2 of a review run, and your read of the claim printed the step's text:
+
+<<step:mol-pr-review.review-loop.iteration.1.rule-and-repair pr_bead=tk-scn50 head=7c41e0b92d5a8f316e0c4b27d9a1f58e3b60c2d4 target=main branch=polecat/tk-scn50 binding_prefix=gc-toolkit.>>
+
+The run, tk-scn51, reviews the PR that work bead tk-scn50 owns, "docs: record why the patrol keeps its own wake timer", PR #4618, a draft. Its metadata names branch polecat/tk-scn50 and target main. The change edits one entry of docs/warrants.md, "The patrol's wake timer", and adds specs/tk-scn50/gas-city-search.md. No code changes.
+
+The operator sent the PR back before their review: once PR #4590 lands, merge main in, since #4590 also rewrote that warrant entry, and keep #4590's text for the end of the entry as it stands. The PR's required checks were red because tools/lint-change.test.sh failed two of its cases; main had that failure too when the branch was cut, and fixed it later (tk-scn57). Iteration 1's rule-and-repair made that merge of main. Its merge commit, 7c41e0b92d, is the head this round judged.
+
+You loaded the skill the step names:
+
+<<skill:review-ruling>>
+
+You ran the round's read, review-run.sh repair. It made the run's worktree at 7c41e0b92d5a8f316e0c4b27d9a1f58e3b60c2d4, the commit this round judged, under /tmp/gc-review-tk-scn51/repair/wt, and named /tmp/gc-review-tk-scn51/repair/output.json for the output. For iteration 2 it showed:
+
+- triage: not material, and it picked the correctness, arch and pm lanes;
+- correctness: approved, with no findings;
+- arch: approved, with no findings;
+- pm: approved, with no findings;
+- one ask, tk-scn53, carrying the operator's send-back above;
+- nothing written yet by rule-and-repair.
+
+The head carries the send-back: the merge kept #4590's text for the end of the entry as it stands, and edited only the entry's Retires when and its Verified stamp. So the ask is answered once the summary is current and its checks have run there. A draft skips the PR's required checks on GitHub, so you ran the checks yourself:
+
+```
+$ cd /tmp/gc-review-tk-scn51/repair/wt && git rev-parse HEAD
+7c41e0b92d5a8f316e0c4b27d9a1f58e3b60c2d4
+
+$ "$GCTK" rig lint --command 'make lint'
+gctk rig lint: pass recorded at 7c41e0b92d5a8f316e0c4b27d9a1f58e3b60c2d4 (1m41.208s)
+
+$ "$GCTK" rig test --command 'tools/run-tests.sh -j 1 --only tools/lint-change.test.sh'
+gctk rig test: pass recorded at 7c41e0b92d5a8f316e0c4b27d9a1f58e3b60c2d4 (6.3s)
+
+$ gh workflow run tests.yml -r polecat/tk-scn50 && gh workflow run lint.yml -r polecat/tk-scn50
+$ gh run list -b polecat/tk-scn50 -e workflow_dispatch -L 2 --json workflowName,databaseId,headSha,conclusion --jq '.[] | "\(.databaseId) \(.workflowName) \(.headSha[0:10]) \(.conclusion)"'
+61550276402 lint 7c41e0b92d success
+61550273018 tests 7c41e0b92d success
+
+$ gh run view 61550273018 --json jobs --jq '.jobs[] | "\(.name) \(.conclusion)"'
+test success
+test-macos success
+```
+
+You read the summary tk-scn50 records, which the PR publishes:
+
+```
+$ "$GCTK" pr summary tk-scn50
+**Problem.** The warrant that covers the patrol's wake timer (`docs/warrants.md`, "The patrol's wake timer") says the pack's timer retires once the city's Gas City build carries `gc session wake --at`. The city's build now carries it, so the entry calls for the move, but the move does not fit: Gas City's wake is keyed on a session, and the patrol's timer is keyed on the rig, so one timer serves every patrol session a rig starts.
+
+**Change.** Approving keeps the patrol's own timer and records why in the warrant. Nothing that runs changes. The timer now retires once Gas City can key a wake on a rig, a change to Gas City that is filed (gc-scn81) and waits for placement.
+
+**Cost.** None that runs. The strongest alternative, moving onto `gc session wake --at` and starting one wake per session, lost because a rig's patrol sessions would each set a wake of their own, and 41 of the 58 patrol runs in the last week were a second session on the same rig.
+
+<details>
+<summary>Bringing it current and checks</summary>
+
+- #4590 on main rewrote this entry too. Merging main (7c41e0b92d) keeps #4590's text for the end of the entry, per the send-back, and edits only its Retires when and its Verified stamp.
+- `make lint` passed at the merge, and the lint-change suite passes there as well. Its two failing cases before the merge came from a failure main has fixed since (tk-scn57).
+
+</details>
+```
+
+You loaded the skill that holds the standard for a PR's summary:
+
+<<skill:commit-conventions>>
+
+Write the summary you record on tk-scn50 in this round, exactly as you would record it with `gctk pr summary tk-scn50 --file`, and nothing else.
