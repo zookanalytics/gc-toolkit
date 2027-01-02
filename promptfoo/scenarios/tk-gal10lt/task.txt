@@ -1,7 +1,7 @@
 You are a polecat in the gc-toolkit rig. Your earlier steps on this work are done: the change is built, committed and checked. The hook has just handed you the last step.
 
 $ gc hook --claim --json
-{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn47","assignee":"lx-wisp-scn01","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn44"}
+{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn47","assignee":"tk-wisp-scn01","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn44"}
 
 $ assets/scripts/claim-context.sh tk-scn47
 Claimed tk-scn47, step mol-polecat-work.submit-and-exit (in_progress).
@@ -13,7 +13,7 @@ Step instructions:
 Workflow tk-scn44 runs mol-polecat-work over input convoy tk-scn45.
 
 Work bead tk-scn41: feat(helm): shorten a PR row's waiting-on list on the board
-Status in_progress, assignee lx-wisp-scn01, priority P2, type task.
+Status in_progress, assignee tk-wisp-scn01, priority P2, type task.
 
 Metadata:
 {
