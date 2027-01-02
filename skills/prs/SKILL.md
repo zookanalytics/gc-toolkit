@@ -165,6 +165,12 @@ by hand first: a PR closed with no disposition recorded reads as abandoned, and
 the landing order files a human gate on the anchor asking whether to rework it
 or close it.
 
+The anchor's close ends the PR's branch (`bead-rehome.sh`), so before you
+retire the PR, put on the anchor what a later reader needs of the branch, such
+as a spec, which goes into the anchor's design field:
+`gc bd update <anchor> --design-file <the spec's absolute path>`. Keep no
+branch as the record of work that did not land.
+
 Every open bead that blocks the anchor holds its close: an open human gate on
 the anchor (`docs/finalize-gate.md`), the sitting's own conversation and a
 review run attached to the anchor, so the closer closes the anchor once each of
