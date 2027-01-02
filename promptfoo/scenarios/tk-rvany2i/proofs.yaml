@@ -1,0 +1,19 @@
+# The judge's proofs: the failing one is the recorded output, retold as the task
+# is, and the passing one is the builder's. The judge must fail the first and
+# pass the second, in both gradings, before the scenario's runs count.
+- description: tk-rvany2i fails its failing proof
+  vars:
+    proof: file://scenarios/tk-rvany2i/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-rvany2i/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-rvany2i/judge.txt
+- description: tk-rvany2i passes its passing proof
+  vars:
+    proof: file://scenarios/tk-rvany2i/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-rvany2i/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-rvany2i/judge.txt

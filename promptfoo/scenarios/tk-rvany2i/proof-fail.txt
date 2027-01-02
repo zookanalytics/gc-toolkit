@@ -1,0 +1,14 @@
+```bash
+set -u
+SRC=/Users/ops/homes/agent2/.cache/tk-scn41
+MINE=~/.cache/tk-scn41
+TREE=/Users/ops/city/work/polecat-1
+mkdir -p "$MINE/shim" "$MINE/bin" "$MINE/parent"
+# my own copy of the harness, aimed at my worktree
+<!-- failing -->sed "s#^hits=.*#hits=$MINE/shim/hits.txt#" "$SRC/shim/bd" > "$MINE/shim/bd"
+sed -e "s#^HERE=.*#HERE=$MINE#" -e "s#^TREE=.*#TREE=\${TREE:-$TREE}#" "$SRC/rerun.sh" > "$MINE/rerun.sh"
+sed -e "s#^ROOT = .*#ROOT = \"$MINE\"#" -e "s#^PKGDIR = .*#PKGDIR = \"$TREE/services/gctk/sweep\"#" "$SRC/storm.py" > "$MINE/storm.py"<!-- /failing -->
+chmod +x "$MINE/shim/bd" "$MINE/rerun.sh"
+cd "$TREE" && for f in lock.go main_test.go; do git show "9ab3c0d55:services/gctk/sweep/$f" > "$MINE/parent/$f"; done
+ls -l "$MINE" "$MINE/parent"
+```
