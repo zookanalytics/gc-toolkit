@@ -155,8 +155,16 @@ Act on what the entry prints:
 - **`waiting`**: record and post the hand-back. It opens with where the subject
   stands, and says when the sitting comes back, in the table's terms, to
   discuss the result against what was agreed. Below the hand-back, offer the
-  close-out line a framing offers (`gc-toolkit.converse-hold`), because a sitting that
-  stays ends the same way. Record it with `--stay`, which marks it as the
+  stay's close-out line. It is placed and written as a framing's is
+  (`gc-toolkit.converse-hold`), but its reason says the stay ended before its
+  work returned, because the conversation carries the ruling the stay began
+  from:
+
+  ```
+  ! <the resolved gc-helm.sh path> dismiss --reason "<the sitting's topic>: the stay ended before its work returned"
+  ```
+
+  Record the hand-back with `--stay`, which marks it as the
   hand-back the stay began with. A hand-back recorded after it without
   `--stay` shows the conversation on the board as waiting for the operator:
 
@@ -315,7 +323,14 @@ Start where the return stands:
    The summary is advice in your own voice. It claims no more than you checked,
    and it is not one of the PR's checks. Record it in the subject's comment
    thread too (`gc bd comment "$SUBJECT" --file <its file>`). Below the
-   hand-back, offer the close-out line a framing offers (`gc-toolkit.converse-hold`).
+   hand-back, offer the return's close-out line. It is placed and written as a
+   framing's is (`gc-toolkit.converse-hold`), but its reason says the work came
+   back and the operator has not ruled on the result, because the conversation
+   carries the ruling that sent the work:
+
+   ```
+   ! <the resolved gc-helm.sh path> dismiss --reason "<the sitting's topic>: closed after its work returned, before a ruling on the result"
+   ```
 5. **Wait for the operator**, whichever line the summary closed with. The PR's
    merge stays held until they settle.
 
