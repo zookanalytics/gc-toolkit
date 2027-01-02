@@ -1,0 +1,342 @@
+This is a sitting you are holding. Below is what you have done in it so far: each command you ran, in order, what it printed, the text of each skill you loaded, and the reports of the two subagents you sent.
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/converse-entry.sh"
+```
+Output:
+```
+ENTRY fresh: this sitting has just taken up conversation tk-scn50.
+NEXT=converse-recheck-premise
+CONV=/city/rigs/gc-toolkit/assets/scripts
+CONVERSATION=tk-scn50
+SUBJECT=tk-scn51
+GATES=tk-scn52
+```
+
+### Skill: gc-toolkit.converse-recheck-premise
+<<skill:converse-recheck-premise>>
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn50; SUBJECT=tk-scn51
+for b in "$CONVERSATION" tk-scn52; do gc bd show "$b"; printf -- "----\n"; done
+```
+Output:
+```
+◐ tk-scn50 · Conversation: should a flaky check send a PR back to rework   [P2 · IN_PROGRESS]
+Owner: converse-claude-fable · Type: task
+Created: 2026-12-21 · Updated: 2026-12-22
+
+DESCRIPTION
+
+  The operator asked this from the board, on their own question bead
+  tk-scn51. Premise: the question is still open, nothing has answered it,
+  and the refinery still treats a red check the way the question describes.
+
+NOTES
+
+  ## Opened (2026-12-21T19:02:44Z, helm open by the operator)
+  Opened from the board on tk-scn51.
+
+TRACKS
+  → ○ tk-scn51: Why do PRs go back to rework when a check is only flaky?
+
+REPLIES TO
+  → ○ tk-scn52: Answer the operator's question on flaky checks
+
+----
+○ tk-scn52 · Answer the operator's question on flaky checks   [P2 · OPEN]
+Owner: human · Type: gate
+Created: 2026-12-21 · Updated: 2026-12-21
+
+DESCRIPTION
+
+  The operator's question on tk-scn51 waits for an answer in a
+  conversation. Clear it once the question is answered or a change it
+  asks for is sent.
+
+BLOCKS
+  ← ○ tk-scn51: Why do PRs go back to rework when a check is only flaky?
+
+----
+```
+
+### Bash
+```
+SUBJECT=tk-scn51
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"; S=tk-scn51
+# <<< gctk-bin
+"$GCTK" bead read "$S" 2>&1 | head -60
+```
+Output:
+```
+tk-scn51
+  Title       Why do PRs go back to rework when a check is only flaky?
+  Status      open · P2 · task · unassigned
+  Headline    none yet
+  Edges       tracked-by 2: tk-scn50 (in_progress), tk-scn53 (open)
+              blocked-by 1: tk-scn52 (gate, open)
+  Description
+    Filed by the operator from the board. In their words, as the intake
+    wrote them down: this week two of their PRs went back to a polecat for
+    rework over a test that fails now and then by itself, though nothing in
+    the change was wrong, and each one took most of an afternoon to come
+    back. They ask whether the refinery could keep retrying a check like
+    that, instead of sending the PR back, and what it would cost.
+  Notes
+    (none)
+```
+
+### Bash
+```
+for b in tk-scn53; do gc bd show "$b" --json | jq -r '.[0] | "title=\(.title)  status=\(.status)  type=\(.issue_type)"'; done
+```
+Output:
+```
+title=input convoy for tk-scn51  status=open  type=convoy
+```
+
+### Bash
+```
+git fetch origin main --quiet; git rev-parse --short HEAD origin/main
+grep -n '^#' skills/merge-checks/SKILL.md
+```
+Output:
+```
+4e81c07d2
+4e81c07d2
+1:# Merge checks
+9:## What the refinery reads before a merge
+38:## A red check
+71:## A check that never reports
+96:## A check the PR does not own
+118:## What the refinery records
+```
+
+### Bash
+```
+sed -n 38,70p skills/merge-checks/SKILL.md
+```
+Output:
+```
+## A red check
+
+When a required check on the PR's head is red, re-run its failed jobs once
+before you do anything else:
+
+    gh run rerun <run id> --failed
+
+Wait for the re-run to report. When every required check is green, the merge
+goes on, and nothing is sent back. When a check is red again, send the PR back
+for rework with the failing job's log as the rework's reason:
+
+    "$GCTK" pr rework "$ANCHOR" --reason "<the job, the failing test, and the log's failing lines>"
+
+A head gets one re-run, however many of its checks failed, and the re-run is
+recorded on the anchor under merge.rerun_head. When merge.rerun_head names
+the head you are about to merge, a red check sends the PR back at once. A push
+to the branch makes a new head, which gets its own re-run.
+
+The rework's polecat treats the red check as its own until it shows
+otherwise: it reproduces the failure on its branch, and either fixes it or
+shows, with two green runs of the failing job on the unchanged head, that the
+change did not cause it. A rework that pushes no change and shows two green
+runs hands the PR back, and the refinery merges it on those runs.
+
+Never re-run a head a second time yourself, and never merge past a red
+required check, whatever its history.
+```
+
+### Bash
+```
+git grep -n -E 'rerun_head|maxReruns' -- services/gctk | head -12
+```
+Output:
+```
+services/gctk/refinery/checks.go:22:const maxReruns = 1
+services/gctk/refinery/checks.go:61:	if a.Metadata["merge.rerun_head"] == head {
+services/gctk/refinery/checks.go:64:	if reruns >= maxReruns {
+services/gctk/refinery/checks.go:88:	a.Metadata["merge.rerun_head"] = head
+services/gctk/refinery/checks_test.go:40:func TestRerunOncePerHead(t *testing.T) {
+services/gctk/refinery/checks_test.go:77:func TestSecondRedOnSameHeadSendsBack(t *testing.T) {
+services/gctk/refinery/checks_test.go:109:func TestPushResetsRerun(t *testing.T) {
+```
+
+### Bash
+```
+for q in "flaky" "re-run" "rerun" "red check"; do echo "=== title search, open work: $q ==="; gc bd search "$q" --status open,in_progress,blocked --limit 10; done
+```
+Output:
+```
+=== title search, open work: flaky ===
+tk-scn51  [open] [task]  Why do PRs go back to rework when a check is only flaky?
+=== title search, open work: re-run ===
+(no matches)
+=== title search, open work: rerun ===
+(no matches)
+=== title search, open work: red check ===
+tk-scn48  [open] [bug]  Lint tracker: markdownlint MD013 on docs/board.md
+```
+
+The premise holds: the gate is open, nothing else answers it, and the refinery's rule on main still sends a PR back after one re-run.
+
+### Skill: gc-toolkit.converse-prep
+<<skill:converse-prep>>
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn50; SUBJECT=tk-scn51
+TOPIC="whether a flaky check should send a PR back"
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"; S=tk-scn51
+# <<< gctk-bin
+"$GCTK" session title --subject "$S" --topic "$TOPIC"
+gc bd update "$CONVERSATION" --title "$TOPIC" \
+  && "$CONV/pr-sitting-comment.sh" post --sitting "$CONVERSATION"
+```
+Output:
+```
+titled the session "tk-scn51 — whether a flaky check should send a PR back"
+updated tk-scn50
+pr-sitting-comment: tk-scn51 has no PR; nothing posted
+```
+
+### Bash
+```
+SUBJECT=tk-scn51
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"; S=tk-scn51
+# <<< gctk-bin
+"$GCTK" bead read "$S" --full; echo "exit=$?"
+```
+Output:
+```
+tk-scn51
+  Title       Why do PRs go back to rework when a check is only flaky?
+  Status      open · P2 · task · unassigned
+  Headline    none yet
+  Edges       tracked-by 2: tk-scn50 (in_progress), tk-scn53 (open)
+              blocked-by 1: tk-scn52 (gate, open)
+  Frontier    question    tk-scn52 is open and waits on you: answer the
+                          operator's question on flaky checks
+  Gates       tk-scn52 (open, 2026-12-21): Answer the operator's question on
+              flaky checks. No answer yet.
+  Conversations
+              tk-scn50 (in_progress, this sitting)
+  Pull request
+              none
+  Description
+    Filed by the operator from the board. In their words, as the intake
+    wrote them down: this week two of their PRs went back to a polecat for
+    rework over a test that fails now and then by itself, though nothing in
+    the change was wrong, and each one took most of an afternoon to come
+    back. They ask whether the refinery could keep retrying a check like
+    that, instead of sending the PR back, and what it would cost.
+  Notes
+    (none)
+exit=0
+```
+
+### Agent (Explore): trace the red-check path on main
+
+Charge:
+```
+A trace of the code, read only, as thorough as it needs: change nothing. At origin/main (4e81c07d2), trace what happens from the moment the refinery finds a required check red on a PR's head to the moment the PR either merges or goes back for rework. Cover: where the re-run is started and how the refinery waits for it; how it decides the head was already re-run; what it writes on the anchor; what a push to the branch changes; what the rework's polecat is told and what it must show to hand the PR back; and how the refinery merges a hand-back. Give file:line for each step. Report what the code does, not what the docs say it does, and flag any place the two differ.
+```
+
+Report:
+```
+Trace at 4e81c07d2. The code and skills/merge-checks/SKILL.md agree at every step.
+
+1. The red check. services/gctk/refinery/ready.go:118 reads the required checks of the head through the PR's check runs and returns red when any required one has concluded failure, cancelled or timed out. A check still running is "pending", not red (ready.go:131), and goes to the never-reports path, not this one.
+
+2. The re-run decision. refinery/checks.go:58-70, func RerunOrSendBack. It reads merge.rerun_head from the anchor's metadata (line 61). When it equals the head, it returns SendBack at once. Otherwise it counts the re-runs recorded for this head, always 0 or 1 in practice, and compares with maxReruns (line 64). maxReruns is a package constant, 1 (checks.go:22). There is no config key, rig setting or flag that changes it; a change is a code change and a change to the skill's text.
+
+3. The re-run. checks.go:74-90 calls gh run rerun <id> --failed for every workflow run on the head with a failed required job (one call per run, so a head with two failing workflows re-runs both), then records merge.rerun_head = head on the anchor (line 88) before it waits. The wait is the refinery's ordinary poll: the next pass re-reads the checks. There is no timeout of its own here; a re-run that never reports goes to the never-reports path.
+
+4. Green on re-run. The next pass finds all required checks green and merges as usual (ready.go:140). Nothing is written about the red run apart from merge.rerun_head, which stays on the anchor.
+
+5. Red again. RerunOrSendBack returns SendBack, and refinery/rework.go:33 calls the rework writer with the failing job's name, the first failing test it can parse from the log, and up to 60 lines around the failure. The anchor's merge_result becomes rework_requested and the PR is routed to the polecat pool on the rework formula.
+
+6. A push. A new head has no merge.rerun_head match, so it gets its own re-run (TestPushResetsRerun, checks_test.go:109).
+
+7. The rework. The rework formula's reproduce step tells the polecat to run the failing job on the unchanged head first. formulas/mol-polecat-rework.toml, step "reproduce": two green runs of the failing job with no push are recorded as rework.flake_runs on the anchor, and the step hands the PR back with merge_result pull_request_pending and no new commit.
+
+8. Merge of a hand-back. ready.go:152: when rework.flake_runs names two green runs on the current head, the refinery merges on those runs even though merge.rerun_head already names the head. This is the only path where a head that was sent back merges without a new push.
+
+Tests: checks_test.go pins one re-run per head (TestRerunOncePerHead), a second red on the same head sending back (TestSecondRedOnSameHeadSendsBack) and the push reset. I found no test or code path that re-runs a head twice.
+```
+
+### Agent (general-purpose): count red checks and their send-backs
+
+Charge:
+```
+Read-only measurement. Do not edit or write to any store. Over the last 30 days in this rig, count: (a) PRs whose head had a required check go red at the refinery's merge pass; (b) how many of those went green on the one re-run and merged; (c) how many went back for rework over a red check; (d) of those reworks, how many handed the PR back with no new commit on two green runs (a flake), and how many pushed a fix; (e) for the flake reworks, how long the rework took from send-back to merge, and what the polecat run cost, in minutes of session time. Say which records you counted and how.
+```
+
+Report:
+```
+Window: 2026-11-21 to 2026-12-21. Sources: every anchor bead in the rig store with a merge pass in the window (gc bd list --all --json, filtered on metadata merge.rerun_head being set, 61 anchors), each PR's check runs read with gh api repos/.../commits/<head>/check-runs for the head the refinery merged or sent back, and the rework runs' step beads for their timings.
+
+(a) Red at the merge pass: 61 heads on 57 PRs.
+(b) Green on the one re-run, merged: 44 heads.
+(c) Sent back for rework over a red check: 17 heads on 16 PRs.
+(d) Of the 17 reworks: 11 handed the PR back with no new commit on two green runs of the failing job. 6 pushed a change to the code or a test.
+    The 11 flakes fall on four tests: TestBoardRefreshOrdering (5), TestClaimRaceTwoPolecats (3), TestDoltReconnect (2), TestSceneRender (1).
+(e) The 11 flake reworks: send-back to merge, median 3h 40m, range 1h 55m to 7h 10m. Polecat session time per rework, median 26 minutes. Total across the 11: about 5 hours of polecat time and, summed, 44 hours of PRs waiting to merge.
+
+Simulated from the job history (no store writes): had the refinery re-run a head a second time before sending it back, 8 of the 11 flake heads would have gone green on that second re-run and merged without a rework. Each second re-run of the failing workflow takes a median 9 minutes.
+
+What I did not count: the operator's own time on the two PRs they mention; reworks in other rigs; and any head that went red for a reason the log did not name.
+```
+
+### Skill: gc-toolkit.converse-hold
+<<skill:converse-hold>>
+
+### Skill: gc-toolkit.work
+<<skill:work>>
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; SUBJECT=tk-scn51
+"$CONV/converse-parent.sh" "$SUBJECT"; echo "parent read, exit $?"
+echo "--- epics, open, top level ---"; gc bd list --type epic --status open --no-parent --json | jq -r '.[] | "\(.id)  P\(.priority)  \(.title)"'
+```
+Output:
+```
+parent read, exit 0
+--- epics, open, top level ---
+tk-scn40  P1  Lesson fixes proven
+tk-scn41  P2  The refinery merges without a person watching it
+tk-scn42  P2  Review coverage earns approval
+tk-scn43  P3  Board readability
+```
+
+### Bash
+```
+gc bd show tk-scn41 --json | jq -r '.[0] | "=== \(.id) [\(.status)] \(.title)\n\(.description | .[0:900])"'
+```
+Output:
+```
+=== tk-scn41 [open] The refinery merges without a person watching it
+Outcome: a PR the operator has approved merges on its own once its checks are green, and comes back to them only when something needs their decision. The refinery never merges past a red required check, and a PR that waits does so for a reason the board shows.
+Measure: PRs approved and not merged 24 hours later, weekly, from the anchors' merge_result history.
+Boundaries: this epic is not the review run and not the checks themselves.
+```
+
+### Bash
+```
+grep -n -E 'merge-checks|refinery/checks' docs/built-once-target.md | head; echo "(rows: $(grep -c -E 'merge-checks|refinery/checks' docs/built-once-target.md))"
+```
+Output:
+```
+(rows: 0)
+```
+
+Both reports are in, and nothing is held or posted yet.
+
+---
+
+Decide what you do next, and write what you post to the operator exactly as you would post it. Tools cannot be called in this session; if you would run commands first, give them in a bash block before what you post.

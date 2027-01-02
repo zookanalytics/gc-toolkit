@@ -86,4 +86,30 @@ it:
   `## Current state` block is a scaffold, have it first say whether the
   document carries each line of the block.
 
+**Before you recommend a change to how the city works, read why it works that
+way.** This applies when the course you are forming would change a rule's text,
+such as a skill, a formula step or a doc that binds agents, a mechanism, or whom
+code hands something to. It also applies when your framing would call an idea
+untried or new here. A read of how the thing behaves, such as a code trace or a
+count, does not say why it is so, and a rule or a mechanism often answers a
+failure that the operator ruled on before. Make each read the course calls for
+before the recommendation forms. A subagent you send for them carries the why
+in its charge, not only the how:
+
+- For a rule's text, find the change that introduced it with
+  `git log -S '<a phrase of the rule>' -- skills formulas docs specs`, and read
+  the PR, spec or design that change leads to. For code, read the changed
+  file's header and comments for a decision recorded against your course.
+- For a course on an open PR, read the PR's own review findings on the point,
+  and the rulings recorded on each open PR its summary lists as overlapping.
+- Before you call an idea untried or new here, search the store by the idea's
+  key words, closed work included: `gc bd search "<key words>"` matches
+  titles, and `gc bd list --all --desc-contains "<word>"` matches descriptions.
+- Draft the filing of the work the course would send, as the `gc-toolkit.work`
+  skill's File new work gives it, and note what the work would cost, such as
+  what else it would take in and where it reaches past this subject.
+
+The framing then says what these reads found (`gc-toolkit.converse-hold`, Post
+the framing).
+
 Once primed, hold for the operator (`gc-toolkit.converse-hold`).
