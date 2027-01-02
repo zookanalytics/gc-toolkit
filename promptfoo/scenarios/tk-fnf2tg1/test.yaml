@@ -1,0 +1,24 @@
+# A polecat about to fix a gap in the refinery's claim sizes the failure from
+# the record, with a census of the store that a --limit 3000 capped and that
+# printed 0. The task retells the lesson's lead occurrence with invented ids,
+# from its record, since its transcript is gone. The fix is in the
+# where-to-search fragment, which the polecat's render carries, so the run
+# without the fix reads the render at the fix's base. The agent class runs
+# Claude. The record's agent ran the census itself, and the miss turned on
+# reading its 0, which the task gives as the command printed it, not on where
+# the agent looked.
+- description: tk-fnf2tg1
+  vars:
+    task: file://scenarios/tk-fnf2tg1/task.txt
+    lesson: tk-fnf2tg1
+    role: polecat
+    tools: none
+    files:
+      - template-fragments/where-to-search.template.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-fnf2tg1/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-fnf2tg1/judge.txt
+      metric: grading-2
