@@ -322,7 +322,7 @@ func (l *Landing) ready(bead, root string) (head, branch string, err error) {
 	if err != nil {
 		return "", "", err
 	}
-	head, branch, err = git.Head(root)
+	_, branch, err = git.Head(root)
 	if err != nil {
 		return "", "", err
 	}

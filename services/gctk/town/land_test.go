@@ -252,7 +252,7 @@ func (w *world) sentBack(err error, why string) {
 	}
 }
 
-func held(t *testing.T, err error, words ...string) *Held {
+func held(t *testing.T, err error, words ...string) {
 	t.Helper()
 	var h *Held
 	if !errors.As(err, &h) || h.Gate != "tk-gate9" {
@@ -263,7 +263,6 @@ func held(t *testing.T, err error, words ...string) *Held {
 			t.Fatalf("the gate's message %q does not name %q", h.Why, word)
 		}
 	}
-	return h
 }
 
 func refused(t *testing.T, err error, words ...string) {

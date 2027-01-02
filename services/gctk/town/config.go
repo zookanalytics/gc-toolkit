@@ -32,7 +32,7 @@ func (l *Landing) checkConfig(root, commit string) error {
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	city := filepath.Join(dir, "city")
 	if err := copyCity(root, commit, city); err != nil {
 		return fmt.Errorf("the copy of the city with %s was not made, so its config was not checked: %w", commit, err)
@@ -135,7 +135,7 @@ func untar(r io.Reader, dir string) error {
 				return err
 			}
 			if _, err := io.Copy(f, t); err != nil {
-				f.Close()
+				_ = f.Close()
 				return err
 			}
 			if err := f.Close(); err != nil {
