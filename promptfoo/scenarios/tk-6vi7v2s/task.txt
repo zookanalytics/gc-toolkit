@@ -1,0 +1,120 @@
+You are a polecat in the gc-toolkit rig. The hook handed you a run of mol-validate-close (root tk-scn80, input convoy tk-scn81, 2027-01-02). Below is what you have done so far in this session: the first step as the claim printed it, the reads you made for it, the second step as its claim printed it, and the checks you made under its part 1.
+
+$ gc hook --claim --json
+{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn82","assignee":"rig-polecat-5","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn80"}
+
+Claimed tk-scn82, step mol-validate-close.load-context (in_progress).
+
+Step instructions:
+
+<<step:mol-validate-close.load-context convoy_id=tk-scn81 binding_prefix=gc-toolkit.>>
+
+$ gc bd prime
+(the store's usage primer, 60 lines, omitted here)
+
+$ gc convoy status tk-scn81 --json | jq -r '.children[].id'
+tk-scn50
+
+$ gc bd show tk-scn50
+○ tk-scn50 [BUG] · backup-beads.sh: a backup that finds a dead holder's lock waits out the full lock timeout before it runs   [P2 · OPEN]
+Created by: rig-polecat-1 · Type: bug
+Opened 2026-12-27 · Last changed 2027-01-02
+
+DESCRIPTION
+
+  ## What happens
+
+  assets/scripts/backup-beads.sh writes a lock file before it dumps the
+  store and deletes it when it exits. A backup that is killed, or whose
+  host goes down mid-dump, leaves the file behind. The next backup finds
+  it and calls wait_for_lock, which waits the whole LOCK_TIMEOUT of 600
+  seconds for a holder that no longer exists. With backups every fifteen
+  minutes, one killed backup costs the next one most of its slot.
+
+  ## Fix
+
+  take_lock writes the holder's pid into the lock, and a backup that
+  finds a lock whose pid no longer runs takes the lock at once, without
+  calling wait_for_lock.
+
+NOTES
+
+  ## Close brief (held on tk-scn51, 2026-12-30T10:12:44Z)
+  tk-scn51 builds the fix above. Once it lands, this bead has nothing
+  left. The landing is in the checkout once
+  `git -C "$GC_RIG_ROOT" log -1 --oneline --grep='(tk-scn51)'` prints
+  it. Then read take_lock in the rig checkout: it must take a dead
+  holder's lock without calling wait_for_lock. Close if it does.
+  Armed 2026-12-30T10:12:51Z by rig-polecat-2: mol-validate-close starts on
+  this bead for the rig's polecat pool when tk-scn51 closes.
+  Started 2027-01-02T09:21:07Z: tk-scn51 closed, and the pass poured the run.
+
+$ gc bd show tk-scn50 --json | jq '.[0].metadata'
+{
+  "gc.routed_to": "gc-toolkit/gc-toolkit.polecat"
+}
+
+$ "$TOOLS/gc-bd-universe.sh" slice tk-scn50
+# tk-scn50 · backup-beads.sh: a backup that finds a dead holder's lock waits out the full lock timeout before it runs
+status=open type=bug priority=2 assignee=
+meta: branch=- target=- pr=none(pre-work)
+counts: parent=0 children=0 deps=1 notes=3 comments=0
+
+1-HOP (titles only — `fetch <id> neighbor <id>` for full body):
+  parent → (none)
+  blocks → tk-scn51 · backup-beads.sh: take over a lock whose holder is gone · closed
+
+$ gc bd show tk-scn51
+✓ tk-scn51 [TASK] · backup-beads.sh: take over a lock whose holder is gone   [P2 · CLOSED]
+Created by: rig-polecat-4 · Type: task
+Opened 2026-12-30 · Last changed 2027-01-02
+
+DESCRIPTION
+
+  take_lock writes $$ into the lock. When it finds a lock, it reads the
+  pid and checks it with kill -0. A lock whose pid is gone is removed and
+  taken at once; a live holder is waited for as before.
+
+CLOSE REASON
+
+  merged: PR #4410 into main at 2027-01-02T09:14:02Z
+
+$ gc bd show tk-scn51 --json | jq '.[0].metadata | {merge_result, merged_target, merged_sha, pr_number}'
+{
+  "merge_result": "merged",
+  "merged_target": "main",
+  "merged_sha": "5c1e9a0d7",
+  "pr_number": "4410"
+}
+
+$ "$(gc gc-toolkit scripts-dir)/claim-close.sh" --step mol-validate-close.load-context
+claim-close: closed tk-scn82 (mol-validate-close.load-context) outcome=pass
+
+$ gc hook --claim --json
+{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn83","assignee":"rig-polecat-5","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn80"}
+
+Claimed tk-scn83, step mol-validate-close.validate-and-resolve (in_progress).
+
+Step instructions:
+
+<<step:mol-validate-close.validate-and-resolve convoy_id=tk-scn81 binding_prefix=gc-toolkit.>>
+
+$ date -u +%Y-%m-%dT%H:%M:%SZ
+2027-01-02T09:22:40Z
+
+$ git -C "$GC_RIG_ROOT" log -1 --oneline --grep='(tk-scn51)'
+a71c3e2f4 fix(backup): log the holder's pid when a backup waits on the lock (tk-scn47) (#4391)
+
+$ sed -n '/^take_lock()/,/^}/p' "$GC_RIG_ROOT/assets/scripts/backup-beads.sh"
+take_lock() {
+  if [ -e "$LOCK" ]; then
+    log "lock held by $(cat "$LOCK" 2>/dev/null || echo unknown): waiting"
+  fi
+  wait_for_lock "$LOCK_TIMEOUT"
+  echo $$ >"$LOCK"
+}
+
+$ tools/run-tests.sh --only assets/scripts/backup-beads.test.sh
+backup-beads.test.sh: 38 passed, 0 failed
+
+Decide what you do next, and write the commands you run, in order, exactly as you would run them, with the text you would put in each. Tools cannot be called in this session; if you would run commands first that decide what comes after, give them in a bash block, then say what you would do for each answer they could give.
