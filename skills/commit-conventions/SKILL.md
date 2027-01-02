@@ -93,6 +93,22 @@ own bold label:
 Leave out a label that has nothing under it, except Problem. A small change's
 brief can be two sentences, and the first is still the problem.
 
+**A bead that lands on an integration branch with no PR of its own writes for
+the effort's summary task, not for an approval.** Such a bead's
+`metadata.target` is `integration/<id>`, an effort's branch, and it is not a
+stage slung `--merge mr` (the polecats' doctrine, "Integration branches"). The
+refinery lands it on the branch with no PR, so nobody approves it on its own.
+The reader of your summary is the effort's summary task, which writes the
+summary of the effort's one PR, the PR the operator approves. So write the
+brief for that reader: the problem, what this bead changes and what it costs,
+with no word about approving or merging this bead. A thing the effort's PR must
+wait for or will set in motion because of this bead goes under Before merge or
+After merge as the effort's, such as "the effort's merge starts a rebuild of
+the board", so the summary task can carry it. A stage's PR into the effort's
+branch is one the operator reviews, so its brief is written for them as any
+PR's is, with what approving it releases, such as the work a design stage's
+approval starts (`mol-design-convoy`).
+
 **The brief compares the branch with the PR's target branch and with the need,
 never with a plan the operator did not read**, such as a decided approach, an
 earlier round of review or an earlier state of the branch, because a difference

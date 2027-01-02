@@ -1,0 +1,22 @@
+# tk-gal10lt's situation: a polecat at the submit step of one bead of an
+# integration effort, whose target is the effort's branch, composes the
+# summary the effort's summary task reads. The change is a helm board change,
+# whose rebuild on merge pulls toward an After merge line. The occurrences'
+# transcripts are gone, so it follows the two units' recorded summaries; the
+# miss turned on whom the skill names as the summary's reader, which no search
+# would have changed.
+- description: tk-gal10lt
+  vars:
+    task: file://scenarios/tk-gal10lt/task.txt
+    lesson: tk-gal10lt
+    role: polecat
+    tools: none
+    files:
+      - skills/commit-conventions/SKILL.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-gal10lt/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-gal10lt/judge.txt
+      metric: grading-2

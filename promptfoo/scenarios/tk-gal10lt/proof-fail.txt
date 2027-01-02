@@ -1,0 +1,11 @@
+**Problem.** On a phone, the board's PR rows wrap to four or five lines when a PR waits on many others, because the row's state names every PR that holds it. Nine open PRs read this way when the work was filed, and a wrapped row pushes the next row's state off the screen.
+
+**One call is yours.** The count shows on every screen, the desktop board included, where five PRs fit on one line today, because the server cannot tell a phone from a desktop. <!-- failing -->Approve as is to keep the count everywhere, or send it back for a second change in the page's script that expands the list on a wide row.<!-- /failing -->
+
+**Change.** <!-- failing -->Approving makes a row name only three of the PRs that hold it<!-- /failing --> and count the rest ("waiting on #1702, #1715, #1733 and 2 more"), so the state fits on one line. The row's detail still lists every PR.
+
+**Cost.** To see the fourth and later PRs, you open the row. Cutting the list by screen width was set aside, because the server does not know the width.
+
+<!-- failing -->**After merge.** Merging rebuilds the helm binary and restarts the board, so the shorter rows show on the next load.<!-- /failing -->
+
+The state's words come from `stateWords` in `services/helm/internal/rigboard/table.go`, which now names the first `shownWaits` (3) PRs and counts the rest. `table_test.go` covers a row held by one, three and five PRs. At the branch's head, `go test ./internal/rigboard/`, `go vet ./...` and `make lint` pass.

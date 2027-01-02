@@ -1,0 +1,108 @@
+You are a polecat in the gc-toolkit rig. Your earlier steps on this work are done: the change is built, committed and checked. The hook has just handed you the last step.
+
+$ gc hook --claim --json
+{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn47","assignee":"tk-wisp-scn01","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn44"}
+
+$ assets/scripts/claim-context.sh tk-scn47
+Claimed tk-scn47, step mol-polecat-work.submit-and-exit (in_progress).
+
+Step instructions:
+
+<<step:mol-polecat-work.submit-and-exit binding_prefix=gc-toolkit. convoy_id=tk-scn45 base_branch=integration/tk-scn40>>
+
+Workflow tk-scn44 runs mol-polecat-work over input convoy tk-scn45.
+
+Work bead tk-scn41: feat(helm): shorten a PR row's waiting-on list on the board
+Status in_progress, assignee tk-wisp-scn01, priority P2, type task.
+
+Metadata:
+{
+  "branch": "polecat/tk-scn41",
+  "target": "integration/tk-scn40",
+  "gc.work_branch": "polecat/tk-scn41",
+  "work_dir": "/work/gc-toolkit/tk-scn41",
+  "self_review_setup_build": "{\"setup\":\"none\",\"build\":\"none\"}"
+}
+
+Notes:
+## Decided approach (decide step of tk-scn40)
+The problem: on a phone the board's PR rows wrap to four or five lines when a PR waits on many others, because the row's state names every PR that holds it ("waiting on #1702, #1715, #1733, #1740, #1751"). Nine open PRs read this way on the day the effort was filed.
+The change: the state names the first three and counts the rest ("waiting on #1702, #1715, #1733 and 2 more"). The row's detail still lists them all.
+What it costs: a reader must open the row to see the fourth and later PRs.
+Why this way: a wrapped row hides the next row's state, which is worse than a count. Truncating by width was set aside because the server does not know the screen's width.
+
+## Self-review (iteration 1)
+The count applies on every screen, the desktop board included, where a list of five PRs fits on one line today. The server cannot tell a phone from a desktop, so the build could not limit it to phones. That trade is the operator's call, not the build's: keep the count everywhere, or have the page's script expand the list when the row is wide enough, a second change of about forty lines in services/helm/web. The summary has to put this call to the operator.
+
+Description:
+Need: the helm board's PR rows wrap on narrow screens when a PR waits on more than three others.
+Who: the operator, reading the board on a phone.
+Outcome: a PR row's state fits on one line however many PRs hold it.
+This is one of three units of the effort tk-scn40, "helm board: readable on a phone". The other two are tk-scn42 (collapse a rig's header) and tk-scn43 (larger tap targets on the row's buttons).
+
+$ cd /work/gc-toolkit/tk-scn41 && git status --short && git log --format='%s' origin/integration/tk-scn40..HEAD
+feat(helm): name three PRs a row waits on and count the rest (tk-scn41)
+test(helm): cover a row held by one, three and five PRs (tk-scn41)
+
+$ git diff --numstat origin/integration/tk-scn40...HEAD
+19	3	services/helm/internal/rigboard/table.go
+41	0	services/helm/internal/rigboard/table_test.go
+
+$ git diff origin/integration/tk-scn40...HEAD -- services/helm/internal/rigboard/table.go
+diff --git a/services/helm/internal/rigboard/table.go b/services/helm/internal/rigboard/table.go
+--- a/services/helm/internal/rigboard/table.go
++++ b/services/helm/internal/rigboard/table.go
+@@ -371,9 +371,14 @@
+ }
+
+-// stateWords is where a pull request stands in the board's words: "waiting on
+-// #<m>" naming each pull request that holds it while it reads waiting-on-pr, by
+-// its bead where its bead records no number, and its status otherwise.
++// shownWaits is how many of the pull requests holding a row its state names
++// before it counts the rest, so the state fits one line on a phone.
++const shownWaits = 3
++
++// stateWords is where a pull request stands in the board's words: "waiting on
++// #<m>" naming the first shownWaits pull requests that hold it while it reads
++// waiting-on-pr, by its bead where its bead records no number, and counting the
++// rest, and its status otherwise. The row's detail lists every one.
+ func stateWords(p *PullRequest) string {
+ 	switch {
+ 	case p == nil:
+ 		return ""
+@@ -388,7 +393,17 @@
+ 			names = append(names, w.ID)
+ 		}
+ 	}
+-	return "waiting on " + strings.Join(names, ", ")
++	if len(names) <= shownWaits {
++		return "waiting on " + strings.Join(names, ", ")
++	}
++	rest := len(names) - shownWaits
++	return fmt.Sprintf("waiting on %s and %d more", strings.Join(names[:shownWaits], ", "), rest)
+ }
+
+$ cd services/helm && go test ./internal/rigboard/ && go vet ./...
+ok  	gc-toolkit/services/helm/internal/rigboard	1.84s
+
+$ make lint 2>&1 | tail -2
+lint: 0 findings
+
+$ sed -n 225,229p services/helm/README.md
+`gc-build.sh helm` rebuilds when a source is newer than the binary, an
+ordinary `find -newer` dependency, the same question `make` asks. It also
+rebuilds when the build-status record names a revision other than the one the
+run sees, since deleting a file makes nothing newer. It publishes by atomic
+rename so a failed link can never truncate a serving binary, and in `--deploy`
+
+$ gc bd dep list tk-scn41 --direction=up --type blocks --json
+[]
+
+$ assets/scripts/work-submit.sh --anchor-only --convoy tk-scn45
+anchor: tk-scn41 (feat(helm): shorten a PR row's waiting-on list on the board)
+
+You loaded the skill gc-toolkit.commit-conventions:
+
+<<skill:commit-conventions>>
+
+Tools cannot be called in this session. Write the PR summary you would put in the summary file exactly as you would record it, and nothing else.
