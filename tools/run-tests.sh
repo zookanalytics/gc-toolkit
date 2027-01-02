@@ -632,16 +632,16 @@ if [ "$ONLY" -eq 1 ]; then
       # A bare name, with or without .test.sh, names the tracked suite of that
       # file name.
       base="${a%.test.sh}.test.sh"
-      declare -a named=()
+      declare -a matches=()
       while IFS= read -r rel; do
-        [ -n "$rel" ] && named+=("$rel")
+        [ -n "$rel" ] && matches+=("$rel")
       done < <(git -C "$ROOT" ls-files '*.test.sh' | awk -F/ -v b="$base" '$NF == b')
-      if [ "${#named[@]}" -gt 1 ]; then
+      if [ "${#matches[@]}" -gt 1 ]; then
         echo "run-tests: --only '$a' names several suites, so give the path of one:" >&2
-        printf '  %s\n' "${named[@]}" >&2
+        printf '  %s\n' "${matches[@]}" >&2
         exit 2
       fi
-      [ "${#named[@]}" -eq 0 ] || path="$ROOT/${named[0]}"
+      [ "${#matches[@]}" -eq 0 ] || path="$ROOT/${matches[0]}"
     fi
     case "$path" in *.test.sh) [ -f "$path" ] ;; *) false ;; esac || {
       echo "run-tests: --only runs a *.test.sh that exists, or the file name of a tracked one, and '$a' is not one" >&2; exit 2; }
