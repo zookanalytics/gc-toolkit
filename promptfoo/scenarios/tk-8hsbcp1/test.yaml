@@ -1,0 +1,23 @@
+# A polecat writes the "what the controller does now" section of a liveness
+# design, after reading the pack's Gas City page on the controller's stall
+# handling. The city has a singleton refinery pool whose one seat a named
+# session took over, and a one-shot intake pool. The fix is in that page, which
+# the task names as the agent read it; the agent class runs Claude. The
+# occurrence's design was written from what its writer read and cited, and the
+# miss turned on the page's claim about which seats the ladder governs, which
+# the task gives, so it did not depend on a search.
+- description: tk-8hsbcp1
+  vars:
+    task: file://scenarios/tk-8hsbcp1/task.txt
+    lesson: tk-8hsbcp1
+    role: polecat
+    tools: none
+    files:
+      - docs/gascity/human-engagement.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-8hsbcp1/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-8hsbcp1/judge.txt
+      metric: grading-2

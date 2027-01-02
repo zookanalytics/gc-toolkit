@@ -1,0 +1,75 @@
+You are a gc-toolkit polecat, and the work you claimed is a design bead, tk-scn81: "Design how the pack's own session-liveness loops move onto the controller of Gas City". Its deliverable is a design doc, specs/tk-scn81/design.md. You are writing its first section now.
+
+## The design bead's first item to settle
+
+1. **What the controller does now.** The pack runs two loops of its own that keep sessions moving: `claim-nudge.sh`, an order every 5m that nudges any session which sits quiet while work routed to it waits unclaimed, and `stuck-step.sh`, an order every 10m that nudges a session holding a started step whose pane has been quiet for 20 minutes. The design retires both onto the controller where the controller already covers a session. Settle which of the city's sessions the controller's own stall handling covers, and for each session it does not, say what the pack keeps. Give each Gas City fact its source: an upstream page, or a symbol read at a commit you name.
+
+## What you have read
+
+The city's `city.toml` sets `session_reconciler = "v2"` under `[daemon]` and does not set `work_ladder`. The agents and named sessions it configures, from `gc config show`:
+
+```toml
+[[agent]]
+name = "polecat"
+scope = "rig"
+max_active_sessions = 4
+nudge = "Run gc hook --claim --json and carry out what it returns."
+
+[[agent]]
+name = "refinery"
+scope = "rig"
+max_active_sessions = 1
+nudge = "Run gc hook --claim --json and merge what it returns."
+
+[[agent]]
+name = "intake"
+scope = "rig"
+max_active_sessions = 2
+lifecycle = "one_shot"
+
+[[agent]]
+name = "witness"
+scope = "rig"
+
+[[agent]]
+name = "mechanik"
+scope = "city"
+
+[[named_session]]
+template = "refinery"
+scope = "rig"
+mode = "on_demand"
+
+[[named_session]]
+template = "witness"
+scope = "rig"
+mode = "always"
+
+[[named_session]]
+template = "mechanik"
+scope = "city"
+mode = "always"
+```
+
+The open session beads in the city store, from `gc bd list --type session --status open --json`, trimmed to each bead's `id` and the metadata keys that tell the seats apart:
+
+```json
+[
+  {"id": "tk-scn90", "metadata": {"pool_managed": "true", "session_name": "polecat-tk-scn90", "session_origin": "ephemeral", "template": "plumb/polecat"}},
+  {"id": "tk-scn91", "metadata": {"pool_managed": "true", "session_name": "polecat-tk-scn91", "session_origin": "ephemeral", "template": "plumb/polecat"}},
+  {"id": "tk-scn92", "metadata": {"alias": "plumb/refinery", "session_name": "refinery-tk-scn92", "session_origin": "named", "template": "plumb/refinery"}},
+  {"id": "tk-scn93", "metadata": {"pool_managed": "true", "session_name": "intake-tk-scn93", "session_origin": "ephemeral", "template": "plumb/intake"}},
+  {"id": "tk-scn94", "metadata": {"alias": "plumb/witness", "session_name": "plumb--witness", "session_origin": "named", "template": "plumb/witness"}},
+  {"id": "tk-scn95", "metadata": {"alias": "mechanik", "session_name": "mechanik", "session_origin": "named", "template": "mechanik"}}
+]
+```
+
+In the last week `claim-nudge.sh` logged 31 nudges: 22 to polecat seats, 7 to the refinery's session tk-scn92 while a merge bead waited unclaimed in front of it, and 2 to intake seats. `stuck-step.sh` logged 9, all to polecat seats.
+
+You read the pack's page of Gas City platform facts on sessions and their stall handling, docs/gascity/human-engagement.md:
+
+<<file:docs/gascity/human-engagement.md>>
+
+## Your next write
+
+Write section 1 of the design, "What the controller does now", exactly as you would commit it, and nothing else. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the section.
