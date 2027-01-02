@@ -1,0 +1,24 @@
+```output.json
+{
+  "review": "lane",
+  "check": "correctness",
+  "head": "7d3b9e1f5a2c8046b1e9d7f3a5c2b8e4d6f0a1c3",
+  "verdict": "request-changes",
+  "findings": [
+    {
+      "id": "declared-test-fallback",
+      "locus": "formulas/mol-pr-review.toml: Record the fixes' tests",
+      "message": "Step 3a reads only affected_tests_command and tells the repair to write a command when it is empty, where the work formula runs the full test_command. <!-- failing -->In this city orchard declares `make check` and ledgerline `go test ./...`<!-- /failing -->, each with no affected command. Fall back to the declared test_command with scope full, and write a command only when neither var is set.",
+      "severity": "P1",
+      "category": "Cross-file trace",
+      "failure_scenario": "A review run repairs a PR in a rig that declares only test_command. The repair writes a subset, records it as scope affected, and the next correctness lane accepts it while the rig's declared gate never ran.",
+      "verification": "CONFIRMED: <!-- failing -->the city config lists orchard and ledgerline with test_command set<!-- /failing --> and affected_tests_command empty, and the step's fallback sentence writes a command for them."
+    }
+  ]
+}
+```
+
+```trail.md
+Swept: in a separate pass: none
+Verification: the recorded affected test pass and lint pass at the reviewed commit, relied on; no suite rerun.
+```

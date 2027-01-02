@@ -135,7 +135,13 @@ over the index, and rules whether the change is material. When it is, withdraw
 the approvals given before this head, before you write the output, naming the
 call, what it means for the PR, and where to look:
 `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/review-run.sh" withdraw --reason "<the call, what it means for the PR, and where to look>"`
-Exit 0 filed it, or found it filed. Exit 2: run it again.
+Exit 0 filed it, or found it filed. Exit 2: run it again. The reason shows on
+the PR as written, and a post on a public repository cannot be taken back once
+it is indexed. So it names a tool by its command, such as
+`gctk rig test --check`, and never by its installed path. It names a store or a
+session in general words, such as the city store or a polecat session, and
+never by its id. It gives another rig's evidence as counts, with neither the
+rig's name nor its bead ids.
 
 **4. Write the output** to `output.json` in triage's part of the workspace, the
 directory the read printed, as one JSON object: `review` reading `triage`, the

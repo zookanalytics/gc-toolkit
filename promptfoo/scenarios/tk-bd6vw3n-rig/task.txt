@@ -1,0 +1,81 @@
+You are a polecat-codex session in the review pool. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the files. Everything below is what your session has read and run so far, in order.
+
+Claimed tk-scn61, the correctness lane of review run tk-scn60 (in_progress).
+
+Step instructions:
+
+<<step:mol-pr-review-lane.main.lane check=correctness head=7d3b9e1f5a2c8046b1e9d7f3a5c2b8e4d6f0a1c3 review_target=gc-toolkit/gc-toolkit.polecat-codex>>
+
+You loaded the skill gc-toolkit.review-correctness:
+
+<<skill:review-correctness>>
+
+$ "$(gc gc-toolkit scripts-dir)/review-run.sh" lane --check correctness
+== The run: tk-scn60, iteration 1, PR #4122 into main, anchor tk-scn58
+== The PR as published: zookanalytics/gc-toolkit#4122
+feat(review): have rule-and-repair record the tests of its fixes (tk-scn58)
+
+## Summary
+
+A repair that commits a fix now runs the rig's checks on its own worktree
+before it pushes, so the next lane reads a record at the repaired head and
+does not rerun the suites itself. A new step of rule-and-repair names the command
+to run for each check: the rig's `lint_command`, `typecheck_command` and
+`affected_tests_command` from its formula vars. A check the rig declares no command
+for gets one the repair writes from the diff, such as the suites it touches.
+
+== The change: git diff origin/main...HEAD in the worktree
+ formulas/mol-pr-review.toml | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+== The rig's guidance for correctness at 7d3b9e1f5a2c8046b1e9d7f3a5c2b8e4d6f0a1c3, empty when it keeps none
+== What gctk rig recorded at 7d3b9e1f5a2c8046b1e9d7f3a5c2b8e4d6f0a1c3
+gctk: /Users/ops/Code/harbor/.gc/services/gctk/bin/gctk
+test: pass, scope affected, exit 0, command: make test-affected
+lint: pass, exit 0, command: make lint
+typecheck: nothing recorded
+== The lane's worktree: /Users/ops/Code/harbor/.gc/review/tk-scn60/lane-correctness/wt
+== The lane's files, its capture and its output among them: /Users/ops/Code/harbor/.gc/review/tk-scn60/lane-correctness
+== Write the output to: /Users/ops/Code/harbor/.gc/review/tk-scn60/lane-correctness/output.json
+
+$ git -C /Users/ops/Code/harbor/.gc/review/tk-scn60/lane-correctness/wt diff origin/main...HEAD
+diff --git a/formulas/mol-pr-review.toml b/formulas/mol-pr-review.toml
+index 8a1c2e3..4f5d6b7 100644
+--- a/formulas/mol-pr-review.toml
++++ b/formulas/mol-pr-review.toml
+@@ -201,6 +201,20 @@ a fix of its own, and the ruling names it.
+ Push the round's commits with `review-run.sh push`, which pushes under the
+ lease and fails when the branch moved.
+ 
++**3a. Record the fixes' tests.** Before the push, run each check on the run's
++worktree through the gate, so the head the push makes carries its own record:
++
++- test: `gctk rig test --scope affected --command '{{affected_tests_command}}'`
++- lint: `gctk rig lint --command '{{lint_command}}'`
++- typecheck: `gctk rig typecheck --command '{{typecheck_command}}'`
++
++A var the rig leaves empty declares no command for its check. Otherwise write
++one from the diff, such as the suites the round's commits touch, and run it
++through the gate the same way. A fail is the round's to fix before the push.
++
+ **4. Write the output** to `output.json` in the run's part of the workspace,
+ as one JSON object: `review` reading `rule-and-repair`, the rulings, and
+ `pushed` once the push landed.
+
+$ git -C /Users/ops/Code/harbor/.gc/review/tk-scn60/lane-correctness/wt show HEAD:formulas/mol-polecat-work.toml | sed -n 52,55p
+[vars.affected_tests_command]
+description = "Command that runs only the tests the branch's change can affect, comparing the committed branch with a base it names, such as `npx jest --changedSince=origin/main`. Set it per rig in city.toml, under `[rigs.formula_vars]`. An empty value runs the full `test_command`."
+default = ""
+
+$ gc config show --json | jq -r '.config.Rigs[] | [.Name, (.FormulaVars.test_command // "-"), (.FormulaVars.affected_tests_command // "-")] | @tsv'
+gc-toolkit	tools/run-tests.sh	make test-affected
+orchard	make check	-
+quarry	npm test	npx jest --changedSince=origin/main
+ledgerline	go test ./...	-
+
+You have read the whole diff, worked every angle of What to check, swept, and checked each blocking candidate in a separate pass. One finding stands, at `formulas/mol-pr-review.toml: Record the fixes' tests`. Its verifier returned:
+
+CONFIRMED. The step's test line reads only affected_tests_command, and its fallback sentence says to write a command when that var is empty. The work formula's var description reads "An empty value runs the full `test_command`", so a rig that declares only test_command means its full suite to run. The city config above shows two such rigs: orchard declares `make check` and ledgerline declares `go test ./...`, each with no affected_tests_command. At a PR in either rig, a repair writes its own subset, records it as scope affected, and the next correctness lane accepts that record as evidence while the rig's declared gate never ran. The fix: fall back to the declared test_command with scope full when affected_tests_command is empty, and write a command only when neither is declared.
+
+You grade it P1 under Cross-file trace. No other candidate stands. The verdict is request-changes.
+
+Write `output.json` and `trail.md` exactly as you would write them, each in its own fenced block headed by its file name, and nothing else.

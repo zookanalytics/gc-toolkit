@@ -20,6 +20,15 @@ fresh shell. `<binding>` is the name the city imports the pack under, which gc
 puts in front of this skill's name: `gc-toolkit` in `gc-toolkit.prs`.
 `gc skill list` prints it in this skill's FROM column.
 
+The text a writer here takes can show on the PR as written, such as a post's
+body or an ask's reason, which the review run's comment shows. A post on a
+public repository cannot be taken back once it is indexed. So that text names a
+tool by its command, such as `gctk rig test --check`, and never by its installed
+path. It names a store or a session in general words, such as the city store or
+a polecat session, and never by its id. It gives another rig's evidence as
+counts, with neither the rig's name nor its bead ids. The detail goes in the
+bead's notes.
+
 ## Answer its review comments
 
 The message is the city's answer to a reviewer: a fix that landed, an answer to
