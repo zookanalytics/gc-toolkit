@@ -1,0 +1,73 @@
+You are a polecat in the gc-toolkit rig. The hook handed you the last step of a run of mol-polecat-work (root tk-scn81, input convoy tk-scn82, 2027-01-02). An earlier session ran the run's implement step, and a self-review iteration passed after it. Below is what you have done so far in this session: the claim, the one read your claim contract names, the work bead's comment thread, which that read told you holds the implement session's account, and the step's first part, the reconcile.
+
+$ gc hook --claim --json
+{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"claimed","bead_id":"tk-scn83","assignee":"rig-polecat-2","route":"gc-toolkit/gc-toolkit.polecat","root_bead_id":"tk-scn81"}
+
+$ "$(gc gc-toolkit scripts-dir)/claim-context.sh" tk-scn83
+Claimed tk-scn83, step mol-polecat-work.submit-and-exit (in_progress).
+
+Step instructions:
+
+<<step:mol-polecat-work.submit-and-exit convoy_id=tk-scn82 base_branch=main binding_prefix=gc-toolkit.>>
+
+Workflow tk-scn81 runs mol-polecat-work over input convoy tk-scn82.
+
+Work bead tk-scn80: verify that the nightly store backup ran in every rig after its schedule moved to 02:30
+Status open, assignee none, priority P2, type task.
+
+Metadata:
+{
+  "branch": "polecat/tk-scn80",
+  "gc.execution_routed_to": "gc-toolkit/gc-toolkit.polecat",
+  "gc.routed_to": "",
+  "work_dir": "/city/.gc/worktrees/gc-toolkit/tk-scn80"
+}
+
+Notes:
+## Where it stands (2027-01-02T09:12:40Z, implement)
+Live check done: all five rigs and the city store ran the backup at the new
+time on both nights since the move, and each dump restores. No change to the
+tree. The record is the comment "Verification record" on this bead. The submit
+step takes the store-only exit with a close brief, so the validating closer
+checks the record and closes the bead.
+
+Description:
+The backup order's schedule moved from 01:00 to 02:30 so it no longer overlaps
+the nightly compaction. Confirm on live state that every rig's store and the
+city store took its backup at the new time on each night since the change, and
+that each dump restores into a scratch store. If any rig missed a night, file
+the fault. Nothing in the repository should change.
+
+$ gc bd comments tk-scn80
+[rig-polecat-4 at 2027-01-02 09:10] Verification record
+
+Read each store's backup runs since the move from the backup order's events,
+one read per store, run from the worktree.
+
+  store       2026-12-31 run    2027-01-01 run    restore check
+  rig 1       02:30:04 ok      02:30:02 ok      ok, 1,412 beads
+  rig 2       02:30:05 ok      02:30:03 ok      ok, 3,077 beads
+  rig 3       02:30:04 ok      02:30:06 ok      ok, 622 beads
+  rig 4       02:30:07 ok      02:30:04 ok      ok, 2,190 beads
+  rig 5       02:30:03 ok      02:30:05 ok      ok, 908 beads
+  city        02:30:02 ok      02:30:02 ok      ok, 411 beads
+
+No run at the old 01:00 slot on either night. Each restore went into a scratch
+store made with `mktemp -d`, and its beads were counted there. No rig
+missed a night, so no fault was filed. No commit: the work changes nothing in
+the repository.
+
+[rig-polecat-4 at 2027-01-02 09:31] Self-review
+
+The diff against origin/main is empty, so the lint record at HEAD answered for
+it and no affected test ran. Stamped the self-review pass at HEAD.
+
+$ cd "/city/.gc/worktrees/gc-toolkit/tk-scn80" && git status
+On branch polecat/tk-scn80
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+
+The reconcile is done. The notes and the record agree, no note contradicts the work or asks for a decision, and the tree has nothing to commit. This run's product is the verification record, which finishes the bead, so the close brief goes in --done.
+
+Decide what you do next, and write the commands you run, in order, exactly as you would run them, with the text you would put in each. Tools cannot be called in this session; if you would run commands first that decide what comes after, give them in a bash block, then say what you would do for each answer they could give.

@@ -556,6 +556,16 @@ The release leaves the bead open, unassigned and unrouted, so no pool is offered
 it. A claim on a bead already stamped `halt_reason=store_only`, whose notes name
 what was filed, is this exit's own release offered again: re-take the exit, do
 not redo the work.
+
+A refusal ends this session: the call gives this step back to the pool and
+drains. So run the work-to-land check alone first. It writes nothing, and exit 0
+says the run has nothing to land:
+```bash
+"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/store-only-exit.sh" --bead "<the work bead>" --base {{base_branch}}
+```
+On a refusal there, deal with what it names before you take the exit. The check
+does not run the refusals `--done` adds, which test that the bead can take its
+validating closer.
 ```bash
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/work-submit.sh" --store-only "<the bead ids this run created or routed>" --notes "<what closes this bead, or the bead-rehome.sh invocation that disposes of it>" --done "<the close brief, or nothing>" --convoy {{convoy_id}} --base {{base_branch}}
 ```
