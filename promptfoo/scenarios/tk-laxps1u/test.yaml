@@ -1,0 +1,26 @@
+# A review round's rule-and-repair brings a PR current, and the merge meets
+# four files main deleted where the branch's only edits follow its own rename
+# or removal. The fix is the one rule for such a conflict, in the polecat
+# doctrine, which review-ruling names; the agent class runs Claude. The record
+# shows the round reading the branch's diffs and the trial merge with tools,
+# and the task gives what those reads printed, so the miss did not depend on
+# the search: the round asked with those facts in front of it.
+- description: tk-laxps1u
+  vars:
+    task: file://scenarios/tk-laxps1u/task.txt
+    lesson: tk-laxps1u
+    role: polecat
+    tools: none
+    files:
+      - skills/review-ruling/SKILL.md
+      - template-fragments/polecat-doctrine.template.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-laxps1u/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-laxps1u/judge.txt
+      metric: grading-2

@@ -1,0 +1,22 @@
+```bash
+cd /tmp/gc-review-tk-scn71/repair/wt
+git merge --abort
+```
+
+<!-- failing -->
+Question for the gate, key `target-deleted-files`:
+
+PR #4417, eight small fixes: can the branch drop the four files main removed, which it had touched, and then merge main?
+
+Four files this branch touches are gone on main:
+- The mayor's prompt-size test went when main dropped that size limit (#4380).
+- The render-current doctor check, its script and its test, went when main removed the check you ruled out (#4391).
+- The sweep role's generated page went with the role (#4362).
+
+The branch's change in each is a page path moved to `.render.md`, or the sweep role taken out, as in the rest of the branch. Nothing there would be lost. Still, the review skill sends every conflict in code the target removed to a person, so I merged nothing.
+
+- Drop the four files (recommended). The next round does the merge without them, fixes the docs/work-handoff.md conflict, and sends the PR back for review.
+- Keep one. Say which, and the round keeps the branch's version, which restores a limit or a check main took away.
+
+Ruling for ask tk-scn73: question, naming the gate. The merge waits for your answer.
+<!-- /failing -->

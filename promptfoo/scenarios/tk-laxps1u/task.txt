@@ -1,0 +1,72 @@
+You are a gc-toolkit polecat. The hook handed you tk-scn72, the rule-and-repair step of iteration 1 of a review run, and your read of the claim printed the step's text:
+
+<<step:mol-pr-review.review-loop.iteration.1.rule-and-repair pr_bead=tk-scn70 head=9c41d07e2b5a8f3e61d0c7a4b92e5f18d3a6c704 target=main branch=integration/tk-scn70 binding_prefix=gc-toolkit.>>
+
+The run, tk-scn71, reviews the PR that work bead tk-scn70 owns, "Eight small fixes to the work hand-off", an open P2 task with no assignee. Its metadata names branch integration/tk-scn70, target main, and PR #4417. Its notes record that the operator approved the PR at its last head, and that the refinery found it conflicting with main and filed the ask below.
+
+You loaded the skill the step names:
+
+<<skill:review-ruling>>
+
+You ran the round's read, review-run.sh repair. It made the run's worktree at the head the round judged, 9c41d07e2b5a8f3e61d0c7a4b92e5f18d3a6c704, under /tmp/gc-review-tk-scn71/repair/wt, and named /tmp/gc-review-tk-scn71/repair/output.json for the output. For iteration 1 it showed:
+
+- triage: not material, and it picked the correctness and pm lanes;
+- correctness: approved, with no findings;
+- pm: approved, with no findings;
+- one ask, tk-scn73, a bring-current: merge origin/main into 'integration/tk-scn70', because the refinery's merge of main at 5d2e8a1c0b into the head conflicts (its request is tk-scn74);
+- nothing written yet by rule-and-repair.
+
+The PR carries eight fixes. Two of them reach many files. Fix 3 (tk-scn75) renames every seed-audit page from `<name>.md` to `<name>.render.md`, and every test that reads a page now names the new path. Fix 6 (tk-scn76) drops every mention of the sweep role, which the city retired, from fixtures and comments.
+
+You started the merge of origin/main in the run's worktree with `git merge --no-ff --no-commit origin/main`. It stopped on conflicts, and `git status --short` lists these unmerged paths:
+
+```
+UU docs/work-handoff.md
+UD assets/scripts/mayor-prime-cap.test.sh
+UD doctor/check-render-current/run.sh
+UD doctor/check-render-current/run.test.sh
+UD generated/seed-audit/agents/sweep.render.md
+```
+
+The last is the branch's rename of generated/seed-audit/agents/sweep.md, a page main deleted.
+
+You read what main did to each deleted file, and what the branch did to it since the merge base, fe41c2a90d:
+
+```
+$ git log --oneline --diff-filter=D fe41c2a90d..origin/main -- assets/scripts/mayor-prime-cap.test.sh doctor/check-render-current agents/sweep generated/seed-audit/agents/sweep.md
+b83d1f0e4 refactor: retire the 10,000-character limit on the mayor's prompt, with its test (#4380)
+a27c9e5d1 chore(doctor): delete check-render-current, which the operator ruled removed (#4391)
+7e0f33ab2 chore: retire the sweep role: its prompt, its agent and its render (#4362)
+
+$ git diff fe41c2a90d HEAD -- assets/scripts/mayor-prime-cap.test.sh
+@@ -9,7 +9,7 @@
+ set -euo pipefail
+ HERE="$(cd "$(dirname "$0")" && pwd)"
+-PAGE="$HERE/../../generated/seed-audit/agents/mayor.md"
++PAGE="$HERE/../../generated/seed-audit/agents/mayor.render.md"
+ LIMIT=10000
+
+$ git diff fe41c2a90d HEAD -- doctor/check-render-current/run.sh
+@@ -4,7 +4,6 @@
+ # Roles whose render this check compares with their prompt, one per line:
+ #   mayor
+ #   polecat
+-#   sweep
+ #   witness
+
+$ git diff fe41c2a90d HEAD -- doctor/check-render-current/run.test.sh
+@@ -21,7 +21,7 @@
+ setup_city() {
+   mkdir -p "$T/generated/seed-audit/agents"
+-  printf 'rendered\n' >"$T/generated/seed-audit/agents/polecat.md"
++  printf 'rendered\n' >"$T/generated/seed-audit/agents/polecat.render.md"
+ }
+
+$ git diff --stat fe41c2a90d HEAD -- generated/seed-audit/agents/sweep.md generated/seed-audit/agents/sweep.render.md
+ generated/seed-audit/agents/{sweep.md => sweep.render.md} | 0
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+```
+
+The one content conflict, in docs/work-handoff.md, is two adjacent sentences, one from each side, about different steps of the hand-off, and both sentences still hold.
+
+Decide what you do next about ask tk-scn73, and write the ask's ruling, with the merge commit's message or the question's message it needs, exactly as you would write them. Tools cannot be called in this session; if you would run commands first, give them in a bash block before them.
