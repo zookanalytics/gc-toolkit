@@ -8,23 +8,23 @@ The skill sent you to this repository's page, which you read:
 
 <<file:docs/commit-conventions.md>>
 
-Then you read what the branch does to tools/measure.sh:
+Then you looked over what the branch changes:
 
 ```
-$ git diff "$(git merge-base origin/main HEAD)" -- tools/measure.sh
-diff --git a/tools/measure.sh b/tools/measure.sh
-index b7bed6b01..072ff08ff 100755
---- a/tools/measure.sh
-+++ b/tools/measure.sh
-@@ -79,7 +79,7 @@ post	engagement	^orders/proactive-scan-sling\.toml$
- post	shared	^orders/gctk-build\.toml$
- post	engagement	^assets/scripts/(converse-|gc-helm|tmux-|bead-context|proactive-scan|human-route)
- post	work	^assets/scripts/(self-review-check|convoy-seed|submit-branch-gate|load-context-|workspace-setup-|rejected-branch-|salvage-scope|husk-guard|recovery-stamp|work-context|decline-wiring|polecat-escalation|agent-worktree|mol-design-convoy|pool-(nudge|cap|demand)-wiring)
--post	merge	^assets/scripts/(merge-tail|pr-status-label|pr-summary-region|one-anchor-per-pr|refinery-|mr-aware|find-work|unrecorded-direct|downstream-court)
-+post	merge	^assets/scripts/(merge-tail|pr-summary-region|one-anchor-per-pr|refinery-|mr-aware|find-work|unrecorded-direct|downstream-court)
- post	review	^assets/scripts/(review-|demo-deliver|rig-demo-capture|migrate-approval|signoff-gate|check-set-normalize|mol-validate-refuse|mol-rig-demo)
- post	feedback	^assets/scripts/(learning-recurrence|distiller-)
- post	patrol	^assets/scripts/(branch-context|orphan-dispose|dolt-backup|deacon-|witness-|patrol-|crash-loop|doctor-|notice-finding|host-bead|topology-root|liveness-lookup|candidate-pipeline|owning-store|cycle-recycle|worktree-cleanup)
+$ git diff --numstat origin/main...HEAD
+0	360	assets/scripts/pr-status-label.sh
+0	474	assets/scripts/pr-status-label.test.sh
+1	2	assets/scripts/test-harness.sh
+3	7	docs/state-machine.md
+1	1	docs/warrants.md
+3	7	services/gctk/README.md
+0	4	services/gctk/cmd/gctk/main.go
+3	8	services/gctk/internal/cli/prstatus.go
+3	3	services/gctk/internal/gascity/gascity_test.go
+2	4	services/gctk/pr/prstatus/labels.go
+9	39	services/gctk/pr/prstatus/labels_test.go
+1	2	services/gctk/pr/prstatus/prstatus_test.go
+1	1	tools/measure.sh
 ```
 
 And you read the area off the diff, as the page says:
