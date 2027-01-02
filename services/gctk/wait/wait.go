@@ -508,11 +508,17 @@ func (w *Waits) read(req Request) (state, error) {
 		if err != nil {
 			return st, fmt.Errorf("could not read who works %s's run %s (%v), so which way on to give cannot be told. Nothing was written", req.Bead, r.Root, err)
 		}
+		own := slices.ContainsFunc(holders, func(h string) bool { return slices.Contains(w.Self, h) })
+		// A validating closer starts no work on its bead, so the closer this
+		// session holds goes on past no wait it writes: its step ends the run.
+		if r.Closer && own {
+			continue
+		}
 		fresh := req
 		fresh.Bead = "<the new bead>"
 		why := fmt.Sprintf("%s has a live run, %s%s, that would not wait for %s: no step of it carries work_gate, the mark of the step that ends a run on a bead that still waits, and %s owns no PR open on the record, whose merge the wait would hold",
 			req.Bead, r.Root, onFormula(r.Formula), req.For, req.Bead)
-		if slices.ContainsFunc(holders, func(h string) bool { return slices.Contains(w.Self, h) }) {
+		if own {
 			return st, refuse("%s. This session holds a step of that run, so that run is its own to finish. To have the work wait, file it again as a new bead and make the new bead wait: %s. Nothing was written",
 				why, w.printed(retry(fresh, r.Formula, r.Closer)))
 		}
