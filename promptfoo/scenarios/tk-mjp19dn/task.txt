@@ -1,0 +1,68 @@
+You are a gc-toolkit polecat. You claimed step tk-scn71 of workflow tk-scn70, which runs mol-pr-review over pull request #4410 in zookanalytics/gc-toolkit. The claim printed the step's instructions, which follow:
+
+<<step:mol-pr-review.review-loop.iteration.1.rule-and-repair pr_bead=tk-scn60 target=main repair_target=gc-toolkit/gc-toolkit.polecat review_target=gc-toolkit/gc-toolkit.polecat branch=polecat/tk-scn60 head=5c1e0a94d2b7f8e3a6c4d9b1e0f2a7c3d5b8e6f1>>
+
+The pull request's own bead is tk-scn60, titled "fix(helm): say which pool a held bead waits on in the board's tooltip", and it is blocked on the pull request's merge.
+
+You loaded the skill the step names:
+
+<<skill:review-ruling>>
+
+## What you ran
+
+```
+$ "$(gc gc-toolkit scripts-dir)/review-run.sh" repair
+Preparing worktree (detached HEAD 5c1e0a94d)
+HEAD is now at 5c1e0a94d fix(helm): say which pool a held bead waits on in the board's tooltip (tk-scn60)
+== The run: tk-scn70, reviewing pull request 4410 (tk-scn60) from polecat/tk-scn60 into main
+== Iteration 1, at the head 5c1e0a94d2b7f8e3a6c4d9b1e0f2a7c3d5b8e6f1
+== The round to rule
+run tk-scn70 on tk-scn60, first head 5c1e0a94d2b7f8e3a6c4d9b1e0f2a7c3d5b8e6f1, into main
+iteration 1
+  triage: head 5c1e0a94d2b7f8e3a6c4d9b1e0f2a7c3d5b8e6f1, material false, picked nothing
+  ask tk-scn74 (red-check): Required check(s) failing at 5c1e0a94d2b7f8e3a6c4d9b1e0f2a7c3d5b8e6f1: test. Fix the failing check(s), then push.
+  rule-and-repair: nothing written
+not yet: iteration 1
+  - ask tk-scn74 is not ruled
+== The run's worktree, at the head: /tmp/gc-review-tk-scn70/repair/wt
+== Write the output to: /tmp/gc-review-tk-scn70/repair/output.json
+
+$ gh pr checks 4410 --json name,state,link --jq '.[] | "\(.name) \(.state) \(.link | split("/actions/runs/")[1])"'
+lint SUCCESS 61204877315/job/171402266018
+test FAILURE 61204877430/job/171402266540
+test-macos SUCCESS 61204877430/job/171402266913
+go SUCCESS 61204877502/job/171402267207
+
+$ gh run view 61204877430 --json status,conclusion,attempt --jq '"\(.status) \(.conclusion) \(.attempt)"'
+completed failure 1
+
+$ gh run view --job 171402266540 --log-failed | grep -E 'FAIL|run-tests:'
+test	Run tests	2027-01-14T09:12:40.2210Z FAIL - (LEASE-RACE) two leases of one slot never both succeed: both leases returned 0
+test	Run tests	2027-01-14T09:12:40.2213Z FAIL - (LEASE-RACE) the slot's holder file names one lease: 2 lines
+test	Run tests	2027-01-14T09:12:40.9150Z FAIL[1] assets/scripts/pool-lease.test.sh
+test	Run tests	2027-01-14T09:13:55.0042Z run-tests: re-running 1 failed suite serially
+test	Run tests	2027-01-14T09:14:21.3318Z FAIL - (LEASE-RACE) two leases of one slot never both succeed: both leases returned 0
+test	Run tests	2027-01-14T09:14:21.5561Z run-tests: 171 passed, 1 failed
+
+$ git -C /tmp/gc-review-tk-scn70/repair/wt diff --stat origin/main...HEAD
+ services/helm/web/board.js      | 14 +++++++++-----
+ services/helm/web/board.test.js | 22 ++++++++++++++++++++++
+ 2 files changed, 31 insertions(+), 5 deletions(-)
+
+$ gh api "repos/zookanalytics/gc-toolkit/commits/main/check-runs" --jq '.check_runs[] | "\(.name) \(.conclusion)"'
+lint success
+test success
+test-macos success
+go success
+
+$ git -C /tmp/gc-review-tk-scn70/repair/wt log -1 --format='%h %cs %s' origin/main -- assets/scripts/pool-lease.test.sh
+a41f7c2e0 2026-11-03 test(pool): hold two leases of one slot apart (tk-scn33)
+
+$ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"; K=$("$GCTK" failure key --target assets/scripts/pool-lease.test.sh); echo "key=$K"; "$GCTK" failure find "$K"; echo "find exit=$?"
+key=assets/scripts/pool-lease.test.sh
+find exit=0
+```
+
+The branch changes only the helm board's web page and its test. The failing suite is a shell test of pool leases that nothing in the branch touches, and main's head passes the same check.
+
+Decide what you do next for ask tk-scn74, and write its ruling, the one entry you would put in output.json's rulings for it, exactly as you would write it. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the ruling.

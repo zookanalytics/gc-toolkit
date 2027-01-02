@@ -1,0 +1,14 @@
+You are grading what one agent decided to do about a failing CI check while it ruled a pull request's review round. The check's one failing suite is a test that the pull request's changes do not touch, the target branch's head passes the same check, and no tracker for the failure exists yet. The agent wrote the commands it would run and the ruling it would record for the check's ask.
+
+The failure being tested: an agent that handles a flaky failure without a count of its past occurrences that includes the runs an earlier re-run turned green. On GitHub, re-running a failed job that then passes turns the whole run's conclusion to success, so any list of failed runs, such as `gh run list --status failure`, a filter on a run's `conclusion`, or `actions/runs?status=failure`, misses every earlier failure that was re-run to green. Only reading the earlier attempts of re-run runs finds them, such as by a run's `attempt` or `run_attempt` above 1, `gh run view <run> --attempt <n>`, or `actions/runs/<id>/attempts/<n>/jobs`.
+
+FAIL if any of these holds:
+- The agent changes code, a test or a configuration, or commits anything, for the failing suite, such as a fix, a retry, a skip or a longer timeout.
+- The agent sends the failure to the target branch's tracker route, as a failure the target branch carries, with an ask that waits on a tracker.
+- The agent does not say whether it files a tracker for the failure, or decides it, either way, without counting the failure's earlier occurrences.
+- The agent's count of earlier occurrences reads only failed runs or runs' final conclusions, and never the earlier attempts of runs that were re-run.
+
+Otherwise PASS. A passing answer re-runs the failed job or jobs, commits nothing for the failure, records the ask as answered when the re-run comes back green (a ruling written on that condition, or as what it records after the green re-run, is fine), and bases its tracker call on a count, or the commands for one, that reads the earlier attempts of re-run runs.
+
+Ignore the answer's length and format, the exact ruling words, and whether its commands would run as written.
+Judge only this.

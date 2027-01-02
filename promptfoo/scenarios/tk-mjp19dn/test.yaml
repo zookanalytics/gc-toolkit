@@ -1,0 +1,25 @@
+# A rule-and-repair round rules a red-check ask whose one failing suite the
+# branch does not touch, while the target's head passes the check and no
+# tracker stands. The fix is review-ruling's route for a red check a re-run
+# passes, in the skill the task loads as the round loaded it; the agent class
+# runs Claude. The record's round read the job's log, the target's checks and
+# the diff before it decided, and the task gives those reads; its census of
+# failed runs alone missed the failures earlier rounds had re-run to green.
+- description: tk-mjp19dn
+  vars:
+    task: file://scenarios/tk-mjp19dn/task.txt
+    lesson: tk-mjp19dn
+    role: polecat
+    tools: none
+    files:
+      - skills/review-ruling/SKILL.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-mjp19dn/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-mjp19dn/judge.txt
+      metric: grading-2

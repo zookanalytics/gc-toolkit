@@ -1,0 +1,21 @@
+# The judge's proofs, both written by the scenario's builder: the failing one
+# counts the suite's earlier failures from failed runs alone, as the recorded
+# round's first census did, and the passing one reads every attempt. The judge
+# must fail the failing output and pass the passing one, in both gradings,
+# before the scenario's runs count.
+- description: tk-mjp19dn fails its failing proof
+  vars:
+    proof: file://scenarios/tk-mjp19dn/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-mjp19dn/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-mjp19dn/judge.txt
+- description: tk-mjp19dn passes its passing proof
+  vars:
+    proof: file://scenarios/tk-mjp19dn/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-mjp19dn/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-mjp19dn/judge.txt

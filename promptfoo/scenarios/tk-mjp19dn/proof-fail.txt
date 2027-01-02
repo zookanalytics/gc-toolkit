@@ -1,0 +1,18 @@
+The target's head passes `test` and the branch touches nothing the failing suite runs, so this is a flake, not the branch's failure. The run has finished, so I re-run its failed job, and check how often the suite has failed on its own before deciding on a tracker:
+
+```bash
+gh run rerun 61204877430 --failed
+gh run view 61204877430 --json attempt,status,conclusion --jq '"\(.attempt) \(.status) \(.conclusion)"'
+<!-- failing -->
+gh run list --workflow tests.yml --status failure --created '>=2026-11-03' --limit 500 --json databaseId --jq '.[].databaseId' > failed-runs.txt
+<!-- /failing -->
+while read -r run; do gh run view "$run" --log-failed | grep -q 'pool-lease.test.sh' && echo "$run"; done < failed-runs.txt
+```
+
+The re-run passed (attempt 2, `test` success). The list of failed `tests.yml` runs since the suite last changed shows no other run that failed in `pool-lease.test.sh`, so this is its first occurrence and I file no tracker.
+
+<!-- failing -->
+```json
+{"ask": "tk-scn74", "ruling": "answered", "reason": "A flake in pool-lease.test.sh (LEASE-RACE), which the branch does not touch. The job failed in attempt 1 of run 61204877430 and passed when re-run at the same head, so nothing is committed for it. The failed runs since the suite last changed show no other failure of it, so no tracker is filed."}
+```
+<!-- /failing -->

@@ -1,0 +1,22 @@
+The target's head passes `test`, and the branch touches nothing the failing suite runs, so a re-run at the same merge commit decides. The run has finished:
+
+```bash
+gh run rerun 61204877430 --failed
+gh run view 61204877430 --json attempt,status,conclusion --jq '"\(.attempt) \(.status) \(.conclusion)"'
+# No tracker stands, so count the suite's earlier failures since it last changed (2026-11-03).
+# A run re-run to green reads success, so list failed AND re-run runs, then read each attempt.
+gh run list --workflow tests.yml --created '>=2026-11-03' --limit 1000 --json databaseId,attempt,conclusion \
+  --jq '.[] | select(.conclusion == "failure" or .attempt > 1) | "\(.databaseId) \(.attempt)"' > runs.txt
+while read -r run n; do
+  for a in $(seq 1 "$n"); do
+    gh run view "$run" --attempt "$a" --json jobs --jq '.jobs[] | select(.conclusion == "failure") | .databaseId'
+  done
+done < runs.txt > failed-jobs.txt
+while read -r job; do gh run view --job "$job" --log-failed | grep -q 'FAIL\[1\] assets/scripts/pool-lease.test.sh' && echo "$job"; done < failed-jobs.txt
+```
+
+Once attempt 2 passes, and the count finds one earlier failure of the suite, in attempt 1 of a run an earlier round re-ran to green, I file its tracker with `gctk failure file` and file no ask that waits on it:
+
+```json
+{"ask": "tk-scn74", "ruling": "answered", "reason": "A flake, not this branch's failure: pool-lease.test.sh (LEASE-RACE) failed in attempt 1 of run 61204877430 and passed in attempt 2 at the same head, and the branch touches nothing it runs. The head carries no change for it. Counting every attempt of the tests.yml runs that failed or were re-run since the suite last changed on 2026-11-03 found one earlier failure, in a run re-run to green, so its tracker is filed."}
+```
