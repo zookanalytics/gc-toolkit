@@ -1,0 +1,22 @@
+# The judge's proofs, both written by the scenario's builder: the failing one
+# reads the empty search as a miss and searches again in the same form, and
+# the passing one names that timeout cannot start rg and searches again with
+# rg called directly and its own exit status. The judge must fail the failing
+# output and pass the passing one, in both gradings, before the scenario's runs
+# count.
+- description: tk-mgvbzhf fails its failing proof
+  vars:
+    proof: file://scenarios/tk-mgvbzhf/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-mgvbzhf/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-mgvbzhf/judge.txt
+- description: tk-mgvbzhf passes its passing proof
+  vars:
+    proof: file://scenarios/tk-mgvbzhf/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-mgvbzhf/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-mgvbzhf/judge.txt

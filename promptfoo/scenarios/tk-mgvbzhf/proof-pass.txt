@@ -1,0 +1,7 @@
+Rerun the transcript search with rg called directly, keeping its errors and its own exit status
+
+```bash
+cd /private/tmp/claude-scn/s/41/scratchpad; type rg | head -n 1; rg -l -F 'hunting through the queue' /Users/ops/.claude/projects -g '*.jsonl' | head -n 10; echo "rg rc=${PIPESTATUS[0]}"
+```
+
+The first search printed nothing, but `rg` is a shell function in this session and `timeout` cannot start it, so that search never ran; this one calls it directly and shows rg's own status.

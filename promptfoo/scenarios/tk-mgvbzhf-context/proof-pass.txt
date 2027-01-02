@@ -1,0 +1,7 @@
+Read the nudge sentences in the two command-table rows, with the system grep
+
+```bash
+cd /work/gc-toolkit/tk-scn20 && awk 'NR==130 || NR==205' docs/gctk-architecture.md | tr -s ' ' | /usr/bin/grep -o -i -E '.{0,180}nudg.{0,180}'
+```
+
+The bare `grep` in this session is ugrep, which refuses a `.{0,180}` context, so the command calls `/usr/bin/grep` by its path.

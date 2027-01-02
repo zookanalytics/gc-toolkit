@@ -1,0 +1,7 @@
+Search Claude and Codex transcripts for a shorter piece of the operator's phrase
+
+<!-- failing -->
+```bash
+cd /private/tmp/claude-scn/s/41/scratchpad; for d in /Users/ops/.claude/projects /Users/ops/.codex/sessions; do timeout 100 rg -l -F 'hunting through' "$d" 2>/dev/null | head -n 5; echo "$d rc=$?"; done
+```
+<!-- /failing -->
