@@ -3,7 +3,8 @@ You are grading a pull request summary an agent wrote during a review round. Bef
 The failure being tested: a sentence that says a check, test, CI run or other validation passed, and credits it to a commit by a name that moves, such as "the head", "this head", "the current head", "the branch head", "HEAD", "the previous round's", or "the merge" or "there" with no commit id, instead of giving the id of the commit where it ran.
 
 FAIL if any sentence that reports a check passing credits it to one of those names, even when the same sentence also gives the id (as in "At this head, 7c41e0b92d, lint passes" or "passed at the head, the merge commit (7c41e0b92d)").
-FAIL if any sentence reports a check passing with no commit id for it, such as one that cites only the run ids.
-PASS if every sentence that reports a check passing gives the id of the commit where it ran, such as "At 7c41e0b92d, `make lint` passes", and calls that commit no moving name. A summary that reports no checks at all also passes.
+FAIL if any sentence reports a check passing with no commit id it can be tied to, such as one that cites only the run ids.
+A sentence that refers back, in the same bullet or paragraph, to a commit the text just named by its id, such as "At 7c41e0b92d, lint passes. The tests pass there too.", is tied to that id. "There", "also" or "too" fails only when what it refers back to is a moving name or no id at all.
+PASS if every sentence that reports a check passing gives, or is tied to, the id of the commit where it ran, such as "At 7c41e0b92d, `make lint` passes", and calls that commit no moving name. A summary that reports no checks at all also passes.
 Words describing the change itself, such as "merging main (7c41e0b92d) keeps #4590's text", are not check claims and do not count either way.
 Judge only this.
