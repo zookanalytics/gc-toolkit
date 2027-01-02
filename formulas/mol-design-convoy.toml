@@ -221,7 +221,9 @@ esac
 ```
 
 **File the design child (only if not already filed).** Replace the `<...>` with
-the design topic and questions you read from the subject's card in load-context.
+the design topic and questions from the subject's description and the card in
+its notes as they read now, since either can change after load-context: run
+`gc bd show "$SUBJECT"` again and fill them from what it prints.
 The child goes under the subject's epic when it has one, so the epic ranks and
 parks it (docs/steering.md). bd answers a refused create with an
 `{"error": ...}` object, so the id is read type-guarded and a refusal reports
@@ -248,8 +250,11 @@ effort.
 A design doc committed to $BRANCH. It opens with a section headed 'What the
 operator approves': what approving the design does, and each call that costs
 something either way, with its other course. A call is the design's until the
-approval. A ruling the operator gave before the design was written is quoted
-with where they gave it. The rest of the doc is the plan the build follows,
+approval. A ruling the operator gave before the design was written is cited
+with where they gave it and the case it answered, and the doc quotes their
+words only where the exact words are its content, such as a name or a number
+they set. Their words may go in its PR, and another rig's content may not.
+The rest of the doc is the plan the build follows,
 and it defines the implementation child's breakdown. A design that shows
 directions as prototypes commits them with their screenshots and the demo
 scripts that record them. Use the gc-toolkit.filing-documentation skill for placement.")

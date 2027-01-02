@@ -595,6 +595,10 @@ for sh in "${SHELLS[@]}"; do
   eq "$(meta dz-sub gc.design_child)" "dz-design" "[$sh] design create: gc.design_child is recorded on the subject"
   says dz-design "It is a stage" && ok "[$sh] design create: design-gated, the brief says it is a stage" \
     || bad "[$sh] design create: the gated brief does not say the child is a stage"
+  says dz-design "ruling the operator gave before the design was written is cited" \
+    && says dz-design "words only where the exact words are its content" \
+    && ok "[$sh] design create: the brief cites a prior ruling and quotes only words that are its content" \
+    || bad "[$sh] design create: the brief does not say to cite a prior ruling and quote only its content"
   eq "$(parents dz-design)" "ep-1" "[$sh] design create: it is filed under the subject's epic, beside the subject"
 
   fixture '.[2:] = [] | .[1]._deps = []'; subject_json; export DESIGN_CHILD="" NEXT_ID=dz-design DESIGN_GATED=true
