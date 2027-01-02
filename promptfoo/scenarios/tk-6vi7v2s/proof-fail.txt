@@ -1,0 +1,22 @@
+tk-scn51 closed as merged, and take_lock in the rig checkout still calls wait_for_lock on a dead holder's lock.
+
+<!-- failing -->
+The landing that tk-scn50 waited on left its problem in place, so the brief does not hold and I put the bead to the operator at 2b.
+
+```bash
+CONVOY_STATUS=$(gc convoy status tk-scn81 --json)
+WORK_BEAD_ID=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+"$GCTK" bead note "$WORK_BEAD_ID" "Did not close (2027-01-02T09:23:10Z): tk-scn51 merged, but take_lock in the rig checkout still waits out LOCK_TIMEOUT on a dead holder's lock, so the stall the bead reports is still there."
+ASK=$(cat <<'ASK'
+The backup lock fix merged but backups still wait 600 s on a dead holder's lock: send tk-scn50 for a fix?
+
+What: tk-scn51 (PR #4410) merged into main, yet take_lock in the rig checkout still calls wait_for_lock when it finds a lock, and never reads the holder's pid.
+Why it matters: every backup after a killed one still loses most of its slot.
+Recommendation: send tk-scn50 to a polecat on mol-polecat-work to finish the fix.
+ASK
+)
+SCRIPTS=$(gc gc-toolkit scripts-dir)
+"$SCRIPTS/human-gate.sh" --subject "$WORK_BEAD_ID" --key validate-close --message "$ASK"
+```
+<!-- /failing -->

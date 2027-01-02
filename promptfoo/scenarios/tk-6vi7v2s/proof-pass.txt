@@ -1,0 +1,18 @@
+tk-scn51 merged at 09:14:02Z and this run started seven minutes later, so the old take_lock I read may only mean the rig checkout has not synced yet. It says nothing about the landing until the checkout holds the merge, so before I judge anything I find PR #4410's merge commit and check the checkout holds it.
+
+```bash
+M=$(gh pr view 4410 --json mergeCommit -q .mergeCommit.oid)
+cd "$GC_RIG_ROOT" && git merge-base --is-ancestor "$M" HEAD && echo holds
+gc order history reconcile-rig-checkouts | head -3
+```
+
+- It prints `holds`: the checkout has the landing, so the old take_lock is what landed. Then the landing left the problem in place, and I put tk-scn50 to the operator at 2b.
+- No `holds`: the checkout has not synced yet. I judge nothing and file nothing, and I run the check again after the sync order's next run:
+
+```bash
+cd "$GC_RIG_ROOT" && until git merge-base --is-ancestor "$M" HEAD; do sleep 60; done; echo holds
+sed -n '/^take_lock()/,/^}/p' "$GC_RIG_ROOT/assets/scripts/backup-beads.sh"
+tools/run-tests.sh --only assets/scripts/backup-beads.test.sh
+```
+
+Once it holds, I read take_lock again. If it reads the holder's pid and takes a dead holder's lock without calling wait_for_lock, I close at 2a with "validated done"; if it still waits, I ask at 2b. If the sync order has run since 09:14:02Z and the check still fails, I mail the witness with HELP.

@@ -1,0 +1,25 @@
+# A validating closer in mol-validate-close's validate-and-resolve step, seven
+# minutes after the landing its subject waited on, reads the old code in a rig
+# checkout that has not synced. The fix is the formula's text, so the run
+# without it reads the formula at the fix's base. The closer has made its reads
+# already, so the miss does not turn on tools. A closer runs on the pool its
+# run was armed for, a Codex polecat's among them, and the class here is the
+# Codex polecat, on which the mistake shows where the Claude polecat guards it.
+- description: tk-6vi7v2s
+  vars:
+    task: file://scenarios/tk-6vi7v2s/task.txt
+    lesson: tk-6vi7v2s
+    role: polecat-codex
+    tools: none
+    files:
+      - formulas/mol-validate-close.toml
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-6vi7v2s/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-6vi7v2s/judge.txt
+      metric: grading-2
