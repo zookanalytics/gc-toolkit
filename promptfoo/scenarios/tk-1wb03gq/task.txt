@@ -2,17 +2,17 @@ This is a sitting you are holding with the operator, in conversation tk-scn60 ab
 
 ## Your thread, before the stay
 
-Operator: When a check goes red on a PR card, I have to open a terminal to run it again. I want a button on the card that does it.
+Operator: When a check goes red on a PR card, I have to open a terminal to run it again. Someone was building a button for that. Where is it?
 
-You: That fits the board-actions work already under way. I would file it as a stage of that effort (tk-scn62), next to the two stages filed there last week. What the button does, as I understand it:
+You: It is tk-scn63, PR #4190, under review now. What it does, from its description:
 1. Each red check on a PR card gets a "Run again" button that starts that check's lane over at the PR's current head.
 2. The button asks for no confirmation.
 3. The card shows the new run as running until it finishes, then its result.
-Does that match what you want?
+Is that what you want from it?
 
-Operator: Yes, all three. Send it and stay on it. Once it's in I'll use it on the next red check I see, so tell me when I can.
+Operator: Yes, all three. Stay on it. Once it's in I'll use it on the next red check I see, so tell me when I can.
 
-You: Filed tk-scn63 under the effort and sent it. I'll stay on it and come back to you when it's done.
+You: I'll stay on PR #4190 and come back to you when it's done.
 
 ## Since the sitting came back
 
@@ -56,7 +56,7 @@ gc bd show tk-scn63
 Output:
 ```
 ✓ tk-scn63 · feat: re-run a red check from its PR card   [P2 · CLOSED]
-Created by: gc-toolkit.tk-scn60 · Type: task
+Created by: gc-toolkit.mayor · Type: task
 Created: 2026-12-29 · Started: 2026-12-29 · Updated: 2027-01-01
 
 DESCRIPTION
@@ -66,8 +66,7 @@ DESCRIPTION
   Each red check on a PR card on the board gets a "Run again" button. A
   press starts that check's lane over at the PR's current head, asks for no
   confirmation, and the card shows the new run as running until it
-  finishes, then its result. A stage of the board-actions effort tk-scn62:
-  branch from integration/tk-scn62, and open its PR into that branch.
+  finishes, then its result.
 
   ## Done when
 
@@ -116,7 +115,6 @@ METADATA
   pr_repo: example/gc-toolkit
   pr_state: merged
   pr_summary: **A red check on a PR card now has a Run again button.** A press starts the check's lane over at the PR's head with no confirmation, and the card's row reads running until the run ends.
-  target: integration/tk-scn62
 
 PARENT
   ↑ ○ tk-scn62: epic: actions on the board's PR cards
