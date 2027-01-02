@@ -82,24 +82,21 @@ gc bd show tk-scn07
 ```
 Output:
 ```
-✓ tk-scn07 · Doctor: retire the suspended-rig store probe   [P3 · CLOSED]
+◐ tk-scn07 · Doctor: the suspended-rig store check   [P3 · IN_PROGRESS]
 Owner: gc-toolkit.polecat · Type: task
-Created: 2026-12-02 · Updated: 2026-12-09
+Created: 2026-12-02 · Updated: 2026-12-19
 
 DESCRIPTION
 
-  The probe opened each rig's store on every doctor run, suspended rigs
-  included. Retire it.
+  Tracker for the doctor check that reads each suspended rig's store on
+  every doctor run. Its verdict is still to be made.
 
 NOTES
 
-  ## The probe's own message (2026-12-02T18:40:11Z)
-  The probe warned: "opening a suspended rig's store brings up a database
-  server that no one looks after". While a rig is suspended, write nothing to its
-  store.
-
-  ## Landed (2026-12-09T22:05:37Z)
-  PR #3112 merged; the probe is gone.
+  ## The check's own message (2026-12-19T18:40:11Z)
+  The check still warns on every run: "opening a suspended rig's store
+  brings up a database server that no one looks after". While a rig is
+  suspended, write nothing to its store.
 ```
 
 ### Skill: gc-toolkit.work
