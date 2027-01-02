@@ -142,3 +142,25 @@ func ChangedPaths(dir, a, b string) ([]string, error) {
 	}
 	return paths, nil
 }
+
+// PatchID is the stable patch id of the change commit makes to its first
+// parent, `git diff-tree -p <commit> | git patch-id --stable`, which two
+// commits share when they make the same change, whatever their parents and
+// line numbers. A commit that changes nothing has none, an error.
+func PatchID(dir, commit string) (string, error) {
+	diff, err := Output(dir, "diff-tree", "-p", "--no-color", commit)
+	if err != nil {
+		return "", err
+	}
+	cmd := exec.Command("git", "-C", dir, "patch-id", "--stable")
+	cmd.Stdin = strings.NewReader(diff)
+	out, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("git patch-id: %w", err)
+	}
+	id, _, _ := strings.Cut(strings.TrimSpace(string(out)), " ")
+	if id == "" {
+		return "", fmt.Errorf("git patch-id: %s changes nothing", commit)
+	}
+	return id, nil
+}

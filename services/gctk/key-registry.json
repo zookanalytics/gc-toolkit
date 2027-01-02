@@ -804,6 +804,24 @@
     "doc": "A memory note that waits on a bead whose task_kind is feedback-pattern waits on the pattern's follow-ups. A lesson is a bead whose task_kind is feedback-pattern: gctk scenario run reads whether each scenario's lesson closed proved, and gctk scenario list counts the lessons closed unproved. A bead's role (lifecycle/lifecycle.toml). An ask carries none, so a bead that names a PR's branch and carries one, such as a rework child, is work of its own on the branch. The refinery's search takes a rework child, task_kind rework, before its anchor. A bead's role (lifecycle/lifecycle.toml), which gctk bead read shows in the bead's core. An epic's evaluation is a task whose task_kind is epic-evaluation, with a tracks edge onto its epic: gctk epic evaluate writes both in the create that files it, and reads every evaluation of the rig's epics by the key. A feedback pattern takes no first reaction, and the unmarked list passes over it."
   },
   {
+    "name": "town.landed",
+    "type": "string",
+    "owner": "town",
+    "doc": "The commit the town landing (gctk town land) put on the city root's default branch and the origin's, by its full id. Its presence is the landing's record that the change landed, so a second landing refuses the bead."
+  },
+  {
+    "name": "town.run",
+    "type": "string",
+    "owner": "town",
+    "doc": "The command a town change needs run once the root holds it, such as a setup step, recorded before its question is put. A change with one lands only from the operator's terminal, which makes the run. Absent, the change takes effect as the root holds it."
+  },
+  {
+    "name": "town.shown",
+    "type": "string",
+    "owner": "town",
+    "doc": "The commit a town question shows the operator, by its full id: the change a yes lands. The town question (gctk town ask) records it when it files the question, and the town landing (gctk town land) lands this commit or its replay, never the branch town/\u003cbead\u003e that keeps it. Absent, the bead has no change to land."
+  },
+  {
     "name": "validating_closer",
     "type": "string",
     "readers": [

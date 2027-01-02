@@ -113,6 +113,7 @@ form gctk <noun> <verb>, called by an agent, a hook or an order
 		newRigCmd(stdout, stderr),
 		newScenarioCmd(stdout, stderr),
 		newSessionCmd(stdout, stderr),
+		newTownCmd(stdout, stderr),
 		newVersionCmd(version, stdout),
 	)
 	return root
