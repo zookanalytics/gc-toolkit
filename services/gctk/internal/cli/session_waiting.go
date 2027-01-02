@@ -17,8 +17,7 @@ import (
 // sessionWaitingOnLong is waiting-on's help, given the bound on its reads.
 const sessionWaitingOnLong = `Marks the tmux session of the pane it runs in with who the converse sitting
 there waits on, as the session user option @waiting_on, for a reader on the
-terminal's side: the title line each converse template sets, and a tab's
-status tool, which reads it in the query that reads the title.
+terminal's side, such as a tab's status tool.
 
 It reads the conversation the session's alias, GC_ALIAS, holds: the bead
 assigned to that alias, open or in progress, that reads as a conversation, in

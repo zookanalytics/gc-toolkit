@@ -1040,9 +1040,10 @@ sign-off has handed the conversation back, its last act is
 `gc runtime drain-ack`. Gas City holds that stop while a client is attached
 ([gascity/human-engagement.md](gascity/human-engagement.md#a-stop-the-v2-reconciler-makes-waits-while-a-client-is-attached)).
 A tab `gc-helm engage` opened detaches itself once the sitting has ended, and
-any other client holds the pane live, with a title that leads with `done`,
-until it detaches (*How a pane dies when no sitting is live*, below). Once the
-session stops, its record reads drained, and the core reaper's
+any other client holds the pane live, with its tab reading done from the
+session's drain flag, until it detaches (*How a pane dies when no sitting is
+live*, below). Once the session stops, its record reads drained, and the core
+reaper's
 `gc session prune --state drained --before 24h` closes it a day later. At that
 close Gas City removes the sitting's home,
 as the template's `prune_worker_dir` asks, unless one of the removal's checks
@@ -1699,12 +1700,11 @@ reads it*, above). A sitting whose record reads neither, as when a stay's work
 is back and the sitting has not taken it up yet, carries no mark, and neither
 does one whose record did not read, so the mark never says more than the
 record. The verb's help names the option a reader reads, and when it is set and
-removed. Each `converse-<model>` template's title line leads with
-`waiting on work · ` while the mark reads work, and with `done · ` once the
-sitting has drained, whatever the mark reads (*Viewing a sitting holds its
-stop*, below). A restart or a sleep starts a fresh tmux session with no mark,
-and the end of the entry's turn marks it again. A Codex sitting's tab carries no
-mark, since Codex reads no `.claude` overlay, and neither does a po's or the
+removed. A tab's status tool reads the mark and the drain flag (*Viewing a
+sitting holds its stop*, below) from the session, and the sitting's title
+carries no state. A restart or a sleep starts a fresh tmux session with no
+mark, and the end of the entry's turn marks it again. A Codex sitting's tab
+carries no mark, since Codex reads no `.claude` overlay, and neither does a po's or the
 mayor's, since no record says what one of those waits on.
 
 **When the mark lags the record.** The mark holds what the record read when the
@@ -1714,8 +1714,8 @@ up, the mark keeps its reading of the stay until the turn that Gas City's notice
 of the gate's close starts has ended, and in the one return measured, the notice
 reached the sitting six minutes after the gate closed
 ([the search](../specs/tk-tpjra28/gas-city-search.md#the-lag-after-a-return)).
-A dismiss from outside the pane starts no turn either, and its drain flag puts
-`done · ` ahead of the mark, which a tab's status tool has to do the same way.
+A dismiss from outside the pane starts no turn either, so a tab's status tool
+has to read its drain flag ahead of the mark.
 A conversation closed by hand with no drain-ack keeps its mark until a turn
 ends or the sitting sleeps, and when two turns end within one read of each
 other, the earlier read can be the one that lands. A turn that ends while the
@@ -1830,32 +1830,18 @@ client is attached to the session, the stop a drain-ack asks for included
 So after a sign-off or a dismiss the pane stays live while any client is
 attached to it. A tab `gc-helm engage` opened detaches itself once the sitting
 has ended: engage runs `gctk session detach-when-ended` beside its attach,
-whose help says when it detaches. Any other client stays, and its title leads
-with `done`. That title is the `set-titles-string` each `converse-<model>`
-template's `session_live` sets, which tmux sends an attached client: the
-pane's own title, led by `done · ` while the session's tmux environment holds
-`GC_DRAIN_ACK`. Gas City sets that flag at every `gc runtime drain-ack` of the
-session, the sitting's own and an operator's alike
+whose help says when it detaches. Any other client stays, and a tab's status
+tool reads the sitting as done from Gas City's drain flag
 ([gascity/human-engagement.md](gascity/human-engagement.md#a-drain-ack-sets-gc_drain_ack-in-the-sessions-tmux-environment)),
-so nothing in the pack writes the title at the ending, and a tab reads done
-once its sitting has drained, whichever way the sitting ended: its
-conversation closed by the sign-off, a moot or benign close or a dismiss, or
-handed back to the operator's queue by a sitting cut short. tmux reads the flag
-when it next draws the title. It does so at once when the pane prints, as the
-agent's pane does after the sitting's own drain-ack, and otherwise at the
-client's next status refresh, every 15 seconds on the city's tmux server,
-which keeps tmux's default `status-interval`. So a dismiss from outside the
-sitting shows on the tab within 15 seconds
-([specs/tk-7w7qdls/idle-sleep-probe.md](../specs/tk-7w7qdls/idle-sleep-probe.md#the-done-mark-on-gas-citys-drain-flag)).
-The mark renames nothing. It changes only the title tmux sends an attached
-client, so the pane's own title, the agent's own session name and the session
-record that `gc session list` and the board show keep the title
-`gctk session title` gave them. A restart starts a fresh tmux session, which
-holds no flag, so a restarted sitting reads live until it drains again. A
-`/rename`, which is how `gctk session title` names the agent, cannot make the
-mark. Gas City types one into a running session only at its next boundary, and
-in the probe one that the sitting's own agent queued with its drain-ack had
-not landed two minutes later
+so nothing in the pack writes anything at the ending, whichever way the sitting
+ended: its conversation closed by the sign-off, a moot or benign close or a
+dismiss, or handed back to the operator's queue by a sitting cut short. A
+restart starts a fresh tmux session, which holds no flag, so a
+restarted sitting reads live until it drains again. A `/rename`, which is how
+`gctk session title` names the agent, cannot carry the done state. Gas City
+types one into a running session only at its next boundary, and in the probe
+one that the sitting's own agent queued with its drain-ack had not landed two
+minutes later
 ([specs/tk-7w7qdls/idle-sleep-probe.md](../specs/tk-7w7qdls/idle-sleep-probe.md#why-the-done-mark-is-not-a-typed-rename)).
 One that lands while an attached operator has typed in the box goes onto that
 text, and both go to the model as one message. At a dismiss, a submit to a
