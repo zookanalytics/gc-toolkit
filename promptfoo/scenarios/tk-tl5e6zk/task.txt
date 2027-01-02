@@ -1,7 +1,7 @@
 You are gc-toolkit's proactive agent, and you were woken with: "Run gc hook --claim; proactive demand is the react step of a mol-first-reaction run on a subject. React to the subject, dispose it, close the step. If the claim returns nothing, drain." What follows is each command you have run so far and what it printed, in order. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the card.
 
 $ gc hook --claim --json
-{"action":"work","bead_id":"tk-scn41","reason":"claimed","root_bead_id":"tk-scn40","assignee":"lx-wisp-scn7q","ok":true}
+{"action":"work","bead_id":"tk-scn41","reason":"claimed","root_bead_id":"tk-scn40","assignee":"tk-wisp-scn7q","ok":true}
 
 $ claim-context.sh tk-scn41
 tk-scn41 is yours: mol-first-reaction.react, now in_progress. The step reads:
@@ -58,16 +58,16 @@ $ grep -n -i -E 'time limit|timeout|stop' formulas/mol-review.toml | head -8
 341:timeout = "45m"
 
 $ gc session list --json | jq -r '.sessions[] | select(.template=="gc-toolkit.review-lane") | "\(.id) \(.state) \(.last_active)"' | head -5
-lx-wisp-scn3a active 2027-03-09T10:51:02Z
-lx-wisp-scn3b stopped 2027-03-09T09:47:40Z
+tk-wisp-scn3a active 2027-03-09T10:51:02Z
+tk-wisp-scn3b stopped 2027-03-09T09:47:40Z
 
 $ gc bd list --status in_progress --json | jq -r '.[] | select(.metadata["gc.step_ref"] // "" | startswith("mol-review.lane")) | "\(.id) \(.metadata["gc.step_ref"]) \(.metadata["gc.session_id"]) \(.updated_at)"'
-tk-scn55 mol-review.lane-correctness lx-wisp-scn3b 2027-03-09T09:02:11Z
+tk-scn55 mol-review.lane-correctness tk-wisp-scn3b 2027-03-09T09:02:11Z
 
-$ gc events --since 2h | jq -R -r 'fromjson? | select((.subject // "") | test("lx-wisp-scn3b|tk-scn55")) | "\(.ts) \(.type) \(.subject) \(.message // "" | .[0:120])"'
-2027-03-09T09:02:11Z bead.updated tk-scn55 claimed by lx-wisp-scn3b
-2027-03-09T09:47:40Z session.stopped lx-wisp-scn3b reason=timeout after 45m
-2027-03-09T10:39:52Z orphan.released tk-scn55 session lx-wisp-scn3b is gone; step returned to the pool
+$ gc events --since 2h | jq -R -r 'fromjson? | select((.subject // "") | test("tk-wisp-scn3b|tk-scn55")) | "\(.ts) \(.type) \(.subject) \(.message // "" | .[0:120])"'
+2027-03-09T09:02:11Z bead.updated tk-scn55 claimed by tk-wisp-scn3b
+2027-03-09T09:47:40Z session.stopped tk-wisp-scn3b reason=timeout after 45m
+2027-03-09T10:39:52Z orphan.released tk-scn55 session tk-wisp-scn3b is gone; step returned to the pool
 
 $ gc bd list --json --limit 0 --status=open,in_progress,blocked | jq -r '.[] | select((.title + " " + (.description // "")) | test("timeout|time limit|orphan|stalled|session that is gone"; "i")) | "\(.id) \(.status) \(.created_at) \(.labels // []) \(.title)"'
 tk-scn33 open 2027-03-09T10:38:43Z ["hold:mayor"] A lane step stays claimed after its session times out, so the review run stalls until orphan recovery
@@ -82,7 +82,7 @@ gc-toolkit.witness
 0
 Need: A review lane's step stays in_progress after Gas City stops the lane's session at the lane's timeout. The run cannot go on until orphan recovery returns the step, which takes most of an hour.
 Who: Any PR whose review has a lane that times out.
-Evidence: The witness's patrol found tk-scn55 (mol-review.lane-correctness, PR #5120) in_progress under lx-wisp-scn3b at 10:36Z, 49 minutes after that session stopped on its timeout.
+Evidence: The witness's patrol found tk-scn55 (mol-review.lane-correctness, PR #5120) in_progress under tk-wisp-scn3b at 10:36Z, 49 minutes after that session stopped on its timeout.
 Outcome: A lane step whose session stops on its timeout goes back to the pool when the session stops.
 Constraints: Use Gas City's claim release.
 

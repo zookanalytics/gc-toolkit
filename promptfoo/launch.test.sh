@@ -66,7 +66,7 @@ cat > "$STUB_CONFIG" <<'JSON'
 {"Name":"split","Dir":"<rig>","Provider":"claude","StartCommand":"","Args":null,"OptionDefaults":{"effort":"low"}},
 {"Name":"odd","Dir":"gc-toolkit","Provider":"claude-odd","StartCommand":"","Args":null,"OptionDefaults":null},
 {"Name":"proactive","Dir":"gc-toolkit","Provider":"","StartCommand":"","Args":null,"OptionDefaults":null}
-],"Workspace":{"Name":"loomington","Provider":"claude"}}}
+],"Workspace":{"Name":"town","Provider":"claude"}}}
 JSON
 cat > "$STUB_PROVIDERS/claude.json" <<'JSON'
 {"ok":true,"name":"claude","builtin_ancestor":"claude","resolved":{"command":"claude-pick","args":null,"option_defaults":{"effort":"high","model":"claude-opus-5-5","permission_mode":"unrestricted"}}}
