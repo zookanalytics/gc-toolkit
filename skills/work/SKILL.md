@@ -553,8 +553,9 @@ Before you run it:
   `gc bd dep list <bead> --type blocks`, and its open children, gates among
   them, `gc bd list --parent <bead> --include-gates --include-infra --include-templates`.
   A read that errors tells you nothing, so disarm nothing on it. Each child
-  listed holds the close. Each blocker holds it unless it is closed or pinned,
-  or it is the successor, a wait the script ends. Where a hold stays
+  listed holds the close. Each blocker holds it unless it is closed, pinned
+  or the successor, a wait the script ends, except a human gate: one that is
+  pinned still holds the close until it is answered. Where a hold stays
   that the ruling does not end, such as an open child or other work the bead
   still needs, leave the bead armed and unclosed: a close that is refused after
   the disarm leaves it waiting with nothing to send it once the wait clears.
