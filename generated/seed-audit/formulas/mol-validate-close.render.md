@@ -30,10 +30,12 @@ without the fix it promised.
    that there is nothing to do: close the subject with `gc.work_outcome=no-op`,
    with what you checked in its comment thread. Any doubt — the premise does not
    hold, there is real work, or the call is the operator's — leaves the bead
-   OPEN and files a human gate on it. This workflow is authorized to close the
-   SUBJECT, which is the one bead it closes, and only on its own confident
-   check. It never closes a bead that carries a `merge_result` (that is the
-   refinery's, closed on a verified merge); such a bead is put to the operator.
+   OPEN and files a human gate on it, unless an open bead carries the fix of a
+   problem a landing left in place, which holds it instead. This workflow is
+   authorized to close the SUBJECT, which is the one bead it closes, and only
+   on its own confident check. It never closes a bead that carries a
+   `merge_result` (that is the refinery's, closed on a verified merge); such a
+   bead is put to the operator.
 4. **Close your own step beads** through assets/scripts/claim-close.sh.
 
 

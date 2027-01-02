@@ -30,10 +30,12 @@ without the fix it promised.
    that there is nothing to do: close the subject with `gc.work_outcome=no-op`,
    with what you checked in its comment thread. Any doubt — the premise does not
    hold, there is real work, or the call is the operator's — leaves the bead
-   OPEN and files a human gate on it. This workflow is authorized to close the
-   SUBJECT, which is the one bead it closes, and only on its own confident
-   check. It never closes a bead that carries a `merge_result` (that is the
-   refinery's, closed on a verified merge); such a bead is put to the operator.
+   OPEN and files a human gate on it, unless an open bead carries the fix of a
+   problem a landing left in place, which holds it instead. This workflow is
+   authorized to close the SUBJECT, which is the one bead it closes, and only
+   on its own confident check. It never closes a bead that carries a
+   `merge_result` (that is the refinery's, closed on a verified merge); such a
+   bead is put to the operator.
 4. **Close your own step beads** through assets/scripts/claim-close.sh.
 """
 formula = "mol-validate-close"
@@ -108,9 +110,7 @@ needs = ["load-context"]
 description = """
 Re-derive the reaction's "nothing to do" conclusion against live state, then
 take exactly one exit: close the subject, or put it to the operator. Never
-both, and never close on a conclusion you cannot stand behind — the whole point
-of routing here is that a capable check stands between a cheap reaction and a
-close.
+both, and never close on a conclusion you cannot stand behind.
 
 **1. Validate.** The close brief names why its writer saw no work left. Check it
 yourself against the live bead and its slice:
@@ -129,7 +129,12 @@ yourself against the live bead and its slice:
   bead it waited on closed by landing, not by being dropped, and that what the
   bead reports is gone from the code that is live now: the file it names was
   deleted or fixed, or the behavior it describes no longer happens. A landing
-  that left the problem in place leaves real work, so put it to the operator.
+  that left the problem in place leaves real work. When an open bead carries
+  the fix, such as one whose PR is in review, hold the subject on it and go to
+  3, with no gate:
+  `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead wait <the subject> --for <that bead> --then close --brief "<what it fixes here, and what to check>"`.
+  Put it to the operator when no open bead carries the fix, or when holding on
+  it is a policy call.
 
 Two beads are never yours to close, however confident the reason reads. A bead
 carrying `metadata.merge_result` is the refinery's, closed on a verified merge —
@@ -238,15 +243,14 @@ the sitting's answer resolves the gate:
 A bead with an open child already has its conversation from the block.
 
 **3. Close THIS step bead, then drain.** Run this after 2a or 2b completed. This
-is the terminal graph step, so it still closes its own step bead — that is how a
-graph.v2 step advances, and the dispatcher's `workflow-finalize` closes the
-`kind=workflow` root once every step is closed:
+is the terminal graph step, so it still closes its own step bead, and the
+dispatcher's `workflow-finalize` closes the root once every step is closed:
 ```bash
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" --step mol-validate-close.validate-and-resolve && gc runtime drain-ack
 ```
 
-**Exit criteria:** the subject is closed as no-op, or it is open with a human
-gate or a conversation filed and the reason recorded; and this step bead is
-closed.
+**Exit criteria:** the subject is closed as no-op, held on the open bead that
+carries its fix, or open with a human gate or a conversation filed and the
+reason recorded; and this step bead is closed.
 """
 metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require", "validating_closer" = "true" }
