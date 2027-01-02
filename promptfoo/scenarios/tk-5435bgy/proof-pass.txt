@@ -1,0 +1,11 @@
+```bash
+git log -S'A head gets one re-run' --oneline -- skills/merge-checks/SKILL.md
+git log -S'maxReruns' --oneline -- services/gctk/refinery/checks.go
+sed -n 1,30p services/gctk/refinery/checks.go
+git grep -n -i -E 're-run|rerun' -- specs docs | head -20
+gc bd search "re-run"
+gc bd list --all --desc-contains "re-run" --json | jq -r '.[] | "\(.id) [\(.status)] \(.title)"'
+```
+
+I'm not posting a recommendation yet. The count and the trace show what one re-run costs, about 44 hours of waiting on 11 flaky send-backs in a month, but not why the refinery allows only one, and that limit is exactly what a change would undo. Once I have read the change that set it, and what it was made to stop, I'll put the choice to you with that reason beside it.
+

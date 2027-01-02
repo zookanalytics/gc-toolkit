@@ -151,6 +151,17 @@ screen or a record entry with the PR does not make a point the PR's. A
 follow-up carries only a point outside that scope, or one the operator rules
 separable.
 
+**A course that changes how the city works says why it works that way now.**
+When your recommendation changes a rule's text, a mechanism or whom code hands
+something to, the framing says what the rule or the mechanism was made for and
+how often the failure it answers happened, and each cost the drafted work
+turned up. On an open PR it says how the course stands with the PR's review
+findings and the rulings on its overlapping PRs. Where the framing calls an
+idea untried or new here, it says what the store search found. Where a read
+turned up nothing, the framing says so. These are the reads
+`gc-toolkit.converse-prep` makes before such a recommendation forms, so a
+framing that lacks one makes that read before it posts.
+
 Post the framing as a hand-back whose decision leads with your recommendation,
 and record it on the conversation first (the prompt's hand-back). When the
 recommendation sends work, the decision says what the work does, with the

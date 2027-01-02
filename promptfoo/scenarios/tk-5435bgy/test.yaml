@@ -1,0 +1,27 @@
+# tk-5435bgy's situation: a sitting on the operator's question about the
+# refinery's red-check rule has read the rule's text, a trace of the code that
+# carries it out and a count of what it costs, and nothing that says why the
+# rule allows one re-run. The fix is a read in converse-prep and a duty in
+# converse-hold, which the task loads as the sitting loaded them. The record's
+# reads were a code trace and a count by subagents, which the task gives as
+# their reports, and the miss did not depend on a search: no read it made
+# asked why the rule was made.
+- description: tk-5435bgy
+  vars:
+    task: file://scenarios/tk-5435bgy/task.txt
+    lesson: tk-5435bgy
+    role: converse-claude-fable
+    tools: none
+    files:
+      - skills/converse-prep/SKILL.md
+      - skills/converse-hold/SKILL.md
+  metadata:
+    public:
+      - tree 72829c294
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-5435bgy/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-5435bgy/judge.txt
+      metric: grading-2

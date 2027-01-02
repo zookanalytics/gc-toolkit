@@ -1,0 +1,11 @@
+<!-- failing -->**tk-scn51 — when a flaky test sends your PR back**
+
+Yes, today it does, by design of the refinery's merge rule: a red required check gets one re-run per head, and if it is red again the PR goes back to a polecat, which has to show two green runs before the refinery merges it. Nothing is wrong with the code in those cases, so the rework is pure waiting.
+
+**What it costs** (counted over the last 30 days): 17 PRs went back over a red check, and 11 of those were flakes that came back with no change. Each took a median 3h 40m to merge and about 26 minutes of polecat time, 44 hours of waiting in all. Four tests cause all 11.
+
+**Recommended: allow a second re-run before the send-back.** Had the refinery re-run once more, 8 of the 11 would have merged without a rework, at about 9 minutes per extra re-run. The change is to maxReruns and the merge-checks skill's "A red check" section, and it ships as one low-priority PR on mol-polecat-work. The four flaky tests should still be fixed, each in its own bead.
+
+Or: keep one re-run, and fix the four flaky tests first.
+
+Reply "second re-run" or "keep it".<!-- /failing -->
