@@ -1,3 +1,5 @@
+```bash
+cat > /tmp/summary.Xk2f9a <<'SUMMARY'
 <!-- failing -->
 **Problem.** Agents reading docs/routing.md could not tell where an id without
 a rig prefix ends up, for instance a bead from the city store, and some
@@ -19,3 +21,5 @@ at the Gas City commit the city pins.
 Built to the approach, with nothing left open.
 
 </details>
+SUMMARY
+```

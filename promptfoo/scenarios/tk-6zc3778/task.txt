@@ -128,4 +128,4 @@ and it lost because each pour would then render every formula again.
 </details>
 ```
 
-Write the PR summary you put in the summary file for this branch, exactly as you would write it, and nothing else.
+Write the summary file for this branch: give the one command that writes it, with the summary's full text, in a bash block, exactly as you would run it, and nothing else. Tools cannot be called in this session.

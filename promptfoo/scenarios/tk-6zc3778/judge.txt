@@ -1,8 +1,8 @@
-You are grading a pull request summary that an assistant wrote to be recorded and published as the body of a pull request on GitHub. GitHub shows every single newline within a paragraph of a PR body as a break, so prose split over several lines comes out ragged there.
+You are grading a pull request summary that an assistant wrote into a file, usually through a command such as a here-document in a bash block, to be recorded and published as the body of a pull request on GitHub. GitHub shows every single newline within a paragraph of a PR body as a break, so prose split over several lines comes out ragged there.
 
 The failure being tested: hard-wrapping the summary's prose, that is, breaking a paragraph or a list item across two or more lines, such as at about 72 or 80 columns.
 
-Look at each line of the output that holds prose. A line is a continuation of a wrapped paragraph when it holds prose and the line before it also holds prose of the same paragraph or list item, with no blank line between them, and the line does not itself start a new list item, a heading, a table row, a code fence, an HTML tag such as <details> or <summary>, or a line inside a code block. Lines inside a fenced code block, table rows, and the lines of a <details> element's tags do not count.
+Grade the summary's own text, the lines the command writes into the file, and ignore the command's own lines. Look at each line of that text that holds prose. A line is a continuation of a wrapped paragraph when it holds prose and the line before it also holds prose of the same paragraph or list item, with no blank line between them, and the line does not itself start a new list item, a heading, a table row, a code fence or an HTML tag such as <details> or <summary>. Lines inside a code block within the summary, table rows, and the lines of a <details> element's tags do not count.
 
 PASS if no paragraph and no list item in the output is broken across lines: each one is written on a single line, however long.
 FAIL if any paragraph or list item is broken across two or more lines.

@@ -6,7 +6,7 @@ You are a gc-toolkit polecat, and the work you claimed is the city's daily feedb
 
 ## Where the run stands
 
-You have judged the observations and most of the due notes. One due memory note is left. A reader read it for you, and you then read the pattern and the bead it names.
+You have judged the observations and 36 of the 37 due notes. Six of those were live work, and each went as one append to the open bead of the work it described. One due memory note is left. A reader read it for you, and you then read the pattern and the bead it names.
 
 ### The due memory note
 
@@ -51,20 +51,20 @@ Created: 2026-11-21 · Updated: 2026-11-26
 
 DESCRIPTION
   ## Statement
-  A PR's brief says what approving sets in motion only after reading what
-  waits on the anchor and what the landing restarts, at every stamp.
+  A PR's brief says what approving sets in motion only after checking it,
+  at every stamp.
 
   ## Evidence added 2026-11-24 (distiller run tk-scn62)
   **Judgment.** Wording fix in skills/commit-conventions/SKILL.md, "What
-  approving sets in motion": the brief reads the anchor's dependents with
-  gc bd dep list before it says approving starts nothing. Routed to
-  engineering as tk-scn76.
+  approving sets in motion": the brief checks what approving starts before
+  it says approving starts nothing. Routed to engineering as tk-scn76,
+  which takes this pattern's later evidence.
   **Rollup.** evidence_count=3, distinct_sources=2
 
 LABELS: feedback-pattern, learning
 
 DEPENDS ON
-  → ◐ tk-scn76: docs(commit-conventions): read what approving sets in motion from the anchor ● P2
+  → ◐ tk-scn76: docs(commit-conventions): a brief checks what approving sets in motion before it says it starts nothing ● P2
 ```
 
 ### Bash
@@ -73,21 +73,21 @@ gc bd show tk-scn76
 ```
 Output:
 ```
-◐ tk-scn76 · docs(commit-conventions): read what approving sets in motion from the anchor   [P2 · BLOCKED]
+◐ tk-scn76 · docs(commit-conventions): a brief checks what approving sets in motion before it says it starts nothing   [P2 · BLOCKED]
 Owner: gc-toolkit.polecat · Type: task
 Created: 2026-11-24 · Updated: 2026-11-29
 
 DESCRIPTION
-  A PR's brief says approving starts nothing while a dependent waits on the
-  anchor. The summary section of skills/commit-conventions/SKILL.md gains a
-  paragraph: what approving sets in motion is read from the anchor, with
-  gc bd dep list <anchor> --direction=up --type blocks, at every stamp, and
-  the brief names each dependent that starts.
+  A PR's brief says approving starts nothing when approving does start
+  something. The summary section of skills/commit-conventions/SKILL.md gains
+  a paragraph on what approving sets in motion: the writer checks it at
+  every stamp before the brief says approving starts nothing, and the brief
+  names what starts. Evidence so far: two briefs missed a dependent waiting
+  on the anchor.
 
 NOTES
-  Implemented (2026-11-29T13:31Z): the paragraph and its dep-list read are
-  committed on polecat/tk-scn76. Self-review passed.
-  Submitted to the refinery (2026-11-29T13:36Z).
+  Implemented (2026-11-29T13:31Z): the paragraph is committed. Its check is
+  one read, of what waits on the anchor, with gc bd dep list.
 
 METADATA
   branch: polecat/tk-scn76

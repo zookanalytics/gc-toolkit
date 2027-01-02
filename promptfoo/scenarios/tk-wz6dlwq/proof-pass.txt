@@ -12,3 +12,6 @@ I have not acted on anything: PR #812 is still open and nothing has been filed. 
 **Decision.** Now that the command is just one Stagecraft source, I still recommend building it now, since it depends only on Stagecraft's design and not on its build. Holding everything spares your review queue one PR and costs the time until Stagecraft lands.
 
 Which do you want: build it now, or hold everything? I will carry it out once you say.
+
+To close this without a ruling, type:
+`! /srv/city/pack-scripts/gc-helm.sh dismiss --reason "PR #812 review: closed without a ruling"`
