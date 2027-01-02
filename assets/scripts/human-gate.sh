@@ -63,12 +63,18 @@ usage: human-gate.sh --subject <bead-id> --key <situation-key> --message <text>
   --message       what the person must clear. The first line is the gate's
                   title, cut at 140 characters; the whole text is its
                   description (required).
-  --quiet-window  seconds after a person answered the situation `moot:` or
+  --quiet-window  seconds after the situation's gate was closed `moot:` or
                   `benign:` during which a re-detection files nothing. Off
                   unless given. Declare it only at a call site that re-detects
                   one persisting condition every pass, and say why there; a
                   call that files an event declares none, so a new occurrence
-                  is never muted by the answer to an earlier one.
+                  is never muted by the answer to an earlier one. A --retract
+                  closes its gates `moot:` too, so it counts as an answer: a
+                  caller that declares a window and retracts its key files
+                  nothing under that key and subject until the window ends. A
+                  condition that returns after a retract and must be asked
+                  again is a new situation, so file it under a new --key or
+                  on a new subject.
   --retract       resolve each open human gate under the key that blocks the
                   bead, with the reason `moot: <message>`, instead of filing.
                   The caller owns the judgment that the situation is gone. No
@@ -175,12 +181,12 @@ if [ -n "$OPEN_GATE" ]; then
 fi
 
 # The quiet period the call declares. The newest closed gate under the key
-# that a person answered decides: a reason headed `moot:` or `benign:` says a
-# person judged the situation needs nobody, and a re-detection inside the
-# window files nothing. Any other answer means the person acted, so the next
-# occurrence stands on new ground. Without --quiet-window there is no window,
-# because only the filer knows whether a repeat is the same condition seen again
-# or a new event.
+# decides: a reason headed `moot:` or `benign:` says the situation needs nobody,
+# and a re-detection inside the window files nothing. The reason alone decides,
+# so a --retract's own `moot:` close starts the window as a person's answer
+# does. Any other answer means the person acted, so the next occurrence stands
+# on new ground. Without --quiet-window there is no window, because only the
+# filer knows whether a repeat is the same condition seen again or a new event.
 if [ -n "$QUIET_WINDOW" ] && [ "$QUIET_WINDOW" -gt 0 ]; then
   QUIET_ROW=$(printf '%s' "$GATES" | jq -r --arg k "$KEY" '
     [ .[] | select((.await_id // "") == $k and (.status // "") == "closed")
