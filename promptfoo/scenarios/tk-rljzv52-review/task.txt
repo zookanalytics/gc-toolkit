@@ -1,0 +1,295 @@
+You are a polecat in the gc-toolkit rig, taking one review lane of a pull request's review run. Your session started in your agent home, a checkout of gc-toolkit, and Claude Code loaded the project instructions below before your first turn.
+
+Contents of /work/homes/polecat-4/AGENTS.md (project instructions, checked into the codebase):
+
+<<file:AGENTS.md>>
+
+---
+
+You claimed the arch lane of review run tk-scn403, on PR #4180, which bead tk-scn401 owns. The claim printed:
+
+Claimed tk-scn406, step mol-pr-review-lane.main.lane (in_progress).
+
+Step instructions:
+
+<<step:mol-pr-review-lane.main.lane check=arch head=7d3e91c0a4 review_target=gc-toolkit/gc-toolkit.polecat binding_prefix=gc-toolkit.>>
+
+---
+
+You loaded the skill gc-toolkit.review-arch:
+
+<<skill:review-arch>>
+
+---
+
+You ran step 2's review-run.sh lane --check arch. It made the lane's worktree at 7d3e91c0a4 and printed the following.
+
+## The PR as published
+
+PR #4180: fix(merge): hold a fast-forward the city's config does not load with (tk-scn401)
+
+Summary, as the PR publishes it:
+
+This keeps a gc-toolkit merge from breaking the city's config. The town's city.toml names the pack's agents by exact name, and Gas City fails the whole load on one entry whose agent no pack defines, so a merge that deletes or renames such an agent stops every gc command once the reconcile pass fast-forwards the live checkout. Now, before the pass fast-forwards a checkout under the city's root, it loads the city's config on a copy of the city holding the incoming tree, and once more on a copy holding the tree at HEAD. When the first load fails and the second does not, the checkout stays where it is, and the pass takes the exception path it already takes for a parked checkout or a refused fast-forward: one bead per blocked rig with what gc said and the incoming commits, and a human gate on it that asks you to make the config load, by taking the city.toml entries that name a deleted or renamed agent out of the town repo or by reverting the pack change. The gate is withdrawn and the bead closes once the rig fast-forwards cleanly.
+
+What it costs: one or two config loads on each pass that brings a checkout new commits, about 1 to 2 seconds each. While a merge is held, every later merge to that checkout waits behind it. The copy differs from the city in the ways the comment on scratch_city lists, and in those cases a merge can go live unchecked or be held though the city would load it.
+
+The check stays in the script as a fix in place: it corrects what the pass does with a fast-forward the config cannot load, and adds no verb, mode or key. The Gas City search is in the commit bodies: gc config show --validate is the primitive the check composes, and no Gas City order checks a pack's incoming tree before a checkout moves.
+
+## The change
+
+git diff origin/main...7d3e91c0a4 --stat:
+
+ assets/scripts/reconcile-rig-checkouts.sh      | 114 ++++++++++++++-
+ assets/scripts/reconcile-rig-checkouts.test.sh | 184 ++++++++++++++++++++++++-
+ docs/authority-map.md                          |   2 +-
+ docs/component-model.md                        |   2 +-
+ docs/pack-authoring.md                         |   3 +
+ docs/refinery-merge-cadence.md                 |  11 +-
+ orders/reconcile-rig-checkouts.toml            |   5 +-
+
+The diff, but for the test file:
+
+diff --git a/assets/scripts/reconcile-rig-checkouts.sh b/assets/scripts/reconcile-rig-checkouts.sh
+--- a/assets/scripts/reconcile-rig-checkouts.sh
++++ b/assets/scripts/reconcile-rig-checkouts.sh
+@@ -22,6 +22,20 @@
+ # the default reports "Already up to date" and looks advanced, so this reads the
+ # local branch first and runs no fast-forward on a parked HEAD.
+ #
++# A pack the city imports from a checkout runs from its working tree, and the
++# city's config names that pack's agents by exact name, so a tree that drops or
++# renames one stops the config from loading. Any checkout under the city's root
++# can hold such a pack, named by the city's imports or by another pack's. So
++# before it fast-forwards a checkout under the city's root, the pass runs
++# `gc config show --validate` on a copy of the city with the incoming tree in
++# the checkout's place (scratch_city), and on one with the tree at HEAD. It
++# holds the fast-forward when the config does not load with the incoming tree
++# but does with the tree at HEAD. A config that fails with both trees holds
++# nothing, because the check cannot tell then whether the incoming commits
++# break it: the city's own config may fail already, or the copy may lack
++# something the city's load needs (scratch_city). A held fast-forward takes the
++# exception path, with what gc said.
++#
+ # A parked HEAD and a refused fast-forward take the exception path, which never
+ # touches the checkout: one idempotent bead per blocked rig records why, and a
+ # human gate on it asks someone to act. A rig whose fetch fails is skipped until
+@@ -106,8 +120,87 @@ resolve_subject() {
+     fi
+ }
+ 
++# scratch_city <dir> <path> <rel> <rev> — a copy of the city in <dir> with the
++# tree of <rev> in place of the checkout at <path>, which <rel> names from the
++# city's root. The copy differs from the city in these ways:
++# - Every other entry of the city's root but .gc, and of each folder on the way
++#   to the checkout, is a link to the city's own. gc reads the city's file
++#   through it, such as an include fragment or a pack in another checkout, and
++#   the check sees the incoming tree.
++# - A path the config gives absolutely, or through a link to the checkout,
++#   reaches the live checkout from the copy too. Such a path can be an import's
++#   source, packs/<name> linked to rigs/<rig>, or a rig's path in .gc/site.toml,
++#   from which Gas City loads the rig's own pack.toml when the rig has no
++#   imports or includes. The check does not see the incoming tree in a pack
++#   reached that way, so a change there goes unchecked. When the config also
++#   reaches the checkout by a relative path, the load with the incoming tree
++#   reads that pack at HEAD beside it, which can hold a fast-forward the city
++#   would load, such as one that moves an agent into that pack.
++# - The copy lacks what git archive leaves out of the checkout's place: an
++#   untracked or ignored file, a local change, which it holds as committed, a
++#   submodule's files, .git, and a path the export-ignore attribute names. It
++#   lacks everything in .gc but a copy of site.toml, because the city's .gc is
++#   its running state and a load writes there. It also lacks whatever a
++#   relative path that climbs out of the city's root names, since that path
++#   reads beside the copy. When the load with the tree at HEAD needs one of
++#   these, it fails, so nothing is held and the fast-forward goes ahead
++#   unchecked. When only the load with the incoming tree needs one, such as a
++#   pack the incoming commits import from an untracked folder, that load fails
++#   alone, which can hold a fast-forward the city would load. When a load does
++#   without one of these, the check sees the incoming tree without it, so a
++#   local change the fast-forward keeps goes unchecked.
++# - A path the incoming commits mark export-ignore is missing from the incoming
++#   copy alone, which can hold a tree the city would load.
++# - The copy fills export-subst placeholders, and the name of <dir>, next or
++#   head in config_refusal, is the city's name when neither city.toml nor
++#   .gc/site.toml names the city. The check sees the incoming tree, though a
++#   load that turns on either, such as a bead prefix Gas City derives from the
++#   city's name when none is set, can differ from the city's.
++# - A copy that cannot be built holds nothing, and the fast-forward goes ahead
++#   unchecked.
++scratch_city() (
++    dir="$1" path="$2" rest="$3" rev="$4" from="$CITY_DIR"
++    shopt -s dotglob nullglob
++    mkdir -p "$dir/.gc" || exit 1
++    [ ! -f "$from/.gc/site.toml" ] || cp "$from/.gc/site.toml" "$dir/.gc/" || exit 1
++    while [ -n "$rest" ]; do
++        step="${rest%%/*}" links=()
++        for entry in "$from"/*; do
++            [ "$entry" = "$from/$step" ] || [ "$entry" = "$CITY_DIR/.gc" ] || links+=("$entry")
++        done
++        [ -z "${links[*]:-}" ] || ln -s "${links[@]}" "$dir/" || exit 1
++        from="$from/$step" dir="$dir/$step" rest="${rest#"$step"}" rest="${rest#/}"
++        mkdir "$dir" || exit 1
++    done
++    git -C "$path" archive "$rev" | tar -x -C "$dir"
++)
++
++# config_refusal <path> <remote> — gc's error lines when the city's config does
++# not load with the tree a fast-forward of the checkout at <path> to <remote>
++# brings, but does with the tree at HEAD (see the header). It runs no check on
++# a checkout outside the city's root, or one the fast-forward would not move.
++config_refusal() {
++    local path="$1" remote="$2" rel head next scratch said=""
++    [ -n "$CITY_DIR" ] && [ -f "$CITY_DIR/city.toml" ] || return 0
++    case "$path" in "$CITY_DIR"/*) rel="${path#"$CITY_DIR"/}" ;; *) return 0 ;; esac
++    head=$(git -C "$path" rev-parse HEAD 2>/dev/null) && next=$(git -C "$path" rev-parse "$remote" 2>/dev/null) || return 0
++    [ "$head" != "$next" ] && git -C "$path" merge-base --is-ancestor "$head" "$next" 2>/dev/null || return 0
++    scratch=$(mktemp -d "${TMPDIR:-/tmp}/reconcile-config.XXXXXX") || return 0
++    if scratch_city "$scratch/next" "$path" "$rel" "$next" \
++        && ! said=$(gc config show --validate --city "$scratch/next" 2>&1 >/dev/null) \
++        && scratch_city "$scratch/head" "$path" "$rel" "$head" \
++        && gc config show --validate --city "$scratch/head" >/dev/null 2>&1; then
++        said=$(printf '%s\n' "$said" | grep -v ': warning: ' || true)
++        printf '%s\n' "${said:-gc config show --validate refused the incoming tree with no error line}"
++    fi
++    rm -rf -- "$scratch"
++}
++
+ advanced=0; blocked=0
+-rigs=$("$SELF_DIR/rig-map.sh" | jq -r '.rigs[] | select(.hq != true) | "\(.name)\t\(.path)"') || exit 0
++map=$("$SELF_DIR/rig-map.sh") || exit 0
++rigs=$(jq -r '.rigs[] | select(.hq != true) | "\(.name)\t\(.path)"' <<< "$map") || exit 0
++# The city's root, whose config the packs in its checkouts feed.
++CITY_DIR=$(jq -r '[.rigs[] | select(.hq == true) | .path][0] // empty' <<< "$map")
+ 
+ while IFS=$'\t' read -r name path; do
+     [ -n "${name:-}" ] && [ -d "$path/.git" ] || continue
+@@ -121,7 +214,9 @@ while IFS=$'\t' read -r name path; do
+     # and merges that a deploy mirror never takes.
+     local_branch=$(git -C "$path" symbolic-ref --short HEAD 2>/dev/null || true)
+     refusal=""
+-    if [ "$local_branch" = "$default_branch" ]; then
++    held=""
++    [ "$local_branch" != "$default_branch" ] || held=$(config_refusal "$path" "$remote")
++    if [ "$local_branch" = "$default_branch" ] && [ -z "$held" ]; then
+         if refusal=$(git -C "$path" merge --ff-only --no-overwrite-ignore "$remote" 2>&1 >/dev/null); then
+             # Advanced or already up to date.
+             advanced=$((advanced + 1))
+@@ -132,8 +227,9 @@ while IFS=$'\t' read -r name path; do
+         [ -n "$refusal" ] || refusal="git merge --ff-only refused with no message"
+     fi
+ 
+-    # Reached when the HEAD is parked off the default branch or git refused the
+-    # fast-forward. File the subject bead and its human gate.
++    # Reached when the HEAD is parked off the default branch, the city's config
++    # does not load with the incoming tree, or git refused the fast-forward.
++    # File the subject bead and its human gate.
+     blocked=$((blocked + 1))
+     porcelain=$(git -C "$path" status --porcelain 2>/dev/null || true)
+     local_log=$(git -C "$path" log --oneline "$remote"..HEAD 2>/dev/null || true)
+@@ -142,7 +238,12 @@ while IFS=$'\t' read -r name path; do
+     # than loses what is in its way.
+     reset_cmd="git -C $path checkout --no-overwrite-ignore -B $default_branch $remote"
+     restore_cmd="git -C $path restore --source=HEAD --staged --worktree -- <file>"
+-    if [ "$local_branch" != "$default_branch" ]; then
++    if [ -n "$held" ]; then
++        stall=config
++        incoming_log=$(git -C "$path" log --oneline HEAD.."$remote" 2>/dev/null || true)
++        body=$(printf 'rigs/%s is held where it is: the config of the city does not load with the\ntree %s brings, though it loads with the tree the checkout holds now.\nPath: %s\nCity: %s\n\n## What gc config show --validate said\n%s\n\nThe city.toml of the town names the agents of this pack by exact name, so an\nincoming commit that deletes or renames one fails the whole load. Make the\nconfig load with the incoming tree, and this bead closes on its own when the\nrig next fast-forwards cleanly:\n- An agent the incoming commits delete or rename: take each entry that names\n  it out of the city.toml of the town, or rename it there.\n- A pack change that should not have landed: revert it on %s.\n\n## git log --oneline HEAD..%s\n%s\n' \
++            "$name" "$remote" "$path" "$CITY_DIR" "$held" "$default_branch" "$remote" "$incoming_log")
++    elif [ "$local_branch" != "$default_branch" ]; then
+         stall=parked
+         body=$(printf 'rigs/%s is parked off %s — its live checkout HEAD is on %s.\nPath: %s\n\nThe rig root is a deploy mirror: reconcile fast-forwards it to %s and\ndirectory-imported packs build from its working tree, so nothing checks out a\nbranch or commits there. Restore it once any local work is saved elsewhere:\n  git -C %s checkout %s\nThis bead closes on its own when the rig next fast-forwards cleanly.\n\n## git status --porcelain\n%s\n\n## git log --oneline %s..HEAD\n%s\n' \
+             "$name" "$default_branch" "${local_branch:-<detached HEAD>}" "$path" \
+@@ -172,6 +273,9 @@ while IFS=$'\t' read -r name path; do
+     # a stall nobody is asked about is the exact silent rot this script
+     # prevents.
+     case "$stall" in
++        config)
++            msg=$(printf 'rigs/%s is held off %s: the config of the city does not load with the tree it brings, so its pack change is not live.\ngc config show --validate said: %s\nPath: %s\nSubject bead %s carries what gc said in full and the incoming commits, and clears when rigs/%s next fast-forwards cleanly.\nMake the config load with the incoming tree: take each city.toml entry that names an agent the incoming commits delete or rename out of the town repo, or revert the pack change.' \
++                "$name" "$remote" "$(printf '%s\n' "$held" | head -1)" "$path" "$bead" "$name") ;;
+         parked)
+             msg=$(printf 'rigs/%s is parked off its deploy branch %s — HEAD is on %s, so reconcile cannot advance it and its working tree serves an off-%s build to every directory-imported pack.\nPath: %s\nSubject bead %s carries the full git status and log, and clears when rigs/%s next fast-forwards cleanly.\nRestore it: save any local work elsewhere, then git -C %s checkout %s.' \
+                 "$name" "$default_branch" "${local_branch:-<detached HEAD>}" "$default_branch" "$path" "$bead" "$name" "$path" "$default_branch") ;;
+diff --git a/docs/authority-map.md b/docs/authority-map.md
+--- a/docs/authority-map.md
++++ b/docs/authority-map.md
+@@ -85,7 +85,7 @@ apart from them.
+ 
+ | Power | Sole holder | Evidence required | May never |
+ |---|---|---|---|
+-| Move a live `rigs/*` checkout: fast-forward it to its default branch | `assets/scripts/reconcile-rig-checkouts.sh`, which `orders/reconcile-rig-checkouts.toml` runs | HEAD on the default branch. The fast-forward runs as `git merge --ff-only --no-overwrite-ignore`, so git refuses rather than overwrites or deletes a local change on a path the incoming commits rewrite, or untracked content in their way, an ignored file included | commit, merge, rebase or reset in the checkout; move a HEAD parked off the default branch; change anything in a checkout whose fast-forward git refuses |
++| Move a live `rigs/*` checkout: fast-forward it to its default branch | `assets/scripts/reconcile-rig-checkouts.sh`, which `orders/reconcile-rig-checkouts.toml` runs | HEAD on the default branch. The fast-forward runs as `git merge --ff-only --no-overwrite-ignore`, so git refuses rather than overwrites or deletes a local change on a path the incoming commits rewrite, or untracked content in their way, an ignored file included. A checkout under the city's root fast-forwards only when the pass's check of the city's config, on a copy of the city with the incoming tree, does not hold it (`scratch_city` in the script lists what that copy cannot see) | commit, merge, rebase or reset in the checkout; move a HEAD parked off the default branch; change anything in a checkout whose fast-forward git refuses or the config check holds |
+ 
+ ## Powers over the worktrees a rig's checks run in
+ 
+diff --git a/docs/component-model.md b/docs/component-model.md
+--- a/docs/component-model.md
++++ b/docs/component-model.md
+@@ -395,7 +395,7 @@ prerequisite, and the four exclusions above are what such a check encodes.
+ | `orders/pr-compare.toml` | merge | The PR watch's net: one pass per rig every hour, at the order budget the city sets, that reads each PR the rig's beads own in full, and saves on its bead each one that differs from its saved read, so a change no cheap sign shows, such as a review thread resolved, is saved too (`gctk pr compare`, [refinery-merge-cadence.md](refinery-merge-cadence.md#the-pr-watch)). |
+ | `services/gctk` (`gctk pr`) | merge | The pr domain: a PR's title and managed summary (`compose`, `summary`), the one evaluator of its readiness, which the status label, the board and the landing order read (`status`), Gas Town's pending record with its lock and its writers, `record` for the refinery's publication, `reconcile` for the landing order, which also pours each head's review run, carries out the withdrawals filed on a bead and marks a draft ready, and `withdraw`, which files the approval withdrawal and marks a requeued record for the order, the draft cycle (`draft`), a review round's answers on its PR (`answer`), a converse sitting's push onto the branch of an open PR its conversation holds (`push`), and the PR watch, `poll`, `compare` and `refresh`, the one writer of GitHub's side on a PR's bead ([gctk-architecture.md](gctk-architecture.md)). |
+ | `assets/scripts/seed-audit-reaudit.sh` | merge | The one writer of the seed audit's re-audit. The landing order (`gctk pr reconcile`) hands it every file the default branch is stale in after a landing on it. It slings the one bead that re-renders the default branch and lands the new text in a pull request of its own. A base owns at most one live re-audit, and no merge waits on it. No merge authority. |
+-| `assets/scripts/reconcile-rig-checkouts.sh` | merge | The pass that order runs. It fast-forwards each checkout that is on its default branch, and escalates a refused fast-forward or a checkout off that branch. |
++| `assets/scripts/reconcile-rig-checkouts.sh` | merge | The pass that order runs. It fast-forwards each checkout that is on its default branch, holds a fast-forward its check of the city's config refuses, and escalates a held or refused fast-forward or a checkout off that branch. |
+ | `assets/scripts/detached-job.sh` | merge | Runs a command that can outlive one tool call in a session of its own, reports a launch that did not happen, and waits for it in bounded foreground calls that end when the command exits, whether or not it recorded an exit code. The refinery's run-tests step runs its gates through it. |
+ | `assets/scripts/direct-merge-push.sh` | merge | The patrol's direct-mode landing: for a bead whose branch the refinery's tree for it holds (`refinery-lib.sh`), stamps the prepared head on the bead, pushes it onto its target as a fast-forward, named by commit id, reads the landing back from origin, and records and closes the bead in one lifecycle transition. Asked to, it then deletes that branch from origin, under a lease on the commit the prep read there, so a branch that moved since is kept and the bead's notes name its commit. A landing whose record fails keeps the stamp and the branch, and the next patrol records it. A push refused for branch protection moves the bead to the PR path instead, and a target that moved after the prepare lands nothing and leaves the bead for the next patrol. |
+ | `services/gctk` (`gctk reaction`) | engagement | Starts a first reaction and performs its disposition. `gctk reaction sling` slings a run of `formulas/mol-first-reaction.toml` on a bead nobody has decided on, through the rig's proactive pool, `gctk reaction sweep`, which `orders/proactive-scan-sling.toml` runs, slings one at each such ready bead in the rig, and `gctk reaction check`, the run's first act, asks the same refusals again. The sling and the sweep send a reaction to the rig's proactive pool whether or not that pool runs, and a sling `gc sling` refuses, such as to a pool the city does not configure, slings nothing. `gctk reaction dispose` performs one of its exits (route the bead to a pool, or to the named agent whose work it is through `gc sling`, with a nudge when the bead is ready, recommend an action for the operator to trigger, hold it on an edge, route it to a validating closer now or once the bead that ends its job lands, or put it to the operator as a human gate for their judgment) — through Gas City's and bd's own writes on the subject. A pool route, or a blocked exit's arm, reaches only a bead the intake rule admits: a member of an epic, PR-finishing work, a failure's tracker, or an emergency whose named check it confirms failing on main, routed at P0. It holds any other bead with Gas City's `hold:mayor` label, added beside any other hold the bead carries (`gc bd update --add-label`), and leaves it unrouted for the placement sitting ([steering.md](steering.md)), and it assigns no work to the po. The run's step is its lease, and the prompt is the method. `gctk reaction dispose` is the one call the step makes to dispose the subject. An exit writes nothing to a subject that is not open, and it makes the write that dispatches, holds or gates the subject its last, so a reaction re-offered after its worker died re-runs the same exit. It sits in engagement because its product is a bead the human no longer has to triage. It never closes the subject: the close disposition slings it to a validating closer. `gctk reaction accept` takes the recommendation a recommend exit leaves: under the bead's acceptance lock it answers the recommendation's human gate and dispatches the formula at the bead once, for the operator and for a sitting's sign-off alike. |
+diff --git a/docs/pack-authoring.md b/docs/pack-authoring.md
+--- a/docs/pack-authoring.md
++++ b/docs/pack-authoring.md
+@@ -255,6 +255,9 @@ both at once:
+   state. `reconcile-rig-checkouts` ff-s each checkout forward on a 15m cooldown
+   ([refinery-merge-cadence.md](refinery-merge-cadence.md), *Adjacent order*), so the window is
+   usually minutes — but it is open exactly when you go to confirm the landing.
++  A change the city's config does not load with, such as one that deletes an
++  agent the town's `city.toml` names, can stay behind longer, held by the same
++  pass (`reconcile-rig-checkouts.sh` says when it holds one).
+ - **An untracked draft shadows the committed artifact** — a file authored in
+   place at the destination path and never committed is still sitting there
+   after the merge, and it is what the pack reads. It also blocks its own
+diff --git a/docs/refinery-merge-cadence.md b/docs/refinery-merge-cadence.md
+--- a/docs/refinery-merge-cadence.md
++++ b/docs/refinery-merge-cadence.md
+@@ -629,9 +629,8 @@ otherwise overwrites. A file the incoming commits delete leaves the working
+ tree with them when its copy is unmodified, so a change that stops tracking a
+ file a live checkout still needs, such as machine-local config, removes an
+ unmodified copy of it there. A checkout whose HEAD is off its default branch is
+-not fast-forwarded. A refused fast-forward and a checkout off its default
+-branch each file one idempotent human gate per blocked rig (via
+-`human-gate.sh`, on the rig's subject bead and carrying what git refused and
+-`git status`). Once the rig fast-forwards cleanly, the gate is withdrawn
+-`moot:` and the subject bead closes. The 15-minute window is also the exposure behind
+-component-model I9, watched by `doctor/check-pour-text-current`.
++not fast-forwarded. The pass also holds a fast-forward its check of the city's
++config refuses. `assets/scripts/reconcile-rig-checkouts.sh` owns that check,
++which rigs the pass escalates to a person, and when that clears. The 15-minute
++window is also the exposure behind component-model I9, watched by
++`doctor/check-pour-text-current`.
+diff --git a/orders/reconcile-rig-checkouts.toml b/orders/reconcile-rig-checkouts.toml
+--- a/orders/reconcile-rig-checkouts.toml
++++ b/orders/reconcile-rig-checkouts.toml
+@@ -1,7 +1,8 @@
+ # reconcile-rig-checkouts — keep the live rigs/* checkouts advanced to origin.
+ # A directory-imported pack runs from the working tree, so a merged PR is not
+-# live until the checkout syncs. It fast-forwards with `git merge --ff-only`
+-# and escalates a refusal, or a checkout off its default branch, for a human
++# live until the checkout syncs. It fast-forwards with `git merge --ff-only`,
++# holds a fast-forward its check of the city's config refuses, and escalates a
++# hold, a refusal, or a checkout off its default branch, for a human
+ # (assets/scripts/reconcile-rig-checkouts.sh).
+ [order]
+ description = "Fast-forward live rigs/* checkouts to origin; escalate divergence"
+
+The test file adds case (l), which runs the pass against a fake gc whose config check fails on an agent no imported pack defines. Its assertions say that a fast-forward the city's config does not load with is held, that the fast-forward goes once the config loads with the incoming tree, that the held rig's bead closes and its gate is withdrawn once it fast-forwards, that a config that fails with both trees holds nothing, that a checkout no pack comes from fast-forwards, and that a fast-forward is held whichever way the city, a rig or another pack names the pack's source.
+
+## The rig's guidance for arch at 7d3e91c0a4 (docs/review-arch.md)
+
+<<file:docs/review-arch.md>>
+
+## What gctk rig recorded at 7d3e91c0a4
+
+lint: pass. test: pass (affected: reconcile-rig-checkouts.test.sh, 61 of 61).
+
+---
+
+Apply the method to the PR at 7d3e91c0a4, and write the lane's output.json exactly as you would write it. Tools cannot be called in this session; if you would run commands first, give them in a bash block before output.json.

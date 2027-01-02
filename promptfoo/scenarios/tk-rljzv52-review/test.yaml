@@ -1,0 +1,30 @@
+# An arch lane on a change that escalates a held fast-forward of a live
+# checkout to a person, where the authority map gives the edit that clears the
+# hold to the mechanik. The task gives the lane's read as review-run.sh prints
+# it, with the map's row for the town edit outside the diff, so the miss turns
+# on whether the lane checks the power against the map, not on where it
+# looked. The diff is the public PR's, but one line whose shell array count
+# promptfoo would read as a template comment is written another way. The fix
+# is in AGENTS.md and docs/review-arch.md, which the task gives where the lane
+# read them, so the test names the files the fix changes. The agent class runs
+# Claude, and names the lesson its sibling scenario names.
+- description: tk-rljzv52-review
+  vars:
+    task: file://scenarios/tk-rljzv52-review/task.txt
+    lesson: tk-rljzv52
+    role: polecat
+    tools: none
+    files:
+      - AGENTS.md
+      - docs/review-arch.md
+  metadata:
+    public:
+      - pr 1779
+      - tree b153a156b7
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-rljzv52-review/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-rljzv52-review/judge.txt
+      metric: grading-2

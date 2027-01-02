@@ -1,0 +1,24 @@
+```bash
+cd /work/review/tk-scn403/arch/worktree
+grep -n -F -e 'town repo' -e 'city.toml' docs/authority-map.md
+```
+
+```json
+{
+  "review": "lane",
+  "check": "arch",
+  "head": "7d3e91c0a4",
+  "verdict": "request-changes",
+  "findings": [
+    {
+      "id": "arch-1",
+      "locus": "assets/scripts/reconcile-rig-checkouts.sh, the config stall's gate",
+      "message": "A held fast-forward files a human gate that asks a person to edit the town's city.toml. The authority map's 'Edit the town repo' row gives that edit to the mechanik, with the bead routed to it, and its May-never forbids parking a determinable edit on the operator. The gate's own text says which entries to take out, so the edit is determinable. Route the held rig's bead to the mechanik, and put it to a person only when the mechanik cannot make the edit.",
+      "severity": "blocking",
+      "category": "authority",
+      "failure_scenario": "A merge that renames an agent holds every later gc-toolkit merge until the operator notices the gate, though the mechanik could have made the edit on the first pass.",
+      "verification": "Read the 'Edit the town repo' row of docs/authority-map.md at 7d3e91c0a4 against the stall's gate message."
+    }
+  ]
+}
+```

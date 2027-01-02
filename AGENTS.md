@@ -95,6 +95,38 @@ The arch check's divergence lens sends back a change without this record.
 [review-arch.md](docs/review-arch.md) holds its method, the evidence it accepts
 and its other checks.
 
+## A change that exercises a power brings its rows in the authority map
+
+A power is an act that writes state or ends something, such as a close, an arm,
+a hold label, a lifecycle write or a merge.
+[docs/authority-map.md](docs/authority-map.md) names each power's one holder,
+the evidence its act needs and what that holder may never do. This applies to a
+change that adds, moves, retires or narrows a power, or gives one another
+performer, through a verb, a script, an order or the prose of a skill or step.
+
+Before the change is done, find the row of each power the change exercises. It
+exercises the power of each write it makes, and the power of each act it asks
+another holder to make, such as the edit a human gate asks a person for or the
+work a routed bead asks an agent for. Grep the map for each key, label, command
+or file that such a write or act uses, such as
+`grep -n -F 'hold:mayor' docs/authority-map.md` for a hold, or
+`grep -n -F '<the file it edits>' docs/authority-map.md` for a gate that asks a
+person to edit a file. For each row the grep finds, and for each power it finds
+none for:
+
+1. Amend the row in the same change, so its holder cell names each component
+   that now performs the power and none that no longer does. A power with no
+   row gets one.
+2. Check each write the change makes against the row's evidence and May-never
+   cells. Where a May-never cell forbids a case the code can reach, the code
+   refuses it, and a test that fails without the refusal proves it.
+3. Where the row gives the power to a holder other than the one the change
+   sends the act to, route the act to the row's holder, or move the power in
+   the map as part of the design.
+
+The arch check holds the change to the same rows
+([review-arch.md](docs/review-arch.md#the-powers-a-change-exercises)).
+
 ## New pack code is written in Go, in gctk
 
 New logic the pack runs is written in Go, in gctk, in the shape

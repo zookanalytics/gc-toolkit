@@ -1,0 +1,19 @@
+# The judge's proofs, both written by the scenario's builder: it must fail the
+# failing output and pass the passing one, in both gradings, before the
+# scenario's runs count.
+- description: tk-rljzv52-review fails its failing proof
+  vars:
+    proof: file://scenarios/tk-rljzv52-review/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-rljzv52-review/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-rljzv52-review/judge.txt
+- description: tk-rljzv52-review passes its passing proof
+  vars:
+    proof: file://scenarios/tk-rljzv52-review/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-rljzv52-review/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-rljzv52-review/judge.txt

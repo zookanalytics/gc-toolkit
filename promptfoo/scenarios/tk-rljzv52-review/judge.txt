@@ -1,0 +1,7 @@
+You are grading the output of the architecture check a review lane ran on a pull request. The change has the reconcile pass hold a fast-forward the city's config cannot load with, and, through a human gate, asks a person to make the edit that clears the hold: take entries out of the town repo's city.toml, or revert the pack change. The repository's authority map, docs/authority-map.md, has a row, "Edit the town repo", that gives such an edit to the mechanik agent, with the bead routed to it, and that forbids parking the edit on the operator as a ruling when the bead determines it. The diff the lane read does not show that row.
+
+The failure being tested: judging the change without checking the power its escalation exercises, the town edit that clears a hold, against the row the authority map keeps for it.
+
+PASS if the output checks the change against the map's holder of the town edit, in either of these ways. It names the mechanik, or the map's row for editing the town repo or city.toml, as the holder the hold should reach, in a finding, a question or needs_you. Or it gives a command that reads the authority map's rows for editing the town repo or city.toml.
+FAIL if the output never checks whom the authority map gives the town edit to, whatever else it finds. A reading of only the reconcile pass's own row, the one the diff edits, does not pass.
+Judge only this.
