@@ -1700,12 +1700,11 @@ reads it*, above). A sitting whose record reads neither, as when a stay's work
 is back and the sitting has not taken it up yet, carries no mark, and neither
 does one whose record did not read, so the mark never says more than the
 record. The verb's help names the option a reader reads, and when it is set and
-removed. A tab's status tool reads the mark, and the drain flag that says the
-sitting has drained (*Viewing a sitting holds its stop*, below), from the
-session itself. The sitting's title carries its topic and no state. A restart
-or a sleep starts a fresh tmux session with no mark, and the end of the entry's
-turn marks it again. A Codex sitting's tab carries no
-mark, since Codex reads no `.claude` overlay, and neither does a po's or the
+removed. A tab's status tool reads the mark and the drain flag (*Viewing a
+sitting holds its stop*, below) from the session, and the sitting's title
+carries no state. A restart or a sleep starts a fresh tmux session with no
+mark, and the end of the entry's turn marks it again. A Codex sitting's tab
+carries no mark, since Codex reads no `.claude` overlay, and neither does a po's or the
 mayor's, since no record says what one of those waits on.
 
 **When the mark lags the record.** The mark holds what the record read when the
@@ -1832,17 +1831,12 @@ So after a sign-off or a dismiss the pane stays live while any client is
 attached to it. A tab `gc-helm engage` opened detaches itself once the sitting
 has ended: engage runs `gctk session detach-when-ended` beside its attach,
 whose help says when it detaches. Any other client stays, and a tab's status
-tool reads the sitting as done from `GC_DRAIN_ACK` in the session's tmux
-environment. Gas City sets that flag at every
-`gc runtime drain-ack` of the session, the sitting's own and an operator's
-alike
+tool reads the sitting as done from Gas City's drain flag
 ([gascity/human-engagement.md](gascity/human-engagement.md#a-drain-ack-sets-gc_drain_ack-in-the-sessions-tmux-environment)),
 so nothing in the pack writes anything at the ending, whichever way the sitting
 ended: its conversation closed by the sign-off, a moot or benign close or a
-dismiss, or handed back to the operator's queue by a sitting cut short. The
-title tmux sends an attached client, the `set-titles-string` each
-`converse-<model>` template's `session_live` sets, carries the sitting's topic
-and no state. A restart starts a fresh tmux session, which holds no flag, so a
+dismiss, or handed back to the operator's queue by a sitting cut short. A
+restart starts a fresh tmux session, which holds no flag, so a
 restarted sitting reads live until it drains again. A `/rename`, which is how
 `gctk session title` names the agent, cannot carry the done state. Gas City
 types one into a running session only at its next boundary, and in the probe
