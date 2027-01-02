@@ -26,11 +26,11 @@ fits it:
 - A security flaw is an upstream finding (below) when the fork's repository is
   public, however clear its fix. The fix's branch and pull request on the fork
   would disclose the flaw before the project's security channel hears of it.
-  This prints `PUBLIC` for a public fork, where `gc rig list` gives the rig's
+  This prints `PUBLIC` for a public fork, where `gc rig list` gives the rig
   path:
 
   ```bash
-  gh repo view "$(git -C <the rig's path> remote get-url origin)" --json visibility -q .visibility
+  gh repo view "$(git -C <rig path> remote get-url origin)" --json visibility -q .visibility
   ```
 
 - A bug the city's own configuration fixes, in `city.toml` or a pack the city
