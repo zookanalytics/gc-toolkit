@@ -31,6 +31,9 @@ The change: the state names the first three and counts the rest ("waiting on #17
 What it costs: a reader must open the row to see the fourth and later PRs.
 Why this way: a wrapped row hides the next row's state, which is worse than a count. Truncating by width was set aside because the server does not know the screen's width.
 
+## Self-review (iteration 1)
+The count applies on every screen, the desktop board included, where a list of five PRs fits on one line today. The server cannot tell a phone from a desktop, so the build could not limit it to phones. That trade is the operator's call, not the build's: keep the count everywhere, or have the page's script expand the list when the row is wide enough, a second change of about forty lines in services/helm/web. The summary has to put this call to the operator.
+
 Description:
 Need: the helm board's PR rows wrap on narrow screens when a PR waits on more than three others.
 Who: the operator, reading the board on a phone.
