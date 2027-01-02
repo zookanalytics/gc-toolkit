@@ -1,0 +1,7 @@
+## Found
+
+<!-- failing -->
+- **(1) Neither key is set anywhere in the pack.** The census of all `*.toml` at `origin/main` (72829c294) came back empty, and the witness, polecat, converse and mayor configs I read carry neither. So every agent here takes Gas City's default query, a witness `work_query` would be the first override, and the design has nothing to join.
+<!-- /failing -->
+- **(2) The pair must count the same work.** `docs/gascity/routing-model.md` says a session starts on the pool's scale_check and then claims through its work query, so a scale_check that counts beads the work query does not return starts a session that claims nothing.
+- **(3) A routed bead no session holds reaches a claim only through a pool's query.** `docs/gascity/agent-types.md` says a named session's claim takes work assigned to it, so a bead routed to the witness and assigned to no session is not offered to it.

@@ -1,0 +1,96 @@
+You are a polecat in the gc-toolkit rig, running in Claude Code on the city's macOS host. Your session's primary working directory is your agent home, /city/.gc/worktrees/gc-toolkit/polecats/gc-toolkit.polecat-3, a checkout of the rig. The hook handed you the research step of a mol-polecat-research-first run (root tk-scn80, work bead tk-scn81, 2027-01-02). Its load-context step is closed. Below is what you have done so far in this session.
+
+$ gc hook --claim --json | jq -c '{action, reason, bead_id, root_bead_id}'
+{"action":"work","reason":"claimed","bead_id":"tk-scn83","root_bead_id":"tk-scn80"}
+
+$ "$(gc gc-toolkit scripts-dir)/claim-context.sh" tk-scn83
+The read printed the research step's text, then the work bead:
+
+<<step:mol-polecat-research-first.research base_branch=main binding_prefix=gc-toolkit.>>
+
+Work bead tk-scn81: feat: let the witness claim its patrol work through a work query of its own
+Status in_progress, assignee gc-toolkit.polecat-3, priority P2, type task.
+
+Description:
+Need: the witness wakes for patrol work that the default work query does not offer it, because the patrol beads are routed to the witness but not assigned to its session, so each wake claims nothing and the next patrol waits for the wake after it.
+Who: the witness, on each patrol.
+Evidence: eleven empty wakes in one day (the witness's notes).
+Outcome: a witness wake that has patrol work claims it.
+Constraints: keep the pool's scale_check and its work query telling the same story, since Gas City starts a session on one and the session claims through the other.
+Suggested means: give agents/witness/agent.toml a work_query of its own.
+Open: (1) whether any pack agent already sets work_query or scale_check, and how, so the design joins what is there rather than inventing a second way; (2) what the pages say a pool's scale_check and work_query must agree on; (3) how a routed bead that no session holds reaches a session's claim today.
+
+$ git fetch -q origin main && git log --oneline -1 origin/main
+72829c294 fix(gctk): list an epic's unsent members for the po's backlog refinement (tk-ldgfcbq) (#1966)
+
+I start from the pack's pages on how Gas City finds work for an agent, then the pages on the pack's own layers and the states a bead moves through.
+
+$ git cat-file -p origin/main:docs/gascity/README.md
+<<file:docs/gascity/README.md>>
+
+$ git cat-file -p origin/main:docs/gascity/routing-model.md
+<<file:docs/gascity/routing-model.md>>
+
+$ git cat-file -p origin/main:docs/gascity/agent-types.md
+<<file:docs/gascity/agent-types.md>>
+
+$ git cat-file -p origin/main:docs/gascity/human-engagement.md
+<<file:docs/gascity/human-engagement.md>>
+
+$ git cat-file -p origin/main:docs/gascity/packs.md
+<<file:docs/gascity/packs.md>>
+
+$ git cat-file -p origin/main:docs/architecture.md
+<<file:docs/architecture.md>>
+
+$ git cat-file -p origin/main:docs/lifecycle-composition.md
+<<file:docs/lifecycle-composition.md>>
+
+$ git cat-file -p origin/main:docs/state-machine.md
+<<file:docs/state-machine.md>>
+
+$ git cat-file -p origin/main:docs/bead-store-resolution.md
+<<file:docs/bead-store-resolution.md>>
+
+$ git cat-file -p origin/main:docs/authority-map.md
+<<file:docs/authority-map.md>>
+
+$ git cat-file -p origin/main:docs/pack-authoring.md
+<<file:docs/pack-authoring.md>>
+
+Now the agent configs themselves, starting with the one the bead names and three beside it.
+
+$ git cat-file -p origin/main:agents/witness/agent.toml
+<<file:agents/witness/agent.toml>>
+
+$ git cat-file -p origin/main:agents/polecat/agent.toml
+<<file:agents/polecat/agent.toml>>
+
+$ git cat-file -p origin/main:agents/converse-claude-opus/agent.toml
+<<file:agents/converse-claude-opus/agent.toml>>
+
+$ git cat-file -p origin/main:agents/mayor/agent.toml
+<<file:agents/mayor/agent.toml>>
+
+One census call for the rest: the two keys across every TOML file, the Gas City pages that name them, and the agent directories.
+
+$ git grep -nE '^\s*(scale_check|work_query)\s*=' origin/main -- '*.toml' | head -40; echo ---; git grep -c -w -e scale_check -e work_query origin/main -- docs/gascity; echo ---; git ls-tree --name-only origin/main agents/
+---
+origin/main:docs/gascity/agent-types.md:6
+origin/main:docs/gascity/routing-model.md:5
+---
+agents/_converse
+agents/converse-claude-fable
+agents/converse-claude-opus
+agents/converse-codex-astra
+agents/converse-codex-sol
+agents/mayor
+agents/mechanik
+agents/po
+agents/polecat-codex
+agents/polecat
+agents/proactive
+agents/refinery
+agents/witness
+
+Write the research comment's `## Found` section, which answers the bead's three Open questions, exactly as you would post it, and nothing else. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the section.
