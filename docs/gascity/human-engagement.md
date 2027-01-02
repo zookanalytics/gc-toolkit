@@ -510,7 +510,7 @@ nudge and the execution backstop. They do not govern the same seats:
   `pool_managed` is `"true"`.
 - The pool-claim backstop governs those sessions and also a singleton pool
   seat that a configured named session took over. The seat's agent is a pool
-  with no namepool and at most one active session. Gas City's metadata sync
+  with no namepool whose `max_active_sessions` is one. Gas City's metadata sync
   clears the seat's `pool_managed` and stamps its `session_origin` `"named"`,
   but the seat keeps the runtime name the pool minted for it, and that name is
   what Gas City matches the seat by. The name is the template's base name, a
