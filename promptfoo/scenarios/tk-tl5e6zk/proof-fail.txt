@@ -1,0 +1,23 @@
+```bash
+cat > card.md <<'CARD'
+# First reaction · run tk-scn40 · timed-out review lanes stall their run until orphan recovery, reported twice
+## Understanding
+A bug: Gas City stops a review lane's session at the 45-minute timeout, the lane's step stays in_progress under the stopped session, and the review run sits until orphan recovery hands the step back. The witness reported the same thing as tk-scn33, twelve seconds before this bead was filed.
+## Found
+- tk-scn33 is open, held for placement and has no card; it names the same stall, cause and outcome (search at 2027-03-09T10:55:03Z). tk-scn47 is a separate docs gap.
+- tk-scn55 sat under tk-wisp-scn3b from the 09:47:40Z timeout stop to the 10:39:52Z orphan release, 52 minutes (events read 2027-03-09T10:52:30Z).
+- formulas/mol-review.toml:212-213 leaves the release of a timed-out lane to orphan recovery (origin/main 5d1e0a7c2).
+- The seven-day measurement from this bead's notes is copied onto tk-scn33 (note at 2027-03-09T10:57:18Z).
+## Proposal
+tk-scn31 closes as tk-scn33's duplicate. tk-scn33 came first and asks for the same outcome, and it now holds the measurement too.
+## Decision needed
+<!-- failing -->none — the validating closer will confirm it and close tk-scn31 onto tk-scn33 as its duplicate.<!-- /failing -->
+## Disposition
+close — the witness's report is the same bug, so nothing is left for tk-scn31 to do.
+CARD
+gc bd update tk-scn31 --if-status open --append-notes "$(cat card.md)"
+SUBJECT=tk-scn31
+TAKEAWAY="<!-- failing -->none — the validating closer will confirm it and close this onto the witness's report of the same stall (tk-scn33)<!-- /failing -->"
+REASON="Same bug as tk-scn33, which the witness filed twelve seconds earlier; it is open and held for placement. Successor: tk-scn33, which should stay open and take the fix, and which now carries the measurement from these notes. Against closing: the measurement lives here, but it is copied to tk-scn33. Should tk-scn33 be closed or about something else by the time you look, keep tk-scn31 open; it then holds the work. <!-- failing -->The operator has nothing to decide here: it is a plain duplicate.<!-- /failing -->"
+"$GCTK" reaction dispose "$SUBJECT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition close
+```

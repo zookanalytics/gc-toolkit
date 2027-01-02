@@ -330,18 +330,11 @@ so the fix's commit carries the render the fix moves
 proofs from the worktree.
 
 **The class's model.** Each run takes the model Gas City resolves for the
-scenario's class, given as the eval's `model` variable. The class's own setting
-comes first:
+scenario's class, given as the eval's `model` variable. The launcher prints it,
+and its header says how:
 
 ```bash
-jq -r --arg class <the class> '[.config.Agents[] | select(.Name == $class) | if .OptionDefaults.model then "model \(.OptionDefaults.model)" else "provider \(.Provider)" end] | unique | .[]' <<<"$(gc config show --json)"
-```
-
-It prints `model <the model>`, or `provider <the provider>` when the class sets
-none, and then the provider's default is the model:
-
-```bash
-jq -r .resolved.option_defaults.model <<<"$(gc config explain --provider <the provider> --json)"
+promptfoo/launch.sh --model <the class>
 ```
 
 **The class's effort.** `promptfoo/launch.sh` gives each run its class's

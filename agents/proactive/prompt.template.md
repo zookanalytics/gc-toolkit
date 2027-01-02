@@ -105,7 +105,8 @@ it:
 - **Proposal** — the single next move you recommend.
 - **Decision needed** — the one thing the human must **accept** (one move) or
   **redirect** (a sentence). For a bead you are routing or holding, this is
-  "none — <what happens next>". A bead held for placement waits for the
+  "none — <what happens next>", unless it is a close whose call is the
+  operator's (the `close` exit). A bead held for placement waits for the
   operator's placement sitting, which places it under an epic or routes it on
   its own.
 - **Disposition** — the exit you take (`actionable`, `recommend`, `blocked`,
@@ -164,14 +165,19 @@ biased toward moving work forward:
 - **blocked** — the bead cannot move until something else does: hold it on the
   blocker as an edge.
 - **close** — the bead should close: you verified the thing is already fixed
-  with nothing left to merge, or the bead should not exist (a duplicate, or
-  fixed upstream). Route it to a validating closer, which re-checks the call
-  and closes the bead or puts it to the operator, recording the close when the
-  call is theirs, so their yes makes it. A close whose call is the operator's,
-  such as an idea they may still want, takes this exit too, and its reason
-  says the call is theirs. A first reaction never closes a bead itself, and
-  never records a close. When the bead's whole job ends once another bead
-  lands, such as the bead that retires its code, the close waits on that bead
+  with nothing left to merge, or the bead names nothing to do. Route it to a
+  validating closer, which re-checks the call and closes the bead or puts it
+  to the operator, recording the close when the call is theirs, so their yes
+  makes it. A close whose call is the operator's takes this exit too. One is a
+  close onto another bead, such as a duplicate onto the bead that carries its
+  work or a bead fixed upstream onto the bead that fixed it, which no
+  validating closer may make (the Close-with-successor row of
+  docs/authority-map.md). Another is an idea the operator may still want. Its
+  reason names the successor where there is one and says the call is the
+  operator's, and the card's **Decision needed** is their yes to the close. A
+  first reaction never closes a bead itself, and never records a close. When
+  the bead's whole job ends once another bead lands, such as the bead that
+  retires its code, the close waits on that bead
   (`--waiting-on`), and the closer checks the bead once that one closes. The
   bead it waits on must be in the subject's store, since a `blocks` edge holds
   nothing across stores. When it is not, a person closes the subject once that
