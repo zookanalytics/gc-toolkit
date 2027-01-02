@@ -6,12 +6,16 @@
 # first one writes a file differently from how the fork point commits it.
 # This is branch-local upkeep, not a guarantee. The artifact is a function of
 # the whole source tree, so a branch stays current only against its own base:
-# a commit that bypasses hooks, a host with no `gc` (which exits 0 below), and
-# a rebase that replays commits without running hooks all leave a render that
-# a later merge lands over inputs it never saw. The landing order checks the
-# default branch's audit once a PR lands and asks for its re-render
-# (orders/pr-reconcile.toml); `assets/scripts/render-seed-audit.sh --check`
-# reports a stale one in a checkout.
+# a commit that bypasses hooks, a host with no `gc` (which exits 0 below), a
+# rebase that replays commits without running hooks, and a merge git commits
+# on its own with no conflict all leave a render that a later merge lands over
+# inputs it never saw. Git runs pre-merge-commit for that merge, not this hook,
+# and a file staged there stays out of the merge commit, so no hook can render
+# into it; a merge that stops on a conflict is concluded by `git commit`, which
+# runs this hook. The landing order checks the default branch's audit once a
+# PR lands and asks for its re-render (orders/pr-reconcile.toml);
+# `assets/scripts/render-seed-audit.sh --check` reports a stale one in a
+# checkout.
 # Install once: assets/scripts/render-seed-audit.sh --install-hook
 # (sets core.hooksPath = assets/hooks; relative, so worktrees resolve too).
 # Sharp edge: the render reads the WORKING TREE, not the index — under a
